@@ -21,6 +21,7 @@ export type TransactionalEmailKey =
   | 'admin_premium_granted'
   | 'admin_downgrade_to_free'
   | 'password_changed'
+  | 'account_deleted'
   | 'invoice'
   | 'subscription_expired'
   | 'contact_notification'
@@ -207,6 +208,16 @@ export const TRANSACTIONAL_REGISTRY: Record<TransactionalEmailKey, Transactional
     sampleArgs: { name: SAMPLE_NAME },
     render: (a) => T.passwordChangedEmail(str(a.name, SAMPLE_NAME)),
     resolveRealArgs: resolveUserName,
+  },
+  account_deleted: {
+    key: 'account_deleted',
+    label: 'Compte supprimé',
+    audience: 'client',
+    layout: 'brand',
+    triggerDescription: "À la suppression d'un compte, par la personne elle-même ou par l'équipe.",
+    variables: ['name', 'email'],
+    sampleArgs: { name: SAMPLE_NAME, email: SAMPLE_EMAIL },
+    render: (a) => T.accountDeletedEmail(str(a.name, SAMPLE_NAME), str(a.email, SAMPLE_EMAIL)),
   },
   invoice: {
     key: 'invoice',

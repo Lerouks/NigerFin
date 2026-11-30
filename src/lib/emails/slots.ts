@@ -50,6 +50,7 @@ const EX = TEXTES.subscription_expired;
 const AG = TEXTES.admin_premium_granted;
 const AD = TEXTES.admin_downgrade_to_free;
 const PW = TEXTES.password_changed;
+const SU = TEXTES.account_deleted;
 const IV = TEXTES.invoice;
 const WA = TEXTES.waitlist_confirmation;
 
@@ -75,7 +76,7 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
       bloc('intro', 'Introduction', N.intro),
       bloc('articles', 'Derniers articles', N.articles),
       boutonSlot(N.bouton),
-      { key: 'promo_titre', label: 'Encart Premium (titre)', default: soude(N.premiumTitre) },
+      { key: 'promo_titre', label: 'Encart Premium (titre)', default: titreTypo(N.premiumTitre) },
       bloc('promo_corps', 'Encart Premium (texte)', N.premium),
       { key: 'promo_cta', label: 'Encart Premium (lien)', default: typo(N.premiumLien) },
     ],
@@ -147,6 +148,15 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
       boutonSlot(PW.bouton),
     ],
   },
+  account_deleted: {
+    subject: SU.objet,
+    blocks: [
+      titreSlot(SU.titre),
+      // Variante la plus courante (compte sans facture) ; celle avec factures reste fixe.
+      bloc('supprime', 'Suppression (compte sans facture)', SU.supprime),
+      bloc('pas_vous', 'Ce n’était pas vous', SU.pasVous),
+    ],
+  },
   invoice: {
     // Objet dynamique (numéro de facture) : non editable.
     blocks: [
@@ -171,7 +181,7 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
       bloc('inscrit', 'Inscription', WA.inscrit),
       bloc('suite', 'Ce qui va se passer', WA.suite),
       bloc('contacts', 'Ajouter aux contacts', WA.contacts),
-      { key: 'attente_titre', label: 'Encadré (titre)', default: soude(WA.attenteTitre) },
+      { key: 'attente_titre', label: 'Encadré (titre)', default: titreTypo(WA.attenteTitre) },
       bloc('attente', 'Encadré (texte)', WA.attente),
       bloc('partage', 'Partage', WA.partage),
       { key: 'partage_lien', label: 'Partage (lien)', default: typo(WA.partageLien) },

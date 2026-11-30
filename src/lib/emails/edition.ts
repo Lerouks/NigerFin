@@ -41,7 +41,7 @@ const C = CLAIR;
 
 const PETITS =
   'à|a|y|au|aux|de|des|du|la|le|les|un|une|en|et|ou|si|ce|sa|se|ne|il|on|par|pour|dans|sur|avec|sans|entre|chez|vers|sous|' +
-  'cet|cette|ces|son|ses|mon|ma|mes|votre|vos|notre|nos|leur|leurs|moins|aussi|donc|bien|doit|peut';
+  'cet|cette|ces|son|ses|mon|ma|mes|votre|vos|notre|nos|leur|leurs|moins|aussi|donc|bien|doit|peut|sauf';
 const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“])(${PETITS}) (?=\\S)`, 'giu');
 
 /** Apostrophes courbes, insécables avant : ; ? ! %, mots courts soudés au mot suivant. */
@@ -55,6 +55,9 @@ export function typo(s: string): string {
   return t
     .replace(/ ([:;?!%])/g, `${NB}$1`)
     .replace(/NFI REPORT/g, `NFI${NB}REPORT`)
+    // « parce que » ne finit jamais une ligne : il reste avec le mot qui le suit.
+    .replace(/(^|[\s\u00a0])(parce) que (?=\S)/giu, `$1$2${NB}que${NB}`)
+    .replace(/(^|[\s\u00a0])(parce) qu’/giu, `$1$2${NB}qu’`)
     // Un nombre ne quitte jamais ce qu'il compte : « 12 janvier 2027 », « 3 mois », « 50 000 FCFA ».
     .replace(/(\d+(?:er)?) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b/giu, `$1${NB}$2`)
     .replace(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})/giu, `$1${NB}$2`)
@@ -159,7 +162,7 @@ export function rangee(contenu: string, haut = 0, bas = 0): string {
 const SUITES_GRISES = [
   'est passé en lecture gratuite', 'prend fin bientôt', 'pour votre inscription', 'votre nouvelle adresse',
   'de vérification', 'de connexion', 'sur NFI REPORT', 'est disponible', 'votre compte', 'mot de passe',
-  'a pris fin', 'est activé', 'est ouvert', 'non validé', 'bien reçu', 'de contact', 'modifié',
+  'a pris fin', 'est activé', 'est ouvert', 'non validé', 'bien reçu', 'de contact', 'modifié', 'supprimé',
 ];
 
 /**

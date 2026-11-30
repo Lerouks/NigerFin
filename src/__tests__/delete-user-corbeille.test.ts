@@ -249,7 +249,10 @@ describe('deleteUserCompletely et la corbeille', () => {
     expect(ordre.indexOf('update:invoices.user_id')).toBeGreaterThanOrEqual(0);
     expect(ordre.indexOf('update:invoices.user_id')).toBeLessThan(ordre.findIndex((o) => o.startsWith('delete:')));
     expect(ordre).toContain('auth.deleteUser');
-    expect(vi.mocked(sendTransactionalEmail).mock.calls[0]?.[0]).toMatchObject({ html: expect.stringContaining('sauf vos factures') });
+    const envoi = vi.mocked(sendTransactionalEmail).mock.calls[0]?.[0];
+    expect(envoi).toMatchObject({ emailType: 'account_deleted', subject: 'Votre compte NFI REPORT a été supprimé' });
+    // Les espaces insécables de la typographie française comptent comme des espaces.
+    expect(String(envoi?.html ?? '').replace(/&nbsp;|\u00a0|\u202f/g, ' ')).toContain('sauf vos factures');
   });
 
   it('sans facture, rien n’est détaché', async () => {

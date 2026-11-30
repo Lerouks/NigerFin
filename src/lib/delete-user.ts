@@ -2,6 +2,8 @@ import { SupabaseClient } from '@supabase/supabase-js';
 import { logAuditEvent } from '@/lib/audit';
 import { retirerLecteurDeLaCorbeille } from '@/lib/corbeille';
 import { sendTransactionalEmail } from '@/lib/email';
+import { accountDeletedEmail } from '@/lib/email-templates';
+import { applyOverridesTo } from '@/lib/emails/overrides';
 import { normalizeEmail } from '@/lib/validation';
 import * as Sentry from '@sentry/nextjs';
 
@@ -51,11 +53,6 @@ async function roleDuCompte(serviceClient: SupabaseClient, userId: string): Prom
     throw new Error(`delete-user: profil illisible (${error.code ?? 'sans code'})`);
   }
   return (data as { role?: string } | null)?.role ?? null;
-}
-
-/** Échappe le nom et l'adresse avant de les poser dans le courriel. */
-function echapper(texte: string): string {
-  return texte.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c] ?? c);
 }
 
 /**
@@ -239,30 +236,13 @@ export async function deleteUserCompletely(
     }
   }
 
-  // 6. Send confirmation email
+  // 6. Mail de confirmation, au design des autres mails (gabarit accountDeletedEmail,
+  // textes modifiables dans le Cockpit). Si la lecture des textes modifiés échoue,
+  // le mail part quand même avec les textes d'origine : le compte est déjà supprimé.
   try {
-    await sendTransactionalEmail({
-      to: userEmail,
-      subject: 'Votre compte NFI Report a été supprimé',
-      html: `
-        <div style="font-family: Inter, sans-serif; max-width: 500px; margin: 0 auto; padding: 40px 20px;">
-          <h2 style="color: #111; margin-bottom: 16px;">Compte supprimé</h2>
-          <p style="color: #666; font-size: 14px; line-height: 1.6;">
-            Bonjour ${echapper(userName) || 'cher utilisateur'},
-          </p>
-          <p style="color: #666; font-size: 14px; line-height: 1.6;">
-            Votre compte NFI Report associé à l'adresse <strong>${echapper(userEmail)}</strong> a été définitivement supprimé.
-            ${facturesDetachees
-              ? 'Vos données personnelles ont été effacées, sauf vos factures, que la loi nous oblige à garder dix ans.'
-              : 'Toutes vos données personnelles ont été effacées.'}
-          </p>
-          <p style="color: #666; font-size: 14px; line-height: 1.6;">
-            Si vous n'êtes pas à l'origine de cette action, contactez-nous immédiatement à contact@nfireport.com.
-          </p>
-          <p style="color: #999; font-size: 12px; margin-top: 32px;">NFI Report</p>
-        </div>
-      `,
-    });
+    const brut = accountDeletedEmail(userName || '', userEmail, facturesDetachees);
+    const mail = await applyOverridesTo('account_deleted', brut).catch(() => brut);
+    await sendTransactionalEmail({ to: userEmail, ...mail, emailType: 'account_deleted' });
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'delete-user-email' } });
   }

@@ -18,6 +18,7 @@ import {
   signature,
   soude,
   titre,
+  titreTypo,
   typo,
 } from '@/lib/emails/edition';
 import { TEXTES, dureeFormule } from '@/lib/emails/textes';
@@ -98,6 +99,34 @@ export function passwordChangedEmail(name: string): { subject: string; html: str
   };
 }
 
+/**
+ * Confirmation de suppression du compte, par la personne ou par l'équipe.
+ * `facturesConservees` : le compte avait des factures, que la loi impose de
+ * garder dix ans ; elles restent, le reste est effacé.
+ */
+export function accountDeletedEmail(name: string, email: string, facturesConservees = false): { subject: string; html: string } {
+  const t = TEXTES.account_deleted;
+  return {
+    subject: t.objet,
+    html: documentEdition({
+      objet: t.objet,
+      apercu: t.apercu,
+      folio: [t.folio, FOLIO_SITE],
+      raison: t.raison,
+      corps: rangee(
+        titre(t.titre)
+        + (name.trim() ? bonjour(name.trim()) : paraHtml('Bonjour,', { marge: '22px 0 0' }))
+        + para(facturesConservees ? t.supprimeFactures : t.supprime)
+        + blanc(22)
+        + fiche([[t.adresse, esc(email)]])
+        + para(t.pasVous, { marge: '22px 0 0' })
+        + signature(),
+        42,
+      ),
+    }),
+  };
+}
+
 export function adminDowngradeToFreeEmail(name: string): { subject: string; html: string } {
   const t = TEXTES.admin_downgrade_to_free;
   return {
@@ -140,7 +169,7 @@ export function newsletterWelcomeEmail(unsubscribeUrl?: string): { subject: stri
         + blanc(26) + bouton(t.bouton, `${SITE_URL}/articles`)
         + blanc(34)
         + encart(
-          `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${soude(t.premiumTitre)}</p>`
+          `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${titreTypo(t.premiumTitre)}</p>`
           + para(t.premium, { taille: 15, hauteur: 24, marge: '8px 0 0' })
           + lienFleche(t.premiumLien, `${SITE_URL}/pricing`, '12px 0 0'),
         )
@@ -189,7 +218,7 @@ export function waitlistConfirmationEmail({ whatsappUrl }: { whatsappUrl?: strin
         + para(t.contacts, { role: 'doux', taille: 14.5, hauteur: 23 })
         + blanc(30)
         + encart(
-          `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${soude(t.attenteTitre)}</p>`
+          `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${titreTypo(t.attenteTitre)}</p>`
           + para(whatsappUrl ? t.attenteAvecChaine : t.attente, { taille: 15, hauteur: 24, marge: '8px 0 0' })
           + (whatsappUrl ? blanc(18) + bouton(t.whatsapp, whatsappUrl) : '')
           + `<p style="margin:16px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:22px;">${lignesReseaux}</p>`,
@@ -417,7 +446,10 @@ export function invoiceEmail({
       recu: {
         lignes: [
           esc(emetteur.name),
-          `${typo(`SARL au capital de ${capital}, RCCM`)} <span style="white-space:nowrap;">${esc(emetteur.rccm ?? '')}</span>, ${typo(`NIF ${emetteur.nif}`)}`,
+          // Une mention par ligne : un numéro ne finit jamais seul sur une ligne de téléphone.
+          typo(`SARL au capital de ${capital}`),
+          `${typo('RCCM')} <span style="white-space:nowrap;">${esc(emetteur.rccm ?? '')}</span>`,
+          typo(`NIF ${emetteur.nif}`),
           typo(`Siège : ${emetteur.address}, ${emetteur.city}, ${emetteur.country}`),
           `${typo('Tél.')} <span style="white-space:nowrap;">${esc(emetteur.phone ?? '')}</span>`,
           soude('Document généré électroniquement, valable sans signature manuscrite.', 38),

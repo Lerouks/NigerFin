@@ -3,7 +3,7 @@
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { Menu, Search, X, ChevronRight, ChevronDown, LogOut, UserRound } from 'lucide-react';
-import { useState, useRef, useEffect, useLayoutEffect, useCallback } from 'react';
+import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { SearchOverlay } from './SearchOverlay';
 import { NAV_GROUPS, SIMULATEURS_MENU, estRubriqueActive, type NavigationEntry } from '@/lib/navigation';
@@ -15,22 +15,15 @@ import { NAV_GROUPS, SIMULATEURS_MENU, estRubriqueActive, type NavigationEntry }
  * croire a une navigation configurable qui n'existait pas. Le Header lit
  * desormais directement la source unique de verite.
  *
- * Liste déroulante (24/11/2026, demandée par Raouf) : seuls les Simulateurs en
- * ont une. Celle d'Apprendre a été retirée le 26/11/2026 (Raouf : « même quand
- * on survole l'onglet Apprendre il y a trop de trucs ») : un clic mène au damier
- * des thèmes, qui sert de menu. Aucune flèche visible dans la barre (Raouf :
- * « ça alourdit ») :
- * - souris : la liste s'ouvre au survol, et un clic sur le libellé mène à la page ;
- * - écran tactile (iPad en paysage) : le premier toucher ouvre la liste, le
- *   deuxième mène à la page ;
- * - clavier : un bouton n'apparaît qu'au passage de la touche Tab, après le
- *   libellé ; Échap referme la liste et lui rend la main.
- * Un clic ailleurs referme la liste. Sur téléphone et tablette en portrait, la
- * même liste se déplie dans le menu.
+ * Plus aucune liste déroulante dans la barre des rubriques. Celle d'Apprendre a
+ * été retirée le 26/11/2026 (Raouf : « même quand on survole l'onglet Apprendre
+ * il y a trop de trucs »), celle des Simulateurs le 30/11/2026 (Raouf : « j'aime
+ * pas quand on survole l'onglet simulateur », choix « Rien, comme les autres ») :
+ * au survol, chaque rubrique se souligne, et un clic (un seul toucher sur iPad)
+ * mène à sa page, qui présente tout. Sur téléphone et tablette en portrait, la
+ * liste des six simulateurs se déplie toujours dans le menu.
  */
 type CleSousMenu = 'outils';
-
-const LARGEUR_PANNEAU: Record<CleSousMenu, number> = { outils: 560 };
 
 function estSousMenu(cle: string): cle is CleSousMenu {
   return cle === 'outils';
@@ -40,74 +33,26 @@ export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
-  const [ouvert, setOuvert] = useState<CleSousMenu | null>(null);
-  const [gauchePanneau, setGauchePanneau] = useState(0);
   const [sousMenuMobile, setSousMenuMobile] = useState<CleSousMenu | null>(null);
   const { isSignedIn, isLoading: isAuthLoading, user, userRole, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
-  const rangeeRef = useRef<HTMLDivElement>(null);
-  const declencheurs = useRef<Partial<Record<CleSousMenu, HTMLDivElement | null>>>({});
-  const fleches = useRef<Partial<Record<CleSousMenu, HTMLButtonElement | null>>>({});
-  const minuterie = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const dernierPointeur = useRef<string>('mouse');
 
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
-      if (rangeeRef.current && !rangeeRef.current.contains(e.target as Node)) {
-        setOuvert(null);
-      }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Une nouvelle page referme les listes ouvertes.
+  // Une nouvelle page replie la liste du menu du téléphone.
   useEffect(() => {
-    setOuvert(null);
     setSousMenuMobile(null);
   }, [pathname]);
-
-  // Échap referme la liste et rend la main à sa flèche.
-  useEffect(() => {
-    if (!ouvert) return;
-    const surTouche = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
-      const cle = ouvert;
-      setOuvert(null);
-      fleches.current[cle]?.focus();
-    };
-    document.addEventListener('keydown', surTouche);
-    return () => document.removeEventListener('keydown', surTouche);
-  }, [ouvert]);
-
-  // La liste se cale sous sa rubrique sans jamais sortir de la barre.
-  useLayoutEffect(() => {
-    if (!ouvert || !rangeeRef.current) return;
-    const declencheur = declencheurs.current[ouvert];
-    if (!declencheur) return;
-    const rangee = rangeeRef.current.getBoundingClientRect();
-    const debut = declencheur.getBoundingClientRect().left - rangee.left;
-    setGauchePanneau(Math.max(0, Math.min(debut, rangee.width - LARGEUR_PANNEAU[ouvert])));
-  }, [ouvert]);
-
-  useEffect(() => () => {
-    if (minuterie.current) clearTimeout(minuterie.current);
-  }, []);
-
-  const programmer = useCallback((action: () => void, delai: number) => {
-    if (minuterie.current) clearTimeout(minuterie.current);
-    minuterie.current = setTimeout(action, delai);
-  }, []);
-  const ouvrirAuSurvol = (cle: CleSousMenu) => programmer(() => setOuvert(cle), 120);
-  const fermerAuDepart = () => programmer(() => setOuvert(null), 180);
-  const garderOuvert = () => {
-    if (minuterie.current) clearTimeout(minuterie.current);
-  };
 
   const handleSignOut = async () => {
     await signOut();
@@ -115,18 +60,9 @@ export function Header() {
     router.refresh();
   };
 
-  const lienRubrique = (entry: NavigationEntry, isActive: boolean, cle?: CleSousMenu) => (
+  const lienRubrique = (entry: NavigationEntry, isActive: boolean) => (
     <Link
       href={entry.path}
-      onClick={(e) => {
-        // Écran tactile : le premier toucher ouvre la liste au lieu de quitter
-        // la page. Un clic au clavier (detail 0) ou à la souris navigue.
-        if (!cle || e.detail === 0 || dernierPointeur.current === 'mouse') return;
-        if (ouvert !== cle) {
-          e.preventDefault();
-          setOuvert(cle);
-        }
-      }}
       className={`group flex flex-col justify-center border-b-2 px-3.5 transition-colors ${
         isActive
           ? 'border-foreground text-foreground'
@@ -263,97 +199,19 @@ export function Header() {
           aria-label="Rubriques"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="relative flex items-stretch h-14" ref={rangeeRef}>
+            <div className="flex items-stretch h-14">
               {NAV_GROUPS.map((groupe, indexGroupe) => (
                 <div key={groupe.register} className="flex items-stretch">
                   {indexGroupe > 0 && (
                     <div className="self-center h-8 w-px bg-black/12 mx-4" aria-hidden="true" />
                   )}
-                  {groupe.entries.map((entry) => {
-                    const isActive = estRubriqueActive(entry, pathname);
-                    if (!estSousMenu(entry.key)) {
-                      return <div key={entry.path} className="flex items-stretch">{lienRubrique(entry, isActive)}</div>;
-                    }
-                    const cle = entry.key;
-                    const estOuvert = ouvert === cle;
-                    return (
-                      <div
-                        key={entry.path}
-                        ref={(el) => {
-                          declencheurs.current[cle] = el;
-                        }}
-                        className={`flex items-stretch transition-colors ${estOuvert ? 'bg-black/[0.03]' : ''}`}
-                        onPointerDown={(e) => {
-                          dernierPointeur.current = e.pointerType;
-                        }}
-                        onPointerEnter={(e) => {
-                          if (e.pointerType === 'mouse') ouvrirAuSurvol(cle);
-                        }}
-                        onPointerLeave={(e) => {
-                          if (e.pointerType === 'mouse') fermerAuDepart();
-                        }}
-                      >
-                        {lienRubrique(entry, isActive, cle)}
-                        <button
-                          type="button"
-                          ref={(el) => {
-                            fleches.current[cle] = el;
-                          }}
-                          onClick={() => setOuvert(estOuvert ? null : cle)}
-                          aria-expanded={estOuvert}
-                          aria-controls={`sous-menu-${cle}`}
-                          aria-label={`${estOuvert ? 'Fermer' : 'Ouvrir'} la liste des simulateurs`}
-                          className="sr-only focus-visible:not-sr-only focus-visible:flex focus-visible:items-center focus-visible:justify-center focus-visible:w-8 focus-visible:mr-1 text-gray-500"
-                        >
-                          <ChevronDown
-                            className={`w-3.5 h-3.5 motion-safe:transition-transform motion-safe:duration-200 ${estOuvert ? 'rotate-180' : ''}`}
-                            aria-hidden="true"
-                          />
-                        </button>
-                      </div>
-                    );
-                  })}
+                  {groupe.entries.map((entry) => (
+                    <div key={entry.path} className="flex items-stretch">
+                      {lienRubrique(entry, estRubriqueActive(entry, pathname))}
+                    </div>
+                  ))}
                 </div>
               ))}
-
-              {ouvert && (
-                <div
-                  id={`sous-menu-${ouvert}`}
-                  className="absolute top-full z-40 bg-white border border-black/6 border-t-0 rounded-b-xl shadow-[0_18px_40px_rgba(0,0,0,0.08)] px-6 pt-5 pb-4 motion-safe:animate-[fadeIn_120ms_ease-out]"
-                  style={{ left: gauchePanneau, width: LARGEUR_PANNEAU[ouvert] }}
-                  onPointerEnter={(e) => {
-                    if (e.pointerType === 'mouse') garderOuvert();
-                  }}
-                  onPointerLeave={(e) => {
-                    if (e.pointerType === 'mouse') fermerAuDepart();
-                  }}
-                >
-                  <ul className="grid grid-cols-2 gap-x-7">
-                    {SIMULATEURS_MENU.map((s) => (
-                      <li key={s.href}>
-                        <Link
-                          href={s.href}
-                          className="block rounded-md px-2.5 py-2 -mx-2.5 hover:bg-black/[0.035] focus-visible:bg-black/[0.035] transition-colors"
-                        >
-                          <span className="text-[14px] font-semibold text-foreground">{s.label}</span>
-                          {s.premium && (
-                            <span className="ml-1.5 text-[11px] font-semibold text-gold">Premium</span>
-                          )}
-                          {s.detail && (
-                            <span className="block text-[13px] text-gray-500 mt-0.5">{s.detail}</span>
-                          )}
-                        </Link>
-                      </li>
-                    ))}
-                  </ul>
-                  <div className="mt-3.5 pt-3 border-t border-black/6 flex items-center justify-between gap-4 text-[13px]">
-                    <span className="text-gray-500">Adaptés aux règles du Niger et de l&rsquo;UEMOA</span>
-                    <Link href="/simulateurs" className="font-semibold text-foreground hover:text-foreground/70 whitespace-nowrap">
-                      Tous les simulateurs&nbsp;›
-                    </Link>
-                  </div>
-                </div>
-              )}
             </div>
           </div>
         </nav>

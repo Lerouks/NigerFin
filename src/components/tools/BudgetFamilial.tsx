@@ -1,19 +1,13 @@
 'use client';
 
 import { useState, useMemo } from 'react';
-import dynamic from 'next/dynamic';
 import { Wallet } from 'lucide-react';
-import { ResultSummary } from './ResultSummary';
 
-// Perf H-1 : recharts (~80 KB) charge seulement quand l'utilisateur calcule.
-const GraphRepartition = dynamic(
-  () => import('./GraphRepartition').then((m) => m.GraphRepartition),
-  { ssr: false },
-);
 import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { ChampNombre } from './ChampNombre';
+import { ChampUnite } from './ChampNombre';
+import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { ESPACE_FINE, pourcentFr } from './format';
 
 function fmt(n: number): string {
@@ -205,102 +199,74 @@ export function BudgetFamilial() {
     return lines;
   }, [calc, numRevenus]);
 
-  // Data for pie chart: use totalDepenses split between top categories
-  const pieData = useMemo(() => {
-    if (!calc) return null;
-    // GraphRepartition expects (capital, interest): reuse it for "dépenses" vs "épargne"
-    return { capital: calc.totalDepenses, interest: Math.max(calc.reste, 0) };
-  }, [calc]);
 
   return (
-    <div className="space-y-8">
-      <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
-          Revenus du foyer
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label htmlFor="bf-revenus" className="block text-[13px] font-medium text-gray-700 mb-2">
-              Revenu mensuel net (FCFA)
-            </label>
-            <ChampNombre id="bf-revenus" valeur={revenus} surChange={setRevenus} placeholder="Ex: 250 000" milliers />
-            <p className="text-[12px] text-gray-600 mt-1">Cumulé si plusieurs revenus dans le foyer.</p>
-          </div>
-          <div>
-            <label htmlFor="bf-foyer" className="block text-[13px] font-medium text-gray-700 mb-2">
-              Taille du foyer (personnes)
-            </label>
-            <ChampNombre id="bf-foyer" valeur={foyerSize} surChange={setFoyerSize} placeholder="Ex: 5" />
-            <p className="text-[12px] text-gray-600 mt-1">Adultes et enfants à charge.</p>
-          </div>
-        </div>
-      </div>
-
-      <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h3 className="text-[15px] font-semibold text-[#111] mb-5">
-          Dépenses mensuelles par poste
-        </h3>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {EXPENSE_CATEGORIES.map((cat) => (
-            <div key={cat.key}>
-              <label htmlFor={`bf-${cat.key}`} className="block text-[13px] font-medium text-gray-700 mb-2">
-                {cat.label} (FCFA)
-              </label>
-              <ChampNombre
-                id={`bf-${cat.key}`}
-                valeur={expenses[cat.key]}
-                surChange={(brute) => setExpenses((prev) => ({ ...prev, [cat.key]: brute }))}
-                placeholder={cat.placeholder}
-                milliers
-              />
-              <p className="text-[12px] text-gray-600 mt-1">{cat.hint}</p>
+    <MiseEnPageSimulateur
+      long
+      formulaire={
+        <>
+          <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+            <h2 className="text-[15px] font-semibold text-[#111] mb-5">
+              Revenus du foyer
+            </h2>
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
+              <ChampUnite id="bf-revenus" libelle="Revenu mensuel net" unite="FCFA" aide="Cumulé si plusieurs revenus dans le foyer." valeur={revenus} surChange={setRevenus} placeholder="Ex: 250 000" milliers />
+              <ChampUnite id="bf-foyer" libelle="Taille du foyer" unite="pers." aide="Adultes et enfants à charge." valeur={foyerSize} surChange={setFoyerSize} placeholder="Ex: 5" />
             </div>
-          ))}
-        </div>
-      </div>
+          </div>
 
-      {!hasInput ? (
+          <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+            <h3 className="text-[15px] font-semibold text-[#111] mb-5">
+              Dépenses mensuelles par poste
+            </h3>
+            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
+              {EXPENSE_CATEGORIES.map((cat) => (
+                <ChampUnite
+                  key={cat.key}
+                  id={`bf-${cat.key}`}
+                  libelle={cat.label}
+                  unite="FCFA"
+                  aide={cat.hint}
+                  valeur={expenses[cat.key]}
+                  surChange={(brute) => setExpenses((prev) => ({ ...prev, [cat.key]: brute }))}
+                  placeholder={cat.placeholder}
+                  milliers
+                />
+              ))}
+            </div>
+          </div>
+        </>
+      }
+      vide={
         <EmptyState
           icon={Wallet}
           message="Renseignez vos revenus et au moins une dépense pour obtenir une analyse et des recommandations personnalisées."
         />
-      ) : calc ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[13px] text-white/70 mb-1">Total dépenses</p>
-              <p className="text-2xl font-bold">{fmt(calc.totalDepenses)} FCFA</p>
-            </div>
-            <div
-              className={`p-6 rounded-xl border ${
-                calc.reste >= 0 ? 'bg-white border-black/6' : 'bg-white border-[#111]'
-              }`}
-            >
-              <p className="text-[13px] text-gray-600 mb-1">
-                {calc.reste >= 0 ? 'Reste à épargner' : 'Déficit'}
-              </p>
-              <p className="text-2xl font-bold text-[#111]">
-                {calc.reste >= 0 ? '+' : ''}
-                {fmt(calc.reste)} FCFA
-              </p>
-            </div>
-            <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[13px] text-gray-600 mb-1">Taux d&rsquo;épargne</p>
-              <p className="text-2xl font-bold text-[#111]">
-                {pourcentFr(calc.tauxEpargne, 1)}
-              </p>
-            </div>
-          </div>
-
-          {pieData && (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              <GraphRepartition
-                capital={pieData.capital}
-                interest={pieData.interest}
-                title="Dépenses vs épargne"
-                capitalLabel="Dépenses"
-                interestLabel="Reste à épargner"
-              />
+      }
+      resultat={
+        calc ? (
+          <BlocResultat
+            rappel={<>Revenu mensuel&nbsp;: {fmt(numRevenus)}&nbsp;FCFA{numFoyer > 0 ? <>, foyer de {numFoyer}&nbsp;personne{numFoyer > 1 ? 's' : ''}</> : null}</>}
+            libelle="Total dépenses"
+            valeur={<Montant valeur={fmt(calc.totalDepenses)} />}
+            secondaires={[
+              {
+                libelle: calc.reste >= 0 ? 'Reste à épargner' : 'Déficit',
+                valeur: <Montant valeur={`${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)}`} />,
+              },
+              { libelle: "Taux d'épargne", valeur: pourcentFr(calc.tauxEpargne, 1) },
+            ]}
+            parts={[
+              { libelle: 'Dépenses', valeur: calc.totalDepenses },
+              { libelle: 'Reste à épargner', valeur: Math.max(calc.reste, 0) },
+            ]}
+          />
+        ) : null
+      }
+      suite={
+        calc ? (
+          <>
+            <div className="grid gap-6 lg:grid-cols-2 items-start">
               <div className="bg-white border border-black/6 rounded-xl p-6">
                 <h3 className="text-[15px] font-semibold text-[#111] mb-4">
                   Répartition par poste (% des revenus)
@@ -341,27 +307,8 @@ export function BudgetFamilial() {
                   })}
                 </div>
               </div>
+              <AutoAnalysis paragraphs={analysis} />
             </div>
-          )}
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ResultSummary
-              items={[
-                { label: 'Revenu mensuel', value: `${fmt(numRevenus)} FCFA` },
-                { label: 'Total des dépenses', value: `${fmt(calc.totalDepenses)} FCFA` },
-                {
-                  label: calc.reste >= 0 ? 'Reste mensuel' : 'Déficit',
-                  value: `${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)} FCFA`,
-                  highlight: true,
-                },
-                { label: "Taux d'épargne", value: pourcentFr(calc.tauxEpargne, 1) },
-                ...(calc.perPersonDaily !== null
-                  ? [{ label: 'Dépense / personne / jour', value: `${fmt(calc.perPersonDaily)} FCFA` }]
-                  : []),
-              ]}
-            />
-            <AutoAnalysis paragraphs={analysis} />
-          </div>
 
           <div className="bg-background border border-black/6 rounded-xl p-6">
             <h3 className="text-[15px] font-semibold text-[#111] mb-4">
@@ -419,8 +366,9 @@ export function BudgetFamilial() {
               recommendations,
             }}
           />
-        </>
-      ) : null}
-    </div>
+          </>
+        ) : null
+      }
+    />
   );
 }

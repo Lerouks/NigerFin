@@ -2,14 +2,9 @@
 
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { ResultSummary } from './ResultSummary';
 
 // Perf H-1 : recharts (~80 KB) charge seulement quand l'utilisateur calcule
 // pour la premiere fois.
-const GraphRepartition = dynamic(
-  () => import('./GraphRepartition').then((m) => m.GraphRepartition),
-  { ssr: false },
-);
 const GraphEvolution = dynamic(
   () => import('./GraphEvolution').then((m) => m.GraphEvolution),
   { ssr: false },
@@ -18,7 +13,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { Calculator } from 'lucide-react';
-import { ChampNombre } from './ChampNombre';
+import { ChampUnite } from './ChampNombre';
+import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
 
 function fmt(n: number): string {
@@ -116,98 +112,70 @@ export function SimulateurEmprunt() {
   }, [calc, numAmount, numRate, numDuration]);
 
   return (
-    <div className="space-y-8">
-      {/* Input fields */}
-      <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
-          Paramètres de l&apos;emprunt
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-          <div>
-            <label htmlFor="emprunt-montant" className="block text-[13px] font-medium text-gray-700 mb-2">
-              Montant (FCFA)
-            </label>
-            <ChampNombre id="emprunt-montant" valeur={amount} surChange={setAmount} placeholder="Ex: 5 000 000" milliers />
-          </div>
-          <div>
-            <label htmlFor="emprunt-taux" className="block text-[13px] font-medium text-gray-700 mb-2">
-              Taux annuel (%)
-            </label>
-            <ChampNombre id="emprunt-taux" valeur={rate} surChange={setRate} placeholder="Ex: 8" decimales />
-          </div>
-          <div>
-            <label htmlFor="emprunt-duree" className="block text-[13px] font-medium text-gray-700 mb-2">
-              Durée (mois)
-            </label>
-            <ChampNombre id="emprunt-duree" valeur={duration} surChange={setDuration} placeholder="Ex: 24" />
+    <MiseEnPageSimulateur
+      formulaire={
+        <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+          <h2 className="text-[15px] font-semibold text-[#111] mb-5">
+            Paramètres de l&apos;emprunt
+          </h2>
+          <div className="space-y-5">
+            <ChampUnite id="emprunt-montant" libelle="Montant" unite="FCFA" valeur={amount} surChange={setAmount} placeholder="Ex: 5 000 000" milliers />
+            {/* Taux et durée côte à côte, même sur téléphone : le résultat remonte. */}
+            <div className="grid grid-cols-2 gap-4">
+              <ChampUnite id="emprunt-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 8" decimales />
+              <ChampUnite id="emprunt-duree" libelle="Durée" unite="mois" valeur={duration} surChange={setDuration} placeholder="Ex: 24" />
+            </div>
           </div>
         </div>
-      </div>
-
-      {/* Empty state or results */}
-      {!hasInput ? (
-        <EmptyState icon={Calculator} />
-      ) : calc ? (
-        <>
-          {/* KPI cards */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[13px] text-white/70 mb-1">Mensualité</p>
-              <p className="text-2xl font-bold">{fmt(calc.monthly)} FCFA</p>
-            </div>
-            <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[13px] text-gray-600 mb-1">Coût total du crédit</p>
-              <p className="text-2xl font-bold">{fmt(calc.totalCost)} FCFA</p>
-            </div>
-            <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[13px] text-gray-600 mb-1">Total des intérêts</p>
-              <p className="text-2xl font-bold">{fmt(calc.totalInterest)} FCFA</p>
-            </div>
-          </div>
-
-          {/* Charts */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <GraphRepartition capital={numAmount} interest={calc.totalInterest} />
-            <GraphEvolution data={calc.schedule} />
-          </div>
-
-          {/* Summary + Analysis */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ResultSummary
-              items={[
-                { label: 'Mensualité estimée', value: `${fmt(calc.monthly)} FCFA`, highlight: true },
-                { label: 'Coût total des intérêts', value: `${fmt(calc.totalInterest)} FCFA` },
-                { label: 'Coût total du crédit', value: `${fmt(calc.totalCost)} FCFA` },
-                { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
-                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
-                { label: 'Durée', value: `${numDuration} mois` },
-              ]}
-            />
-            <AutoAnalysis paragraphs={analysis} />
-          </div>
-
-          <PdfDownloadButton
-            hasResults={!!calc}
-            options={{
-              title: "Simulateur d'Emprunt",
-              params: [
-                { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
-                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
-                { label: 'Durée', value: `${numDuration} mois` },
-              ],
-              results: [
-                { label: 'Mensualité estimée', value: `${fmt(calc.monthly)} FCFA` },
-                { label: 'Coût total du crédit', value: `${fmt(calc.totalCost)} FCFA` },
-                { label: 'Total des intérêts', value: `${fmt(calc.totalInterest)} FCFA` },
-              ],
-              table: {
-                head: ['Mois', 'Capital restant', 'Intérêts cumulés'],
-                body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
-              },
-            }}
+      }
+      vide={<EmptyState icon={Calculator} />}
+      resultat={
+        calc ? (
+          <BlocResultat
+            rappel={<>{fmt(numAmount)}&nbsp;FCFA à {tauxSaisiFr(numRate)} sur {numDuration}&nbsp;mois</>}
+            libelle="Mensualité"
+            valeur={<Montant valeur={fmt(calc.monthly)} />}
+            secondaires={[
+              { libelle: 'Coût total du crédit', valeur: <Montant valeur={fmt(calc.totalCost)} /> },
+              { libelle: 'Total des intérêts', valeur: <Montant valeur={fmt(calc.totalInterest)} /> },
+            ]}
+            parts={[
+              { libelle: 'Capital', valeur: numAmount },
+              { libelle: 'Intérêts', valeur: calc.totalInterest },
+            ]}
           />
-        </>
-      ) : null}
-    </div>
+        ) : null
+      }
+      suite={
+        calc ? (
+          <div className="grid gap-6 lg:grid-cols-2 items-start">
+            <GraphEvolution data={calc.schedule} />
+            <div className="space-y-6">
+              <AutoAnalysis paragraphs={analysis} />
+              <PdfDownloadButton
+                hasResults={!!calc}
+                options={{
+                  title: "Simulateur d'Emprunt",
+                  params: [
+                    { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
+                    { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
+                    { label: 'Durée', value: `${numDuration} mois` },
+                  ],
+                  results: [
+                    { label: 'Mensualité estimée', value: `${fmt(calc.monthly)} FCFA` },
+                    { label: 'Coût total du crédit', value: `${fmt(calc.totalCost)} FCFA` },
+                    { label: 'Total des intérêts', value: `${fmt(calc.totalInterest)} FCFA` },
+                  ],
+                  table: {
+                    head: ['Mois', 'Capital restant', 'Intérêts cumulés'],
+                    body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
+                  },
+                }}
+              />
+            </div>
+          </div>
+        ) : null
+      }
+    />
   );
 }

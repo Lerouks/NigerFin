@@ -113,3 +113,33 @@ export function ChampNombre({
     />
   );
 }
+
+/**
+ * Champ avec son libellé et son unité dans la case (« FCFA », « % », « mois »),
+ * présentation « Côte à côte » du 30/11/2026. Même valeur brute transmise.
+ */
+export function ChampUnite({
+  libelle,
+  unite,
+  aide,
+  ...champ
+}: Omit<ChampNombreProps, 'className' | 'style'> & { libelle: string; unite: string; aide?: string }) {
+  const marge = unite.length <= 1 ? 'pr-10' : unite.length <= 4 ? 'pr-14' : 'pr-16';
+  return (
+    <div>
+      <label htmlFor={champ.id} className="block text-[13px] font-medium text-gray-700 mb-2">
+        {libelle}
+      </label>
+      <div className="relative">
+        <ChampNombre
+          {...champ}
+          className={`w-full border border-black/8 pl-4 ${marge} py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px] tabular-nums`}
+        />
+        <span className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 text-[14px] text-gray-500">
+          {unite}
+        </span>
+      </div>
+      {aide ? <p className="text-[12px] text-gray-600 mt-1">{aide}</p> : null}
+    </div>
+  );
+}

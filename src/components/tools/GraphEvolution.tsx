@@ -94,12 +94,13 @@ export function GraphEvolution({
           </AreaChart>
         </ResponsiveContainer>
       </div>
-      <div className="flex items-center gap-6 mt-4">
-        <div className="flex items-center gap-2">
+      {/* Chaque entrée de légende reste sur une ligne (« Capital / restant » à 320 px). */}
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <div className="w-3 h-0.5 bg-[#111]" />
           <span className="text-[12px] text-gray-500">{capitalLabel}</span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 whitespace-nowrap">
           <div className="w-3 h-0.5 bg-[#8a8e95]" />
           <span className="text-[12px] text-gray-500">{interestLabel}</span>
         </div>

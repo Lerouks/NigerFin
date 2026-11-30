@@ -1,6 +1,7 @@
 'use client';
 
 import { TrendingUp } from 'lucide-react';
+import { paragrapheFr } from '@/lib/typographie-fr';
 
 interface AutoAnalysisProps {
   paragraphs: string[];
@@ -20,7 +21,8 @@ export function AutoAnalysis({ paragraphs }: AutoAnalysisProps) {
       <div className="space-y-3">
         {paragraphs.map((p, i) => (
           <p key={i} className="text-[14px] text-gray-600 leading-relaxed">
-            {p}
+            {/* Fins de ligne soudées : jamais « 5 000 000 » / « FCFA », ni un mot-outil seul en bout de ligne. */}
+            {paragrapheFr(p)}
           </p>
         ))}
       </div>

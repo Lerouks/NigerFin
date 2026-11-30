@@ -159,8 +159,9 @@ export function ToolSeoContent({ slug }: { slug: string }) {
 
   return (
     <section className="border-t border-black/6 bg-white">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-        <div className="prose prose-sm sm:prose-base max-w-none">
+      {/* Même bord gauche que l'en-tête et le simulateur (30/11/2026). */}
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
+        <div className="prose prose-sm sm:prose-base max-w-3xl">
           <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 mb-10 text-justify hyphens-auto">
             {ponctuationFr(content.intro)}
           </p>

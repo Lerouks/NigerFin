@@ -2,7 +2,7 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, Calculator, Percent, Banknote, BarChart3, TrendingUp, Wallet, Lock, Loader2 } from 'lucide-react';
+import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
 
@@ -69,15 +69,6 @@ const toolComponents: Record<string, React.ComponentType> = {
   'budget-familial': BudgetFamilial,
 };
 
-const toolIcons: Record<string, React.ComponentType<{ className?: string }>> = {
-  'emprunt': Calculator,
-  'interets-simples': Percent,
-  // Un billet, pas le « $ » : le salaire se compte en francs CFA (30/11/2026).
-  'salaire': Banknote,
-  'indices-economiques': BarChart3,
-  'interets-composes': TrendingUp,
-  'budget-familial': Wallet,
-};
 
 /* ─── Contenu éducatif par outil ─── */
 const toolEducation: Record<string, { sections: { heading: string; body: string }[] }> = {
@@ -293,18 +284,18 @@ Les données sont mises à jour régulièrement pour refléter les dernières pu
 export function ToolContent({ slug, title, description, isPremium }: ToolContentProps) {
   const { isSignedIn, userRole } = useAuth();
   const ToolComponent = toolComponents[slug];
-  const Icon = toolIcons[slug] || Calculator;
   const education = toolEducation[slug];
   const canAccess = !isPremium || (isSignedIn && (userRole === 'premium' || userRole === 'admin'));
   const needsGate = !canAccess;
 
   return (
     <div className="min-h-screen bg-background">
+      {/* Largeur « Côte à côte » (30/11/2026) : formulaire et résultat côte à côte
+          sur ordinateur, en-tête et textes alignés sur le même bord gauche. */}
       <section className="bg-[#111] text-white py-10 md:py-14">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <Link href="/simulateurs" className="inline-flex items-center gap-1.5 min-h-[44px] -my-3 mb-3 text-[14px] text-white/70 hover:text-white transition-colors"><ArrowLeft className="w-4 h-4" />Tous les simulateurs</Link>
           <div className="flex items-center gap-4">
-            <div className="hidden sm:flex w-12 h-12 shrink-0 bg-white/8 rounded-xl items-center justify-center"><Icon className="w-6 h-6 text-white/70" /></div>
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
                 {/* Titre en gros caractères : typographie seule, sans les longs blocs
@@ -319,9 +310,9 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
       </section>
 
       <section className="py-10 md:py-14">
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {needsGate ? (
-            <div className="text-center py-20 bg-white border border-black/6 rounded-xl">
+            <div className="max-w-4xl text-center py-20 bg-white border border-black/6 rounded-xl">
               <Lock className="w-12 h-12 text-gray-300 mx-auto mb-4" />
               <h2 className="text-2xl font-bold mb-3">Simulateur Premium</h2>
               <p className="text-gray-600 mb-8 max-w-md mx-auto">
@@ -343,8 +334,8 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
       {/* ─── Contenu éducatif ─── */}
       {education && (
         <section className="pb-10 md:pb-14">
-          <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-white border border-black/6 rounded-xl divide-y divide-black/6">
+          <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div className="max-w-4xl bg-white border border-black/6 rounded-xl divide-y divide-black/6">
               {education.sections.map((sec, i) => (
                 <div key={i} className="px-6 sm:px-8 py-8">
                   <h2 className="text-xl font-bold text-[#111] mb-4">{typographieFr(sec.heading)}</h2>

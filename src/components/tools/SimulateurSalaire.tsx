@@ -6,6 +6,7 @@ import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { ChampNombre } from './ChampNombre';
 import { EmptyState } from './EmptyState';
 import { pourcentFr } from './format';
+import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 
 /* ─── ITS brackets (Art. 150 nouveau, Ord. N°2025-44) ─── */
 const ITS_BRACKETS = [
@@ -241,11 +242,15 @@ export default function SimulateurSalaireNiger() {
   const c = useMemo(() => brut > 0 ? compute(brut, charges) : null, [brut, charges]);
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+    <MiseEnPageSimulateur
+      long
+      formulaire={
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
       {/* ─── Input section ─── */}
       <div style={S.card}>
         <div style={S.sectionTitle}>Salaire brut mensuel</div>
-        <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
+        {/* L'unité dans la case, comme les autres simulateurs (présentation B, 30/11/2026). */}
+        <div style={{ position: 'relative', marginBottom: 16 }}>
           <ChampNombre
             id="salaire-brut"
             valeur={inputVal}
@@ -258,11 +263,11 @@ export default function SimulateurSalaireNiger() {
             aria-label="Salaire brut mensuel"
             className="tabular-nums"
             style={{
-              flex: 1, minWidth: 0, width: '100%', border: '1px solid rgba(0,0,0,0.08)', padding: '14px 16px', borderRadius: 10,
+              width: '100%', border: '1px solid rgba(0,0,0,0.08)', padding: '14px 64px 14px 16px', borderRadius: 10,
               fontSize: 16, background: '#fafaf9', outline: 'none', fontWeight: 500,
             }}
           />
-          <span style={{ fontSize: 14, color: '#6b7280', whiteSpace: 'nowrap', flexShrink: 0 }}>F CFA</span>
+          <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: '#6b7280', whiteSpace: 'nowrap', pointerEvents: 'none' }}>F CFA</span>
         </div>
         <input
           type="range" min={0} max={MAX_BRUT} step={5000} value={brut}
@@ -324,52 +329,50 @@ export default function SimulateurSalaireNiger() {
           Je suis employeur
         </button>
       </div>
-
-      {/* ─── Empty state ─── */}
-      {!c && (
-        <EmptyState icon={Banknote} message="Saisissez un salaire brut pour lancer la simulation." />
-      )}
-
-      {/* ━━━ SALARIED VIEW ━━━ */}
-      {c && mode === 'salarie' && (
-        <>
-          {/* Main results */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-            <div style={S.cardDark}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Salaire NET perçu</div>
-              <div style={S.bigVal}><AnimVal value={c.salaireNet} /></div>
-            </div>
-            <div style={{ ...S.cardDark, background: '#1a1a1a' }}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>ITS du mois</div>
-              <div style={S.bigVal}><AnimVal value={c.its} /></div>
-            </div>
-          </div>
-
-          {/* Distribution bar */}
-          <div style={S.card}>
-            <div style={S.sectionTitle}>Répartition du brut</div>
-            <div style={{ display: 'flex', gap: 2, borderRadius: 7, overflow: 'hidden', marginBottom: 16 }}>
-              <div style={S.barSegment('#111', (c.salaireNet / c.brut) * 100)} />
-              <div style={S.barSegment('#5f6368', (c.its / c.brut) * 100)} />
-              <div style={S.barSegment('#8a8e95', (c.cnssSal / c.brut) * 100)} />
-              <div style={S.barSegment('#c4c7cc', (c.inamSal / c.brut) * 100)} />
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-              {[
-                { label: 'Net', color: '#111', pct: (c.salaireNet / c.brut) * 100 },
-                { label: 'ITS', color: '#5f6368', pct: (c.its / c.brut) * 100 },
-                { label: 'CNSS', color: '#8a8e95', pct: (c.cnssSal / c.brut) * 100 },
-                { label: 'INAM', color: '#c4c7cc', pct: (c.inamSal / c.brut) * 100 },
-              ].map((s) => (
-                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: s.color }} />
-                  <span style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>{pourcentFr(s.pct, 1)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
+        </div>
+      }
+      vide={<EmptyState icon={Banknote} message="Saisissez un salaire brut pour lancer la simulation." />}
+      resultat={
+        c ? (
+          mode === 'salarie' ? (
+            <BlocResultat
+              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;F&nbsp;CFA{c.charges > 0 ? <>, {c.charges}&nbsp;charge{c.charges > 1 ? 's' : ''} de famille</> : null}</>}
+              libelle="Salaire NET perçu"
+              valeur={<Montant valeur={<AnimVal value={c.salaireNet} suffix="" />} unite="F CFA" />}
+              secondaires={[
+                { libelle: 'ITS du mois', valeur: <Montant valeur={<AnimVal value={c.its} suffix="" />} unite="F CFA" /> },
+                { libelle: 'Taux effectif de prélèvement', valeur: pourcentFr(c.tauxEffectif, 2) },
+              ]}
+              parts={[
+                { libelle: 'Net', valeur: c.salaireNet },
+                { libelle: 'ITS', valeur: c.its },
+                { libelle: 'CNSS', valeur: c.cnssSal },
+                { libelle: 'INAM', valeur: c.inamSal },
+              ]}
+            />
+          ) : (
+            <BlocResultat
+              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;F&nbsp;CFA</>}
+              libelle="Coût total employeur"
+              valeur={<Montant valeur={<AnimVal value={c.coutTotal} suffix="" />} unite="F CFA" />}
+              secondaires={[
+                { libelle: 'Charges patronales', valeur: <Montant valeur={<AnimVal value={c.chargesPat} suffix="" />} unite="F CFA" /> },
+                { libelle: 'Surcoût par rapport au brut', valeur: pourcentFr(c.surcout, 2) },
+              ]}
+              parts={[
+                { libelle: 'Brut', valeur: c.brut },
+                { libelle: 'CNSS patronal', valeur: c.cnssPat },
+                { libelle: 'INAM patronal', valeur: c.inamPat },
+              ]}
+            />
+          )
+        ) : null
+      }
+      suite={
+        c ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
+            {mode === 'salarie' ? (
+              <>
           {/* Context phrase */}
           <div style={S.contextBox}>{salaryPhrase(c)}</div>
 
@@ -483,47 +486,9 @@ export default function SimulateurSalaireNiger() {
               </div>
             </div>
           </div>
-        </>
-      )}
-
-      {/* ━━━ EMPLOYER VIEW ━━━ */}
-      {c && mode === 'employeur' && (
-        <>
-          {/* Main results */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
-            <div style={S.cardDark}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Coût total employeur</div>
-              <div style={S.bigVal}><AnimVal value={c.coutTotal} /></div>
-            </div>
-            <div style={{ ...S.cardDark, background: '#1a1a1a' }}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Charges patronales</div>
-              <div style={S.bigVal}><AnimVal value={c.chargesPat} /></div>
-            </div>
-          </div>
-
-          {/* Distribution bar */}
-          <div style={S.card}>
-            <div style={S.sectionTitle}>Répartition du coût total</div>
-            <div style={{ display: 'flex', gap: 2, borderRadius: 7, overflow: 'hidden', marginBottom: 16 }}>
-              <div style={S.barSegment('#111', (c.brut / c.coutTotal) * 100)} />
-              <div style={S.barSegment('#8a8e95', (c.cnssPat / c.coutTotal) * 100)} />
-              <div style={S.barSegment('#c4c7cc', (c.inamPat / c.coutTotal) * 100)} />
-            </div>
-            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
-              {[
-                { label: 'Brut', color: '#111', pct: (c.brut / c.coutTotal) * 100 },
-                { label: 'CNSS patronal', color: '#8a8e95', pct: (c.cnssPat / c.coutTotal) * 100 },
-                { label: 'INAM patronal', color: '#c4c7cc', pct: (c.inamPat / c.coutTotal) * 100 },
-              ].map((s) => (
-                <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <div style={{ width: 10, height: 10, borderRadius: '50%', background: s.color }} />
-                  <span style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>{pourcentFr(s.pct, 1)}</span>
-                </div>
-              ))}
-            </div>
-          </div>
-
+              </>
+            ) : (
+              <>
           {/* Context phrase */}
           <div style={S.contextBox}>{employerPhrase(c)}</div>
 
@@ -619,11 +584,10 @@ export default function SimulateurSalaireNiger() {
               </div>
             </div>
           </div>
-        </>
-      )}
-
+              </>
+            )}
       {/* ─── PDF Download ─── */}
-      {c && (
+      {(
         <PdfDownloadButton
           hasResults={!!c}
           options={{
@@ -671,12 +635,15 @@ export default function SimulateurSalaireNiger() {
       )}
 
       {/* ─── Legal footer ─── */}
-      {c && (
+      {(
         <div style={S.footer}>
           Ces résultats sont fournis à titre purement indicatif sur la base de l&apos;Ordonnance N°2025-44 du 31 décembre 2025 portant loi de finances pour l&apos;année budgétaire 2026 (Art. 150 ITS nouveau, abattement charges de famille LF 2026). Ils ne constituent pas un avis fiscal, comptable ou juridique et ne sauraient engager la responsabilité de NFI REPORT. Consultez un expert-comptable agréé ou l&apos;administration fiscale nigérienne (DGI) pour toute situation spécifique. CNSS salarié 3,6% / patronal 16,4% · base plafonnée à 500 000 F CFA/mois · INAM salarié 2,5% / patronal 7,5% · sans plafond · Abattement forfaitaire 20% · Charges de famille : 0→0%, 1→7%, 2→12%, 3→17%, 4→22%, 5→25%, 6→27%, 7→30% · nfireport.com
         </div>
       )}
-    </div>
+          </div>
+        ) : null
+      }
+    />
   );
 }
 

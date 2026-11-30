@@ -2,13 +2,8 @@
 
 import { useState, useMemo } from 'react';
 import dynamic from 'next/dynamic';
-import { ResultSummary } from './ResultSummary';
 
 // Perf H-1 : recharts (~80 KB) charge seulement quand l'utilisateur calcule.
-const GraphRepartition = dynamic(
-  () => import('./GraphRepartition').then((m) => m.GraphRepartition),
-  { ssr: false },
-);
 const GraphEvolution = dynamic(
   () => import('./GraphEvolution').then((m) => m.GraphEvolution),
   { ssr: false },
@@ -17,7 +12,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { ChevronDown, TrendingUp } from 'lucide-react';
-import { ChampNombre } from './ChampNombre';
+import { ChampUnite } from './ChampNombre';
+import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
 
 function fmt(n: number): string {
@@ -155,165 +151,128 @@ export function InteretCompose() {
     return lines;
   }, [calc, numCapital, numRate, numYears, compoundsPerYear, hasContrib, numContrib, contribFrequency]);
 
-  return (
-    <div className="space-y-8">
-      <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
-          Paramètres du placement
-        </h2>
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          <div>
-            <label htmlFor="ic-capital" className="block text-[13px] font-medium text-gray-700 mb-2">Capital initial (FCFA)</label>
-            <ChampNombre id="ic-capital" valeur={capital} surChange={setCapital} placeholder="Ex: 1 000 000" milliers />
-          </div>
-          <div>
-            <label htmlFor="ic-taux" className="block text-[13px] font-medium text-gray-700 mb-2">Taux annuel (%)</label>
-            <ChampNombre id="ic-taux" valeur={rate} surChange={setRate} placeholder="Ex: 7" decimales />
-          </div>
-          <div>
-            <label htmlFor="ic-duree" className="block text-[13px] font-medium text-gray-700 mb-2">Durée (années)</label>
-            <ChampNombre id="ic-duree" valeur={years} surChange={setYears} placeholder="Ex: 5" decimales />
-          </div>
-          <div>
-            <label htmlFor="ic-capitalisation" className="block text-[13px] font-medium text-gray-700 mb-2">Capitalisation</label>
-            <div className="relative">
-              <select id="ic-capitalisation" value={compoundsPerYear} onChange={(e) => setCompoundsPerYear(Number(e.target.value))}
-                className="w-full appearance-none border border-black/8 pl-4 pr-10 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px]">
-                {COMPOUNDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-              </select>
-              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />
-            </div>
-          </div>
-        </div>
+  const selecteur = 'w-full appearance-none border border-black/8 pl-4 pr-10 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px]';
+  const chevron = <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />;
 
-        <div className="mt-6 pt-6 border-t border-black/6">
-          <h3 className="text-[15px] font-semibold text-[#111] mb-5">
-            Versements périodiques (optionnel)
-          </h3>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div>
-              <label htmlFor="ic-contrib-amount" className="block text-[13px] font-medium text-gray-700 mb-2">Montant du versement (FCFA)</label>
-              <ChampNombre id="ic-contrib-amount" valeur={contribAmount} surChange={setContribAmount} placeholder="Ex: 50 000" milliers />
+  return (
+    <MiseEnPageSimulateur
+      long
+      formulaire={
+        <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+          <h2 className="text-[15px] font-semibold text-[#111] mb-5">
+            Paramètres du placement
+          </h2>
+          <div className="space-y-5">
+            <ChampUnite id="ic-capital" libelle="Capital initial" unite="FCFA" valeur={capital} surChange={setCapital} placeholder="Ex: 1 000 000" milliers />
+            <div className="grid grid-cols-2 gap-4">
+              <ChampUnite id="ic-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 7" decimales />
+              <ChampUnite id="ic-duree" libelle="Durée" unite="ans" valeur={years} surChange={setYears} placeholder="Ex: 5" decimales />
             </div>
             <div>
-              <label htmlFor="ic-contrib-freq" className="block text-[13px] font-medium text-gray-700 mb-2">Fréquence</label>
+              <label htmlFor="ic-capitalisation" className="block text-[13px] font-medium text-gray-700 mb-2">Capitalisation</label>
               <div className="relative">
-                <select
-                  id="ic-contrib-freq"
-                  value={contribFrequency}
-                  onChange={(e) => setContribFrequency(Number(e.target.value))}
-                  className="w-full appearance-none border border-black/8 pl-4 pr-10 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px]"
-                >
-                  {CONTRIB_FREQUENCIES.map((f) => (
-                    <option key={f.value} value={f.value}>{f.label}</option>
-                  ))}
+                <select id="ic-capitalisation" value={compoundsPerYear} onChange={(e) => setCompoundsPerYear(Number(e.target.value))} className={selecteur}>
+                  {COMPOUNDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
                 </select>
-                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />
+                {chevron}
               </div>
             </div>
           </div>
-          <p className="text-[12px] text-gray-600 mt-3">
-            Les versements sont ajoutés en fin de période et génèrent des intérêts à partir de la période suivante.
-          </p>
-        </div>
-      </div>
 
-      {!hasInput ? (
-        <EmptyState icon={TrendingUp} message="Renseignez le capital, le taux et la durée pour calculer les intérêts composés." />
-      ) : calc ? (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[13px] text-white/70 mb-1">Intérêts générés</p>
-              <p className="text-2xl font-bold">{fmt(calc.interest)} FCFA</p>
+          <div className="mt-6 pt-6 border-t border-black/6">
+            <h3 className="text-[15px] font-semibold text-[#111] mb-5">
+              Versements périodiques (optionnel)
+            </h3>
+            <div className="space-y-5">
+              <ChampUnite id="ic-contrib-amount" libelle="Montant du versement" unite="FCFA" valeur={contribAmount} surChange={setContribAmount} placeholder="Ex: 50 000" milliers />
+              <div>
+                <label htmlFor="ic-contrib-freq" className="block text-[13px] font-medium text-gray-700 mb-2">Fréquence</label>
+                <div className="relative">
+                  <select id="ic-contrib-freq" value={contribFrequency} onChange={(e) => setContribFrequency(Number(e.target.value))} className={selecteur}>
+                    {CONTRIB_FREQUENCIES.map((f) => (
+                      <option key={f.value} value={f.value}>{f.label}</option>
+                    ))}
+                  </select>
+                  {chevron}
+                </div>
+              </div>
             </div>
-            <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[13px] text-gray-600 mb-1">Montant final</p>
-              <p className="text-2xl font-bold">{fmt(calc.total)} FCFA</p>
-            </div>
-            <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[13px] text-gray-600 mb-1">
-                {hasContrib ? 'Total investi' : 'Bonus vs intérêt simple'}
-              </p>
-              <p className="text-2xl font-bold">
-                {hasContrib ? `${fmt(calc.totalInvested)} FCFA` : `+${fmt(calc.bonus)} FCFA`}
-              </p>
-            </div>
+            <p className="text-[12px] text-gray-600 mt-3">
+              Les versements sont ajoutés en fin de période et génèrent des intérêts à partir de la période suivante.
+            </p>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <GraphRepartition
-              capital={calc.totalInvested}
-              interest={calc.interest}
-              title="Composition du montant final"
-              capitalLabel={hasContrib ? 'Capital + versements' : 'Capital investi'}
-              interestLabel="Intérêts générés"
-            />
+        </div>
+      }
+      vide={<EmptyState icon={TrendingUp} message="Renseignez le capital, le taux et la durée pour calculer les intérêts composés." />}
+      resultat={
+        calc ? (
+          <BlocResultat
+            rappel={<>{fmt(numCapital)}&nbsp;FCFA à {tauxSaisiFr(numRate)} pendant {numYears.toLocaleString('fr-FR')}&nbsp;an{numYears > 1 ? 's' : ''}{hasContrib ? <>, plus {fmt(numContrib)}&nbsp;FCFA par versement</> : null}</>}
+            libelle="Intérêts générés"
+            valeur={<Montant valeur={fmt(calc.interest)} />}
+            secondaires={[
+              { libelle: 'Montant final', valeur: <Montant valeur={fmt(calc.total)} /> },
+              hasContrib
+                ? { libelle: 'Total investi', valeur: <Montant valeur={fmt(calc.totalInvested)} /> }
+                : { libelle: 'Bonus vs intérêt simple', valeur: <Montant valeur={`+${fmt(calc.bonus)}`} /> },
+            ]}
+            parts={[
+              { libelle: hasContrib ? 'Capital et versements' : 'Capital investi', valeur: calc.totalInvested },
+              { libelle: 'Intérêts', valeur: calc.interest },
+            ]}
+          />
+        ) : null
+      }
+      suite={
+        calc ? (
+          <div className="grid gap-6 lg:grid-cols-2 items-start">
             <GraphEvolution
               data={calc.schedule}
               title="Évolution du placement"
               capitalLabel="Valeur du placement"
               interestLabel="Intérêts cumulés"
             />
+            <div className="space-y-6">
+              <AutoAnalysis paragraphs={analysis} />
+              <PdfDownloadButton
+                hasResults={!!calc}
+                options={{
+                  title: 'Intérêt Composé',
+                  params: [
+                    { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
+                    { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
+                    { label: 'Durée', value: `${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''}` },
+                    { label: 'Capitalisation', value: COMPOUNDS.find(c => c.value === compoundsPerYear)?.label || '' },
+                    ...(hasContrib
+                      ? [
+                          { label: 'Versement périodique', value: `${fmt(numContrib)} FCFA` },
+                          { label: 'Fréquence des versements', value: CONTRIB_FREQUENCIES.find(f => f.value === contribFrequency)?.label || '' },
+                        ]
+                      : []),
+                  ],
+                  results: [
+                    { label: 'Intérêts générés', value: `${fmt(calc.interest)} FCFA` },
+                    { label: 'Montant final', value: `${fmt(calc.total)} FCFA` },
+                    ...(hasContrib
+                      ? [
+                          { label: 'Total des versements', value: `${fmt(calc.totalContributions)} FCFA` },
+                          { label: 'Total investi', value: `${fmt(calc.totalInvested)} FCFA` },
+                        ]
+                      : [
+                          { label: 'Intérêts simples (comparaison)', value: `${fmt(calc.simpleInterest)} FCFA` },
+                          { label: 'Bonus capitalisation', value: `+${fmt(calc.bonus)} FCFA` },
+                        ]),
+                  ],
+                  table: {
+                    head: ['Année', 'Valeur du capital', 'Intérêts cumulés'],
+                    body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
+                  },
+                }}
+              />
+            </div>
           </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <ResultSummary
-              items={[
-                { label: 'Intérêts générés', value: `${fmt(calc.interest)} FCFA`, highlight: true },
-                { label: 'Montant final', value: `${fmt(calc.total)} FCFA` },
-                { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
-                ...(hasContrib
-                  ? [
-                      { label: 'Total des versements', value: `${fmt(calc.totalContributions)} FCFA` },
-                      { label: 'Total investi', value: `${fmt(calc.totalInvested)} FCFA` },
-                    ]
-                  : [
-                      { label: 'Intérêts simples (comparaison)', value: `${fmt(calc.simpleInterest)} FCFA` },
-                      { label: 'Bonus capitalisation', value: `+${fmt(calc.bonus)} FCFA` },
-                    ]),
-              ]}
-            />
-            <AutoAnalysis paragraphs={analysis} />
-          </div>
-
-          <PdfDownloadButton
-            hasResults={!!calc}
-            options={{
-              title: 'Intérêt Composé',
-              params: [
-                { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
-                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
-                { label: 'Durée', value: `${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''}` },
-                { label: 'Capitalisation', value: COMPOUNDS.find(c => c.value === compoundsPerYear)?.label || '' },
-                ...(hasContrib
-                  ? [
-                      { label: 'Versement périodique', value: `${fmt(numContrib)} FCFA` },
-                      { label: 'Fréquence des versements', value: CONTRIB_FREQUENCIES.find(f => f.value === contribFrequency)?.label || '' },
-                    ]
-                  : []),
-              ],
-              results: [
-                { label: 'Intérêts générés', value: `${fmt(calc.interest)} FCFA` },
-                { label: 'Montant final', value: `${fmt(calc.total)} FCFA` },
-                ...(hasContrib
-                  ? [
-                      { label: 'Total des versements', value: `${fmt(calc.totalContributions)} FCFA` },
-                      { label: 'Total investi', value: `${fmt(calc.totalInvested)} FCFA` },
-                    ]
-                  : [
-                      { label: 'Intérêts simples (comparaison)', value: `${fmt(calc.simpleInterest)} FCFA` },
-                      { label: 'Bonus capitalisation', value: `+${fmt(calc.bonus)} FCFA` },
-                    ]),
-              ],
-              table: {
-                head: ['Année', 'Valeur du capital', 'Intérêts cumulés'],
-                body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
-              },
-            }}
-          />
-        </>
-      ) : null}
-    </div>
+        ) : null
+      }
+    />
   );
 }

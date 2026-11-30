@@ -11,6 +11,10 @@ export interface MacroData {
   gdp: WorldBankIndicator[];
   gdpGrowth: WorldBankIndicator[];
   gdpPerCapita: WorldBankIndicator[];
+  /** PIB en francs CFA courants, tel que publié par la Banque mondiale. */
+  gdpFcfa: WorldBankIndicator[];
+  /** PIB par habitant en francs CFA courants. */
+  gdpPerCapitaFcfa: WorldBankIndicator[];
   inflation: WorldBankIndicator[];
   debt: WorldBankIndicator[];
   population: WorldBankIndicator[];
@@ -20,6 +24,12 @@ const INDICATORS: Record<string, string> = {
   gdp: 'NY.GDP.MKTP.CD',
   gdpGrowth: 'NY.GDP.MKTP.KD.ZG',
   gdpPerCapita: 'NY.GDP.PCAP.CD',
+  // 30/11/2026 : le PIB s'affichait en francs CFA en convertissant les dollars
+  // avec 655,957, qui est la parité de l'EURO. En 2025 le dollar valait en
+  // moyenne 581,93 F CFA (PA.NUS.FCRF) : le PIB était gonflé de 13 %. La
+  // Banque mondiale publie le PIB directement en monnaie locale.
+  gdpFcfa: 'NY.GDP.MKTP.CN',
+  gdpPerCapitaFcfa: 'NY.GDP.PCAP.CN',
   inflation: 'FP.CPI.TOTL.ZG',
   debt: 'GC.DOD.TOTL.GD.ZS',
   population: 'SP.POP.TOTL',
@@ -61,6 +71,8 @@ export class WorldBankService extends BaseDataService {
       gdp: result.gdp || [],
       gdpGrowth: result.gdpGrowth || [],
       gdpPerCapita: result.gdpPerCapita || [],
+      gdpFcfa: result.gdpFcfa || [],
+      gdpPerCapitaFcfa: result.gdpPerCapitaFcfa || [],
       inflation: result.inflation || [],
       debt: result.debt || [],
       population: result.population || [],
@@ -68,7 +80,8 @@ export class WorldBankService extends BaseDataService {
   }
 
   async getMacro(country: string = 'NER') {
-    return this.getOrFetch(`macro_${country}`, () => this.fetch(country));
+    // Clé v2 (30/11/2026) : les données en cache d'avant n'ont pas les séries en F CFA.
+    return this.getOrFetch(`macro_v2_${country}`, () => this.fetch(country));
   }
 }
 

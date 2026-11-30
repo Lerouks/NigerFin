@@ -47,7 +47,7 @@ class DataOrchestrator {
 
     const worldBank = wbResult.status === 'fulfilled'
       ? wbResult.value.data
-      : { gdp: [], gdpGrowth: [], gdpPerCapita: [], inflation: [], debt: [], population: [] };
+      : { gdp: [], gdpGrowth: [], gdpPerCapita: [], gdpFcfa: [], gdpPerCapitaFcfa: [], inflation: [], debt: [], population: [] };
 
     const imf = imfResult.status === 'fulfilled'
       ? imfResult.value.data

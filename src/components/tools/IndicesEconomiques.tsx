@@ -70,7 +70,7 @@ function diffTrend(current: number, previous: number | null): { change: string; 
 }
 
 export function IndicesEconomiques() {
-  const { data: macroData, isLoading, lastUpdated, source } = useNigerMacro();
+  const { data: macroData, isLoading, lastUpdated } = useNigerMacro();
 
   const { indicators, gdpSeries } = useMemo(() => {
     if (!macroData) return { indicators: [] as Indicator[], gdpSeries: [] as { year: string; pib: number; croissance: number }[] };
@@ -79,11 +79,14 @@ export function IndicesEconomiques() {
     const imf = macroData.imf;
     const list: Indicator[] = [];
 
-    // ── PIB (USD converti en FCFA, 1 USD ≈ 655.957 XOF parité fixe) ──
-    const latestGDP = latestValue(wb.gdp);
+    // ── PIB en francs CFA, publié tel quel par la Banque mondiale ──
+    // Avant le 30/11/2026 : dollars × 655,957 (parité de l'euro, pas du
+    // dollar), soit 14 199 milliards pour 2025 au lieu de 12 597.
+    const gdpFcfa = wb.gdpFcfa ?? [];
+    const latestGDP = latestValue(gdpFcfa);
     if (latestGDP && latestGDP.value !== null) {
-      const gdpBillionFCFA = Math.round((latestGDP.value * 655.957) / 1e9);
-      const prevGDP = prevValue(wb.gdp);
+      const gdpBillionFCFA = Math.round(latestGDP.value / 1e9);
+      const prevGDP = prevValue(gdpFcfa);
       const pctChange = prevGDP && prevGDP.value ? ((latestGDP.value - prevGDP.value) / prevGDP.value) * 100 : null;
       list.push({
         key: 'gdp',
@@ -143,10 +146,10 @@ export function IndicesEconomiques() {
     }
 
     // ── PIB par habitant ──
-    const latestGDPPC = latestValue(wb.gdpPerCapita);
-    const prevGDPPC = prevValue(wb.gdpPerCapita);
+    const latestGDPPC = latestValue(wb.gdpPerCapitaFcfa ?? []);
+    const prevGDPPC = prevValue(wb.gdpPerCapitaFcfa ?? []);
     if (latestGDPPC && latestGDPPC.value !== null) {
-      const pcFCFA = Math.round(latestGDPPC.value * 655.957);
+      const pcFCFA = Math.round(latestGDPPC.value);
       const pctChange = prevGDPPC && prevGDPPC.value
         ? ((latestGDPPC.value - prevGDPPC.value) / prevGDPPC.value) * 100
         : null;
@@ -209,7 +212,7 @@ export function IndicesEconomiques() {
     }
 
     // ── Série PIB pour le graphique d'évolution ──
-    const gdpByYear = [...wb.gdp]
+    const gdpByYear = [...gdpFcfa]
       .filter((x) => x.value !== null)
       .sort((a, b) => a.year - b.year);
 
@@ -220,7 +223,7 @@ export function IndicesEconomiques() {
 
     const series = gdpByYear.map((point) => ({
       year: String(point.year),
-      pib: Math.round(((point.value ?? 0) * 655.957) / 1e9),
+      pib: Math.round((point.value ?? 0) / 1e9),
       croissance: Math.round(((gdpGrowthMap.get(point.year) ?? 0) * 100)) / 100,
     }));
 
@@ -327,7 +330,7 @@ export function IndicesEconomiques() {
 
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-[12px] text-gray-600">
-          Sources : Banque mondiale, FMI{source ? ` (${source})` : ''}. Parité XOF/USD fixe à 655,957.
+          Sources : Banque mondiale, FMI. PIB en francs CFA courants, tel que publié par la Banque mondiale.
         </p>
         {lastUpdated && (
           <p className="text-[12px] text-gray-600">

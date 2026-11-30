@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
-import { Calculator, TrendingUp, Percent, DollarSign, BarChart3, Wallet, ArrowRight, Lock, Wrench } from 'lucide-react';
+import { Calculator, TrendingUp, Percent, Banknote, BarChart3, Wallet, ArrowRight, Lock, Wrench } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
@@ -18,7 +18,9 @@ const iconMap: Record<string, React.ComponentType<{ className?: string }>> = {
   Calculator,
   TrendingUp,
   Percent,
-  DollarSign,
+  // Le nom « DollarSign » reste la clé des données ; l'icône est un billet,
+  // le salaire se comptant en francs CFA (30/11/2026).
+  DollarSign: Banknote,
   BarChart3,
   Wallet,
   Wrench,

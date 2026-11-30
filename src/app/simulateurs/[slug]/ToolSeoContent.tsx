@@ -1,3 +1,5 @@
+import { paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
+
 interface ToolSeoBlock {
   intro: string;
   howItWorks: { title: string; body: string };
@@ -160,31 +162,31 @@ export function ToolSeoContent({ slug }: { slug: string }) {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
         <div className="prose prose-sm sm:prose-base max-w-none">
           <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 mb-10 text-justify hyphens-auto">
-            {content.intro}
+            {ponctuationFr(content.intro)}
           </p>
 
           <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-3">
-            {content.howItWorks.title}
+            {typographieFr(content.howItWorks.title)}
           </h2>
           <p className="text-[15px] leading-relaxed text-gray-700 mb-8 text-justify hyphens-auto">
-            {content.howItWorks.body}
+            {ponctuationFr(content.howItWorks.body)}
           </p>
 
           <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-3">
-            {content.context.title}
+            {typographieFr(content.context.title)}
           </h2>
           <p className="text-[15px] leading-relaxed text-gray-700 mb-8 text-justify hyphens-auto">
-            {content.context.body}
+            {ponctuationFr(content.context.body)}
           </p>
 
           <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-4">
-            {content.tips.title}
+            {typographieFr(content.tips.title)}
           </h2>
           <ul className="space-y-2.5 text-[15px] text-gray-700">
             {content.tips.bullets.map((tip) => (
               <li key={tip} className="flex items-start gap-3">
                 <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-                <span className="leading-relaxed">{tip}</span>
+                <span className="leading-relaxed">{paragrapheFr(tip)}</span>
               </li>
             ))}
           </ul>

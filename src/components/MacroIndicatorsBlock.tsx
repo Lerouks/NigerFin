@@ -23,9 +23,10 @@ const TREND_ICON = {
   neutral: Minus,
 } as const;
 
+// Charte NFI (30/11/2026) : ni vert ni rouge, la flèche dit le sens.
 const TREND_COLOR = {
-  up: 'text-emerald-600',
-  down: 'text-red-500',
+  up: 'text-[#111]',
+  down: 'text-[#111]',
   neutral: 'text-gray-500',
 } as const;
 
@@ -64,7 +65,7 @@ export function MacroIndicatorsBlock({
           )}
         </div>
         {asOf && (
-          <div className="font-mono text-[11px] uppercase tracking-[0.04em] text-gray-500 tabular-nums pb-1">
+          <div className="text-[12px] text-gray-500 tabular-nums pb-1">
             Mise à jour&nbsp;: {asOf}
           </div>
         )}
@@ -95,7 +96,7 @@ export function MacroIndicatorsBlock({
                   </p>
                 )}
                 {/* Source + periode, en monospace : la provenance du chiffre. */}
-                <div className="font-mono text-[10px] uppercase tracking-[0.04em] text-gray-400 mt-1.5 tabular-nums">
+                <div className="text-[12px] text-gray-500 mt-1.5 tabular-nums">
                   {[kpi.source, kpi.period].filter(Boolean).join(' · ')}
                 </div>
               </div>
@@ -123,7 +124,7 @@ export function MacroIndicatorsBlock({
 
       {/* Footer source */}
       {sourceLabel && (
-        <p className="font-mono text-[11px] text-gray-400 mt-5 text-right uppercase tracking-[0.04em]">
+        <p className="text-[12px] text-gray-500 mt-5 text-right">
           {sourceLabel}
         </p>
       )}

@@ -2,8 +2,47 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, Calculator, Percent, DollarSign, BarChart3, TrendingUp, Wallet, Lock, Loader2 } from 'lucide-react';
+import { ArrowLeft, Calculator, Percent, Banknote, BarChart3, TrendingUp, Wallet, Lock, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
+
+/* ─── Affichage des textes éducatifs (30/11/2026, affichage seulement) ───
+   Les mots ne changent pas. Typographie française (apostrophes, insécables,
+   milliers), et les lignes de liste (« - … », « 1. … ») ne sont plus
+   justifiées : sur téléphone, « - 300 001 à 400 000 » s'étirait en blancs.
+   Les paragraphes justifiés ne reçoivent que la ponctuation : souder les
+   petits mots y creusait d'autres blancs. */
+const LIGNE_DE_LISTE = /^(- |\d+\. )/;
+
+function avecGras(texte: string, typo: (t: string) => string = typographieFr) {
+  return typo(texte).split(/(\*\*[^*]+\*\*)/).map((part, k) =>
+    part.startsWith('**') && part.endsWith('**')
+      ? <strong key={k} className="font-semibold text-[#111]">{part.slice(2, -2)}</strong>
+      : <span key={k}>{part}</span>
+  );
+}
+
+function Paragraphe({ texte }: { texte: string }) {
+  const groupes: { liste: boolean; lignes: string[] }[] = [];
+  for (const ligne of texte.split('\n')) {
+    const liste = LIGNE_DE_LISTE.test(ligne);
+    const dernier = groupes[groupes.length - 1];
+    if (dernier && !liste && !dernier.liste) dernier.lignes.push(ligne);
+    else groupes.push({ liste, lignes: [ligne] });
+  }
+  return (
+    <div className="space-y-1">
+      {groupes.map((g, i) => (
+        <p
+          key={i}
+          className={g.liste ? 'text-left pl-4 -indent-4' : 'whitespace-pre-line text-justify hyphens-auto'}
+        >
+          {avecGras(g.lignes.join('\n'), g.liste ? typographieFr : ponctuationFr)}
+        </p>
+      ))}
+    </div>
+  );
+}
 
 const Spinner = () => <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
 
@@ -33,7 +72,8 @@ const toolComponents: Record<string, React.ComponentType> = {
 const toolIcons: Record<string, React.ComponentType<{ className?: string }>> = {
   'emprunt': Calculator,
   'interets-simples': Percent,
-  'salaire': DollarSign,
+  // Un billet, pas le « $ » : le salaire se compte en francs CFA (30/11/2026).
+  'salaire': Banknote,
   'indices-economiques': BarChart3,
   'interets-composes': TrendingUp,
   'budget-familial': Wallet,
@@ -262,15 +302,17 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
     <div className="min-h-screen bg-background">
       <section className="bg-[#111] text-white py-10 md:py-14">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8">
-          <Link href="/simulateurs" className="inline-flex items-center gap-1.5 text-[13px] text-white/70 hover:text-white/70 transition-colors mb-6"><ArrowLeft className="w-4 h-4" />Tous les simulateurs</Link>
+          <Link href="/simulateurs" className="inline-flex items-center gap-1.5 min-h-[44px] -my-3 mb-3 text-[14px] text-white/70 hover:text-white transition-colors"><ArrowLeft className="w-4 h-4" />Tous les simulateurs</Link>
           <div className="flex items-center gap-4">
-            <div className="w-12 h-12 bg-white/8 rounded-xl flex items-center justify-center"><Icon className="w-6 h-6 text-white/70" /></div>
-            <div>
-              <div className="flex items-center gap-3">
-                <h1 className="text-3xl font-bold">{title}</h1>
-                {isPremium && <span className="text-[10px] bg-white/10 text-white/60 px-2.5 py-1 rounded-full tracking-wider uppercase">Premium</span>}
+            <div className="hidden sm:flex w-12 h-12 shrink-0 bg-white/8 rounded-xl items-center justify-center"><Icon className="w-6 h-6 text-white/70" /></div>
+            <div className="min-w-0">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                {/* Titre en gros caractères : typographie seule, sans les longs blocs
+                    soudés de paragrapheFr, qui débordaient de l'écran sur iPhone SE. */}
+                <h1 className="text-[26px] leading-tight sm:text-3xl font-bold">{typographieFr(title)}</h1>
+                {isPremium && <span className="text-[12px] font-medium bg-white/10 text-white/70 px-2.5 py-1 rounded-full">Premium</span>}
               </div>
-              <p className="text-white/70 text-[14px] mt-1">{description}</p>
+              <p className="text-white/70 text-[14px] mt-1">{paragrapheFr(description)}</p>
             </div>
           </div>
         </div>
@@ -305,16 +347,10 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
             <div className="bg-white border border-black/6 rounded-xl divide-y divide-black/6">
               {education.sections.map((sec, i) => (
                 <div key={i} className="px-6 sm:px-8 py-8">
-                  <h2 className="text-xl font-bold text-[#111] mb-4">{sec.heading}</h2>
-                  <div className="text-[15px] text-[#374151] leading-[1.8] whitespace-pre-line [&>p]:mb-4 text-justify hyphens-auto">
+                  <h2 className="text-xl font-bold text-[#111] mb-4">{typographieFr(sec.heading)}</h2>
+                  <div className="text-[15px] text-[#374151] leading-[1.8] space-y-4">
                     {sec.body.split('\n\n').map((paragraph, j) => (
-                      <p key={j}>
-                        {paragraph.split(/(\*\*[^*]+\*\*)/).map((part, k) =>
-                          part.startsWith('**') && part.endsWith('**')
-                            ? <strong key={k} className="font-semibold text-[#111]">{part.slice(2, -2)}</strong>
-                            : <span key={k}>{part}</span>
-                        )}
-                      </p>
+                      <Paragraphe key={j} texte={paragraph} />
                     ))}
                   </div>
                 </div>

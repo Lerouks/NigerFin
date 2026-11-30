@@ -7,6 +7,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { useNigerMacro } from '@/hooks/useNigerMacro';
 import { MacroIndicatorsBlock } from '@/components/MacroIndicatorsBlock';
 import { NIGER_MACRO_INDICATORS, INS_LAST_UPDATE } from '@/data/ins-indicators';
+import { ESPACE_FINE, graduationFr, nombreFr, pourcentFr, variationFr } from './format';
 
 /**
  * Affiche exclusivement les indicateurs réellement récupérés depuis les
@@ -61,9 +62,9 @@ function diffTrend(current: number, previous: number | null): { change: string; 
   }
   const delta = current - previous;
   if (Math.abs(delta) < 0.05) return { change: '= stable', trend: 'flat' };
-  const sign = delta > 0 ? '+' : '';
+  const sign = delta > 0 ? '+' : '\u2212';
   return {
-    change: `${sign}${delta.toFixed(1)} pts`,
+    change: `${sign}${nombreFr(Math.abs(delta), 1)}${ESPACE_FINE}pts`,
     trend: delta > 0 ? 'up' : 'down',
   };
 }
@@ -88,7 +89,7 @@ export function IndicesEconomiques() {
         key: 'gdp',
         name: `PIB Niger (${latestGDP.year})`,
         value: `${fmtFCFA(gdpBillionFCFA)} Mrd FCFA`,
-        change: pctChange !== null ? `${pctChange > 0 ? '+' : ''}${pctChange.toFixed(1)}%` : null,
+        change: pctChange !== null ? variationFr(pctChange, 1) : null,
         trend: pctChange === null ? 'flat' : pctChange > 0 ? 'up' : pctChange < 0 ? 'down' : 'flat',
         positive: pctChange === null ? null : pctChange >= 0,
       });
@@ -102,7 +103,7 @@ export function IndicesEconomiques() {
       list.push({
         key: 'growth',
         name: `Croissance réelle (${latestGrowth.year})`,
-        value: `${latestGrowth.value.toFixed(1)}%`,
+        value: pourcentFr(latestGrowth.value, 1),
         change: change || null,
         trend,
         positive: latestGrowth.value >= 0,
@@ -117,7 +118,7 @@ export function IndicesEconomiques() {
       list.push({
         key: 'inflation',
         name: `Inflation IPC (${latestInflation.year})`,
-        value: `${latestInflation.value.toFixed(1)}%`,
+        value: pourcentFr(latestInflation.value, 1),
         change: change || null,
         trend,
         // Pour l'inflation, une baisse est positive
@@ -133,7 +134,7 @@ export function IndicesEconomiques() {
       list.push({
         key: 'debt',
         name: `Dette publique / PIB (${latestDebt.year})`,
-        value: `${latestDebt.value.toFixed(1)}%`,
+        value: pourcentFr(latestDebt.value, 1),
         change: change || null,
         trend,
         // Une dette qui baisse est positive
@@ -153,7 +154,7 @@ export function IndicesEconomiques() {
         key: 'gdpPerCapita',
         name: `PIB / habitant (${latestGDPPC.year})`,
         value: `${fmtFCFA(pcFCFA)} FCFA`,
-        change: pctChange !== null ? `${pctChange > 0 ? '+' : ''}${pctChange.toFixed(1)}%` : null,
+        change: pctChange !== null ? variationFr(pctChange, 1) : null,
         trend: pctChange === null ? 'flat' : pctChange > 0 ? 'up' : 'down',
         positive: pctChange === null ? null : pctChange >= 0,
       });
@@ -163,7 +164,7 @@ export function IndicesEconomiques() {
     const latestPop = latestValue(wb.population);
     const prevPop = prevValue(wb.population);
     if (latestPop && latestPop.value !== null) {
-      const popM = (latestPop.value / 1e6).toFixed(1);
+      const popM = nombreFr(latestPop.value / 1e6, 1);
       const pctChange = prevPop && prevPop.value
         ? ((latestPop.value - prevPop.value) / prevPop.value) * 100
         : null;
@@ -171,7 +172,7 @@ export function IndicesEconomiques() {
         key: 'population',
         name: `Population (${latestPop.year})`,
         value: `${popM} M hab.`,
-        change: pctChange !== null ? `${pctChange > 0 ? '+' : ''}${pctChange.toFixed(2)}%` : null,
+        change: pctChange !== null ? variationFr(pctChange, 2) : null,
         trend: 'up',
         positive: true,
       });
@@ -185,7 +186,7 @@ export function IndicesEconomiques() {
       list.push({
         key: 'currentAccount',
         name: `Balance courante / PIB (${latestCA.year})`,
-        value: `${latestCA.value > 0 ? '+' : ''}${latestCA.value.toFixed(1)}%`,
+        value: variationFr(latestCA.value, 1),
         change: change || null,
         trend,
         positive: latestCA.value >= 0,
@@ -200,7 +201,7 @@ export function IndicesEconomiques() {
       list.push({
         key: 'revenue',
         name: `Recettes publiques / PIB (${latestRev.year})`,
-        value: `${latestRev.value.toFixed(1)}%`,
+        value: pourcentFr(latestRev.value, 1),
         change: change || null,
         trend,
         positive: trend === 'flat' ? null : trend === 'up',
@@ -236,7 +237,7 @@ export function IndicesEconomiques() {
     <div className="space-y-8">
       {/* Graphique d'évolution du PIB */}
       <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-4">
+        <h2 className="text-[15px] font-semibold text-[#111] mb-4">
           Évolution du PIB du Niger (Mrd FCFA)
         </h2>
         {isLoading ? (
@@ -249,17 +250,18 @@ export function IndicesEconomiques() {
               <AreaChart data={gdpSeries} margin={{ top: 5, right: 5, left: 0, bottom: 5 }}>
                 <defs>
                   <linearGradient id="colorGDP" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#d4a843" stopOpacity={0.2} />
-                    <stop offset="95%" stopColor="#d4a843" stopOpacity={0} />
+                    <stop offset="5%" stopColor="#111111" stopOpacity={0.12} />
+                    <stop offset="95%" stopColor="#111111" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
-                <XAxis dataKey="year" tick={{ fontSize: 11, fill: '#9ca3af' }} axisLine={{ stroke: '#e5e5e5' }} tickLine={false} />
+                <XAxis dataKey="year" tick={{ fontSize: 12, fill: '#6b7280' }} axisLine={{ stroke: '#e5e5e5' }} tickLine={false} />
                 <YAxis
-                  tick={{ fontSize: 11, fill: '#9ca3af' }}
+                  tick={{ fontSize: 12, fill: '#6b7280' }}
                   axisLine={false}
                   tickLine={false}
-                  tickFormatter={(v) => v >= 1000 ? `${(v / 1000).toFixed(1)}k` : `${v}`}
+                  width={56}
+                  tickFormatter={(v) => graduationFr(v)}
                 />
                 <Tooltip
                   content={<ChartTooltip
@@ -267,15 +269,15 @@ export function IndicesEconomiques() {
                     formatName={(n) => n === 'pib' ? 'PIB' : n}
                   />}
                   isAnimationActive={false}
-                  cursor={{ stroke: '#d4a843', strokeWidth: 1, strokeDasharray: '4 4' }}
+                  cursor={{ stroke: '#8a8e95', strokeWidth: 1, strokeDasharray: '4 4' }}
                 />
                 <Area
                   type="monotone"
                   dataKey="pib"
-                  stroke="#d4a843"
+                  stroke="#111111"
                   strokeWidth={2}
                   fill="url(#colorGDP)"
-                  dot={{ r: 3, fill: '#d4a843' }}
+                  dot={{ r: 3, fill: '#111111' }}
                   name="PIB"
                 />
               </AreaChart>
@@ -308,13 +310,7 @@ export function IndicesEconomiques() {
               </div>
               {idx.change && (
                 <span
-                  className={`text-[13px] font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1 ${
-                    idx.positive === true
-                      ? 'bg-emerald-50 text-emerald-600'
-                      : idx.positive === false
-                        ? 'bg-red-50 text-red-600'
-                        : 'bg-gray-100 text-gray-500'
-                  }`}
+                  className="text-[13px] font-semibold px-2.5 py-1 rounded-full inline-flex items-center gap-1 bg-gray-100 text-[#111] tabular-nums whitespace-nowrap"
                 >
                   {trendIcon(idx.trend)}
                   {idx.change}
@@ -334,7 +330,7 @@ export function IndicesEconomiques() {
           Sources : Banque mondiale, FMI{source ? ` (${source})` : ''}. Parité XOF/USD fixe à 655,957.
         </p>
         {lastUpdated && (
-          <p className="text-[10px] text-gray-600">
+          <p className="text-[12px] text-gray-600">
             Mis à jour : {new Date(lastUpdated).toLocaleDateString('fr-FR')}
           </p>
         )}

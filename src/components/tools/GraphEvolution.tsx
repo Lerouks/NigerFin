@@ -2,6 +2,11 @@
 
 import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { ChartTooltip } from './ChartTooltip';
+import { graduationFr } from './format';
+
+// Charte NFI (30/11/2026) : noir pour la série principale, argent pour la
+// seconde, jamais de rouge.
+const ARGENT = '#8a8e95';
 
 interface DataPoint {
   label: string;
@@ -32,7 +37,7 @@ export function GraphEvolution({
       className="bg-white border border-black/6 rounded-xl p-6"
       aria-label={`Graphique d'évolution : ${capitalLabel} et ${interestLabel} dans le temps`}
     >
-      <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-400 mb-4">
+      <h2 className="text-[15px] font-semibold text-[#111] mb-4">
         {title}
       </h2>
       <div className="h-64">
@@ -44,22 +49,23 @@ export function GraphEvolution({
                 <stop offset="95%" stopColor="#111111" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="colorInterets" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#ef4444" stopOpacity={0.15} />
-                <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                <stop offset="5%" stopColor={ARGENT} stopOpacity={0.15} />
+                <stop offset="95%" stopColor={ARGENT} stopOpacity={0} />
               </linearGradient>
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#f0f0f0" />
             <XAxis
               dataKey="label"
-              tick={{ fontSize: 11, fill: '#9ca3af' }}
+              tick={{ fontSize: 12, fill: '#6b7280' }}
               axisLine={{ stroke: '#e5e5e5' }}
               tickLine={false}
             />
             <YAxis
-              tick={{ fontSize: 11, fill: '#9ca3af' }}
+              tick={{ fontSize: 12, fill: '#6b7280' }}
               axisLine={false}
               tickLine={false}
-              tickFormatter={(v) => v >= 1000000 ? `${(v / 1000000).toFixed(1)}M` : v >= 1000 ? `${(v / 1000).toFixed(0)}k` : `${v}`}
+              width={60}
+              tickFormatter={(v) => graduationFr(v)}
             />
             <Tooltip
               content={<ChartTooltip
@@ -80,7 +86,7 @@ export function GraphEvolution({
             <Area
               type="monotone"
               dataKey="interetsCumules"
-              stroke="#ef4444"
+              stroke={ARGENT}
               strokeWidth={2}
               fill="url(#colorInterets)"
               dot={false}
@@ -94,7 +100,7 @@ export function GraphEvolution({
           <span className="text-[12px] text-gray-500">{capitalLabel}</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="w-3 h-0.5 bg-red-500" />
+          <div className="w-3 h-0.5 bg-[#8a8e95]" />
           <span className="text-[12px] text-gray-500">{interestLabel}</span>
         </div>
       </div>

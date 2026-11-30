@@ -53,9 +53,15 @@ export function souderMotsOutils(texte: string): string {
   return apres;
 }
 
-export function typographieFr(texte: string): string {
+/**
+ * Ponctuation seule (apostrophes, insécables de ponctuation, milliers, unités),
+ * SANS la soudure des mots-outils : pour un texte justifié, où chaque soudure
+ * supprime une coupure possible et creuse les blancs de la ligne (30/11/2026,
+ * textes des simulateurs sur iPhone SE).
+ */
+export function ponctuationFr(texte: string): string {
   if (!texte) return texte;
-  const ponctuee = texte
+  return texte
     // Apostrophe typographique entre deux lettres.
     .replace(/(\p{L})['\u02bc](?=\p{L})/gu, '$1\u2019')
     // Points de suspension en un seul caractère.
@@ -79,7 +85,11 @@ export function typographieFr(texte: string): string {
     // glyphe. Jamais dans un lien ni une adresse (« /articles/franc-cfa »), qui
     // doivent rester copiables tels quels.
     .replace(/\S+/g, (mot) => (/[/@]/.test(mot) ? mot : mot.replace(/(\p{L})-(?=\p{L})/gu, `$1${TRAIT_INSECABLE}`)));
-  return souderMotsOutils(ponctuee);
+}
+
+export function typographieFr(texte: string): string {
+  if (!texte) return texte;
+  return souderMotsOutils(ponctuationFr(texte));
 }
 
 /** « 1 450 » : nombre à la française, milliers en fine insécable. */

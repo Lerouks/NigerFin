@@ -13,6 +13,8 @@ const GraphRepartition = dynamic(
 import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
+import { ChampNombre } from './ChampNombre';
+import { ESPACE_FINE, pourcentFr } from './format';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -104,50 +106,50 @@ export function BudgetFamilial() {
       );
     } else if (tauxEpargne < BENCHMARKS.epargne.min) {
       recs.push(
-        `Vous épargnez seulement ${tauxEpargne.toFixed(1)}% de vos revenus (${fmt(reste)} FCFA). L'objectif raisonnable au Niger est de 10% minimum. Mettez en place un virement automatique de ce montant en début de mois vers un compte d'épargne séparé. On n'épargne pas ce qui reste, on dépense ce qui reste après avoir épargné.`,
+        `Vous épargnez seulement ${pourcentFr(tauxEpargne, 1)} de vos revenus (${fmt(reste)} FCFA). L'objectif raisonnable au Niger est de 10% minimum. Mettez en place un virement automatique de ce montant en début de mois vers un compte d'épargne séparé. On n'épargne pas ce qui reste, on dépense ce qui reste après avoir épargné.`,
       );
     } else {
       recs.push(
-        `Votre taux d'épargne de ${tauxEpargne.toFixed(1)}% est sain et supérieur à la moyenne nationale. Maintenez cette discipline et envisagez de diversifier cette épargne : compte épargne bancaire, livret BCEAO, placement SGBS/BRVM pour le long terme.`,
+        `Votre taux d'épargne de ${pourcentFr(tauxEpargne, 1)} est sain et supérieur à la moyenne nationale. Maintenez cette discipline et envisagez de diversifier cette épargne : compte épargne bancaire, livret BCEAO, placement SGBS/BRVM pour le long terme.`,
       );
     }
 
     // ─── Alimentation ───
     if (shares.alimentation > BENCHMARKS.alimentation.max) {
       recs.push(
-        `Le poste alimentation représente ${shares.alimentation.toFixed(0)}% de vos revenus, c'est nettement au-dessus de la fourchette saine (${BENCHMARKS.alimentation.min}-${BENCHMARKS.alimentation.max}%). Pour réduire : privilégier les marchés de gros (Katako, Grand Marché) en début de mois pour les denrées non périssables (riz, mil, huile), cuisiner en grandes quantités, limiter la restauration à l'extérieur, acheter les produits de saison plutôt que les importations.`,
+        `Le poste alimentation représente ${pourcentFr(shares.alimentation, 0)} de vos revenus, c'est nettement au-dessus de la fourchette saine (${BENCHMARKS.alimentation.min}-${BENCHMARKS.alimentation.max}${ESPACE_FINE}%). Pour réduire : privilégier les marchés de gros (Katako, Grand Marché) en début de mois pour les denrées non périssables (riz, mil, huile), cuisiner en grandes quantités, limiter la restauration à l'extérieur, acheter les produits de saison plutôt que les importations.`,
       );
     } else if (shares.alimentation < BENCHMARKS.alimentation.min && shares.alimentation > 0) {
       recs.push(
-        `Votre budget alimentation (${shares.alimentation.toFixed(0)}%) semble modéré. Vérifiez que cela ne se fait pas au détriment de la qualité nutritionnelle du foyer, particulièrement en protéines et en légumes frais.`,
+        `Votre budget alimentation (${pourcentFr(shares.alimentation, 0)}) semble modéré. Vérifiez que cela ne se fait pas au détriment de la qualité nutritionnelle du foyer, particulièrement en protéines et en légumes frais.`,
       );
     }
 
     // ─── Logement ───
     if (shares.logement > BENCHMARKS.logement.max) {
       recs.push(
-        `Votre logement absorbe ${shares.logement.toFixed(0)}% de vos revenus, au-dessus des ${BENCHMARKS.logement.max}% recommandés. Options à envisager : négocier le loyer à l'échéance du bail, colocation si célibataire ou jeune foyer, déménagement dans un quartier équivalent mais moins demandé. Pensez aussi aux économies sur l'eau et l'électricité (ampoules LED, gestion de la climatisation).`,
+        `Votre logement absorbe ${pourcentFr(shares.logement, 0)} de vos revenus, au-dessus des ${BENCHMARKS.logement.max}${ESPACE_FINE}% recommandés. Options à envisager : négocier le loyer à l'échéance du bail, colocation si célibataire ou jeune foyer, déménagement dans un quartier équivalent mais moins demandé. Pensez aussi aux économies sur l'eau et l'électricité (ampoules LED, gestion de la climatisation).`,
       );
     }
 
     // ─── Transport ───
     if (shares.transport > BENCHMARKS.transport.max) {
       recs.push(
-        `Les dépenses de transport atteignent ${shares.transport.toFixed(0)}% de vos revenus. Pistes concrètes : privilégier la moto-taxi (kabou-kabou) pour les courts trajets, regrouper les déplacements, envisager le covoiturage avec des collègues, ou investir dans un deux-roues personnel si les trajets quotidiens le justifient (rentabilité en 8-18 mois typiquement).`,
+        `Les dépenses de transport atteignent ${pourcentFr(shares.transport, 0)} de vos revenus. Pistes concrètes : privilégier la moto-taxi (kabou-kabou) pour les courts trajets, regrouper les déplacements, envisager le covoiturage avec des collègues, ou investir dans un deux-roues personnel si les trajets quotidiens le justifient (rentabilité en 8-18 mois typiquement).`,
       );
     }
 
     // ─── Scolarité ───
     if (shares.scolarite > BENCHMARKS.scolarite.max) {
       recs.push(
-        `Les frais de scolarité représentent ${shares.scolarite.toFixed(0)}% de votre budget. Si vous avez plusieurs enfants, étudiez les bourses offertes par les établissements et les aides du Ministère de l'Éducation. Les écoles publiques performantes restent une alternative crédible. Anticipez aussi l'achat des fournitures en juillet-août (prix plus bas qu'à la rentrée).`,
+        `Les frais de scolarité représentent ${pourcentFr(shares.scolarite, 0)} de votre budget. Si vous avez plusieurs enfants, étudiez les bourses offertes par les établissements et les aides du Ministère de l'Éducation. Les écoles publiques performantes restent une alternative crédible. Anticipez aussi l'achat des fournitures en juillet-août (prix plus bas qu'à la rentrée).`,
       );
     }
 
     // ─── Santé ───
     if (shares.sante > BENCHMARKS.sante.max) {
       recs.push(
-        `Votre budget santé (${shares.sante.toFixed(0)}%) est élevé. Envisagez sérieusement une mutuelle santé (AMAMI, SONAR-Vie) qui transforme des dépenses imprévisibles en une cotisation fixe. Pour les soins courants, les Centres de Santé Intégrés (CSI) publics restent la première ligne à privilégier avant les cliniques privées. Constituez aussi un fonds d'urgence santé de 3 mois de dépenses moyennes.`,
+        `Votre budget santé (${pourcentFr(shares.sante, 0)}) est élevé. Envisagez sérieusement une mutuelle santé (AMAMI, SONAR-Vie) qui transforme des dépenses imprévisibles en une cotisation fixe. Pour les soins courants, les Centres de Santé Intégrés (CSI) publics restent la première ligne à privilégier avant les cliniques privées. Constituez aussi un fonds d'urgence santé de 3 mois de dépenses moyennes.`,
       );
     } else if (shares.sante === 0) {
       recs.push(
@@ -158,7 +160,7 @@ export function BudgetFamilial() {
     // ─── Autres ───
     if (shares.autres > BENCHMARKS.autres.max) {
       recs.push(
-        `Le poste "autres dépenses" (${shares.autres.toFixed(0)}%) est significatif et mal identifié. Pendant un mois, notez chaque dépense de cette catégorie dans un carnet ou une appli : vous découvrirez souvent 2-3 postes cachés (abonnements, achats impulsifs, contributions familiales) qu'on peut optimiser sans sacrifice ressenti.`,
+        `Le poste "autres dépenses" (${pourcentFr(shares.autres, 0)}) est significatif et mal identifié. Pendant un mois, notez chaque dépense de cette catégorie dans un carnet ou une appli : vous découvrirez souvent 2-3 postes cachés (abonnements, achats impulsifs, contributions familiales) qu'on peut optimiser sans sacrifice ressenti.`,
       );
     }
 
@@ -181,12 +183,12 @@ export function BudgetFamilial() {
     const lines: string[] = [];
 
     lines.push(
-      `Sur un revenu mensuel de ${fmt(numRevenus)} FCFA, vos dépenses totales s'élèvent à ${fmt(calc.totalDepenses)} FCFA, soit ${((calc.totalDepenses / numRevenus) * 100).toFixed(1)}% de vos revenus.`,
+      `Sur un revenu mensuel de ${fmt(numRevenus)} FCFA, vos dépenses totales s'élèvent à ${fmt(calc.totalDepenses)} FCFA, soit ${pourcentFr((calc.totalDepenses / numRevenus) * 100, 1)} de vos revenus.`,
     );
 
     if (calc.reste >= 0) {
       lines.push(
-        `Il vous reste ${fmt(calc.reste)} FCFA par mois, soit un taux d'épargne potentielle de ${calc.tauxEpargne.toFixed(1)}%.`,
+        `Il vous reste ${fmt(calc.reste)} FCFA par mois, soit un taux d'épargne potentielle de ${pourcentFr(calc.tauxEpargne, 1)}.`,
       );
     } else {
       lines.push(
@@ -213,7 +215,7 @@ export function BudgetFamilial() {
   return (
     <div className="space-y-8">
       <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-5">
+        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
           Revenus du foyer
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -221,38 +223,21 @@ export function BudgetFamilial() {
             <label htmlFor="bf-revenus" className="block text-[13px] font-medium text-gray-700 mb-2">
               Revenu mensuel net (FCFA)
             </label>
-            <input
-              id="bf-revenus"
-              type="number"
-              step={10000}
-              min={0}
-              value={revenus}
-              onChange={(e) => setRevenus(e.target.value)}
-              placeholder="Ex: 250 000"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-            />
-            <p className="text-[11px] text-gray-600 mt-1">Cumulé si plusieurs revenus dans le foyer.</p>
+            <ChampNombre id="bf-revenus" valeur={revenus} surChange={setRevenus} placeholder="Ex: 250 000" milliers />
+            <p className="text-[12px] text-gray-600 mt-1">Cumulé si plusieurs revenus dans le foyer.</p>
           </div>
           <div>
             <label htmlFor="bf-foyer" className="block text-[13px] font-medium text-gray-700 mb-2">
               Taille du foyer (personnes)
             </label>
-            <input
-              id="bf-foyer"
-              type="number"
-              min={1}
-              value={foyerSize}
-              onChange={(e) => setFoyerSize(e.target.value)}
-              placeholder="Ex: 5"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-            />
-            <p className="text-[11px] text-gray-600 mt-1">Adultes et enfants à charge.</p>
+            <ChampNombre id="bf-foyer" valeur={foyerSize} surChange={setFoyerSize} placeholder="Ex: 5" />
+            <p className="text-[12px] text-gray-600 mt-1">Adultes et enfants à charge.</p>
           </div>
         </div>
       </div>
 
       <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h3 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-5">
+        <h3 className="text-[15px] font-semibold text-[#111] mb-5">
           Dépenses mensuelles par poste
         </h3>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -261,17 +246,14 @@ export function BudgetFamilial() {
               <label htmlFor={`bf-${cat.key}`} className="block text-[13px] font-medium text-gray-700 mb-2">
                 {cat.label} (FCFA)
               </label>
-              <input
+              <ChampNombre
                 id={`bf-${cat.key}`}
-                type="number"
-                step={5000}
-                min={0}
-                value={expenses[cat.key]}
-                onChange={(e) => setExpenses((prev) => ({ ...prev, [cat.key]: e.target.value }))}
+                valeur={expenses[cat.key]}
+                surChange={(brute) => setExpenses((prev) => ({ ...prev, [cat.key]: brute }))}
                 placeholder={cat.placeholder}
-                className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
+                milliers
               />
-              <p className="text-[11px] text-gray-600 mt-1">{cat.hint}</p>
+              <p className="text-[12px] text-gray-600 mt-1">{cat.hint}</p>
             </div>
           ))}
         </div>
@@ -286,26 +268,26 @@ export function BudgetFamilial() {
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[12px] text-white/40 uppercase tracking-wider mb-1">Total dépenses</p>
+              <p className="text-[13px] text-white/70 mb-1">Total dépenses</p>
               <p className="text-2xl font-bold">{fmt(calc.totalDepenses)} FCFA</p>
             </div>
             <div
               className={`p-6 rounded-xl border ${
-                calc.reste >= 0 ? 'bg-white border-black/6' : 'bg-red-50 border-red-200'
+                calc.reste >= 0 ? 'bg-white border-black/6' : 'bg-white border-[#111]'
               }`}
             >
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">
+              <p className="text-[13px] text-gray-600 mb-1">
                 {calc.reste >= 0 ? 'Reste à épargner' : 'Déficit'}
               </p>
-              <p className={`text-2xl font-bold ${calc.reste >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+              <p className="text-2xl font-bold text-[#111]">
                 {calc.reste >= 0 ? '+' : ''}
                 {fmt(calc.reste)} FCFA
               </p>
             </div>
             <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">Taux d&rsquo;épargne</p>
-              <p className={`text-2xl font-bold ${calc.tauxEpargne >= 10 ? 'text-emerald-600' : 'text-amber-600'}`}>
-                {calc.tauxEpargne.toFixed(1)}%
+              <p className="text-[13px] text-gray-600 mb-1">Taux d&rsquo;épargne</p>
+              <p className="text-2xl font-bold text-[#111]">
+                {pourcentFr(calc.tauxEpargne, 1)}
               </p>
             </div>
           </div>
@@ -320,7 +302,7 @@ export function BudgetFamilial() {
                 interestLabel="Reste à épargner"
               />
               <div className="bg-white border border-black/6 rounded-xl p-6">
-                <h3 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-4">
+                <h3 className="text-[15px] font-semibold text-[#111] mb-4">
                   Répartition par poste (% des revenus)
                 </h3>
                 <div className="space-y-3">
@@ -328,29 +310,31 @@ export function BudgetFamilial() {
                     const share = calc.shares[cat.key];
                     const benchmark = BENCHMARKS[cat.key];
                     const isHigh = share > benchmark.max;
-                    const isLow = share > 0 && share < benchmark.min;
+                    // Charte NFI : noir, gris, argent, sans vert ni rouge. La zone
+                    // grise du rail marque le repère : on voit si la barre s'arrête
+                    // avant, dedans ou au-delà ; au-delà, la barre passe au noir.
+                    const finRepere = benchmark.max === Infinity ? 100 : Math.min(benchmark.max, 100);
                     return (
                       <div key={cat.key}>
                         <div className="flex items-center justify-between mb-1">
                           <span className="text-[13px] text-gray-700">{cat.label}</span>
-                          <span
-                            className={`text-[13px] font-semibold ${
-                              isHigh ? 'text-red-600' : isLow ? 'text-amber-600' : 'text-emerald-600'
-                            }`}
-                          >
-                            {share.toFixed(1)}%
+                          <span className="text-[13px] font-semibold text-[#111] tabular-nums">
+                            {pourcentFr(share, 1)}
                           </span>
                         </div>
-                        <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="relative h-2 bg-gray-100 rounded-full overflow-hidden">
                           <div
-                            className={`h-full rounded-full ${
-                              isHigh ? 'bg-red-500' : isLow ? 'bg-amber-500' : 'bg-emerald-500'
-                            }`}
+                            className="absolute inset-y-0 bg-gray-300"
+                            style={{ left: `${benchmark.min}%`, width: `${Math.max(finRepere - benchmark.min, 0)}%` }}
+                            aria-hidden="true"
+                          />
+                          <div
+                            className={`relative h-full rounded-full ${isHigh ? 'bg-[#111]' : 'bg-[#8a8e95]'}`}
                             style={{ width: `${Math.min(share, 100)}%` }}
                           />
                         </div>
-                        <p className="text-[10px] text-gray-600 mt-1">
-                          Repère : {benchmark.min}-{benchmark.max === Infinity ? '∞' : benchmark.max}%
+                        <p className="text-[12px] text-gray-600 mt-1">
+                          Repère : {benchmark.min}-{benchmark.max === Infinity ? '∞' : benchmark.max}{ESPACE_FINE}%
                         </p>
                       </div>
                     );
@@ -370,7 +354,7 @@ export function BudgetFamilial() {
                   value: `${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)} FCFA`,
                   highlight: true,
                 },
-                { label: "Taux d'épargne", value: `${calc.tauxEpargne.toFixed(1)}%` },
+                { label: "Taux d'épargne", value: pourcentFr(calc.tauxEpargne, 1) },
                 ...(calc.perPersonDaily !== null
                   ? [{ label: 'Dépense / personne / jour', value: `${fmt(calc.perPersonDaily)} FCFA` }]
                   : []),
@@ -380,13 +364,13 @@ export function BudgetFamilial() {
           </div>
 
           <div className="bg-background border border-black/6 rounded-xl p-6">
-            <h3 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-4">
+            <h3 className="text-[15px] font-semibold text-[#111] mb-4">
               Recommandations personnalisées ({recommendations.length})
             </h3>
             <ul className="space-y-3">
               {recommendations.map((rec, i) => (
                 <li key={i} className="flex items-start gap-3">
-                  <span className="shrink-0 w-5 h-5 rounded-full bg-[#111] text-white text-[11px] font-bold flex items-center justify-center mt-0.5">
+                  <span className="shrink-0 w-5 h-5 rounded-full bg-[#111] text-white text-[12px] font-bold flex items-center justify-center mt-0.5">
                     {i + 1}
                   </span>
                   <p className="text-[13px] text-gray-700 leading-relaxed">{rec}</p>
@@ -415,7 +399,7 @@ export function BudgetFamilial() {
                   label: calc.reste >= 0 ? 'Reste mensuel (épargne potentielle)' : 'Déficit mensuel',
                   value: `${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)} FCFA`,
                 },
-                { label: "Taux d'épargne", value: `${calc.tauxEpargne.toFixed(1)}%` },
+                { label: "Taux d'épargne", value: pourcentFr(calc.tauxEpargne, 1) },
                 ...(calc.perPersonDaily !== null
                   ? [{ label: 'Dépense / personne / jour', value: `${fmt(calc.perPersonDaily)} FCFA` }]
                   : []),
@@ -427,8 +411,8 @@ export function BudgetFamilial() {
                   return [
                     cat.label,
                     `${fmt(numExpenses[cat.key])} FCFA`,
-                    `${calc.shares[cat.key].toFixed(1)}%`,
-                    `${benchmark.min}-${benchmark.max === Infinity ? '∞' : benchmark.max}%`,
+                    pourcentFr(calc.shares[cat.key], 1),
+                    `${benchmark.min}-${benchmark.max === Infinity ? '∞' : benchmark.max}${ESPACE_FINE}%`,
                   ];
                 }),
               },

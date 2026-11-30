@@ -2,6 +2,7 @@
 
 import { useState, useCallback, useRef } from 'react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Sector } from 'recharts';
+import { pourcentFr } from './format';
 
 interface GraphRepartitionProps {
   capital: number;
@@ -46,7 +47,7 @@ export function GraphRepartition({
     const rect = containerRef.current.getBoundingClientRect();
     const total = capital + interest;
     const item = activeIndex === 0 ? { name: capitalLabel, value: capital } : { name: interestLabel, value: interest };
-    const pct = ((item.value / total) * 100).toFixed(1);
+    const pct = pourcentFr((item.value / total) * 100, 1);
 
     let x = e.clientX - rect.left + 12;
     let y = e.clientY - rect.top - 12;
@@ -66,8 +67,8 @@ export function GraphRepartition({
     { name: interestLabel, value: interest },
   ];
 
-  const capitalPercent = ((capital / total) * 100).toFixed(1);
-  const interestPercent = ((interest / total) * 100).toFixed(1);
+  const capitalPercent = pourcentFr((capital / total) * 100, 1);
+  const interestPercent = pourcentFr((interest / total) * 100, 1);
 
   // LOW-QUAL-1 : Recharts ne type pas correctement le param de activeShape
   // (signature interne). Le cast en any est volontaire et limite a ce callback.
@@ -112,7 +113,7 @@ export function GraphRepartition({
       onMouseMove={handleMouseMove}
       onMouseLeave={() => { setActiveIndex(-1); setTooltip(null); }}
     >
-      <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-400 mb-4">
+      <h2 className="text-[15px] font-semibold text-[#111] mb-4">
         {title}
       </h2>
 
@@ -162,7 +163,7 @@ export function GraphRepartition({
                 </div>
                 <div className="text-right shrink-0">
                   <p className="text-[14px] font-semibold tabular-nums">{fmt(item.value)}</p>
-                  <p className="text-[11px] text-gray-400">{pct}%</p>
+                  <p className="text-[12px] text-gray-500 tabular-nums">{pct}</p>
                 </div>
               </div>
             );
@@ -178,7 +179,7 @@ export function GraphRepartition({
         >
           <p className="text-[13px] font-semibold text-[#111]">{tooltip.name}</p>
           <p className="text-[13px] text-gray-600">{fmt(tooltip.value)} FCFA</p>
-          <p className="text-[11px] text-gray-400">{tooltip.pct}% du total</p>
+          <p className="text-[12px] text-gray-500">{tooltip.pct} du total</p>
         </div>
       )}
     </div>

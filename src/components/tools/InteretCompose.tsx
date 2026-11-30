@@ -16,7 +16,9 @@ const GraphEvolution = dynamic(
 import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { TrendingUp } from 'lucide-react';
+import { ChevronDown, TrendingUp } from 'lucide-react';
+import { ChampNombre } from './ChampNombre';
+import { pourcentFr, tauxSaisiFr } from './format';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -119,7 +121,7 @@ export function InteretCompose() {
     const compoundLabel = COMPOUNDS.find((c) => c.value === compoundsPerYear)?.label.toLowerCase();
 
     lines.push(
-      `Un capital de ${fmt(numCapital)} FCFA placé à ${numRate}% avec capitalisation ${compoundLabel} pendant ${numYears} an${numYears > 1 ? 's' : ''} atteindra ${fmt(calc.total)} FCFA.`,
+      `Un capital de ${fmt(numCapital)} FCFA placé à ${tauxSaisiFr(numRate)} avec capitalisation ${compoundLabel} pendant ${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''} atteindra ${fmt(calc.total)} FCFA.`,
     );
 
     if (hasContrib && calc.totalContributions > 0) {
@@ -128,7 +130,7 @@ export function InteretCompose() {
         `Vos versements ${freqLabel}s de ${fmt(numContrib)} FCFA totalisent ${fmt(calc.totalContributions)} FCFA sur la période, pour un investissement cumulé de ${fmt(calc.totalInvested)} FCFA (capital initial + versements).`,
       );
       lines.push(
-        `Les intérêts générés (${fmt(calc.interest)} FCFA) représentent ${((calc.interest / calc.totalInvested) * 100).toFixed(1)}% de votre effort d'épargne. C'est la puissance des versements réguliers combinés à la capitalisation.`,
+        `Les intérêts générés (${fmt(calc.interest)} FCFA) représentent ${pourcentFr((calc.interest / calc.totalInvested) * 100, 1)} de votre effort d'épargne. C'est la puissance des versements réguliers combinés à la capitalisation.`,
       );
     } else {
       lines.push(
@@ -156,67 +158,61 @@ export function InteretCompose() {
   return (
     <div className="space-y-8">
       <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-5">
+        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
           Paramètres du placement
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
           <div>
             <label htmlFor="ic-capital" className="block text-[13px] font-medium text-gray-700 mb-2">Capital initial (FCFA)</label>
-            <input id="ic-capital" type="number" step={100000} min={0} value={capital} onChange={(e) => setCapital(e.target.value)} placeholder="Ex: 1 000 000"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]" />
+            <ChampNombre id="ic-capital" valeur={capital} surChange={setCapital} placeholder="Ex: 1 000 000" milliers />
           </div>
           <div>
             <label htmlFor="ic-taux" className="block text-[13px] font-medium text-gray-700 mb-2">Taux annuel (%)</label>
-            <input id="ic-taux" type="number" step="0.1" value={rate} onChange={(e) => setRate(e.target.value)} placeholder="Ex: 7"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]" />
+            <ChampNombre id="ic-taux" valeur={rate} surChange={setRate} placeholder="Ex: 7" decimales />
           </div>
           <div>
             <label htmlFor="ic-duree" className="block text-[13px] font-medium text-gray-700 mb-2">Durée (années)</label>
-            <input id="ic-duree" type="number" value={years} onChange={(e) => setYears(e.target.value)} placeholder="Ex: 5"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]" />
+            <ChampNombre id="ic-duree" valeur={years} surChange={setYears} placeholder="Ex: 5" decimales />
           </div>
           <div>
             <label htmlFor="ic-capitalisation" className="block text-[13px] font-medium text-gray-700 mb-2">Capitalisation</label>
-            <select id="ic-capitalisation" value={compoundsPerYear} onChange={(e) => setCompoundsPerYear(Number(e.target.value))}
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]">
-              {COMPOUNDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
-            </select>
+            <div className="relative">
+              <select id="ic-capitalisation" value={compoundsPerYear} onChange={(e) => setCompoundsPerYear(Number(e.target.value))}
+                className="w-full appearance-none border border-black/8 pl-4 pr-10 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px]">
+                {COMPOUNDS.map((c) => <option key={c.value} value={c.value}>{c.label}</option>)}
+              </select>
+              <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />
+            </div>
           </div>
         </div>
 
         <div className="mt-6 pt-6 border-t border-black/6">
-          <h3 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-5">
+          <h3 className="text-[15px] font-semibold text-[#111] mb-5">
             Versements périodiques (optionnel)
           </h3>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div>
               <label htmlFor="ic-contrib-amount" className="block text-[13px] font-medium text-gray-700 mb-2">Montant du versement (FCFA)</label>
-              <input
-                id="ic-contrib-amount"
-                type="number"
-                step={10000}
-                min={0}
-                value={contribAmount}
-                onChange={(e) => setContribAmount(e.target.value)}
-                placeholder="Ex: 50 000"
-                className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-              />
+              <ChampNombre id="ic-contrib-amount" valeur={contribAmount} surChange={setContribAmount} placeholder="Ex: 50 000" milliers />
             </div>
             <div>
               <label htmlFor="ic-contrib-freq" className="block text-[13px] font-medium text-gray-700 mb-2">Fréquence</label>
-              <select
-                id="ic-contrib-freq"
-                value={contribFrequency}
-                onChange={(e) => setContribFrequency(Number(e.target.value))}
-                className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-              >
-                {CONTRIB_FREQUENCIES.map((f) => (
-                  <option key={f.value} value={f.value}>{f.label}</option>
-                ))}
-              </select>
+              <div className="relative">
+                <select
+                  id="ic-contrib-freq"
+                  value={contribFrequency}
+                  onChange={(e) => setContribFrequency(Number(e.target.value))}
+                  className="w-full appearance-none border border-black/8 pl-4 pr-10 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[16px]"
+                >
+                  {CONTRIB_FREQUENCIES.map((f) => (
+                    <option key={f.value} value={f.value}>{f.label}</option>
+                  ))}
+                </select>
+                <ChevronDown className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" aria-hidden="true" />
+              </div>
             </div>
           </div>
-          <p className="text-[11px] text-gray-600 mt-3">
+          <p className="text-[12px] text-gray-600 mt-3">
             Les versements sont ajoutés en fin de période et génèrent des intérêts à partir de la période suivante.
           </p>
         </div>
@@ -228,18 +224,18 @@ export function InteretCompose() {
         <>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[12px] text-white/40 uppercase tracking-wider mb-1">Intérêts générés</p>
+              <p className="text-[13px] text-white/70 mb-1">Intérêts générés</p>
               <p className="text-2xl font-bold">{fmt(calc.interest)} FCFA</p>
             </div>
             <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">Montant final</p>
+              <p className="text-[13px] text-gray-600 mb-1">Montant final</p>
               <p className="text-2xl font-bold">{fmt(calc.total)} FCFA</p>
             </div>
             <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">
+              <p className="text-[13px] text-gray-600 mb-1">
                 {hasContrib ? 'Total investi' : 'Bonus vs intérêt simple'}
               </p>
-              <p className={`text-2xl font-bold ${hasContrib ? '' : 'text-emerald-600'}`}>
+              <p className="text-2xl font-bold">
                 {hasContrib ? `${fmt(calc.totalInvested)} FCFA` : `+${fmt(calc.bonus)} FCFA`}
               </p>
             </div>
@@ -287,8 +283,8 @@ export function InteretCompose() {
               title: 'Intérêt Composé',
               params: [
                 { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
-                { label: 'Taux annuel', value: `${numRate}%` },
-                { label: 'Durée', value: `${numYears} an${numYears > 1 ? 's' : ''}` },
+                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
+                { label: 'Durée', value: `${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''}` },
                 { label: 'Capitalisation', value: COMPOUNDS.find(c => c.value === compoundsPerYear)?.label || '' },
                 ...(hasContrib
                   ? [

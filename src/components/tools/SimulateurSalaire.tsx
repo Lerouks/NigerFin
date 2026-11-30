@@ -1,7 +1,11 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
+import { Banknote, ChevronDown } from 'lucide-react';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
+import { ChampNombre } from './ChampNombre';
+import { EmptyState } from './EmptyState';
+import { pourcentFr } from './format';
 
 /* ─── ITS brackets (Art. 150 nouveau, Ord. N°2025-44) ─── */
 const ITS_BRACKETS = [
@@ -41,9 +45,10 @@ function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
 }
 
+/** Raccourcis à la française : « 50 000 », « 1 million », jamais « 50k » ni « 1M ». */
 function shortLabel(n: number): string {
-  if (n >= 1000000) return `${n / 1000000}M`;
-  return `${n / 1000}k`;
+  if (n >= 1000000) return `${n / 1000000} million${n >= 2000000 ? 's' : ''}`;
+  return fmt(n);
 }
 
 function computeITS(baseITS: number) {
@@ -127,14 +132,15 @@ function AnimVal({ value, suffix = ' F CFA' }: { value: number; suffix?: string 
 const S = {
   card: { background: '#fff', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 12, padding: '24px' } as React.CSSProperties,
   cardDark: { background: '#111', borderRadius: 12, padding: '24px', color: '#fff' } as React.CSSProperties,
-  label: { fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase' as const, color: '#9ca3af', marginBottom: 4, fontWeight: 400 },
+  label: { fontSize: 13, color: '#6b7280', marginBottom: 4, fontWeight: 400 },
   bigVal: { fontSize: 28, fontWeight: 700, lineHeight: 1.2 },
-  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderRadius: 8, fontSize: 14 } as React.CSSProperties,
+  row: { display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, padding: '12px 16px', borderRadius: 8, fontSize: 14 } as React.CSSProperties,
   rowBg: { background: '#fafaf9' },
   rowDark: { background: '#111', color: '#fff' },
   rowLabel: { color: '#6b7280', fontSize: 13 },
-  rowVal: { fontWeight: 600, fontSize: 15 },
-  sectionTitle: { fontSize: 11, letterSpacing: '0.15em', textTransform: 'uppercase' as const, color: '#9ca3af', marginBottom: 16 },
+  // Un montant ne se coupe jamais en deux lignes (« 10 800 F » / « CFA »).
+  rowVal: { fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap' as const, flexShrink: 0 },
+  sectionTitle: { fontSize: 15, fontWeight: 600, color: '#111', marginBottom: 16 },
   toggle: (active: boolean) => ({
     flex: 1, padding: '12px 16px', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600,
     cursor: 'pointer', transition: 'all 0.2s',
@@ -146,15 +152,16 @@ const S = {
     outline: 'none', cursor: 'pointer', WebkitAppearance: 'none' as const,
   } as React.CSSProperties,
   shortcut: {
-    padding: '6px 14px', borderRadius: 6, border: '1px solid rgba(0,0,0,0.08)', background: '#fafaf9',
-    fontSize: 13, cursor: 'pointer', fontWeight: 500, transition: 'all 0.15s', color: '#374151',
+    minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
+    padding: '0 14px', borderRadius: 6, border: '1px solid rgba(0,0,0,0.08)', background: '#fafaf9',
+    fontSize: 14, cursor: 'pointer', fontWeight: 500, transition: 'all 0.15s', color: '#374151',
   } as React.CSSProperties,
   shortcutActive: {
     background: '#111', color: '#fff', borderColor: '#111',
   },
   warning: {
-    background: '#fffbeb', border: '1px solid #fde68a', borderRadius: 10, padding: '14px 18px',
-    fontSize: 13, color: '#92400e', lineHeight: 1.6,
+    background: '#f5f5f4', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 10, padding: '14px 18px',
+    fontSize: 13, color: '#4b5563', lineHeight: 1.6,
   } as React.CSSProperties,
   contextBox: {
     background: '#f9fafb', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 10, padding: '16px 20px',
@@ -164,7 +171,7 @@ const S = {
     background: '#fff', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 12, overflow: 'hidden',
   } as React.CSSProperties,
   accordionHead: {
-    display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '16px 20px',
+    display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12, minHeight: 52, padding: '14px 20px',
     cursor: 'pointer', fontSize: 14, fontWeight: 600, color: '#111', background: '#fff', border: 'none', width: '100%', textAlign: 'left' as const,
   } as React.CSSProperties,
   barSegment: (color: string, pct: number) => ({
@@ -172,7 +179,7 @@ const S = {
     width: `${pct}%`, transition: 'width 0.4s ease',
   } as React.CSSProperties),
   footer: {
-    fontSize: 11, color: '#9ca3af', lineHeight: 1.7, marginTop: 32, padding: '20px 0',
+    fontSize: 12, color: '#6b7280', lineHeight: 1.7, marginTop: 32, padding: '20px 0',
     borderTop: '1px solid rgba(0,0,0,0.06)',
   } as React.CSSProperties,
 };
@@ -184,14 +191,14 @@ function salaryPhrase(c: ReturnType<typeof compute>) {
   const i = fmt(c.its);
   const cn = fmt(c.cnssSal);
   const inam = fmt(c.inamSal);
-  const tx = c.tauxEffectif.toFixed(1);
+  const tx = pourcentFr(c.tauxEffectif, 1);
   const totalRet = fmt(c.cnssSal + c.inamSal + c.its);
   const chargesInfo = c.charges > 0
-    ? ` Grâce à vos ${c.charges} charge${c.charges > 1 ? 's' : ''} de famille, votre ITS est réduit de ${(c.tauxCharges * 100).toFixed(0)}% (économie de ${fmt(c.abattementCharges)} F CFA/mois).`
+    ? ` Grâce à vos ${c.charges} charge${c.charges > 1 ? 's' : ''} de famille, votre ITS est réduit de ${pourcentFr(c.tauxCharges * 100, 0)} (économie de ${fmt(c.abattementCharges)} F CFA/mois).`
     : '';
 
   if (c.tauxEffectif < 10) {
-    return `Avec un salaire brut de ${b} F CFA, vos prélèvements restent faibles. Vous percevez ${n} F CFA nets par mois, soit seulement ${tx}% de retenues au total.${chargesInfo}`;
+    return `Avec un salaire brut de ${b} F CFA, vos prélèvements restent faibles. Vous percevez ${n} F CFA nets par mois, soit seulement ${tx} de retenues au total.${chargesInfo}`;
   } else if (c.tauxEffectif < 20) {
     return `Pour un brut de ${b} F CFA, l'État et les organismes sociaux retiennent ${totalRet} F CFA au total, dont ${i} F CFA d'ITS. Vous touchez ${n} F CFA nets chaque mois.${chargesInfo}`;
   } else if (c.tauxEffectif < 30) {
@@ -204,13 +211,13 @@ function employerPhrase(c: ReturnType<typeof compute>) {
   const b = fmt(c.brut);
   const ct = fmt(c.coutTotal);
   const ch = fmt(c.chargesPat);
-  const sc = c.surcout.toFixed(1);
+  const sc = pourcentFr(c.surcout, 1);
   const cnss = fmt(c.cnssVerser);
   const inam = fmt(c.inamVerser);
   const its = fmt(c.its);
 
   if (c.surcout < 20) {
-    return `Pour un salarié à ${b} F CFA bruts, votre coût réel mensuel est de ${ct} F CFA, soit ${sc}% au-dessus du salaire négocié.`;
+    return `Pour un salarié à ${b} F CFA bruts, votre coût réel mensuel est de ${ct} F CFA, soit ${sc} au-dessus du salaire négocié.`;
   } else if (c.surcout <= 25) {
     return `Embaucher à ${b} F CFA bruts vous revient à ${ct} F CFA par mois une fois les charges patronales incluses. Vous versez ${cnss} F CFA à la CNSS, ${inam} F CFA à l'INAM et ${its} F CFA d'ITS à la DGI.`;
   }
@@ -239,22 +246,23 @@ export default function SimulateurSalaireNiger() {
       <div style={S.card}>
         <div style={S.sectionTitle}>Salaire brut mensuel</div>
         <div style={{ display: 'flex', gap: 12, alignItems: 'center', marginBottom: 16 }}>
-          <input
-            type="text"
-            inputMode="numeric"
-            value={inputVal}
-            onChange={(e) => {
-              const raw = e.target.value.replace(/[^0-9]/g, '');
+          <ChampNombre
+            id="salaire-brut"
+            valeur={inputVal}
+            surChange={(raw) => {
               setInputVal(raw);
               setGross(Number(raw) || 0);
             }}
             placeholder="Ex : 300 000"
+            milliers
+            aria-label="Salaire brut mensuel"
+            className="tabular-nums"
             style={{
-              flex: 1, border: '1px solid rgba(0,0,0,0.08)', padding: '14px 16px', borderRadius: 10,
+              flex: 1, minWidth: 0, width: '100%', border: '1px solid rgba(0,0,0,0.08)', padding: '14px 16px', borderRadius: 10,
               fontSize: 16, background: '#fafaf9', outline: 'none', fontWeight: 500,
             }}
           />
-          <span style={{ fontSize: 14, color: '#9ca3af', whiteSpace: 'nowrap' }}>F CFA</span>
+          <span style={{ fontSize: 14, color: '#6b7280', whiteSpace: 'nowrap', flexShrink: 0 }}>F CFA</span>
         </div>
         <input
           type="range" min={0} max={MAX_BRUT} step={5000} value={brut}
@@ -266,7 +274,7 @@ export default function SimulateurSalaireNiger() {
           aria-valuetext={`${fmt(brut)} F CFA`}
           style={S.slider}
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11, color: '#9ca3af', marginTop: 6 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#6b7280', marginTop: 6 }}>
           <span>0</span><span>{fmt(MAX_BRUT)} F CFA</span>
         </div>
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
@@ -301,8 +309,8 @@ export default function SimulateurSalaireNiger() {
           ))}
         </div>
         {charges > 0 && (
-          <div style={{ marginTop: 12, fontSize: 13, color: '#374151', background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: '10px 14px' }}>
-            Abattement de <strong>{((CHARGES_FAMILLE[charges]?.rate ?? 0) * 100).toFixed(0)}%</strong> sur l&apos;ITS pour {charges} charge{charges > 1 ? 's' : ''} de famille.
+          <div style={{ marginTop: 12, fontSize: 13, color: '#374151', background: '#f5f5f4', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 8, padding: '10px 14px' }}>
+            Abattement de <strong>{pourcentFr((CHARGES_FAMILLE[charges]?.rate ?? 0) * 100, 0)}</strong> sur l&apos;ITS pour {charges} charge{charges > 1 ? 's' : ''} de famille.
           </div>
         )}
       </div>
@@ -319,18 +327,7 @@ export default function SimulateurSalaireNiger() {
 
       {/* ─── Empty state ─── */}
       {!c && (
-        <div style={{ ...S.card, textAlign: 'center', padding: '60px 24px' }}>
-          <div style={{
-            width: 56, height: 56, borderRadius: '50%', background: '#f5f5f0',
-            display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 16px',
-            fontSize: 24,
-          }}>
-            F
-          </div>
-          <p style={{ fontSize: 14, color: '#6b7280', maxWidth: 360, margin: '0 auto', lineHeight: 1.6 }}>
-            Saisissez un salaire brut pour lancer la simulation.
-          </p>
-        </div>
+        <EmptyState icon={Banknote} message="Saisissez un salaire brut pour lancer la simulation." />
       )}
 
       {/* ━━━ SALARIED VIEW ━━━ */}
@@ -339,11 +336,11 @@ export default function SimulateurSalaireNiger() {
           {/* Main results */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
             <div style={S.cardDark}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.4)' }}>Salaire NET perçu</div>
+              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Salaire NET perçu</div>
               <div style={S.bigVal}><AnimVal value={c.salaireNet} /></div>
             </div>
             <div style={{ ...S.cardDark, background: '#1a1a1a' }}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.4)' }}>ITS du mois</div>
+              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>ITS du mois</div>
               <div style={S.bigVal}><AnimVal value={c.its} /></div>
             </div>
           </div>
@@ -353,21 +350,21 @@ export default function SimulateurSalaireNiger() {
             <div style={S.sectionTitle}>Répartition du brut</div>
             <div style={{ display: 'flex', gap: 2, borderRadius: 7, overflow: 'hidden', marginBottom: 16 }}>
               <div style={S.barSegment('#111', (c.salaireNet / c.brut) * 100)} />
-              <div style={S.barSegment('#ef4444', (c.its / c.brut) * 100)} />
-              <div style={S.barSegment('#3b82f6', (c.cnssSal / c.brut) * 100)} />
-              <div style={S.barSegment('#f59e0b', (c.inamSal / c.brut) * 100)} />
+              <div style={S.barSegment('#5f6368', (c.its / c.brut) * 100)} />
+              <div style={S.barSegment('#8a8e95', (c.cnssSal / c.brut) * 100)} />
+              <div style={S.barSegment('#c4c7cc', (c.inamSal / c.brut) * 100)} />
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
               {[
                 { label: 'Net', color: '#111', pct: (c.salaireNet / c.brut) * 100 },
-                { label: 'ITS', color: '#ef4444', pct: (c.its / c.brut) * 100 },
-                { label: 'CNSS', color: '#3b82f6', pct: (c.cnssSal / c.brut) * 100 },
-                { label: 'INAM', color: '#f59e0b', pct: (c.inamSal / c.brut) * 100 },
+                { label: 'ITS', color: '#5f6368', pct: (c.its / c.brut) * 100 },
+                { label: 'CNSS', color: '#8a8e95', pct: (c.cnssSal / c.brut) * 100 },
+                { label: 'INAM', color: '#c4c7cc', pct: (c.inamSal / c.brut) * 100 },
               ].map((s) => (
                 <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: s.color }} />
                   <span style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>{s.pct.toFixed(1)}%</span>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>{pourcentFr(s.pct, 1)}</span>
                 </div>
               ))}
             </div>
@@ -378,7 +375,7 @@ export default function SimulateurSalaireNiger() {
 
           {/* Warning */}
           <div style={S.warning}>
-            <span role="img" aria-label="attention">&#9888;&#65039;</span> Simulation indicative basée sur le barème fiscal 2026. Les montants peuvent varier selon votre situation personnelle (primes, avantages en nature, régimes spéciaux, conventions collectives, etc.).
+            Simulation indicative basée sur le barème fiscal 2026. Les montants peuvent varier selon votre situation personnelle (primes, avantages en nature, régimes spéciaux, conventions collectives, etc.).
           </div>
 
           {/* Calculation table */}
@@ -390,46 +387,46 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.brut} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>- CNSS salarié (3,6% · plafonné à 500 000 F CFA)</span>
+                <span style={S.rowLabel}>-{'\u00a0'}CNSS salarié (3,6% · plafonné à 500 000 F CFA)</span>
                 <span style={S.rowVal}><AnimVal value={c.cnssSal} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>- INAM salarié (2,5%)</span>
+                <span style={S.rowLabel}>-{'\u00a0'}INAM salarié (2,5%)</span>
                 <span style={S.rowVal}><AnimVal value={c.inamSal} /></span>
               </div>
               <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>= Net après cotisations</span>
+                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}Net après cotisations</span>
                 <span style={S.rowVal}><AnimVal value={c.netRetenues} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>- Abattement forfaitaire 20% (frais professionnels présumés)</span>
+                <span style={S.rowLabel}>-{'\u00a0'}Abattement forfaitaire 20% (frais professionnels présumés)</span>
                 <span style={S.rowVal}><AnimVal value={c.abattement} /></span>
               </div>
               <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>= Base imposable ITS</span>
+                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}Base imposable ITS</span>
                 <span style={S.rowVal}><AnimVal value={c.baseITS} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>- ITS brut (Art. 150 · Ord. N°2025-44)</span>
+                <span style={S.rowLabel}>-{'\u00a0'}ITS brut (Art. 150 · Ord. N°2025-44)</span>
                 <span style={S.rowVal}><AnimVal value={c.itsBrut} /></span>
               </div>
               {c.charges > 0 && (
-                <div style={{ ...S.row, background: '#f0fdf4' }}>
-                  <span style={{ ...S.rowLabel, color: '#15803d' }}>- Abattement charges de famille ({(c.tauxCharges * 100).toFixed(0)}% · {c.charges} charge{c.charges > 1 ? 's' : ''})</span>
-                  <span style={{ ...S.rowVal, color: '#15803d' }}>- <AnimVal value={c.abattementCharges} /></span>
+                <div style={{ ...S.row, ...S.rowBg }}>
+                  <span style={S.rowLabel}>-{'\u00a0'}Abattement charges de famille ({pourcentFr(c.tauxCharges * 100, 0)} · {c.charges} charge{c.charges > 1 ? 's' : ''})</span>
+                  <span style={S.rowVal}>- <AnimVal value={c.abattementCharges} /></span>
                 </div>
               )}
               <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>= ITS net retenu</span>
+                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}ITS net retenu</span>
                 <span style={S.rowVal}><AnimVal value={c.its} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowDark }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>= SALAIRE NET PERÇU</span>
-                <span style={{ fontSize: 18, fontWeight: 700 }}><AnimVal value={c.salaireNet} /></span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>={'\u00a0'}SALAIRE NET PERÇU</span>
+                <span style={{ fontSize: 18, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}><AnimVal value={c.salaireNet} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg, marginTop: 4 }}>
                 <span style={S.rowLabel}>Taux effectif de prélèvement</span>
-                <span style={{ ...S.rowVal, color: '#ef4444' }}>{c.tauxEffectif.toFixed(2)}%</span>
+                <span style={{ ...S.rowVal, color: '#111' }}>{pourcentFr(c.tauxEffectif, 2)}</span>
               </div>
             </div>
           </div>
@@ -438,7 +435,7 @@ export default function SimulateurSalaireNiger() {
           <div style={S.accordion}>
             <button onClick={() => setItsOpen(!itsOpen)} style={S.accordionHead}>
               <span>Détail ITS par tranche</span>
-              <span style={{ fontSize: 18, transition: 'transform 0.2s', transform: itsOpen ? 'rotate(180deg)' : 'rotate(0)' }}>&#9660;</span>
+              <ChevronDown aria-hidden="true" style={{ width: 18, height: 18, flexShrink: 0, transition: 'transform 0.2s', transform: itsOpen ? 'rotate(180deg)' : 'rotate(0)' }} />
             </button>
             {itsOpen && (
               <div style={{ padding: '0 20px 20px' }}>
@@ -452,16 +449,16 @@ export default function SimulateurSalaireNiger() {
                         {tr.max === Infinity
                           ? `Au-delà de ${fmt(tr.min)} F CFA`
                           : `${fmt(tr.min)} - ${fmt(tr.max)} F CFA`}
-                        {' '}({(tr.rate * 100).toFixed(0)}%)
+                        {' '}({pourcentFr(tr.rate * 100, 0)})
                       </span>
-                      <span style={{ fontSize: 14, fontWeight: 600 }}>
+                      <span style={{ fontSize: 14, fontWeight: 600, whiteSpace: 'nowrap', flexShrink: 0 }}>
                         {tr.active ? `${fmt(tr.tax)} F CFA` : '-'}
                       </span>
                     </div>
                   ))}
                   <div style={{ ...S.row, background: '#f3f4f6', marginTop: 4 }}>
                     <span style={{ fontSize: 13, fontWeight: 700 }}>Total ITS</span>
-                    <span style={{ fontSize: 15, fontWeight: 700 }}>{fmt(c.its)} F CFA</span>
+                    <span style={{ fontSize: 15, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}>{fmt(c.its)} F CFA</span>
                   </div>
                 </div>
               </div>
@@ -495,11 +492,11 @@ export default function SimulateurSalaireNiger() {
           {/* Main results */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 16 }}>
             <div style={S.cardDark}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.4)' }}>Coût total employeur</div>
+              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Coût total employeur</div>
               <div style={S.bigVal}><AnimVal value={c.coutTotal} /></div>
             </div>
             <div style={{ ...S.cardDark, background: '#1a1a1a' }}>
-              <div style={{ ...S.label, color: 'rgba(255,255,255,0.4)' }}>Charges patronales</div>
+              <div style={{ ...S.label, color: 'rgba(255,255,255,0.7)' }}>Charges patronales</div>
               <div style={S.bigVal}><AnimVal value={c.chargesPat} /></div>
             </div>
           </div>
@@ -509,19 +506,19 @@ export default function SimulateurSalaireNiger() {
             <div style={S.sectionTitle}>Répartition du coût total</div>
             <div style={{ display: 'flex', gap: 2, borderRadius: 7, overflow: 'hidden', marginBottom: 16 }}>
               <div style={S.barSegment('#111', (c.brut / c.coutTotal) * 100)} />
-              <div style={S.barSegment('#3b82f6', (c.cnssPat / c.coutTotal) * 100)} />
-              <div style={S.barSegment('#f59e0b', (c.inamPat / c.coutTotal) * 100)} />
+              <div style={S.barSegment('#8a8e95', (c.cnssPat / c.coutTotal) * 100)} />
+              <div style={S.barSegment('#c4c7cc', (c.inamPat / c.coutTotal) * 100)} />
             </div>
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 20 }}>
               {[
                 { label: 'Brut', color: '#111', pct: (c.brut / c.coutTotal) * 100 },
-                { label: 'CNSS patronal', color: '#3b82f6', pct: (c.cnssPat / c.coutTotal) * 100 },
-                { label: 'INAM patronal', color: '#f59e0b', pct: (c.inamPat / c.coutTotal) * 100 },
+                { label: 'CNSS patronal', color: '#8a8e95', pct: (c.cnssPat / c.coutTotal) * 100 },
+                { label: 'INAM patronal', color: '#c4c7cc', pct: (c.inamPat / c.coutTotal) * 100 },
               ].map((s) => (
                 <div key={s.label} style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <div style={{ width: 10, height: 10, borderRadius: '50%', background: s.color }} />
                   <span style={{ fontSize: 13, color: '#6b7280' }}>{s.label}</span>
-                  <span style={{ fontSize: 13, fontWeight: 600 }}>{s.pct.toFixed(1)}%</span>
+                  <span style={{ fontSize: 13, fontWeight: 600 }}>{pourcentFr(s.pct, 1)}</span>
                 </div>
               ))}
             </div>
@@ -532,7 +529,7 @@ export default function SimulateurSalaireNiger() {
 
           {/* Warning */}
           <div style={S.warning}>
-            <span role="img" aria-label="attention">&#9888;&#65039;</span> Simulation indicative basée sur le barème fiscal 2026. Les montants peuvent varier selon votre situation personnelle (primes, avantages en nature, régimes spéciaux, conventions collectives, etc.).
+            Simulation indicative basée sur le barème fiscal 2026. Les montants peuvent varier selon votre situation personnelle (primes, avantages en nature, régimes spéciaux, conventions collectives, etc.).
           </div>
 
           {/* Calculation table */}
@@ -544,20 +541,20 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.brut} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>+ CNSS patronal (16,4% · plafonné à 500 000 F CFA)</span>
+                <span style={S.rowLabel}>+{'\u00a0'}CNSS patronal (16,4% · plafonné à 500 000 F CFA)</span>
                 <span style={S.rowVal}><AnimVal value={c.cnssPat} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>+ INAM patronal (7,5%)</span>
+                <span style={S.rowLabel}>+{'\u00a0'}INAM patronal (7,5%)</span>
                 <span style={S.rowVal}><AnimVal value={c.inamPat} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowDark }}>
-                <span style={{ fontSize: 14, fontWeight: 700 }}>= COÛT TOTAL EMPLOYEUR</span>
-                <span style={{ fontSize: 18, fontWeight: 700 }}><AnimVal value={c.coutTotal} /></span>
+                <span style={{ fontSize: 14, fontWeight: 700 }}>={'\u00a0'}COÛT TOTAL EMPLOYEUR</span>
+                <span style={{ fontSize: 18, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}><AnimVal value={c.coutTotal} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg, marginTop: 4 }}>
                 <span style={S.rowLabel}>Surcoût par rapport au brut</span>
-                <span style={{ ...S.rowVal, color: '#ef4444' }}>{c.surcout.toFixed(2)}%</span>
+                <span style={{ ...S.rowVal, color: '#111' }}>{pourcentFr(c.surcout, 2)}</span>
               </div>
             </div>
           </div>
@@ -603,7 +600,7 @@ export default function SimulateurSalaireNiger() {
               </div>
               <div style={{ ...S.row, ...S.rowDark, marginTop: 4 }}>
                 <span style={{ fontSize: 14, fontWeight: 700 }}>Total décaissé</span>
-                <span style={{ fontSize: 18, fontWeight: 700 }}><AnimVal value={c.coutTotal} /></span>
+                <span style={{ fontSize: 18, fontWeight: 700, whiteSpace: 'nowrap', flexShrink: 0 }}><AnimVal value={c.coutTotal} /></span>
               </div>
             </div>
           </div>
@@ -633,18 +630,18 @@ export default function SimulateurSalaireNiger() {
             title: 'Simulateur Salaire Niger',
             params: [
               { label: 'Salaire brut mensuel', value: `${fmt(c.brut)} F CFA` },
-              { label: 'Charges de famille', value: `${c.charges} (abattement ${(c.tauxCharges * 100).toFixed(0)}%)` },
+              { label: 'Charges de famille', value: `${c.charges} (abattement ${pourcentFr(c.tauxCharges * 100, 0)})` },
               { label: 'Mode', value: mode === 'salarie' ? 'Salarié' : 'Employeur' },
             ],
             results: mode === 'salarie'
               ? [
                   { label: 'Salaire NET perçu', value: `${fmt(c.salaireNet)} F CFA` },
                   { label: 'ITS brut', value: `${fmt(c.itsBrut)} F CFA` },
-                  ...(c.charges > 0 ? [{ label: `Abattement charges (${(c.tauxCharges * 100).toFixed(0)}%)`, value: `- ${fmt(c.abattementCharges)} F CFA` }] : []),
+                  ...(c.charges > 0 ? [{ label: `Abattement charges (${pourcentFr(c.tauxCharges * 100, 0)})`, value: `- ${fmt(c.abattementCharges)} F CFA` }] : []),
                   { label: 'ITS net retenu', value: `${fmt(c.its)} F CFA` },
                   { label: 'CNSS salarié', value: `${fmt(c.cnssSal)} F CFA` },
                   { label: 'INAM salarié', value: `${fmt(c.inamSal)} F CFA` },
-                  { label: 'Taux effectif', value: `${c.tauxEffectif.toFixed(2)}%` },
+                  { label: 'Taux effectif', value: pourcentFr(c.tauxEffectif, 2) },
                   { label: 'Net annuel', value: `${fmt(c.salaireNet * 12)} F CFA` },
                   { label: 'ITS annuel', value: `${fmt(c.its * 12)} F CFA` },
                 ]
@@ -653,7 +650,7 @@ export default function SimulateurSalaireNiger() {
                   { label: 'Charges patronales', value: `${fmt(c.chargesPat)} F CFA` },
                   { label: 'CNSS patronal', value: `${fmt(c.cnssPat)} F CFA` },
                   { label: 'INAM patronal', value: `${fmt(c.inamPat)} F CFA` },
-                  { label: 'Surcoût / brut', value: `${c.surcout.toFixed(2)}%` },
+                  { label: 'Surcoût / brut', value: pourcentFr(c.surcout, 2) },
                   { label: 'Coût total annuel', value: `${fmt(c.coutTotal * 12)} F CFA` },
                 ],
             table: mode === 'salarie'
@@ -663,7 +660,7 @@ export default function SimulateurSalaireNiger() {
                     .filter((tr) => tr.active)
                     .map((tr) => [
                       tr.max === Infinity ? `Au-delà de ${fmt(tr.min)} F CFA` : `${fmt(tr.min)} - ${fmt(tr.max)} F CFA`,
-                      `${(tr.rate * 100).toFixed(0)}%`,
+                      pourcentFr(tr.rate * 100, 0),
                       `${fmt(tr.taxable)} F CFA`,
                       `${fmt(tr.tax)} F CFA`,
                     ]),

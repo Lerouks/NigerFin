@@ -18,6 +18,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { Calculator } from 'lucide-react';
+import { ChampNombre } from './ChampNombre';
+import { pourcentFr, tauxSaisiFr } from './format';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -84,12 +86,12 @@ export function SimulateurEmprunt() {
     const lines: string[] = [];
 
     lines.push(
-      `Pour un emprunt de ${fmt(numAmount)} FCFA sur ${years < 1 ? `${numDuration} mois` : `${years.toFixed(1).replace('.0', '')} an${years > 1 ? 's' : ''}`} à un taux de ${numRate}%, la mensualité estimée est de ${fmt(calc.monthly)} FCFA.`
+      `Pour un emprunt de ${fmt(numAmount)} FCFA sur ${years < 1 ? `${numDuration} mois` : `${years.toLocaleString('fr-FR', { maximumFractionDigits: 1 })} an${years > 1 ? 's' : ''}`} à un taux de ${tauxSaisiFr(numRate)}, la mensualité estimée est de ${fmt(calc.monthly)} FCFA.`
     );
 
     const interestRatio = (calc.totalInterest / calc.totalCost) * 100;
     lines.push(
-      `Sur la durée totale, les intérêts représentent ${interestRatio.toFixed(1)}% du coût du crédit, soit ${fmt(calc.totalInterest)} FCFA.`
+      `Sur la durée totale, les intérêts représentent ${pourcentFr(interestRatio, 1)} du coût du crédit, soit ${fmt(calc.totalInterest)} FCFA.`
     );
 
     // Rate interpretation
@@ -117,7 +119,7 @@ export function SimulateurEmprunt() {
     <div className="space-y-8">
       {/* Input fields */}
       <div className="bg-white border border-black/6 rounded-xl p-6">
-        <h2 className="text-[11px] tracking-[0.15em] uppercase text-gray-600 mb-5">
+        <h2 className="text-[15px] font-semibold text-[#111] mb-5">
           Paramètres de l&apos;emprunt
         </h2>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
@@ -125,43 +127,19 @@ export function SimulateurEmprunt() {
             <label htmlFor="emprunt-montant" className="block text-[13px] font-medium text-gray-700 mb-2">
               Montant (FCFA)
             </label>
-            <input
-              id="emprunt-montant"
-              type="number"
-              step={100000}
-              min={0}
-              value={amount}
-              onChange={(e) => setAmount(e.target.value)}
-              placeholder="Ex: 5 000 000"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-            />
+            <ChampNombre id="emprunt-montant" valeur={amount} surChange={setAmount} placeholder="Ex: 5 000 000" milliers />
           </div>
           <div>
             <label htmlFor="emprunt-taux" className="block text-[13px] font-medium text-gray-700 mb-2">
               Taux annuel (%)
             </label>
-            <input
-              id="emprunt-taux"
-              type="number"
-              step="0.1"
-              value={rate}
-              onChange={(e) => setRate(e.target.value)}
-              placeholder="Ex: 8"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-            />
+            <ChampNombre id="emprunt-taux" valeur={rate} surChange={setRate} placeholder="Ex: 8" decimales />
           </div>
           <div>
             <label htmlFor="emprunt-duree" className="block text-[13px] font-medium text-gray-700 mb-2">
               Durée (mois)
             </label>
-            <input
-              id="emprunt-duree"
-              type="number"
-              value={duration}
-              onChange={(e) => setDuration(e.target.value)}
-              placeholder="Ex: 24"
-              className="w-full border border-black/8 px-4 py-3 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-background text-[15px]"
-            />
+            <ChampNombre id="emprunt-duree" valeur={duration} surChange={setDuration} placeholder="Ex: 24" />
           </div>
         </div>
       </div>
@@ -174,15 +152,15 @@ export function SimulateurEmprunt() {
           {/* KPI cards */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="bg-[#111] text-white p-6 rounded-xl">
-              <p className="text-[12px] text-white/70 uppercase tracking-wider mb-1">Mensualité</p>
+              <p className="text-[13px] text-white/70 mb-1">Mensualité</p>
               <p className="text-2xl font-bold">{fmt(calc.monthly)} FCFA</p>
             </div>
             <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">Coût total du crédit</p>
+              <p className="text-[13px] text-gray-600 mb-1">Coût total du crédit</p>
               <p className="text-2xl font-bold">{fmt(calc.totalCost)} FCFA</p>
             </div>
             <div className="bg-white border border-black/6 p-6 rounded-xl">
-              <p className="text-[12px] text-gray-600 uppercase tracking-wider mb-1">Total des intérêts</p>
+              <p className="text-[13px] text-gray-600 mb-1">Total des intérêts</p>
               <p className="text-2xl font-bold">{fmt(calc.totalInterest)} FCFA</p>
             </div>
           </div>
@@ -201,7 +179,7 @@ export function SimulateurEmprunt() {
                 { label: 'Coût total des intérêts', value: `${fmt(calc.totalInterest)} FCFA` },
                 { label: 'Coût total du crédit', value: `${fmt(calc.totalCost)} FCFA` },
                 { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
-                { label: 'Taux annuel', value: `${numRate}%` },
+                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
                 { label: 'Durée', value: `${numDuration} mois` },
               ]}
             />
@@ -214,7 +192,7 @@ export function SimulateurEmprunt() {
               title: "Simulateur d'Emprunt",
               params: [
                 { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
-                { label: 'Taux annuel', value: `${numRate}%` },
+                { label: 'Taux annuel', value: tauxSaisiFr(numRate) },
                 { label: 'Durée', value: `${numDuration} mois` },
               ],
               results: [

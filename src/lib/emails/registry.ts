@@ -129,7 +129,7 @@ export const TRANSACTIONAL_REGISTRY: Record<TransactionalEmailKey, Transactional
   },
   payment_confirmation: {
     key: 'payment_confirmation',
-    label: 'Abonnement Premium activé (paiement)',
+    label: 'Bienvenue Premium (paiement validé)',
     audience: 'client',
     layout: 'brand',
     triggerDescription: "Après validation d'un paiement (admin ou callback iPay).",

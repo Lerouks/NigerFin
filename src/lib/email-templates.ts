@@ -10,6 +10,7 @@ import {
   encart,
   esc,
   fiche,
+  intertitre,
   lienFleche,
   listeNumerotee,
   para,
@@ -300,15 +301,22 @@ export function paymentConfirmationEmail(name: string, tier: string, billingCycl
         titre(t.titre)
         + bonjour(name)
         + para(t.valide)
+        + para(t.mission)
         + blanc(22)
         + fiche([
           ['Formule', typo(`Premium, ${dureeFormule(billingCycle)}`)],
           ['Accès jusqu’au', typo(dateFr(expiresAt))],
         ])
-        + para(t.acces, { marge: '22px 0 0' })
-        + para(t.facture)
-        + blanc(28) + bouton(t.bouton, `${SITE_URL}/compte`)
-        + signature(),
+        + intertitre(t.ouvreTitre)
+        + listeNumerotee([
+          { titre: t.articlesTitre, texte: t.articles, lien: [t.articlesLien, `${SITE_URL}/articles`] },
+          { titre: t.newsletterTitre, texte: t.newsletter },
+          { titre: t.simulateursTitre, texte: t.simulateurs, lien: [t.simulateursLien, `${SITE_URL}/simulateurs`] },
+          { titre: t.coursTitre, texte: t.cours, lien: [t.coursLien, `${SITE_URL}/apprendre`] },
+        ])
+        + para(t.facture, { marge: '26px 0 0' })
+        + blanc(28) + bouton(t.bouton, `${SITE_URL}/articles`)
+        + signature(t.salut, t.signataire),
         42,
       ),
     }),

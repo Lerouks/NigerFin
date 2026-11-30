@@ -260,9 +260,14 @@ export function citation(html: string): string {
     + `<td class="c-texte" style="padding:2px 0 2px 18px;font-family:${SANS};font-size:15.5px;line-height:25px;color:${C.texte};">${html}</td></tr></table>`;
 }
 
-export function signature(salut?: string): string {
+export function signature(salut?: string, signataire = 'L’équipe NFI REPORT'): string {
   return (salut ? para(salut, { marge: '30px 0 0' }) : '')
-    + paraHtml(titreTypo('L’équipe NFI REPORT'), { role: 'encre', taille: 16, hauteur: 24, marge: salut ? '4px 0 0' : '32px 0 0', graisse: 600 });
+    + paraHtml(titreTypo(signataire), { role: 'encre', taille: 16, hauteur: 24, marge: salut ? '4px 0 0' : '32px 0 0', graisse: 600 });
+}
+
+/** Intertitre d'une section du mail (« Ce que votre accès vous ouvre »). */
+export function intertitre(s: string, marge = '34px 0 0'): string {
+  return `<p class="c-encre" style="margin:${marge};font-family:${SANS};font-size:18px;line-height:24px;font-weight:700;color:${C.encre};">${titreTypo(s)}</p>`;
 }
 
 // ─── Images (titre, slogan, logo) ────────────────────────────────────────────

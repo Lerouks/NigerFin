@@ -1,5 +1,6 @@
 import { Resend } from 'resend';
 import * as Sentry from '@sentry/nextjs';
+import { ADRESSE_CONTACT, EXPEDITEUR } from '@/lib/emails/expediteur';
 
 let resendInstance: Resend | null = null;
 
@@ -100,7 +101,7 @@ export async function sendTransactionalEmail({
     // (décision de Raouf, 23/11/2026).
     const headers: Record<string, string> = {};
     if (unsubscribeUrl) {
-      headers['List-Unsubscribe'] = `<${unsubscribeUrl}>, <mailto:contact@nfireport.com?subject=unsubscribe>`;
+      headers['List-Unsubscribe'] = `<${unsubscribeUrl}>, <mailto:${ADRESSE_CONTACT}?subject=unsubscribe>`;
       headers['List-Unsubscribe-Post'] = 'List-Unsubscribe=One-Click';
     }
 
@@ -111,8 +112,8 @@ export async function sendTransactionalEmail({
     if (userId && /^[A-Za-z0-9_-]+$/.test(userId)) tags.push({ name: 'nfi_user_id', value: userId });
 
     const result = await resend.emails.send({
-      from: 'NFI Report <noreply@nfireport.com>',
-      replyTo: 'contact@nfireport.com',
+      from: EXPEDITEUR,
+      replyTo: ADRESSE_CONTACT,
       to,
       subject,
       html,

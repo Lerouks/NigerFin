@@ -6,9 +6,10 @@ import { SITE_URL } from '@/lib/config';
 import type { NewsletterIssueRow } from '@/lib/newsletter/issues';
 import { updateIssue } from '@/lib/newsletter/issues';
 import { recoitLaNewsletter } from '@/lib/newsletter/subscribers';
+import { ADRESSE_CONTACT, EXPEDITEUR } from '@/lib/emails/expediteur';
 
-const FROM = 'NFI Report <noreply@nfireport.com>';
-const REPLY_TO = 'contact@nfireport.com';
+const FROM = EXPEDITEUR;
+const REPLY_TO = ADRESSE_CONTACT;
 const BATCH_SIZE = 100; // Resend Batch API limit
 const UNSUB_TOKEN_PLACEHOLDER = '__NFI_UNSUB_TOKEN__';
 
@@ -241,7 +242,7 @@ async function sendBatchesForAudience(
         html: personalHtml,
         text: bodyText,
         headers: {
-          'List-Unsubscribe': `<${personalUnsubUrl}>, <mailto:contact@nfireport.com?subject=unsubscribe>`,
+          'List-Unsubscribe': `<${personalUnsubUrl}>, <mailto:${REPLY_TO}?subject=unsubscribe>`,
           'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
         },
         tags: [

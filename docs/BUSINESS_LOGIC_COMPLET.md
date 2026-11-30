@@ -1037,7 +1037,7 @@ export function createBrowserSupabaseClient() {
 
 ### 30. Emails automatiques
 
-Tous envoyes via Resend (src/lib/email.ts) depuis noreply@nfireport.com.
+Tous envoyes via Resend (src/lib/email.ts) depuis « NFI REPORT <contact@nfireport.com> » (src/lib/emails/expediteur.ts), une vraie boite : les reponses y arrivent. Les mails de connexion Supabase partent de la meme adresse (config auth : smtp_admin_email, smtp_sender_name).
 
 | Email | Trigger | Template |
 |-------|---------|----------|

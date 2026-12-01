@@ -195,12 +195,29 @@ export const TEXTES = {
   },
 } as const;
 
-/** Durée lisible d'une formule Premium (1 mois, 3 mois, 6 mois, 1 an). */
+/**
+ * Durée lisible d'une formule Premium (1 mois, 3 mois, 6 mois, 1 an). Le
+ * paiement écrit « yearly » (src/config/pricing.ts) : sans ce cas, un abonné
+ * d'un an lisait « Premium, 1 mois ». « annual » et « semi_annual » restent lus
+ * pour d'anciennes lignes.
+ */
 export function dureeFormule(cycle: string): string {
   switch (cycle) {
     case 'quarterly': return '3 mois';
     case 'semi_annual': return '6 mois';
+    case 'yearly':
     case 'annual': return '1 an';
     default: return '1 mois';
+  }
+}
+
+/** « mensuel », « trimestriel », « semestriel » ou « annuel » : la formule écrite sur la facture. */
+export function libelleFormule(cycle: string | undefined): string {
+  switch (cycle) {
+    case 'quarterly': return 'trimestriel';
+    case 'semi_annual': return 'semestriel';
+    case 'yearly':
+    case 'annual': return 'annuel';
+    default: return 'mensuel';
   }
 }

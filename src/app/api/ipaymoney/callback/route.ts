@@ -233,7 +233,7 @@ async function notifyAndInvoicePremium(
     description: `Abonnement Premium NFI Report (${cycleLabelLower})`,
     lineItems: [
       {
-        description: `Premium ${cycleLabelLower}, accès illimité aux articles, analyses, simulateurs et briefings exclusifs (du ${periode.debut.toLocaleDateString('fr-FR')} au ${expiresAt.toLocaleDateString('fr-FR')}).`,
+        description: `Premium ${cycleLabelLower}, accès illimité aux articles, analyses, simulateurs et briefings exclusifs (du ${periode.debut.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })} au ${expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })}).`,
         qty: 1,
         unitPriceXof: amount,
         totalXof: amount,

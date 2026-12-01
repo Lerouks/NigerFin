@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import type { Invoice } from '@/types/invoice';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { libelleFormule } from '@/lib/emails/textes';
 
 /**
  * Format an integer amount in FCFA with thin-space thousand separators.
@@ -328,11 +329,8 @@ export interface InvoicePdfProps {
 
 export function InvoicePdf({ invoice }: InvoicePdfProps) {
   const title = 'FACTURE';
-  const billingLabel = invoice.billingCycle === 'annual'
-    ? 'annuel'
-    : invoice.billingCycle === 'semi_annual'
-      ? 'semestriel'
-      : 'mensuel';
+  // Un abonnement d'un an (« yearly ») s'écrivait « mensuel », un trimestre aussi.
+  const billingLabel = libelleFormule(invoice.billingCycle);
 
   const showStamp = invoice.status === 'paid' || invoice.status === 'cancelled' || invoice.status === 'refunded';
   const stampText = invoice.status === 'paid'

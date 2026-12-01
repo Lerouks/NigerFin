@@ -134,12 +134,12 @@ export const TRANSACTIONAL_REGISTRY: Record<TransactionalEmailKey, Transactional
     layout: 'brand',
     triggerDescription: "Après validation d'un paiement (admin ou callback iPay).",
     variables: ['name', 'tier', 'billingCycle', 'expiresAt'],
-    sampleArgs: { name: SAMPLE_NAME, tier: 'premium', billingCycle: 'annual', expiresAt: SAMPLE_FUTURE },
+    sampleArgs: { name: SAMPLE_NAME, tier: 'premium', billingCycle: 'yearly', expiresAt: SAMPLE_FUTURE },
     render: (a) =>
       T.paymentConfirmationEmail(
         str(a.name, SAMPLE_NAME),
         str(a.tier, 'premium'),
-        str(a.billingCycle, 'annual'),
+        str(a.billingCycle, 'yearly'),
         str(a.expiresAt, SAMPLE_FUTURE),
       ),
     resolveRealArgs: resolveUserName,

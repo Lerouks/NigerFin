@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 /**
  * Hook d'export PDF des outils, AVEC import dynamique de @react-pdf/renderer.
@@ -39,11 +40,11 @@ function slugify(text: string): string {
 
 function fmtDate(): string {
   const now = new Date();
-  const d = now.toLocaleDateString('fr-FR', {
+  const d = premierDuMois(now.toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  });
+  }));
   const h = now.getHours();
   const m = String(now.getMinutes()).padStart(2, '0');
   return `Généré le ${d} à ${h}h${m}`;

@@ -105,12 +105,12 @@ describe('PDF des simulateurs : phrases validées', () => {
   it('salaire, côté salarié et côté employeur', () => {
     const c = compute(300_000, 0);
     expect(tout(lettreSalaire(c, 'salarie', compute(300_000, 1).its))).toEqual({
-      phrase: 'Sur un salaire brut de 300 000 FCFA, il reste 247 700 FCFA nets chaque mois.',
-      chiffres: ['Salaire net perçu : 247 700 FCFA', 'ITS retenu : 34 000 FCFA', 'Taux effectif de retenue : 17,4 %'],
+      phrase: 'Sur un salaire brut de 300 000 FCFA, il reste 242 250 FCFA nets chaque mois.',
+      chiffres: ['Salaire net perçu : 242 250 FCFA', 'ITS retenu : 34 500 FCFA', 'Taux effectif de retenue : 19,3 %'],
       retenir: [
-        'L’ITS retient 34 000 FCFA, soit 11,3 % du salaire brut.',
+        'L’ITS retient 34 500 FCFA, soit 11,5 % du salaire brut.',
         'Chaque taux ne s’applique qu’à sa tranche : la dernière tranche atteinte ici est taxée à 25 %.',
-        'Avec une personne à charge, l’ITS baisserait de 2 380 FCFA par mois.',
+        'Avec une personne à charge, l’ITS baisserait de 4 500 FCFA par mois.',
       ],
     });
     expect(tout(lettreSalaire(c, 'employeur', 0))).toEqual({
@@ -119,7 +119,7 @@ describe('PDF des simulateurs : phrases validées', () => {
       retenir: [
         'Les charges patronales ajoutent 71 700 FCFA au salaire brut, soit 23,9 %.',
         'Sur un an, le poste coûte 4 460 400 FCFA.',
-        'Le salarié touche 247 700 FCFA nets par mois.',
+        'Le salarié touche 242 250 FCFA nets par mois.',
       ],
     });
     const deux = compute(300_000, 2);

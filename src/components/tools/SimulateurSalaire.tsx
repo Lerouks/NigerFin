@@ -3,10 +3,11 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Banknote, ChevronDown } from 'lucide-react';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { ChampNombre } from './ChampNombre';
+import { ChampNombre, ChampUnite } from './ChampNombre';
 import { EmptyState } from './EmptyState';
-import { pourcentFr } from './format';
+import { pourcentFr, tauxSaisiFr } from './format';
 import { paragrapheFr } from '@/lib/typographie-fr';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { lettreSalaire } from '@/components/pdf/lettre';
 
@@ -24,8 +25,21 @@ const ITS_BRACKETS = [
 ];
 
 const CNSS_CEIL = 500000;
-const CNSS_SAL_RATE = 0.036;
-const CNSS_PAT_RATE = 0.164;
+/*
+ * Taux de la CNSS réglés d'office, modifiables par l'abonné (accord de Raouf du
+ * 01/12/2026) : 5,25 % pour le salarié, sur lequel trois sources concordent
+ * (le simulateur appliquait 3,6 %) ; 16,40 % pour l'employeur, les sources
+ * donnant 15,90, 16,40 ou 16,90 %. Voir la fiche « taux CNSS à confirmer ».
+ */
+export const CNSS_SAL_DEFAUT = 0.0525;
+export const CNSS_PAT_DEFAUT = 0.164;
+/** Retenue pour la retraite admise en déduction : 6 % au plus de la rémunération principale brute (CGI 2026, art. 143 a). */
+const PLAFOND_RETENUE_RETRAITE = 0.06;
+
+export interface TauxCnss {
+  salarie: number;
+  employeur: number;
+}
 const INAM_SAL_RATE = 0.025;
 const INAM_PAT_RATE = 0.075;
 /* Abattement pour frais professionnels : 13 % du salaire imposable, article 143 d)
@@ -86,27 +100,41 @@ function computeITS(baseITS: number) {
   return { total, details };
 }
 
-export function compute(brut: number, charges: number) {
+export function compute(
+  brut: number,
+  charges: number,
+  taux: TauxCnss = { salarie: CNSS_SAL_DEFAUT, employeur: CNSS_PAT_DEFAUT },
+) {
   const baseCNSS = Math.min(brut, CNSS_CEIL);
-  const cnssSal = auFranc(baseCNSS * CNSS_SAL_RATE);
+  const cnssSal = auFranc(baseCNSS * taux.salarie);
   const inamSal = auFranc(brut * INAM_SAL_RATE);
-  const netRetenues = brut - cnssSal - inamSal;
-  const abattement = netRetenues * ABATTEMENT_RATE;
-  const baseITS = auMillierInferieur(netRetenues - abattement);
-  const its = computeITS(baseITS);
 
-  /* Abattement charges de famille appliqué sur l'ITS brut ; l'impôt dû est
-     arrondi à la dizaine, et l'abattement affiché en est la différence exacte. */
+  /* Art. 143 a) : seule la retenue pour la retraite (la CNSS) se déduit, dans la
+     limite de 6 % du brut ; l'INAM, assurance maladie, ne réduit pas la base. */
+  const retenueRetraite = Math.min(cnssSal, auFranc(brut * PLAFOND_RETENUE_RETRAITE));
+  const apresRetenue = brut - retenueRetraite;
+  const abattement = apresRetenue * ABATTEMENT_RATE; // art. 143 d)
+
+  /* Art. 148 et 149 : l'abattement pour charges de famille réduit le revenu
+     imposable, pas l'impôt. Calcul en pour cent entiers, pour qu'aucune erreur
+     d'arrondi des décimales ne fasse changer le millier (art. 145). */
   const tauxCharges = CHARGES_FAMILLE[charges]?.rate ?? 0;
-  const itsBrut = aLaDizaine(its.total);
-  // En nombres entiers (pour cent), pour qu'aucune erreur d'arrondi des décimales ne change la dizaine.
-  const itsNet = Math.round((itsBrut * (100 - Math.round(tauxCharges * 100))) / 1000) * 10;
-  const abattementCharges = itsBrut - itsNet;
+  const pctFrais = 100 - Math.round(ABATTEMENT_RATE * 100);
+  const pctCharges = 100 - Math.round(tauxCharges * 100);
+  const revenuApresFrais = (apresRetenue * pctFrais) / 100;
+  const abattementCharges = revenuApresFrais * tauxCharges;
+  const baseITS = auMillierInferieur((apresRetenue * pctFrais * pctCharges) / 10000);
+  const its = computeITS(baseITS);
+  const itsNet = aLaDizaine(its.total);
+
+  /* Ce que les charges de famille font gagner sur l'ITS, par rapport à zéro charge. */
+  const itsSansCharges = aLaDizaine(computeITS(auMillierInferieur(revenuApresFrais)).total);
+  const economieCharges = itsSansCharges - itsNet;
 
   const salaireNet = brut - cnssSal - inamSal - itsNet;
   const tauxEffectif = brut > 0 ? ((cnssSal + inamSal + itsNet) / brut) * 100 : 0;
 
-  const cnssPat = auFranc(baseCNSS * CNSS_PAT_RATE);
+  const cnssPat = auFranc(baseCNSS * taux.employeur);
   const inamPat = auFranc(brut * INAM_PAT_RATE);
   const chargesPat = cnssPat + inamPat;
   const coutTotal = brut + chargesPat;
@@ -116,11 +144,12 @@ export function compute(brut: number, charges: number) {
   const inamVerser = inamSal + inamPat;
 
   return {
-    brut, baseCNSS, cnssSal, inamSal, netRetenues, abattement, baseITS,
-    itsBrut, abattementCharges, tauxCharges, charges,
-    its: itsNet, itsDetails: its.details, salaireNet, tauxEffectif,
+    brut, baseCNSS, cnssSal, inamSal, retenueRetraite, apresRetenue, abattement,
+    revenuApresFrais, abattementCharges, tauxCharges, charges, baseITS,
+    its: itsNet, itsSansCharges, economieCharges, itsDetails: its.details, salaireNet, tauxEffectif,
     cnssPat, inamPat, chargesPat, coutTotal, surcout,
     cnssVerser, inamVerser,
+    tauxCnssSal: taux.salarie, tauxCnssPat: taux.employeur,
   };
 }
 
@@ -162,6 +191,7 @@ const S = {
   rowLabel: { color: '#6b7280', fontSize: 13 },
   // Un montant ne se coupe jamais en deux lignes (« 10 800 F » / « CFA »).
   rowVal: { fontWeight: 600, fontSize: 15, whiteSpace: 'nowrap' as const, flexShrink: 0 },
+  sousTitre: { fontSize: 13, fontWeight: 600, color: '#374151', margin: '2px 0 2px' } as React.CSSProperties,
   sectionTitle: { fontSize: 15, fontWeight: 600, color: '#111', marginBottom: 16 },
   toggle: (active: boolean) => ({
     flex: 1, padding: '12px 16px', border: 'none', borderRadius: 8, fontSize: 14, fontWeight: 600,
@@ -178,8 +208,10 @@ const S = {
     padding: '0 14px', borderRadius: 6, border: '1px solid rgba(0,0,0,0.08)', background: '#fafaf9',
     fontSize: 14, cursor: 'pointer', fontWeight: 500, transition: 'all 0.15s', color: '#374151',
   } as React.CSSProperties,
+  // La bordure entière, jamais « borderColor » seul : mêlée au raccourci « border »,
+  // React l'effaçait au changement de choix et la case quittée perdait sa couleur.
   shortcutActive: {
-    background: '#111', color: '#fff', borderColor: '#111',
+    background: '#111', color: '#fff', border: '1px solid #111',
   },
   warning: {
     background: '#f5f5f4', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 10, padding: '14px 18px',
@@ -212,7 +244,7 @@ function salaryPhrase(c: ReturnType<typeof compute>) {
   const tx = pourcentFr(c.tauxEffectif, 1);
   const totalRet = fmt(c.cnssSal + c.inamSal + c.its);
   const chargesInfo = c.charges > 0
-    ? ` Grâce à vos ${c.charges} charge${c.charges > 1 ? 's' : ''} de famille, votre ITS est réduit de ${pourcentFr(c.tauxCharges * 100, 0)} (économie de ${fmt(c.abattementCharges)} FCFA/mois).`
+    ? ` Grâce à vos ${c.charges} charge${c.charges > 1 ? 's' : ''} de famille, votre revenu imposable baisse de ${pourcentFr(c.tauxCharges * 100, 0)} et votre ITS de ${fmt(c.economieCharges)} FCFA par mois.`
     : '';
 
   if (c.tauxEffectif < 10) {
@@ -242,6 +274,13 @@ function employerPhrase(c: ReturnType<typeof compute>) {
   return `Les charges patronales représentent plus du quart du salaire brut. Un brut de ${b} FCFA engendre un coût total de ${ct} FCFA, soit ${ch} FCFA de charges sociales en dehors du salaire négocié.`;
 }
 
+/** Taux saisi en pour cent ; champ vide ou illisible : le taux réglé d'office ; jamais plus de 30 %. */
+function lireTaux(brute: string, defaut: number): number {
+  const n = Number(brute);
+  if (brute.trim() === '' || !Number.isFinite(n)) return defaut;
+  return Math.min(Math.max(n, 0), 30) / 100;
+}
+
 /* ─── Main component ─── */
 export default function SimulateurSalaireNiger() {
   const [brut, setBrut] = useState(0);
@@ -249,6 +288,9 @@ export default function SimulateurSalaireNiger() {
   const [mode, setMode] = useState<'salarie' | 'employeur'>('salarie');
   const [itsOpen, setItsOpen] = useState(false);
   const [charges, setCharges] = useState(0);
+  // Taux de la CNSS modifiables, en chaîne brute comme les autres champs (« 5.25 »).
+  const [tauxSal, setTauxSal] = useState('5.25');
+  const [tauxPat, setTauxPat] = useState('16.40');
 
   const setGross = (v: number) => {
     const clamped = Math.max(0, Math.min(MAX_BRUT, v));
@@ -256,7 +298,11 @@ export default function SimulateurSalaireNiger() {
     setInputVal(clamped > 0 ? String(clamped) : '');
   };
 
-  const c = useMemo(() => brut > 0 ? compute(brut, charges) : null, [brut, charges]);
+  const taux = useMemo<TauxCnss>(
+    () => ({ salarie: lireTaux(tauxSal, CNSS_SAL_DEFAUT), employeur: lireTaux(tauxPat, CNSS_PAT_DEFAUT) }),
+    [tauxSal, tauxPat],
+  );
+  const c = useMemo(() => brut > 0 ? compute(brut, charges, taux) : null, [brut, charges, taux]);
 
   return (
     <MiseEnPageSimulateur
@@ -344,9 +390,23 @@ export default function SimulateurSalaireNiger() {
         </div>
         {charges > 0 && (
           <div style={{ marginTop: 12, fontSize: 13, color: '#374151', background: '#f5f5f4', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 8, padding: '10px 14px' }}>
-            Abattement de <strong>{pourcentFr((CHARGES_FAMILLE[charges]?.rate ?? 0) * 100, 0)}</strong> sur l&apos;ITS pour {charges} charge{charges > 1 ? 's' : ''} de famille.
+            Abattement de <strong>{pourcentFr((CHARGES_FAMILLE[charges]?.rate ?? 0) * 100, 0)}</strong> sur le revenu imposable pour {charges} charge{charges > 1 ? 's' : ''} de famille.
           </div>
         )}
+      </div>
+
+      {/* ─── Taux de la CNSS, modifiables (accord de Raouf du 01/12/2026) ─── */}
+      <div style={S.card}>
+        <div style={S.sectionTitle}>Taux de la CNSS</div>
+        <ReglageLignes>
+          <p data-taux-cnss style={{ fontSize: 13, color: '#6b7280', marginBottom: 12, lineHeight: 1.5 }}>
+            {paragrapheFr('Les taux sont réglés d’office à 5,25\u00a0% pour le salarié et à 16,40\u00a0% pour l’employeur. Modifiez-les si la CNSS vous applique un autre taux.')}
+          </p>
+        </ReglageLignes>
+        <div className="grid grid-cols-2 gap-4">
+          <ChampUnite id="salaire-cnss-salarie" libelle="Salarié" unite="%" valeur={tauxSal} surChange={setTauxSal} placeholder="5,25" decimales />
+          <ChampUnite id="salaire-cnss-employeur" libelle="Employeur" unite="%" valeur={tauxPat} surChange={setTauxPat} placeholder="16,40" decimales />
+        </div>
       </div>
 
       {/* ─── Toggle ─── */}
@@ -414,42 +474,49 @@ export default function SimulateurSalaireNiger() {
           <div style={S.card}>
             <div style={S.sectionTitle}>Détail du calcul</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <div style={S.sousTitre}>La base de l&apos;ITS</div>
               <div style={{ ...S.row, ...S.rowBg }}>
                 <span style={S.rowLabel}>Salaire brut</span>
                 <span style={S.rowVal}><AnimVal value={c.brut} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>-{'\u00a0'}CNSS salarié (3,6% · plafonné à 500 000 FCFA)</span>
-                <span style={S.rowVal}><AnimVal value={c.cnssSal} /></span>
-              </div>
-              <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>-{'\u00a0'}INAM salarié (2,5%)</span>
-                <span style={S.rowVal}><AnimVal value={c.inamSal} /></span>
-              </div>
-              <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}Net après cotisations</span>
-                <span style={S.rowVal}><AnimVal value={c.netRetenues} /></span>
+                <span style={S.rowLabel}>-{'\u00a0'}Retenue pour la retraite (CNSS salarié)</span>
+                <span style={S.rowVal}><AnimVal value={c.retenueRetraite} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
                 <span style={S.rowLabel}>-{'\u00a0'}Abattement forfaitaire {pourcentFr(ABATTEMENT_RATE * 100, 0)} (frais professionnels présumés)</span>
                 <span style={S.rowVal}><AnimVal value={c.abattement} /></span>
               </div>
+              {c.charges > 0 && (
+                <div style={{ ...S.row, ...S.rowBg }}>
+                  <span style={S.rowLabel}>-{'\u00a0'}Abattement charges de famille ({pourcentFr(c.tauxCharges * 100, 0)} · {c.charges} charge{c.charges > 1 ? 's' : ''})</span>
+                  <span style={S.rowVal}><AnimVal value={c.abattementCharges} /></span>
+                </div>
+              )}
               <div style={{ ...S.row, background: '#f3f4f6' }}>
                 <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}Base imposable ITS, arrondie au millier inférieur</span>
                 <span style={S.rowVal}><AnimVal value={c.baseITS} /></span>
               </div>
-              <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>-{'\u00a0'}ITS brut (Art. 150 · Ord. N°2025-44)</span>
-                <span style={S.rowVal}><AnimVal value={c.itsBrut} /></span>
-              </div>
-              {c.charges > 0 && (
-                <div style={{ ...S.row, ...S.rowBg }}>
-                  <span style={S.rowLabel}>-{'\u00a0'}Abattement charges de famille ({pourcentFr(c.tauxCharges * 100, 0)} · {c.charges} charge{c.charges > 1 ? 's' : ''})</span>
-                  <span style={S.rowVal}>- <AnimVal value={c.abattementCharges} /></span>
-                </div>
-              )}
               <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>={'\u00a0'}ITS net retenu</span>
+                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>ITS du mois (barème de l&apos;article 150)</span>
+                <span style={S.rowVal}><AnimVal value={c.its} /></span>
+              </div>
+
+              <div style={{ ...S.sousTitre, marginTop: 14 }}>Du brut au net</div>
+              <div style={{ ...S.row, ...S.rowBg }}>
+                <span style={S.rowLabel}>Salaire brut</span>
+                <span style={S.rowVal}><AnimVal value={c.brut} /></span>
+              </div>
+              <div style={{ ...S.row, ...S.rowBg }}>
+                <span style={S.rowLabel}>-{'\u00a0'}CNSS salarié ({tauxSaisiFr(c.tauxCnssSal * 100)} · plafonné à 500 000 FCFA)</span>
+                <span style={S.rowVal}><AnimVal value={c.cnssSal} /></span>
+              </div>
+              <div style={{ ...S.row, ...S.rowBg }}>
+                <span style={S.rowLabel}>-{'\u00a0'}INAM salarié (2,5{'\u202f'}%)</span>
+                <span style={S.rowVal}><AnimVal value={c.inamSal} /></span>
+              </div>
+              <div style={{ ...S.row, ...S.rowBg }}>
+                <span style={S.rowLabel}>-{'\u00a0'}ITS du mois</span>
                 <span style={S.rowVal}><AnimVal value={c.its} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowDark }}>
@@ -535,7 +602,7 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.brut} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>+{'\u00a0'}CNSS patronal (16,4% · plafonné à 500 000 FCFA)</span>
+                <span style={S.rowLabel}>+{'\u00a0'}CNSS patronal ({tauxSaisiFr(c.tauxCnssPat * 100)} · plafonné à 500 000 FCFA)</span>
                 <span style={S.rowVal}><AnimVal value={c.cnssPat} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
@@ -621,18 +688,20 @@ export default function SimulateurSalaireNiger() {
           hasResults={!!c}
           options={{
             title: 'Simulateur Salaire Niger',
-            lettre: lettreSalaire(c, mode, compute(c.brut, 1).its),
+            lettre: lettreSalaire(c, mode, compute(c.brut, 1, taux).its),
             params: [
               { label: 'Salaire brut mensuel', value: `${fmt(c.brut)} FCFA` },
               { label: 'Charges de famille', value: `${c.charges} (abattement ${pourcentFr(c.tauxCharges * 100, 0)})` },
+              { label: 'Taux CNSS salarié', value: tauxSaisiFr(c.tauxCnssSal * 100) },
+              { label: 'Taux CNSS employeur', value: tauxSaisiFr(c.tauxCnssPat * 100) },
               { label: 'Mode', value: mode === 'salarie' ? 'Salarié' : 'Employeur' },
             ],
             results: mode === 'salarie'
               ? [
                   { label: 'Salaire NET perçu', value: `${fmt(c.salaireNet)} FCFA` },
-                  { label: 'ITS brut', value: `${fmt(c.itsBrut)} FCFA` },
                   ...(c.charges > 0 ? [{ label: `Abattement charges (${pourcentFr(c.tauxCharges * 100, 0)})`, value: `- ${fmt(c.abattementCharges)} FCFA` }] : []),
-                  { label: 'ITS net retenu', value: `${fmt(c.its)} FCFA` },
+                  { label: 'Base imposable ITS', value: `${fmt(c.baseITS)} FCFA` },
+                  { label: 'ITS retenu', value: `${fmt(c.its)} FCFA` },
                   { label: 'CNSS salarié', value: `${fmt(c.cnssSal)} FCFA` },
                   { label: 'INAM salarié', value: `${fmt(c.inamSal)} FCFA` },
                   { label: 'Taux effectif', value: pourcentFr(c.tauxEffectif, 2) },

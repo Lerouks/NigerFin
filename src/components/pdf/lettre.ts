@@ -352,8 +352,11 @@ export interface CalculSalaire {
   cnssSal: number;
   inamSal: number;
   tauxEffectif: number;
-  abattementCharges: number;
+  /** Ce que les charges de famille font gagner sur l'ITS, par rapport à zéro charge. */
+  economieCharges: number;
   charges: number;
+  tauxCnssSal: number;
+  tauxCnssPat: number;
   itsDetails: { rate: number; active: boolean }[];
   coutTotal: number;
   chargesPat: number;
@@ -362,10 +365,12 @@ export interface CalculSalaire {
   surcout: number;
 }
 
-const METHODE_SALAIRE =
-  'Les cotisations du salarié (CNSS et INAM) sont retenues sur le brut, puis l’ITS se calcule chaque mois par tranches, après un abattement de 13 % pour frais professionnels, sur une base arrondie au millier de francs inférieur. L’impôt est arrondi à la dizaine de francs la plus proche, et les charges de famille ouvrent droit à un abattement de 7 à 30 %.';
+/** Méthode du salaire, avec les taux de la CNSS retenus (réglés d'office ou saisis par l'abonné). */
+function methodeSalaire(c: CalculSalaire): string {
+  return `La retenue pour la retraite (CNSS) se déduit du brut, puis un abattement de 13 % pour frais professionnels et, s’il y a lieu, l’abattement pour charges de famille, de 7 à 30 %. L’ITS se calcule par tranches sur cette base arrondie au millier de francs inférieur, puis il est arrondi à la dizaine la plus proche. L’INAM est retenue sur le salaire sans réduire la base de l’ITS. Taux de la CNSS retenus : ${pct(c.tauxCnssSal * 100, 2)} pour le salarié et ${pct(c.tauxCnssPat * 100, 2)} pour l’employeur.`;
+}
 const SOURCES_SALAIRE =
-  'Code général des impôts 2026 (Ordonnance 2025-22, à jour de la loi de finances 2026), articles 143, 145, 149, 150 et 624.';
+  'Code général des impôts 2026 (Ordonnance 2025-22, à jour de la loi de finances 2026), articles 143, 145, 148, 149, 150 et 624.';
 
 export function lettreSalaire(c: CalculSalaire, mode: 'salarie' | 'employeur', itsAvecUneCharge: number): LettrePdf {
   if (mode === 'employeur') {
@@ -391,7 +396,7 @@ export function lettreSalaire(c: CalculSalaire, mode: 'salarie' | 'employeur', i
         `Sur un an, le poste coûte ${fcfa(c.coutTotal * 12)}.`,
         `Le salarié touche ${fcfa(c.salaireNet)} nets par mois.`,
       ],
-      methode: METHODE_SALAIRE,
+      methode: methodeSalaire(c),
       sources: SOURCES_SALAIRE,
     };
   }
@@ -401,9 +406,9 @@ export function lettreSalaire(c: CalculSalaire, mode: 'salarie' | 'employeur', i
   if (c.charges === 0) {
     charges = `Avec une personne à charge, l’ITS baisserait de ${fcfa(c.its - itsAvecUneCharge)} par mois.`;
   } else if (c.charges === 1) {
-    charges = `La personne à charge réduit l’ITS de ${fcfa(c.abattementCharges)} par mois.`;
+    charges = `La personne à charge réduit l’ITS de ${fcfa(c.economieCharges)} par mois.`;
   } else {
-    charges = `Les ${c.charges} personnes à charge réduisent l’ITS de ${fcfa(c.abattementCharges)} par mois.`;
+    charges = `Les ${c.charges} personnes à charge réduisent l’ITS de ${fcfa(c.economieCharges)} par mois.`;
   }
   return {
     phrase: `Sur un salaire brut de ${fcfa(c.brut)}, il reste ${fcfa(c.salaireNet)} nets chaque mois.`,
@@ -430,7 +435,7 @@ export function lettreSalaire(c: CalculSalaire, mode: 'salarie' | 'employeur', i
         : 'Chaque taux ne s’applique qu’à sa tranche du salaire imposable.',
       charges,
     ],
-    methode: METHODE_SALAIRE,
+    methode: methodeSalaire(c),
     sources: SOURCES_SALAIRE,
   };
 }

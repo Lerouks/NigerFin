@@ -1,4 +1,12 @@
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
+
+/** Texte passé au régleur des lignes, qui choisit lui-même les coupures sur le rendu réel. */
+function html(texte: string): { __html: string } {
+  return {
+    __html: souderPronomsEtAdverbes(typographieFr(texte)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+  };
+}
 
 interface HubFooterProps {
   paragraphs: string[];
@@ -31,10 +39,13 @@ export function HubFooter({
           </h2>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12">
+        {/* Fins de ligne choisies sur le rendu réel par le régleur des articles
+            (01/12/2026) : ni mot-outil ni début de phrase en bout de ligne, ni
+            dernière ligne de un à trois mots, à chaque largeur d'écran. */}
+        <ReglageLignes className="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12">
           <div className="lg:col-span-2 space-y-4 text-[14px] sm:text-[15px] leading-relaxed text-gray-600 text-pretty">
             {paragraphs.map((p, idx) => (
-              <p key={`${idx}-${p.slice(0, 24)}`}>{paragrapheFr(p)}</p>
+              <p key={`${idx}-${p.slice(0, 24)}`} dangerouslySetInnerHTML={html(p)} />
             ))}
           </div>
 
@@ -44,17 +55,15 @@ export function HubFooter({
                 {highlights.map((h, idx) => (
                   <div key={`${idx}-${h.title}`}>
                     <dt className="text-[15px] font-semibold text-[#111] mb-1">
-                      {h.title}
+                      {typographieFr(h.title)}
                     </dt>
-                    <dd className="text-[13px] leading-relaxed text-gray-500">
-                      {paragrapheFr(h.body)}
-                    </dd>
+                    <dd className="ligne-reglee text-[13px] leading-relaxed text-gray-500" dangerouslySetInnerHTML={html(h.body)} />
                   </div>
                 ))}
               </dl>
             </aside>
           )}
-        </div>
+        </ReglageLignes>
       </div>
     </section>
   );

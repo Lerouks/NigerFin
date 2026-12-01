@@ -54,6 +54,25 @@ export function souderMotsOutils(texte: string): string {
 }
 
 /**
+ * Pronoms sujets et quelques adverbes qui, en bout de ligne, appellent le mot
+ * suivant (« et avec elle », « au moins ») : soudés à lui, en plus des
+ * mots-outils. Liste du contrôle des fins de ligne. À part de typographieFr,
+ * qui ne les soude pas (blocs insécables trop longs dans les textes courants).
+ */
+const PRONOMS_ET_ADVERBES = ['il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut', 'quand'];
+const PRONOM_OU_ADVERBE = new RegExp(`(^|[\\s\u00a0])(${PRONOMS_ET_ADVERBES.join('|')}) (?=\\S)`, 'giu');
+
+export function souderPronomsEtAdverbes(texte: string): string {
+  let avant = '';
+  let apres = texte;
+  while (apres !== avant) {
+    avant = apres;
+    apres = avant.replace(PRONOM_OU_ADVERBE, (_, debut: string, mot: string) => `${debut}${mot}${INSECABLE}`);
+  }
+  return apres;
+}
+
+/**
  * Ponctuation seule (apostrophes, insécables de ponctuation, milliers, unités),
  * SANS la soudure des mots-outils : pour un texte justifié, où chaque soudure
  * supprime une coupure possible et creuse les blancs de la ligne (30/11/2026,

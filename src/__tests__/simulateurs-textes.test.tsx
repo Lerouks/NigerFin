@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { ToolSeoContent, soudures, texteDuSimulateur } from '@/app/simulateurs/[slug]/ToolSeoContent';
+import { souderPronomsEtAdverbes } from '@/lib/typographie-fr';
 
 /**
  * Textes du bas des six simulateurs, validés par Raouf le 01/12/2026. Ces tests
@@ -69,6 +70,13 @@ describe('textes du bas des simulateurs', () => {
     expect(html).toContain('7\u00a0pour\u00a0cent');
     expect(html).toContain('article\u00a0143');
     expect(html).not.toContain('\ue000');
+  });
+
+  it('soude les pronoms et adverbes au mot suivant (« et avec elle le prix »)', () => {
+    expect(souderPronomsEtAdverbes('et avec elle le prix')).toBe('et avec elle\u00a0le prix');
+    expect(souderPronomsEtAdverbes('au moins 10 pour cent')).toBe('au moins\u00a010 pour cent');
+    expect(souderPronomsEtAdverbes('Elles peuvent')).toBe('Elles\u00a0peuvent');
+    expect(souderPronomsEtAdverbes('ellesmêmes')).toBe('ellesmêmes');
   });
 
   it('ne rend rien pour un simulateur inconnu', () => {

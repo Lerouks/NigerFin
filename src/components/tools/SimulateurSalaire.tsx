@@ -26,7 +26,12 @@ const CNSS_SAL_RATE = 0.036;
 const CNSS_PAT_RATE = 0.164;
 const INAM_SAL_RATE = 0.025;
 const INAM_PAT_RATE = 0.075;
-const ABATTEMENT_RATE = 0.20;
+/* Abattement pour frais professionnels : 13 % du salaire imposable, article 143 d)
+   du Code général des impôts 2026 (Ordonnance 2025-22), comme l'ancien code
+   (Loi 2012-37). Le simulateur appliquait 20 % jusqu'au 01/12/2026 : l'ITS était
+   sous-estimé (29 090 au lieu de 34 020 F CFA pour 300 000 brut). Corrigé avec
+   l'accord de Raouf. */
+const ABATTEMENT_RATE = 0.13;
 const MAX_BRUT = 3000000;
 const SHORTCUTS = [50000, 100000, 200000, 300000, 500000, 750000, 1000000, 2000000];
 
@@ -68,7 +73,7 @@ function computeITS(baseITS: number) {
   return { total, details };
 }
 
-function compute(brut: number, charges: number) {
+export function compute(brut: number, charges: number) {
   const baseCNSS = Math.min(brut, CNSS_CEIL);
   const cnssSal = baseCNSS * CNSS_SAL_RATE;
   const inamSal = brut * INAM_SAL_RATE;
@@ -413,7 +418,7 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.netRetenues} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>-{'\u00a0'}Abattement forfaitaire 20% (frais professionnels présumés)</span>
+                <span style={S.rowLabel}>-{'\u00a0'}Abattement forfaitaire {pourcentFr(ABATTEMENT_RATE * 100, 0)} (frais professionnels présumés)</span>
                 <span style={S.rowVal}><AnimVal value={c.abattement} /></span>
               </div>
               <div style={{ ...S.row, background: '#f3f4f6' }}>
@@ -648,7 +653,7 @@ export default function SimulateurSalaireNiger() {
       {/* ─── Legal footer ─── */}
       {(
         <div style={S.footer}>
-          Ces résultats sont fournis à titre purement indicatif sur la base de l&apos;Ordonnance N°2025-44 du 31 décembre 2025 portant loi de finances pour l&apos;année budgétaire 2026 (Art. 150 ITS nouveau, abattement charges de famille LF 2026). Ils ne constituent pas un avis fiscal, comptable ou juridique et ne sauraient engager la responsabilité de NFI REPORT. Consultez un expert-comptable agréé ou l&apos;administration fiscale nigérienne (DGI) pour toute situation spécifique. CNSS salarié 3,6% / patronal 16,4% · base plafonnée à 500 000 F CFA/mois · INAM salarié 2,5% / patronal 7,5% · sans plafond · Abattement forfaitaire 20% · Charges de famille : 0→0%, 1→7%, 2→12%, 3→17%, 4→22%, 5→25%, 6→27%, 7→30% · nfireport.com
+          Ces résultats sont fournis à titre purement indicatif sur la base de l&apos;Ordonnance N°2025-44 du 31 décembre 2025 portant loi de finances pour l&apos;année budgétaire 2026 (Art. 150 ITS nouveau, abattement charges de famille LF 2026). Ils ne constituent pas un avis fiscal, comptable ou juridique et ne sauraient engager la responsabilité de NFI REPORT. Consultez un expert-comptable agréé ou l&apos;administration fiscale nigérienne (DGI) pour toute situation spécifique. CNSS salarié 3,6% / patronal 16,4% · base plafonnée à 500 000 F CFA/mois · INAM salarié 2,5% / patronal 7,5% · sans plafond · Abattement forfaitaire {pourcentFr(ABATTEMENT_RATE * 100, 0)} ·Charges de famille : 0→0%, 1→7%, 2→12%, 3→17%, 4→22%, 5→25%, 6→27%, 7→30% · nfireport.com
         </div>
       )}
           </div>

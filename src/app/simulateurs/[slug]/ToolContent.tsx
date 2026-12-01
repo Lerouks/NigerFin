@@ -146,7 +146,7 @@ Utilisez ce simulateur pour comparer les offres de placement à court terme ou �
 Le calcul suit ces étapes :
 1. **Salaire brut** : votre rémunération totale avant déductions
 2. **Cotisations sociales** : CNSS (3,6% plafonné à 500 000 F CFA) et INAM (2,5% sans plafond)
-3. **Abattement forfaitaire** de 20% pour frais professionnels présumés
+3. **Abattement forfaitaire** de 13 % pour frais professionnels présumés
 4. **Application du barème progressif** à 9 tranches (de 1% à 35%)
 5. **Abattement pour charges de famille** selon le nombre de personnes à charge`,
       },

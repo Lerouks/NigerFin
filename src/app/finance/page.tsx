@@ -42,17 +42,17 @@ export default async function FinancePage() {
           facets={[{ key: 'marches', label: 'Marchés et BRVM' }]}
         />
       </div>
+      {/* Textes validés par Raouf le 01/12/2026 (« ok »). */}
       <HubFooter
         paragraphs={[
-          "La rubrique Finance de NFI Report regroupe les actualités, les analyses et les décryptages du secteur financier, au Niger comme dans la zone UEMOA et en Afrique de l'Ouest. Nous y suivons les banques, la microfinance, les marchés de capitaux, les paiements numériques et l'inclusion financière, tout ce qui décide de l'accès au crédit, à l'épargne et à la Bourse.",
-          "L'écosystème financier nigérien évolue rapidement, porté par l'essor du Mobile Money, la modernisation des services bancaires, l'arrivée de fintechs innovantes et l'intégration croissante avec les marchés régionaux. Les décisions de la BCEAO (Banque centrale des États de l'Afrique de l'Ouest), les politiques du FMI et les choix des grandes banques panafricaines pèsent directement sur le pouvoir d'achat, le coût du crédit et l'épargne de chacun.",
-          "Professionnels du secteur, dirigeants d'entreprise, investisseurs particuliers : nos articles éclairent les évolutions du système financier, au Niger et dans toute la région.",
+          'La rubrique Finance suit les banques, la microfinance, le mobile money et la Bourse régionale, au Niger et dans l’UEMOA. C’est là que se décident l’accès au crédit et ce que rapporte l’épargne.',
+          'Les décisions de la BCEAO comptent en premier : son taux directeur pèse sur le coût du crédit dans toute la zone.',
         ]}
         highlights={[
-          { title: 'Banques au Niger', body: 'Suivi des établissements de crédit (SONIBANK, BAGRI, BOA, Ecobank, Atlantique) et de leur stratégie face à la transition numérique.' },
-          { title: 'BCEAO et UEMOA', body: 'Décryptage des décisions de politique monétaire, des taux directeurs et de l\'évolution du cadre prudentiel régional.' },
-          { title: 'Fintechs et Mobile Money', body: 'Analyses des acteurs (Airtel Money, Moov Money, Nita) et de ce qu\'ils changent pour les ménages.' },
-          { title: 'Marchés de capitaux', body: 'BRVM, obligations souveraines et privées, levées de fonds : suivi du financement long terme de l\'économie.' },
+          { title: 'Les banques', body: 'Leurs résultats et leurs crédits se lisent dans les chiffres qu’elles publient.' },
+          { title: 'La BCEAO', body: 'Le taux directeur et les règles des banques se lisent par leur effet sur le crédit.' },
+          { title: 'Le mobile money', body: 'Les paiements par téléphone changent la façon dont les ménages envoient et gardent leur argent.' },
+          { title: 'La BRVM', body: 'La Bourse commune aux pays de l’UEMOA cote des actions et des obligations, dont l’action de BOA Niger.' },
         ]}
       />
     </div>

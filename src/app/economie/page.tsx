@@ -22,17 +22,18 @@ export default async function EconomiePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
         <SectionArticlesFiltered articles={articles} total={total} sectionLabel="Économie" sectionPath="/economie" viewRanking={viewRanking} />
       </div>
+      {/* Textes validés par Raouf le 01/12/2026 (« ok »). */}
       <HubFooter
         paragraphs={[
-          "La rubrique Économie de NFI Report couvre l'actualité, les analyses et les indicateurs qui façonnent la trajectoire économique du Niger et de l'Afrique de l'Ouest. Croissance\u00A0du\u00A0PIB, inflation, balance commerciale, dette publique, secteurs stratégiques (agriculture, mines, énergie, services) : nous décryptons les chiffres et les politiques qui pèsent sur le quotidien des Nigériens et sur l'avenir de toute la région.",
-          "Le Niger affiche des fondamentaux économiques particuliers : une économie agricole dominante (près de la moitié du PIB), une dépendance forte aux matières premières exportées (uranium, pétrole, or), une démographie jeune et croissante, et une intégration profonde dans la zone UEMOA grâce au franc CFA. Les politiques de la BCEAO, du FMI, de la Banque mondiale et l'environnement économique régional (échanges intra-UEMOA, investissements étrangers, cours des matières premières) influencent directement la croissance du pays.",
-          "Décideurs, investisseurs, étudiants en sciences économiques : nos analyses donnent une grille de lecture rigoureuse pour suivre la conjoncture nigérienne et anticiper ses tendances.",
+          'La rubrique Économie explique ce qui pèse sur le revenu des ménages et la marche des entreprises au Niger : la croissance, les prix, les impôts, les échanges avec l’extérieur et les grands secteurs du pays.',
+          'Les articles partent des chiffres publiés par l’Institut national de la statistique (INS), la BCEAO, le FMI ou la Banque mondiale, et disent ce qu’ils changent concrètement.',
+          'Les pays voisins et le reste de l’UEMOA y entrent quand leur économie touche celle du Niger.',
         ]}
         highlights={[
-          { title: 'Indicateurs macroéconomiques', body: 'PIB, inflation, dette, balance commerciale : les chiffres clés actualisés pour le Niger et l\'UEMOA.' },
-          { title: 'Politiques publiques', body: 'Décryptage des budgets, lois de finances et stratégies sectorielles de l\'État nigérien.' },
-          { title: 'Secteurs stratégiques', body: 'Agriculture, mines, énergie, télécoms : analyses des dynamiques et défis sectoriels.' },
-          { title: 'Intégration régionale', body: 'UEMOA, marché ouest-africain, flux commerciaux et investissements étrangers : les dynamiques qui pèsent sur l\'économie.' },
+          { title: 'Les grands chiffres', body: 'La croissance, les prix, la dette et les échanges du Niger sont donnés avec leur date et leur source.' },
+          { title: 'Les impôts', body: 'Chaque loi de finances se lit par ce qu’elle change pour les ménages et les entreprises.' },
+          { title: 'Les secteurs', body: 'L’agriculture, l’élevage, les mines et le pétrole sont suivis à travers leurs entreprises et leurs chiffres.' },
+          { title: 'La région', body: 'Les décisions de l’UEMOA et l’économie des pays voisins comptent dès qu’elles touchent le Niger.' },
         ]}
       />
     </div>

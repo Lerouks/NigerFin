@@ -63,7 +63,7 @@ export default async function MarchesPage() {
 
       <HubFooter
         paragraphs={[
-          'La page Marchés de NFI Report rassemble chaque jour les cours qui comptent pour le Niger : le franc CFA face aux grandes devises, la séance de la BRVM, l’or, le pétrole et le taux directeur de la BCEAO.',
+          'La page Marchés de NFI REPORT rassemble chaque jour les cours qui comptent pour le Niger : le franc CFA face aux grandes devises, la séance de la BRVM, l’or, le pétrole et le taux directeur de la BCEAO.',
           'Chaque chiffre vient de la source qui le publie. La BCEAO donne les cours des devises et son taux directeur, la Banque centrale du Nigeria celui du naira, la BRVM les indices et les actions. Un cours qui ne se met plus à jour disparaît de la page au lieu de vieillir.',
         ]}
         highlights={[

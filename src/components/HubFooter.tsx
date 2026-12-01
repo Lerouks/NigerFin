@@ -14,6 +14,8 @@ interface HubFooterProps {
  * fiches : justifiés, ces paragraphes se creusaient de blancs (jusqu'à 39 px sur
  * ordinateur, bien plus sur téléphone) et la césure coupait les groupes soudés
  * (« Nous y sui-vons »), vu le 24/11/2026.
+ * Titres en casse normale depuis le 01/12/2026 : les petites capitales espacées
+ * (11 et 13 px) sont un tic visuel banni par Raouf.
  */
 export function HubFooter({
   paragraphs,
@@ -24,7 +26,7 @@ export function HubFooter({
     <section className="bg-white border-t border-black/6">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-16">
         <div className="mb-8 pb-3 border-b border-black/10">
-          <h2 className="text-[13px] tracking-[0.18em] uppercase font-semibold text-[#111]">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#111]">
             {heading}
           </h2>
         </div>
@@ -41,7 +43,7 @@ export function HubFooter({
               <dl className="space-y-6">
                 {highlights.map((h, idx) => (
                   <div key={`${idx}-${h.title}`}>
-                    <dt className="text-[11px] tracking-[0.14em] uppercase font-semibold text-[#111] mb-1.5">
+                    <dt className="text-[15px] font-semibold text-[#111] mb-1">
                       {h.title}
                     </dt>
                     <dd className="text-[13px] leading-relaxed text-gray-500">

@@ -25,17 +25,18 @@ export default function SimulateursPage() {
         description="Calculez un salaire, un emprunt, un budget ou les intérêts d'une épargne, en francs CFA."
       />
       <PracticalTools avecEnTete={false} />
+      {/* Textes validés par Raouf le 01/12/2026 (« ok »). */}
       <HubFooter
         paragraphs={[
-          "Les calculateurs de NFI Report sont conçus spécifiquement pour le contexte économique du Niger et de la zone UEMOA. Que vous prépariez l'achat d'une voiture, le financement d'un projet immobilier, l'analyse de votre salaire ou la gestion de votre budget familial, nos simulateurs vous donnent la réponse en quelques secondes.",
-          "Ils intègrent les paramètres locaux pertinents : barème CNSS et impôt sur les traitements et salaires (ITS) du Niger, devise FCFA, indicateurs économiques du Niger. Vous n'avez plus besoin de jongler avec des calculateurs étrangers mal adaptés au contexte africain, ni de vous fier à des calculs approximatifs.",
-          "Les simulateurs gratuits couvrent les besoins courants (simulateur d'emprunt, calculateur d'intérêts simples, indices économiques). Les simulateurs Premium offrent des fonctionnalités avancées : analyse de salaire avec barème CNSS+ITS officiel, intérêts composés sur le long terme, budget familial avec recommandations personnalisées et export PDF. Les calculs se font dans votre navigateur. Seul l'export PDF, réservé aux abonnés Premium, garde une copie de ses chiffres sur nos serveurs.",
+          'Les six simulateurs de NFI REPORT font en francs CFA les calculs d’argent les plus courants : une mensualité d’emprunt, ce que rapporte une épargne, un salaire net, un budget de famille.',
+          'Chaque page explique sa méthode sous le calcul, et le simulateur de salaire suit le barème de l’ITS (l’impôt sur les traitements et salaires) du Code général des impôts 2026.',
+          'Trois simulateurs sont en accès libre, les trois autres sont réservés aux abonnés Premium, avec l’export en PDF. Les calculs se font dans le navigateur : seul l’export PDF garde une copie des chiffres sur nos serveurs.',
         ]}
         highlights={[
-          { title: 'Simulateurs de crédit', body: 'Calculez vos mensualités, le coût total et les intérêts d\'un emprunt aux taux pratiqués au Niger.' },
-          { title: 'Salaire net Niger', body: 'Estimez votre salaire net depuis le brut avec le barème CNSS et l\'ITS officiels.' },
-          { title: 'Intérêts simples et composés', body: 'Modélisez la croissance de votre épargne sur le court ou le long terme.' },
-          { title: 'Budget familial', body: 'Analysez vos revenus et dépenses avec la méthode 50/30/20 adaptée au Niger.' },
+          { title: 'Emprunt', body: 'Le simulateur donne la mensualité et le coût total d’un crédit.' },
+          { title: 'Salaire', body: 'Le salaire net se calcule depuis le brut, avec le barème de l’ITS en vigueur.' },
+          { title: 'Épargne', body: 'Les intérêts simples et composés montrent ce que devient une somme placée.' },
+          { title: 'Budget familial', body: 'Chaque poste de dépense se compare à une fourchette de repère.' },
         ]}
       />
     </div>

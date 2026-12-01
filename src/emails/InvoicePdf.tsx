@@ -1,6 +1,7 @@
 import * as React from 'react';
 import { Document, Page, View, Text, StyleSheet } from '@react-pdf/renderer';
 import type { Invoice } from '@/types/invoice';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 /**
  * Format an integer amount in FCFA with thin-space thousand separators.
@@ -12,11 +13,13 @@ function formatXof(amount: number): string {
 
 function formatDateFR(iso: string | undefined): string {
   if (!iso) return '';
-  return new Date(iso).toLocaleDateString('fr-FR', {
+  // « 1er décembre 2026 », à l'heure de Niamey, comme le mail de la facture.
+  return premierDuMois(new Date(iso).toLocaleDateString('fr-FR', {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
-  });
+    timeZone: 'Africa/Niamey',
+  }));
 }
 
 function recipientLabelFor(title: string): string {
@@ -409,7 +412,7 @@ export function InvoicePdf({ invoice }: InvoicePdfProps) {
           </View>
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Devise</Text>
-            <Text style={styles.metaValue}>{invoice.currency} (XOF)</Text>
+            <Text style={styles.metaValue}>{invoice.currency === 'XOF' ? 'Franc CFA (XOF)' : invoice.currency}</Text>
           </View>
           <View style={styles.metaItem}>
             <Text style={styles.metaLabel}>Mode</Text>

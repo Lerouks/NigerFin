@@ -5,6 +5,7 @@ import { texteJustifie } from '@/components/TexteJustifie';
 // le texte (« Qu'est-ce qu'un cookie ? » s'affichait avec des apostrophes droites).
 import { typographier } from '@/lib/typographie';
 import { HabillagePreLancement } from '@/components/coming-soon/HabillagePreLancement';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 interface FallbackSection {
   heading: string;
@@ -74,7 +75,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
               {lastUpdated && (
                 <div className="mt-8 text-center">
                   <p className="text-[12px] text-gray-500">
-                    Dernière mise à jour : {lastUpdated.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    Dernière mise à jour : {premierDuMois(lastUpdated.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}
                   </p>
                 </div>
               )}

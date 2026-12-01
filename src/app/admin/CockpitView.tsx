@@ -20,6 +20,7 @@ import type { LucideIcon } from 'lucide-react';
 import { useAdminApiPolling } from './hooks/useAdminApi';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { NotificationsManager } from './NotificationsManager';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 interface OverviewData {
   mrr: number;
@@ -648,9 +649,9 @@ function Sparkline({
 
 function formatToday(): string {
   const now = new Date();
-  return now.toLocaleDateString('fr-FR', {
+  return premierDuMois(now.toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
-  });
+  }));
 }

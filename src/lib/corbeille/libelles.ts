@@ -1,4 +1,4 @@
-import { nombreFr } from '@/lib/typographie-fr';
+import { nombreFr, premierDuMois } from '@/lib/typographie-fr';
 
 /**
  * Noms lisibles de la corbeille. Aucune dépendance serveur : l'écran
@@ -80,13 +80,8 @@ export function dernierJourRecuperable(supprimeLe: string): string | null {
   return jourIso(annee, mois, quantieme + DUREE_CONSERVATION_JOURS);
 }
 
-/**
- * « 1er novembre 2026 » et non « 1 novembre 2026 » : en français, le premier
- * jour du mois s'écrit en ordinal. toLocaleDateString ne le fait pas.
- */
-export function premierDuMois(date: string): string {
-  return date.replace(/^1(?=[\s\u00a0])/, '1er');
-}
+// « 1er novembre 2026 » : la règle vit dans typographie-fr, pour tout le site.
+export { premierDuMois };
 
 /** « 3 décembre 2026 », pour le jour de calendrier « 2026-12-03 ». */
 export function jourEnLettres(jour: string): string {

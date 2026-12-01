@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase';
 import type { NewsletterIssue } from '@/emails/types';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 export type NewsletterAudience = 'premium' | 'all' | 'free';
 export type NewsletterStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
@@ -30,7 +31,7 @@ function nextMondayLabel(): string {
   const day = d.getDay(); // 0=Sun, 1=Mon, ... 6=Sat
   const diff = day === 1 ? 7 : (8 - day) % 7 || 7; // jours jusqu'au prochain lundi (jamais aujourd'hui)
   d.setDate(d.getDate() + diff);
-  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  return premierDuMois(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }));
 }
 
 function nextNextMondayShort(): string {
@@ -38,7 +39,7 @@ function nextNextMondayShort(): string {
   const day = d.getDay();
   const diff = day === 1 ? 14 : ((8 - day) % 7 || 7) + 7;
   d.setDate(d.getDate() + diff);
-  return d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + ' · 7h GMT';
+  return premierDuMois(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })) + ' · 7h GMT';
 }
 
 export function emptyContent(slug: string, number: number): NewsletterIssue {

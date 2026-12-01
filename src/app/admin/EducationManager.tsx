@@ -7,7 +7,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useToast } from '@/components/Toast';
-import { typographieFr } from '@/lib/typographie-fr';
+import { typographieFr, premierDuMois } from '@/lib/typographie-fr';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { minutesDeLecture } from '@/lib/apprendre/lecture';
@@ -75,7 +75,7 @@ function etatPublication(lesson: Lesson): { libelle: string; classe: string } {
   const date = new Date(lesson.published_at);
   if (date.getTime() > Date.now()) {
     return {
-      libelle: `Programmée le ${date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}`,
+      libelle: `Programmée le ${premierDuMois(date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}`,
       classe: 'bg-amber-50 text-amber-800',
     };
   }

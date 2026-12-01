@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Send, CornerDownRight, Trash2 } from 'lucide-react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 interface CommentData {
   id: string;
@@ -268,11 +269,11 @@ function CommentItem({
           <div className="flex items-center gap-2 mb-2">
             <span className="font-semibold text-sm">{comment.user_name}</span>
             <span className="text-xs text-gray-500">
-              {new Date(comment.created_at).toLocaleDateString('fr-FR', {
+              {premierDuMois(new Date(comment.created_at).toLocaleDateString('fr-FR', {
                 day: 'numeric',
                 month: 'long',
                 year: 'numeric',
-              })}
+              }))}
             </span>
           </div>
           <p className="text-sm text-gray-700 mb-3">{comment.content}</p>

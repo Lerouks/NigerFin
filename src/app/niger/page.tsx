@@ -3,7 +3,7 @@ import { SITE_URL } from '@/lib/config';
 import { getStrategicEnterprises } from '@/lib/strategic-enterprises';
 import { getArticlesByCategory } from '@/lib/articles';
 import { ArticleCard } from '@/components/ArticleCard';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { CarteNigerEntreprises, type EntrepriseSurCarte } from '@/components/niger/CarteNigerEntreprises';
 import { MurEntreprises, type EntrepriseDuMur } from '@/components/niger/MurEntreprises';
 import { LIGNE_ENTREPRISE, logoEntreprise, secteurCourt } from '@/data/entreprises-niger';
@@ -47,9 +47,9 @@ const GRIS = ['#33363b', '#6b7280', '#a3a8b0'];
 const soigne = (texte: string) => paragrapheFr(texte);
 
 function dateFr(iso: string): string {
-  return new Date(`${iso}T12:00:00Z`)
-    .toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' })
-    .replace(/ /g, NB);
+  return premierDuMois(
+    new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }),
+  ).replace(/ /g, NB);
 }
 
 /** Les entreprises visibles (cache d'une heure, vidé quand l'admin les modifie). */

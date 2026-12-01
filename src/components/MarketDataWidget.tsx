@@ -4,17 +4,18 @@ import Link from 'next/link';
 import { VariationBadge } from '@/components/data/VariationBadge';
 import { MentionCours } from '@/components/finance/MentionCours';
 import { useCoursDuJour } from '@/hooks/useCoursDuJour';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
 
 const dateLongue = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', {
+  premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
     timeZone: 'UTC',
-  });
+  }));
 
 /**
  * Encadré des cours de l'accueil et des articles (refait le 25/11/2026).

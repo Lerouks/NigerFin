@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { MessageSquare, Trash2, Loader2, ChevronLeft, ChevronRight, Reply, User, Calendar, FileText, AlertTriangle } from 'lucide-react';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 interface AdminComment {
   id: string;
@@ -82,9 +83,9 @@ export function CommentsManager() {
   };
 
   const formatDate = (dateStr: string) => {
-    return new Date(dateStr).toLocaleDateString('fr-FR', {
+    return premierDuMois(new Date(dateStr).toLocaleDateString('fr-FR', {
       day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
-    });
+    }));
   };
 
   return (

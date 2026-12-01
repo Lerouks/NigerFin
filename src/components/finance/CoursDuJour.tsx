@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getCoursDuJour, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { MentionCours } from './MentionCours';
 import { SourcesDesCours, type SourceDeCours } from './SourcesDesCours';
 
@@ -22,10 +22,10 @@ const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
 
 const dateLongue = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
 
 const dateCourte = (iso: string) =>
-  new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+  premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }));
 
 /**
  * Colonnes sur ordinateur : une seule rangée jusqu'à six cours. Sept cours ne

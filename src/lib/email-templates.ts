@@ -24,6 +24,7 @@ import {
 } from '@/lib/emails/edition';
 import { TEXTES, dureeFormule } from '@/lib/emails/textes';
 import { defaultSocialLinks } from '@/lib/site-data';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 /**
  * E-mails transactionnels de NFI REPORT, design « Cadre » (23/11/2026).
@@ -33,8 +34,13 @@ import { defaultSocialLinks } from '@/lib/site-data';
  * registre, routes d'envoi et Cockpit continuent de les appeler telles quelles.
  */
 
+// « 1er décembre 2027 », à l'heure de Niamey comme la page Mon compte : sans
+// fuseau, le serveur (Vercel, en UTC) écrirait la veille pour une échéance
+// tombant entre minuit et 1 h à Niamey.
 function dateFr(iso: string): string {
-  return new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  return premierDuMois(
+    new Date(iso).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Niamey' }),
+  );
 }
 
 function montantXof(amount: number): string {

@@ -214,3 +214,15 @@ export function secteurFr(secteur: string): string {
     )
     .join(' ');
 }
+
+/**
+ * « 1er décembre 2026 », « mardi 1er décembre », « 1er déc. » : en français, le
+ * premier jour du mois s'écrit en ordinal, ce que toLocaleDateString ne fait pas.
+ * À passer sur toute date écrite en lettres ; « 11 » et « 21 » ne bougent pas.
+ */
+export function premierDuMois(date: string): string {
+  return date.replace(
+    /(^|[\s\u00a0\u202f])1(?=[\s\u00a0\u202f](?:janv|févr|mars|avr|mai|juin|juil|août|sept|oct|nov|déc))/gu,
+    (_m, avant: string) => `${avant}1er`,
+  );
+}

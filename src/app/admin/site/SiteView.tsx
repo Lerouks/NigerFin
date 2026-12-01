@@ -30,6 +30,7 @@ import { envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { nomDansLeFil, type AuteurDuJournal } from '@/app/admin/lib/auteur-du-journal';
 import { actionDuJournal } from '@/app/admin/lib/libelles-du-journal';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 // ─── Types ────────────────────────────────────────────────────────────────
 
@@ -885,5 +886,5 @@ function relativeTime(iso: string | null | undefined): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
-  return date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
+  return premierDuMois(date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }));
 }

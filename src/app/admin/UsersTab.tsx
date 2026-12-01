@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { premierDuMois } from '@/lib/typographie-fr';
 
 interface UserEntry {
   id: string;
@@ -211,7 +212,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
     } else {
       end.setMonth(end.getMonth() + parseInt(durationMonths));
     }
-    return end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    return premierDuMois(end.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }));
   };
 
   const handleActivate = async () => {
@@ -265,7 +266,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
             <span className={`text-[12px] font-medium ${statusColor}`}>{statusLabel}</span>
             {isActive && user.subscription_end && (
               <span className="text-[10px] text-gray-500">
-                Exp. {new Date(user.subscription_end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })}
+                Exp. {premierDuMois(new Date(user.subscription_end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' }))}
               </span>
             )}
           </div>
@@ -303,11 +304,11 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
                   {isActive && user.subscription_start && (
                     <div className="mt-2 space-y-1">
                       <p className="text-[11px] text-gray-500">
-                        Début : {new Date(user.subscription_start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                        Début : {premierDuMois(new Date(user.subscription_start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}
                       </p>
                       {user.subscription_end && (
                         <p className="text-[11px] text-gray-500">
-                          Fin : {new Date(user.subscription_end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}
+                          Fin : {premierDuMois(new Date(user.subscription_end).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}
                         </p>
                       )}
                     </div>

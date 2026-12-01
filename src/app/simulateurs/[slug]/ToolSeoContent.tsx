@@ -317,7 +317,7 @@ function paragraphe(texte: string): { __html: string } {
  * Mots qui, en bout de ligne, appellent le mot suivant, en plus des mots-outils
  * du site : pronoms sujets et quelques adverbes (liste du contrôle des lignes).
  */
-const AUTRES = ['il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut'];
+const AUTRES = ['il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut', 'quand'];
 const AUTRE = new RegExp(`(^|[\\s\u00a0])(${AUTRES.join('|')}) (?=\\S)`, 'giu');
 function souderAutres(texte: string): string {
   let avant = '';
@@ -329,9 +329,13 @@ function souderAutres(texte: string): string {
   return apres;
 }
 
-/** Puce ou mention, alignée à gauche : le régleur pose lui-même ses coupures. */
+/**
+ * Puce ou mention, alignée à gauche : le régleur pose lui-même ses coupures.
+ * Les quatre derniers mots restent ensemble : sans cela, le régleur laissait
+ * une dernière ligne de trois mots sur iPhone SE (« des sommes différentes. »).
+ */
 function html(texte: string): { __html: string } {
-  return { __html: echapper(typographieFr(soudures(texte))) };
+  return { __html: echapper(finSoudee(souderAutres(typographieFr(soudures(texte))), 4, 32)) };
 }
 
 export function texteDuSimulateur(slug: string): TexteSimulateur | undefined {

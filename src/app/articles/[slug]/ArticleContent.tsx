@@ -195,7 +195,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
                     </button>
                   </div>
                 ) : (
-                  <div className="animate-pulse space-y-4 py-8">
+                  <div className="space-y-4 py-8" aria-hidden="true">
                     <div className="h-4 bg-gray-100 rounded-sm w-full" />
                     <div className="h-4 bg-gray-100 rounded-sm w-11/12" />
                     <div className="h-4 bg-gray-100 rounded-sm w-9/12" />

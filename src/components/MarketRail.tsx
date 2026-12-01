@@ -32,8 +32,8 @@ export function MarketRail() {
       <div className="flex-1 min-w-0 flex items-center gap-6 overflow-hidden">
         {[1, 2, 3, 4, 5].map((i) => (
           <span key={i} className="inline-flex items-center gap-2 shrink-0">
-            <span className="h-3 w-12 bg-white/10 rounded-sm animate-pulse" />
-            <span className="h-3 w-16 bg-white/10 rounded-sm animate-pulse" />
+            <span className="h-3 w-12 bg-white/10 rounded-sm" />
+            <span className="h-3 w-16 bg-white/10 rounded-sm" />
           </span>
         ))}
       </div>

@@ -53,8 +53,8 @@ export function MarketDataWidget() {
         <div className="space-y-3 p-5" aria-hidden="true">
           {[1, 2, 3, 4, 5].map((i) => (
             <div key={i} className="flex items-center justify-between py-1.5">
-              <div className="h-3 w-24 animate-pulse rounded-sm bg-gray-100" />
-              <div className="h-3 w-16 animate-pulse rounded-sm bg-gray-100" />
+              <div className="h-3 w-24 rounded-sm bg-gray-100" />
+              <div className="h-3 w-16 rounded-sm bg-gray-100" />
             </div>
           ))}
         </div>

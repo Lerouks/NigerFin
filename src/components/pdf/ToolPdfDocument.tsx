@@ -2,7 +2,7 @@ import { Document, Font, Image, Line, Page, Path, Rect, Svg, Text, View } from '
 import type { ReactNode } from 'react';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import type { GraphiquePdf, LettrePdf, LignePdf } from './lettre';
-import { montant, nombre } from './lettre';
+import { montant, nombre, propre } from './lettre';
 
 /**
  * PDF des simulateurs, maquette B « La lettre » choisie par Raouf le 01/12/2026 :
@@ -69,24 +69,6 @@ export function registerPdfFonts(base = ''): void {
   });
   // Jamais de mot coupé par un trait d'union en fin de ligne.
   Font.registerHyphenationCallback((mot) => [mot]);
-}
-
-/**
- * Caractères de contrôle et chevrons retirés, et l'écriture des simulateurs
- * harmonisée dans le PDF : « F CFA » devient « FCFA », « 0 - 25 000 » et
- * « 35-50 % » deviennent « 0 à 25 000 » et « 35 à 50 % », « Salaire NET »
- * devient « Salaire net ».
- */
-function propre(s: string): string {
-  return s
-    .replace(/[\u0000-\u001f\u007f]/g, '')
-    .replace(/[<>]/g, '')
-    .replace(/F CFA/g, 'FCFA')
-    .replace(/(\d) - (\d)/g, '$1 à $2')
-    .replace(/(\d+)-(\d+)( ?%)/g, '$1 à $2$3')
-    .replace(/Salaire NET/g, 'Salaire net')
-    .replace(/\u2014/g, ', ')
-    .replace(/\u2013/g, '-');
 }
 
 /** Dates et articles de loi soudés, en plus de la typographie française du site. */

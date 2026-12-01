@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { compute } from '@/components/tools/SimulateurSalaire';
 import { decidePorte } from '@/lib/pre-lancement';
 import {
+  axeHorizontal,
   lettreBudget,
   lettreEmprunt,
   lettreInteretsComposes,
   lettreInteretsSimples,
   lettreSalaire,
+  propre,
 } from '@/components/pdf/lettre';
 
 /**
@@ -165,5 +167,28 @@ describe('PDF des simulateurs : phrases validées', () => {
     for (const chemin of ['/fonts/pdf/Inter-Regular.otf', '/fonts/pdf/PlayfairDisplay-900.ttf', '/pdf/qr/emprunt.png']) {
       expect(decidePorte({ chemin, preLancement: true, admin: false, session: true })).toBe('passer');
     }
+  });
+
+  it('les intervalles des simulateurs s’écrivent en toutes lettres dans le PDF, avec leur vraie espace', () => {
+    expect(propre('35-50\u202f%')).toBe('35 à 50\u202f%');
+    expect(propre('35–50 %')).toBe('35 à 50 %');
+    expect(propre('0 - 25\u202f000 F CFA')).toBe('0 à 25\u202f000 FCFA');
+    expect(propre('300\u202f000 F\u00a0CFA')).toBe('300\u202f000 FCFA');
+    expect(propre('Salaire NET perçu')).toBe('Salaire net perçu');
+    expect(propre('Ordonnance 2025-22 et NFI-2026-0042')).toBe('Ordonnance 2025-22 et NFI-2026-0042');
+    expect(propre('- 4\u202f082 F CFA')).toBe('- 4\u202f082 FCFA');
+  });
+
+  it('l’axe des courbes tombe sur des valeurs entières et rondes', () => {
+    const axe = (n: number, u: 'mois' | 'année') => axeHorizontal(n, u).map(texte);
+    expect(axe(24, 'mois')).toEqual(['mois 0', 'mois 6', 'mois 12', 'mois 18', 'mois 24']);
+    expect(axe(12, 'mois')).toEqual(['mois 0', 'mois 3', 'mois 6', 'mois 9', 'mois 12']);
+    expect(axe(36, 'mois')).toEqual(['mois 0', 'mois 12', 'mois 24', 'mois 36']);
+    expect(axe(240, 'mois')).toEqual(['mois 0', 'mois 60', 'mois 120', 'mois 180', 'mois 240']);
+    expect(axe(3, 'année')).toEqual(['année 0', 'année 1', 'année 2', 'année 3']);
+    expect(axe(5, 'année')).toEqual(['année 0', 'année 1', 'année 2', 'année 3', 'année 4', 'année 5']);
+    expect(axe(20, 'année')).toEqual(['année 0', 'année 5', 'année 10', 'année 15', 'année 20']);
+    expect(axe(7, 'année')).toHaveLength(8);
+    expect(axe(0.5, 'année')).toEqual(['année 0', 'année 0,5']);
   });
 });

@@ -56,6 +56,45 @@ export function nombre(n: number, decimales = 1): string {
   return arrondi.toLocaleString('fr-FR', { maximumFractionDigits: decimales }).replace(/[\u202f\u00a0 ]/g, FINE);
 }
 
+/**
+ * Écriture des simulateurs harmonisée dans le PDF : caractères de contrôle et
+ * chevrons retirés, « F CFA » écrit « FCFA », tirets longs remplacés, et les
+ * intervalles écrits en toutes lettres : « 0 - 25 000 » et « 35-50 % »
+ * deviennent « 0 à 25 000 » et « 35 à 50 % », quelle que soit l'espace avant
+ * le signe % (le budget met une fine insécable). « Salaire NET » devient
+ * « Salaire net ».
+ */
+export function propre(s: string): string {
+  return s
+    .replace(/[\u0000-\u001f\u007f]/g, '')
+    .replace(/[<>]/g, '')
+    .replace(/F[ \u00a0\u202f]CFA/g, 'FCFA')
+    .replace(/\u2014/g, ', ')
+    .replace(/\u2013/g, '-')
+    .replace(/(\d) - (\d)/g, '$1 à $2')
+    .replace(/(\d+)-(\d+)([ \u00a0\u202f]?%)/g, '$1 à $2$3')
+    .replace(/Salaire NET/g, 'Salaire net');
+}
+
+/**
+ * Étiquettes de l'axe horizontal d'une courbe, à intervalles égaux de 0 à n,
+ * toujours sur des valeurs entières et rondes (mois 0, 6, 12… ; année 0, 5,
+ * 10…), jamais « année 1,5 ». Le pas retenu est le plus petit pas rond qui
+ * divise n en cinq intervalles au plus ; sinon chaque unité jusqu'à 8 ; sinon
+ * le début et la fin seulement.
+ */
+export function axeHorizontal(n: number, unite: 'mois' | 'année'): string[] {
+  if (!(n > 0)) return [`${unite} 0`];
+  const pas = unite === 'mois' ? [1, 2, 3, 6, 12, 24, 36, 60, 120] : [1, 2, 5, 10, 20, 25, 50];
+  let valeurs = [0, n];
+  if (Number.isInteger(n)) {
+    const p = pas.find((x) => n % x === 0 && n / x <= 5);
+    if (p) valeurs = Array.from({ length: n / p + 1 }, (_, i) => i * p);
+    else if (n <= 8) valeurs = Array.from({ length: n + 1 }, (_, i) => i);
+  }
+  return valeurs.map((v) => `${unite} ${nombre(v, 2)}`);
+}
+
 const pct = (n: number, decimales = 1) => `${nombre(n, decimales)} %`;
 const fcfa = (n: number) => `${montant(n)} FCFA`;
 
@@ -109,7 +148,7 @@ export function lettreEmprunt({ capital, taux, mois }: { capital: number; taux: 
     graphique: {
       type: 'courbe',
       titre: 'Le capital restant dû, mois après mois',
-      axe: [0, 0.25, 0.5, 0.75, 1].map((k) => `mois ${Math.round(mois * k)}`),
+      axe: axeHorizontal(mois, 'mois'),
       max: capital,
       series: [
         { nom: 'Capital restant dû', points: restant, style: 'plein' },
@@ -177,7 +216,7 @@ export function lettreInteretsSimples({ capital, taux, annees }: { capital: numb
     graphique: {
       type: 'courbe',
       titre: 'Les intérêts gagnés, année après année',
-      axe: [0, 0.5, 1].map((k) => `année ${nombre(annees * k)}`),
+      axe: axeHorizontal(annees, 'année'),
       max: Math.max(composes, interets),
       series: [
         { nom: 'Intérêts simples', points: simples, style: 'plein' },
@@ -249,7 +288,7 @@ export function lettreInteretsComposes({
     ? {
         type: 'courbe',
         titre: 'La valeur de l’épargne, année après année',
-        axe: [0, 0.5, 1].map((k) => `année ${nombre(annees * k)}`),
+        axe: axeHorizontal(annees, 'année'),
         max: Math.max(...valeurs),
         series: [
           { nom: 'Valeur de l’épargne', points: valeurs, style: 'plein' },
@@ -259,7 +298,7 @@ export function lettreInteretsComposes({
     : {
         type: 'courbe',
         titre: 'Les intérêts accumulés, année après année',
-        axe: [0, 0.5, 1].map((k) => `année ${nombre(annees * k)}`),
+        axe: axeHorizontal(annees, 'année'),
         max: Math.max(...interetsComposes, ...interetsSimples),
         series: [
           { nom: 'Intérêts composés', points: interetsComposes, style: 'plein' },

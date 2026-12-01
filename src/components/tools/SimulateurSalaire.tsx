@@ -282,13 +282,19 @@ export default function SimulateurSalaireNiger() {
         <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#6b7280', marginTop: 6 }}>
           <span>0</span><span>{fmt(MAX_BRUT)} F CFA</span>
         </div>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 16 }}>
-          {SHORTCUTS.map((v) => (
-            <button key={v} onClick={() => setGross(v)}
-              style={{ ...S.shortcut, ...(brut === v ? S.shortcutActive : {}) }}>
-              {shortLabel(v)}
-            </button>
-          ))}
+        {/* Grille à colonnes égales, réglée sur la place du bloc (01/12/2026) :
+            2 colonnes sur iPhone SE, 3 sur les autres téléphones, 4 sur ordinateur,
+            8 sur iPad en portrait. En flex, les rangées finissaient à des bords
+            droits différents. */}
+        <div className="@container" style={{ marginTop: 16 }}>
+          <div className="grid grid-cols-2 gap-2 @xs:grid-cols-3 @sm:grid-cols-4 @2xl:grid-cols-8">
+            {SHORTCUTS.map((v) => (
+              <button key={v} onClick={() => setGross(v)}
+                style={{ ...S.shortcut, ...(brut === v ? S.shortcutActive : {}), padding: '0 6px', whiteSpace: 'nowrap' }}>
+                {shortLabel(v)}
+              </button>
+            ))}
+          </div>
         </div>
       </div>
 
@@ -298,7 +304,11 @@ export default function SimulateurSalaireNiger() {
         <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12, lineHeight: 1.5 }}>
           Nombre de personnes à charge (conjoint sans revenu + enfants, max 7). Réduit l&apos;ITS selon la LF 2026.
         </p>
-        <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+        {/* De 0 à 7 sur une seule ligne dès que le bloc fait 384 px (ordinateur, iPad),
+            deux rangées de quatre sur téléphone ; chaque case garde 44 px au moins.
+            En flex, le « 7 » tombait seul à la ligne sur ordinateur (Raouf, 01/12/2026). */}
+        <div className="@container">
+          <div className="grid grid-cols-4 gap-2 @sm:grid-cols-8 @sm:gap-1">
           {CHARGES_FAMILLE.map((cf, i) => (
             <button
               key={i}
@@ -306,12 +316,13 @@ export default function SimulateurSalaireNiger() {
               style={{
                 ...S.shortcut,
                 ...(charges === i ? S.shortcutActive : {}),
-                minWidth: 44, textAlign: 'center' as const,
+                padding: 0,
               }}
             >
               {i}
             </button>
           ))}
+          </div>
         </div>
         {charges > 0 && (
           <div style={{ marginTop: 12, fontSize: 13, color: '#374151', background: '#f5f5f4', border: '1px solid rgba(0,0,0,0.06)', borderRadius: 8, padding: '10px 14px' }}>

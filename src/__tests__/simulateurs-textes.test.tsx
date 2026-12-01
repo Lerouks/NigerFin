@@ -49,9 +49,9 @@ describe('textes du bas des simulateurs', () => {
   });
 
   it('soude les nombres à « pour cent », les dates et les articles', () => {
-    expect(soudures('à 8 pour cent')).toBe('à 8 pour cent');
-    expect(soudures('le 1er juin 2026')).toBe('le 1er juin 2026');
-    expect(soudures('l’article 143 du Code')).toBe('l’article 143 du Code');
+    expect(soudures('à 8 pour cent')).toBe('à 8\u00a0pour\u00a0cent');
+    expect(soudures('le 1er juin 2026')).toBe('le 1er\u00a0juin 2026');
+    expect(soudures('l’article 143 du Code')).toBe('l’article\u00a0143 du Code');
   });
 
   it('affiche le tableau du barème et la mention en petit', () => {

@@ -15,6 +15,7 @@ import { ChevronDown, TrendingUp } from 'lucide-react';
 import { ChampUnite } from './ChampNombre';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
+import { lettreInteretsComposes } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -238,6 +239,7 @@ export function InteretCompose() {
                 hasResults={!!calc}
                 options={{
                   title: 'Intérêt Composé',
+                  lettre: lettreInteretsComposes({ capital: numCapital, taux: numRate, annees: numYears, parAn: compoundsPerYear, versement: hasContrib ? numContrib : 0, frequence: hasContrib ? contribFrequency : 0 }),
                   params: [
                     { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
                     { label: 'Taux annuel', value: tauxSaisiFr(numRate) },

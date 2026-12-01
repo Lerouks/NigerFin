@@ -15,6 +15,7 @@ import { Percent } from 'lucide-react';
 import { ChampUnite } from './ChampNombre';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
+import { lettreInteretsSimples } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -125,6 +126,7 @@ export function InteretSimple() {
                 hasResults={!!calc}
                 options={{
                   title: 'Intérêt Simple',
+                  lettre: lettreInteretsSimples({ capital: numCapital, taux: numRate, annees: numYears }),
                   params: [
                     { label: 'Capital initial', value: `${fmt(numCapital)} FCFA` },
                     { label: 'Taux annuel', value: tauxSaisiFr(numRate) },

@@ -276,12 +276,12 @@ const TEXTES: Record<string, TexteSimulateur> = {
 /** Ce qui ne se coupe jamais en fin de ligne : « 8 pour cent », « 1er juin », « article 143 ». */
 export function soudures(texte: string): string {
   return texte
-    .replace(/(\d) pour cent/g, '$1 pour cent')
+    .replace(/(\d) pour cent/g, '$1\u00a0pour\u00a0cent')
     .replace(
       /(\d{1,2}(?:er)?) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/g,
-      '$1 $2',
+      '$1\u00a0$2',
     )
-    .replace(/(articles?) (\d)/g, '$1 $2');
+    .replace(/(articles?) (\d)/g, '$1\u00a0$2');
 }
 
 /** Repère provisoire (zone privée d'Unicode) des soudures qui ne se coupent jamais. */

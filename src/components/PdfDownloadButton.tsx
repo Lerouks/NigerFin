@@ -75,6 +75,7 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
 
       await generate({
         ...options,
+        slug: toolSlug,
         reference: payload.reference,
         recipientCivility: payload.recipientCivility ?? null,
         recipientName: payload.recipientName ?? '',

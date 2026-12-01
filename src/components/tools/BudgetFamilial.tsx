@@ -9,6 +9,7 @@ import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { ChampUnite } from './ChampNombre';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { ESPACE_FINE, pourcentFr } from './format';
+import { lettreBudget } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -330,6 +331,7 @@ export function BudgetFamilial() {
             hasResults={!!calc}
             options={{
               title: 'Simulation de Budget Familial',
+              lettre: lettreBudget({ revenus: numRevenus, depenses: calc.totalDepenses, parts: calc.shares, reperes: BENCHMARKS, parPersonneParJour: calc.perPersonDaily }),
               params: [
                 { label: 'Revenu mensuel net', value: `${fmt(numRevenus)} FCFA` },
                 { label: 'Taille du foyer', value: numFoyer > 0 ? `${numFoyer} personnes` : 'Non renseigné' },

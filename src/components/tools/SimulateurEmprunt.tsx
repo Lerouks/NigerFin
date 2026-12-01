@@ -16,6 +16,7 @@ import { Calculator } from 'lucide-react';
 import { ChampUnite } from './ChampNombre';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
+import { lettreEmprunt } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -156,6 +157,7 @@ export function SimulateurEmprunt() {
                 hasResults={!!calc}
                 options={{
                   title: "Simulateur d'Emprunt",
+                  lettre: lettreEmprunt({ capital: numAmount, taux: numRate, mois: numDuration }),
                   params: [
                     { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },
                     { label: 'Taux annuel', value: tauxSaisiFr(numRate) },

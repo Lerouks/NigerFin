@@ -8,6 +8,7 @@ import { EmptyState } from './EmptyState';
 import { pourcentFr } from './format';
 import { paragrapheFr } from '@/lib/typographie-fr';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
+import { lettreSalaire } from '@/components/pdf/lettre';
 
 /* ─── ITS brackets (Art. 150 nouveau, Ord. N°2025-44) ─── */
 const ITS_BRACKETS = [
@@ -309,7 +310,7 @@ export default function SimulateurSalaireNiger() {
         <div style={S.sectionTitle}>Charges de famille</div>
         <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12, lineHeight: 1.5 }}>
           {/* Texte validé par Raouf le 01/12/2026 (« ok »). */}
-          {paragrapheFr('Le nombre de personnes à charge fixe l’abattement, de 7 pour cent pour une à 30 pour cent pour sept (article 149 du Code général des impôts 2026).')}
+          {paragrapheFr('Le nombre de personnes à charge fixe l’abattement, de 7\u00a0pour\u00a0cent pour une à 30\u00a0pour\u00a0cent pour sept (article\u00a0149 du Code général des impôts 2026).')}
         </p>
         {/* De 0 à 7 sur une seule ligne dès que le bloc fait 384 px (ordinateur, iPad),
             deux rangées de quatre sur téléphone ; chaque case garde 44 px au moins.
@@ -610,6 +611,7 @@ export default function SimulateurSalaireNiger() {
           hasResults={!!c}
           options={{
             title: 'Simulateur Salaire Niger',
+            lettre: lettreSalaire(c, mode, compute(c.brut, 1).its),
             params: [
               { label: 'Salaire brut mensuel', value: `${fmt(c.brut)} F CFA` },
               { label: 'Charges de famille', value: `${c.charges} (abattement ${pourcentFr(c.tauxCharges * 100, 0)})` },

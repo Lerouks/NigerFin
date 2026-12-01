@@ -1,0 +1,7 @@
+Polices du PDF des simulateurs (01/12/2026), allégées aux caractères latins avec fonttools.
+
+Inter (Regular, Medium, SemiBold, Bold) : copyright The Inter Project Authors,
+SIL Open Font License 1.1 (https://openfontlicense.org).
+
+Playfair Display (graisses 400 et 900, tirées de la police variable) : copyright The
+Playfair Display Project Authors, SIL Open Font License 1.1 (https://openfontlicense.org).

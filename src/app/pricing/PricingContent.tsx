@@ -5,6 +5,7 @@ import { Loader2, ArrowRight, Check, Crown, ArrowLeft, ShieldCheck, RefreshCw, X
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
+import { paragrapheFr } from '@/lib/typographie-fr';
 import {
   BILLING_OPTIONS,
   CURRENCY,
@@ -100,8 +101,7 @@ function PricingHero() {
           <span className="text-gold">qui vous convient.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-gray-600 sm:text-[17px]">
-          À partir de {formatPrice(PREMIUM_MONTHLY_PRICE)}/mois. Paiement unique,
-          sans engagement ni prélèvement automatique.
+          {paragrapheFr(`À partir de ${formatPrice(PREMIUM_MONTHLY_PRICE)}/mois. Paiement unique, sans engagement ni prélèvement automatique.`)}
         </p>
       </div>
     </section>
@@ -277,7 +277,7 @@ function PricingFaq() {
                   </svg>
                 </span>
               </summary>
-              <p className="mt-3 text-[14.5px] leading-relaxed text-gray-600">{item.a}</p>
+              <p className="mt-3 text-[14.5px] leading-relaxed text-gray-600">{paragrapheFr(item.a)}</p>
             </details>
           ))}
         </FadeUp>
@@ -387,7 +387,7 @@ function FreePlanCard({ isSignedIn }: { isSignedIn: boolean }) {
                 Accès limité, 0 {CURRENCY}
               </h3>
               <p className="max-w-md text-[13.5px] text-gray-600">
-                Articles gratuits, début de la newsletter, simulateurs de base.
+                {paragrapheFr('Articles gratuits, début de la newsletter, simulateurs de base.')}
               </p>
             </div>
             <Link

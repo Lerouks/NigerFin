@@ -27,7 +27,7 @@ const SCREENSHOTS = [
     src: '/premium/outil-budget.webp',
     alt: 'Simulateur Budget familial : taux d’épargne, répartition des dépenses',
     label: 'Budget familial',
-    desc: 'Entrez vos revenus et dépenses. Obtenez votre taux d’épargne, votre répartition par poste et des recommandations concrètes pour passer à 15-20 % d’épargne. Export PDF inclus.',
+    desc: 'Entrez vos revenus et dépenses. Obtenez votre taux d’épargne, votre répartition par poste et des recommandations concrètes pour passer à 15‑20 % d’épargne. Export PDF inclus.',
   },
 ];
 
@@ -204,8 +204,8 @@ function HeroSection() {
             Membres Premium NFI Report
           </div>
 
-          <h1 className="text-[2.5rem] font-bold leading-[1.05] tracking-tight text-foreground sm:text-[3.5rem] lg:text-[4.5rem]">
-            La connaissance,
+          <h1 className="text-[1.875rem] min-[360px]:text-[2.5rem] font-bold leading-[1.05] tracking-tight text-foreground sm:text-[3.5rem] lg:text-[4.5rem]">
+            La{'\u00a0'}connaissance,
             <br />
             <span className="text-gold">votre meilleur capital.</span>
           </h1>
@@ -285,7 +285,7 @@ function BenefitsSection() {
             Ce que vous débloquez
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Tout ce qu&rsquo;il te faut pour comprendre, décider et agir.
+            {paragrapheFr('Tout ce qu’il vous faut pour comprendre, décider et agir.', 16)}
           </h2>
         </FadeUp>
 
@@ -298,7 +298,7 @@ function BenefitsSection() {
                   <Icon className="h-5 w-5" />
                 </div>
                 <h3 className="text-[17px] font-semibold text-foreground">{b.title}</h3>
-                <p className="mt-2 text-[14.5px] leading-relaxed text-gray-600">{b.desc}</p>
+                <p className="mt-2 text-[14.5px] leading-relaxed text-gray-600">{paragrapheFr(b.desc)}</p>
               </FadeUp>
             );
           })}
@@ -318,9 +318,9 @@ function ManifestoBanner() {
           Notre raison d&rsquo;être
         </p>
         <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl">
-          Pour les jeunes qui veulent
+          {paragrapheFr('Pour les jeunes qui veulent', 16)}
           <br className="hidden sm:block" />
-          <span className="text-gold"> savoir, agir et investir.</span>
+          <span className="text-gold"> {paragrapheFr('savoir, agir et investir.', 16)}</span>
         </h2>
       </FadeUp>
     </section>
@@ -349,10 +349,10 @@ function PreviewSection() {
             Aperçu en direct
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Ce que vous recevez, dès votre inscription.
+            {paragrapheFr('Ce que vous recevez, dès votre abonnement.', 16)}
           </h2>
           <p className="mt-5 text-[16px] leading-relaxed text-gray-600">
-            Voici ce que les membres Premium consultent en ce moment.
+            {paragrapheFr('Voici ce que les membres Premium consultent en ce moment.')}
           </p>
 
           <div className="mt-8 space-y-3">
@@ -392,7 +392,7 @@ function PreviewSection() {
                       }`}
                     >
                       <p className="min-h-0 overflow-hidden text-[13.5px] leading-relaxed text-gray-600">
-                        {item.desc}
+                        {paragrapheFr(item.desc)}
                       </p>
                     </div>
                   </div>
@@ -483,7 +483,7 @@ function PricingTeaser() {
             <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
           </Link>
           <p className="text-[12.5px] text-gray-500">
-            Paiement par Mobile Money (Airtel, Moov) ou carte Visa, Mastercard, American Express
+            {paragrapheFr('Paiement par Mobile Money (Airtel, Moov) ou carte Visa, Mastercard, American Express')}
           </p>
         </FadeUp>
       </div>
@@ -517,7 +517,7 @@ function FaqSection() {
                   </svg>
                 </span>
               </summary>
-              <p className="mt-3 text-[15px] leading-relaxed text-gray-600">{item.a}</p>
+              <p className="mt-3 text-[15px] leading-relaxed text-gray-600">{paragrapheFr(item.a, 36)}</p>
             </details>
           ))}
         </FadeUp>
@@ -538,8 +538,7 @@ function FinalCta() {
           <span className="text-gold">votre connaissance.</span>
         </h2>
         <p className="mx-auto mt-6 max-w-xl text-[16px] leading-relaxed text-gray-300">
-          Rejoignez les membres Premium de NFI&nbsp;REPORT et lisez
-          la&nbsp;newsletter en&nbsp;intégralité.
+          {paragrapheFr('Rejoignez les membres Premium de NFI\u00a0REPORT et lisez la newsletter en intégralité.')}
         </p>
         <div className="mt-10 flex flex-col items-center gap-4">
           <Link
@@ -550,7 +549,7 @@ function FinalCta() {
             <ArrowRight className="h-4 w-4 transition group-hover:translate-x-0.5" />
           </Link>
           <p className="text-[12.5px] text-gray-500">
-            5 000 FCFA/mois · Annulation à tout moment
+            5 000 FCFA/mois · Sans engagement
           </p>
         </div>
       </FadeUp>

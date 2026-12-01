@@ -8,6 +8,7 @@ import {
   lettreInteretsComposes,
   lettreInteretsSimples,
   lettreSalaire,
+  PROTECTION,
   propre,
 } from '@/components/pdf/lettre';
 
@@ -104,12 +105,12 @@ describe('PDF des simulateurs : phrases validées', () => {
   it('salaire, côté salarié et côté employeur', () => {
     const c = compute(300_000, 0);
     expect(tout(lettreSalaire(c, 'salarie', compute(300_000, 1).its))).toEqual({
-      phrase: 'Sur un salaire brut de 300 000 FCFA, il reste 247 680 FCFA nets chaque mois.',
-      chiffres: ['Salaire net perçu : 247 680 FCFA', 'ITS retenu : 34 020 FCFA', 'Taux effectif de retenue : 17,4 %'],
+      phrase: 'Sur un salaire brut de 300 000 FCFA, il reste 247 700 FCFA nets chaque mois.',
+      chiffres: ['Salaire net perçu : 247 700 FCFA', 'ITS retenu : 34 000 FCFA', 'Taux effectif de retenue : 17,4 %'],
       retenir: [
-        'L’ITS retient 34 020 FCFA, soit 11,3 % du salaire brut.',
+        'L’ITS retient 34 000 FCFA, soit 11,3 % du salaire brut.',
         'Chaque taux ne s’applique qu’à sa tranche : la dernière tranche atteinte ici est taxée à 25 %.',
-        'Avec une personne à charge, l’ITS baisserait de 2 381 FCFA par mois.',
+        'Avec une personne à charge, l’ITS baisserait de 2 380 FCFA par mois.',
       ],
     });
     expect(tout(lettreSalaire(c, 'employeur', 0))).toEqual({
@@ -118,7 +119,7 @@ describe('PDF des simulateurs : phrases validées', () => {
       retenir: [
         'Les charges patronales ajoutent 71 700 FCFA au salaire brut, soit 23,9 %.',
         'Sur un an, le poste coûte 4 460 400 FCFA.',
-        'Le salarié touche 247 680 FCFA nets par mois.',
+        'Le salarié touche 247 700 FCFA nets par mois.',
       ],
     });
     const deux = compute(300_000, 2);
@@ -159,6 +160,7 @@ describe('PDF des simulateurs : phrases validées', () => {
       lettreBudget({ revenus: 250_000, depenses: 220_000, parts: { alimentation: 32, logement: 20, transport: 10, scolarite: 12, sante: 6, autres: 8 }, reperes: REPERES, parPersonneParJour: 1467 }),
     ]
       .flatMap((l) => [l.phrase, ...l.retenir, l.methode, l.sources])
+      .concat(PROTECTION)
       .join(' ');
     expect(toutes).not.toMatch(/\bselon\b|d’après|[\u2014\u2013]|'|\b(tu|toi|ton|ta|tes)\b/i);
   });

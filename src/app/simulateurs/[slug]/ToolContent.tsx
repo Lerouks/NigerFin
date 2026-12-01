@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
+import { AvertissementSimulateur } from '@/components/AvertissementSimulateur';
 
 const Spinner = () => <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
 
@@ -76,7 +77,12 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
                 <Link href="/pricing" className="bg-[#111] text-white px-8 py-3 rounded-lg hover:bg-[#333] transition-colors text-[14px]">Voir les abonnements</Link>
               </div>
             </div>
-          ) : ToolComponent ? <ToolComponent /> : null}
+          ) : ToolComponent ? (
+            <>
+              <ToolComponent />
+              <AvertissementSimulateur />
+            </>
+          ) : null}
         </div>
       </section>
     </div>

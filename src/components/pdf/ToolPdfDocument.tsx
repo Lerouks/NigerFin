@@ -2,7 +2,7 @@ import { Document, Font, Image, Line, Page, Path, Rect, Svg, Text, View } from '
 import type { ReactNode } from 'react';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import type { GraphiquePdf, LettrePdf, LignePdf } from './lettre';
-import { montant, nombre, propre } from './lettre';
+import { montant, nombre, PROTECTION, propre } from './lettre';
 
 /**
  * PDF des simulateurs, maquette B « La lettre » choisie par Raouf le 01/12/2026 :
@@ -21,8 +21,8 @@ const TEXTE = '#3f3f46';
 const TEINTES = [NOIR, '#52525b', '#a1a1aa', '#d4d4d8'];
 
 const SLOGAN = 'La connaissance, votre meilleur capital.';
-const AVERTISSEMENT =
-  'Simulation indicative, établie à partir des données saisies. Elle ne constitue pas un conseil financier, fiscal ou juridique personnalisé. Les taux et barèmes cités peuvent évoluer : l’organisme concerné fait foi.';
+/** Fin de la page 2 ; l'avertissement qui protège NFI REPORT (PROTECTION) est en pied de chaque page. */
+const EVOLUTION = 'Les taux et barèmes cités peuvent évoluer : l’organisme concerné fait foi.';
 
 export const TITRES_PDF: Record<string, string> = {
   emprunt: 'Simulation d’emprunt',
@@ -235,7 +235,7 @@ function Graphique({ g }: { g: GraphiquePdf }) {
   if (g.type === 'courbe') {
     corps = (
       <View>
-        <Courbe g={g} largeur={largeur} hauteur={165} />
+        <Courbe g={g} largeur={largeur} hauteur={156} />
         <Legende
           elements={g.series.map((s) => ({ nom: s.nom, couleur: s.style === 'plein' ? NOIR : GRIS, trait: true, tirets: s.style === 'tirets' }))}
         />
@@ -305,14 +305,18 @@ function TableauComplet({ table }: { table: NonNullable<ToolPdfData['table']> })
   return <Tableau entetes={table.head} lignes={lignes} />;
 }
 
+/** Pied de chaque page : l'avertissement qui protège NFI REPORT, un filet, puis la marque et la référence. */
 function PiedDePage({ reference }: { reference?: string }) {
   return (
-    <View fixed style={{ position: 'absolute', left: 48, right: 48, bottom: 26, flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.5, borderTopColor: FILET, paddingTop: 7 }}>
-      <Text style={{ fontSize: 7.5, color: GRIS }}>NFI REPORT  ·  nfireport.com</Text>
-      <Text
-        style={{ fontSize: 7.5, color: GRIS }}
-        render={({ pageNumber, totalPages }) => `${reference ? `Référence ${reference}  ·  ` : ''}page ${pageNumber} sur ${totalPages}`}
-      />
+    <View fixed style={{ position: 'absolute', left: 48, right: 48, bottom: 20 }}>
+      <Text style={{ fontSize: 6.8, color: GRIS, lineHeight: 1.4, marginBottom: 6 }}>{phrase(PROTECTION)}</Text>
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', borderTopWidth: 0.5, borderTopColor: FILET, paddingTop: 6 }}>
+        <Text style={{ fontSize: 7.5, color: GRIS }}>NFI REPORT  ·  nfireport.com</Text>
+        <Text
+          style={{ fontSize: 7.5, color: GRIS }}
+          render={({ pageNumber, totalPages }) => `${reference ? `Référence ${reference}  ·  ` : ''}page ${pageNumber} sur ${totalPages}`}
+        />
+      </View>
     </View>
   );
 }
@@ -354,7 +358,7 @@ export function ToolPdfDocument({ data }: { data: ToolPdfData }) {
             <Text style={{ fontSize: 8.5, color: TEXTE, marginTop: 4, lineHeight: 1.45 }}>{phrase(lettre.sources)}</Text>
           </>
         )}
-        <Text style={{ fontSize: 7.5, color: GRIS, marginTop: lettre ? 10 : 0, lineHeight: 1.45 }}>{phrase(AVERTISSEMENT)}</Text>
+        <Text style={{ fontSize: 7.5, color: GRIS, marginTop: lettre ? 10 : 0, lineHeight: 1.45 }}>{phrase(EVOLUTION)}</Text>
       </View>
     </>
   );
@@ -376,7 +380,7 @@ export function ToolPdfDocument({ data }: { data: ToolPdfData }) {
     <Document title={`NFI REPORT, ${titre}`} author="NFI REPORT" subject={titre} keywords="Niger, finance, simulateur, NFI REPORT">
       {lettre ? (
         <>
-          <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 10, color: NOIR, paddingBottom: 64 }}>
+          <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 10, color: NOIR, paddingBottom: 76 }}>
             {bandeau}
             <View style={{ paddingHorizontal: 48, paddingTop: 26 }}>
               {destinataire ? <Text style={{ fontSize: 9, color: GRIS, marginBottom: 8 }}>{court(`Pour ${destinataire}`)}</Text> : null}
@@ -403,7 +407,7 @@ export function ToolPdfDocument({ data }: { data: ToolPdfData }) {
                 ))}
               </View>
 
-              <View wrap={false} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 24, paddingTop: 14, borderTopWidth: 0.5, borderTopColor: FILET, gap: 14 }}>
+              <View wrap={false} style={{ flexDirection: 'row', alignItems: 'center', marginTop: 20, paddingTop: 12, borderTopWidth: 0.5, borderTopColor: FILET, gap: 14 }}>
                 {/* eslint-disable-next-line jsx-a11y/alt-text -- Image de @react-pdf/renderer : le format PDF n'a pas d'attribut alt. */}
                 {data.qr ? <Image src={data.qr} style={{ width: 52, height: 52 }} /> : null}
                 <View style={{ flex: 1 }}>
@@ -415,7 +419,7 @@ export function ToolPdfDocument({ data }: { data: ToolPdfData }) {
             <PiedDePage reference={data.reference} />
           </Page>
 
-          <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 9.5, color: NOIR, paddingTop: 40, paddingBottom: 64, paddingHorizontal: 48 }}>
+          <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 9.5, color: NOIR, paddingTop: 40, paddingBottom: 76, paddingHorizontal: 48 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-end', borderBottomWidth: 1.5, borderBottomColor: NOIR, paddingBottom: 8, marginBottom: 18 }}>
               <Text style={{ fontFamily: 'Playfair', fontWeight: 900, fontSize: 13, lineHeight: 1.2 }}>NFI REPORT</Text>
               <Text style={{ fontSize: 9, color: GRIS }}>{court(`${titre}, le détail`)}</Text>
@@ -425,7 +429,7 @@ export function ToolPdfDocument({ data }: { data: ToolPdfData }) {
           </Page>
         </>
       ) : (
-        <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 9.5, color: NOIR, paddingBottom: 64 }}>
+        <Page size="A4" style={{ fontFamily: 'Inter', fontSize: 9.5, color: NOIR, paddingBottom: 76 }}>
           {bandeau}
           <View style={{ paddingHorizontal: 48, paddingTop: 26 }}>
             {destinataire ? <Text style={{ fontSize: 9, color: GRIS, marginBottom: 14 }}>{court(`Pour ${destinataire}`)}</Text> : null}

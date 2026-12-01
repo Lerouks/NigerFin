@@ -57,6 +57,14 @@ export function nombre(n: number, decimales = 1): string {
 }
 
 /**
+ * Avertissement qui protège NFI REPORT, demandé par Raouf le 01/12/2026 (« le
+ * truc qui nous protège », très bien placé et élégant) : le même texte sous
+ * chaque simulateur du site et en pied de chaque page du PDF.
+ */
+export const PROTECTION =
+  'Simulation indicative, calculée à partir des données saisies. Elle ne constitue pas un conseil financier, fiscal ou juridique, et n’engage pas la responsabilité de NFI REPORT.';
+
+/**
  * Écriture des simulateurs harmonisée dans le PDF : caractères de contrôle et
  * chevrons retirés, « F CFA » écrit « FCFA », tirets longs remplacés, et les
  * intervalles écrits en toutes lettres : « 0 - 25 000 » et « 35-50 % »
@@ -355,9 +363,9 @@ export interface CalculSalaire {
 }
 
 const METHODE_SALAIRE =
-  'Les cotisations du salarié (CNSS et INAM) sont retenues sur le brut, puis l’ITS se calcule chaque mois par tranches, après un abattement de 13 % pour frais professionnels. Les charges de famille ouvrent droit à un abattement de 7 à 30 %.';
+  'Les cotisations du salarié (CNSS et INAM) sont retenues sur le brut, puis l’ITS se calcule chaque mois par tranches, après un abattement de 13 % pour frais professionnels, sur une base arrondie au millier de francs inférieur. L’impôt est arrondi à la dizaine de francs la plus proche, et les charges de famille ouvrent droit à un abattement de 7 à 30 %.';
 const SOURCES_SALAIRE =
-  'Code général des impôts 2026 (Ordonnance 2025-22, à jour de la loi de finances 2026), articles 143, 149 et 150.';
+  'Code général des impôts 2026 (Ordonnance 2025-22, à jour de la loi de finances 2026), articles 143, 145, 149, 150 et 624.';
 
 export function lettreSalaire(c: CalculSalaire, mode: 'salarie' | 'employeur', itsAvecUneCharge: number): LettrePdf {
   if (mode === 'employeur') {

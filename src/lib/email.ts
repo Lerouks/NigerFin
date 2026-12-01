@@ -26,13 +26,19 @@ function htmlToPlainText(html: string): string {
     .replace(/<br\s*\/?>/gi, '\n')
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<\/h[1-6]>/gi, '\n\n')
+    // Fiche : « Formule : Premium, 1 an », le libellé (cellule fl) puis sa valeur.
+    .replace(/(<td[^>]*\bclass="fl\b[^>]*>[\s\S]*?)<\/td>/gi, '$1 :</td>')
+    // Deux cellules voisines ne se collent plus : « 1 Les articles Premium ».
+    .replace(/<\/td>\s*<td/gi, '</td> <td')
     .replace(/<\/tr>/gi, '\n')
     .replace(/<\/li>/gi, '\n')
     .replace(/<li[^>]*>/gi, '  • ')
     // Un lien garde son libellé, suivi de son adresse.
     .replace(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/gi, (_m, href: string, libelle: string) => {
       const l = libelle.replace(/&nbsp;|\u00a0/g, ' ').replace(/\s*→\s*$/, '').trim();
-      return l && !href.startsWith('mailto:') && l !== href ? `${l} : ${href}` : href;
+      // « Contact : contact@nfireport.com » : ni « mailto: » ni objet codé, que personne ne lit.
+      const adresse = /^mailto:/i.test(href) ? href.slice(7).replace(/\?.*$/, '') : href;
+      return l && l !== adresse ? `${l} : ${adresse}` : adresse;
     })
     .replace(/<[^>]+>/g, '')
     .replace(/&nbsp;/g, ' ')
@@ -41,6 +47,8 @@ function htmlToPlainText(html: string): string {
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
+    // Ni espace en début ou en fin de ligne, ni ligne faite d'une seule espace.
+    .replace(/^[ \t\u00a0]+|[ \t\u00a0]+$/gm, '')
     .replace(/\n{3,}/g, '\n\n')
     .trim();
 }

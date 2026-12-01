@@ -60,6 +60,17 @@ describe('textes du bas des simulateurs', () => {
     expect(html).toContain('Ce contenu ne constitue pas un conseil fiscal personnalisé.');
   });
 
+  it('ne sépare jamais un nombre de son unité, même là où le régleur coupe', () => {
+    // Sur téléphone, le régleur des lignes coupe à n'importe quelle espace
+    // ordinaire : les soudures dures doivent rester des insécables (01/12/2026,
+    // « 150 000 » en fin de ligne et « FCFA » au début de la suivante).
+    const html = renderToStaticMarkup(<ToolSeoContent slug="salaire" />);
+    expect(html).toContain('150\u202f000\u00a0FCFA');
+    expect(html).toContain('7\u00a0pour\u00a0cent');
+    expect(html).toContain('article\u00a0143');
+    expect(html).not.toContain('\ue000');
+  });
+
   it('ne rend rien pour un simulateur inconnu', () => {
     expect(renderToStaticMarkup(<ToolSeoContent slug="inconnu" />)).toBe('');
   });

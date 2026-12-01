@@ -284,6 +284,9 @@ export function soudures(texte: string): string {
     .replace(/(articles?) (\d)/g, '$1 $2');
 }
 
+/** Repère provisoire (zone privée d'Unicode) des soudures qui ne se coupent jamais. */
+const SOUDURE_DURE = '\ue000';
+
 const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 /**
@@ -300,14 +303,22 @@ const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/</g, '
  *   autres (une espace insécable, elle, ne s'étire pas et creusait des blancs).
  */
 function paragraphe(texte: string): { __html: string } {
-  const soude = finSoudee(debutsSoudes(souderAutres(souderMotsOutils(ponctuationFr(soudures(texte)))), 4, 40), 4, 40);
+  // Deux sortes de soudures. Les dures ne se coupent jamais, même sur téléphone
+  // où le régleur choisit les coupures : un nombre et son unité (« 150 000
+  // FCFA », « 7 pour cent »), une date, un article de loi, l'espace avant le
+  // deux-points. Les souples (mots-outils, débuts et fins de phrase) servent au
+  // texte justifié ; le régleur, lui, les juge seul. Les dures sont mises de
+  // côté le temps des soudures souples, puis rendues en insécables.
+  const durs = ponctuationFr(soudures(texte)).replace(/\u00a0/g, SOUDURE_DURE);
+  const soude = finSoudee(debutsSoudes(souderAutres(souderMotsOutils(durs)), 4, 40), 4, 40);
+  const visible = (s: string) => echapper(s.replace(/\u00a0/g, ' ').replaceAll(SOUDURE_DURE, '\u00a0'));
   return {
     __html: soude
       .split(' ')
       .map((groupe) =>
-        groupe.includes('\u00a0')
-          ? `<span class="whitespace-nowrap">${echapper(groupe.replace(/\u00a0/g, ' '))}</span>`
-          : echapper(groupe),
+        groupe.includes('\u00a0') || groupe.includes(SOUDURE_DURE)
+          ? `<span class="whitespace-nowrap">${visible(groupe)}</span>`
+          : visible(groupe),
       )
       .join(' '),
   };

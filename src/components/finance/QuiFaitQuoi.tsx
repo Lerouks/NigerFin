@@ -2,9 +2,13 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { flushSync } from 'react-dom';
 import { AjusteurLignes } from '@/components/apprendre/AjusteurLignes';
+import { entreeMarquee, marquerEntree, siteHydrate } from '@/lib/historique';
+
+/** Marque de l'entrée d'historique : fiche déjà amenée à l'écran (voir src/lib/historique.ts). */
+const MARQUE_FICHE = 'nfiFiche';
 
 export interface ChiffreAffiche {
   libelle: string;
@@ -99,7 +103,7 @@ function Fiche({
 
   return (
     <section
-      id={institution.id}
+      id={`fiche-${institution.id}`}
       aria-labelledby={`${institution.id}-titre`}
       hidden={!ouverte}
       style={{ '--vt': 'fiche-institution' } as CSSProperties}
@@ -223,7 +227,15 @@ export function QuiFaitQuoi({
   aide: string;
   mention: string[];
 }) {
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  // Rendue dans le navigateur seulement (retour arrière, clic) : la fiche de
+  // l'adresse est ouverte dès le premier rendu, la page a déjà sa hauteur quand
+  // le navigateur rend la position du lecteur. À l'hydratation, on part de l'état
+  // du serveur, et l'effet ci-dessous ouvre la fiche.
+  const [ouverte, setOuverte] = useState<string | null>(() => {
+    if (!siteHydrate()) return null;
+    const id = window.location.hash.slice(1);
+    return id !== 'institutions' && institutions.some((i) => i.id === id) ? id : null;
+  });
   const [encoche, setEncoche] = useState<number | null>(null);
   const section = useRef<HTMLElement>(null);
 
@@ -244,15 +256,22 @@ export function QuiFaitQuoi({
     return () => observateur.disconnect();
   }, [placerEncoche]);
 
-  // Arrivée par un lien (/finance#brvm) : la fiche s'ouvre et vient en haut de l'écran.
-  useEffect(() => {
-    const ouvrirDepuisAdresse = () => {
+  // Arrivée par un lien (/finance#brvm) : la fiche s'ouvre et vient en haut de
+  // l'écran, une fois. L'entrée d'historique est alors marquée : au retour
+  // arrière (depuis un article, par exemple), la fiche se rouvre sans déplacer
+  // la page et le lecteur retrouve l'endroit où il l'avait laissée (01/12/2026).
+  // Ouverte avant l'affichage (useLayoutEffect) pour que la page ait déjà sa
+  // hauteur quand le navigateur rend la position.
+  useLayoutEffect(() => {
+    const ouvrirDepuisAdresse = (evenement?: Event) => {
       const id = window.location.hash.slice(1);
       if (id === 'institutions') return;
       if (!institutions.some((i) => i.id === id)) return;
       setOuverte(id);
+      if (!evenement && entreeMarquee(MARQUE_FICHE, id)) return;
       // On arrive sur la fiche demandée, la rangée de logos juste au-dessus.
-      window.requestAnimationFrame(() => document.getElementById(id)?.scrollIntoView({ block: 'start' }));
+      window.requestAnimationFrame(() => document.getElementById(`fiche-${id}`)?.scrollIntoView({ block: 'start' }));
+      marquerEntree(MARQUE_FICHE, id);
     };
     ouvrirDepuisAdresse();
     window.addEventListener('hashchange', ouvrirDepuisAdresse);
@@ -266,12 +285,13 @@ export function QuiFaitQuoi({
     const reduit = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const transition = !reduit && doc.startViewTransition ? doc.startViewTransition(appliquer) : null;
     if (!transition) appliquer();
-    window.history.replaceState(window.history.state, '', id ? `#${id}` : window.location.pathname + window.location.search);
+    // La fiche choisie à la main est marquée : au retour, elle se rouvre sans déplacer la page.
+    window.history.replaceState({ ...(window.history.state ?? {}), [MARQUE_FICHE]: id }, '', id ? `#${id}` : window.location.pathname + window.location.search);
 
     const suite = () => {
       if (id) {
         // La fiche s'ouvre sous la carte : si elle tombe trop bas, on la remonte doucement.
-        const fiche = document.getElementById(id);
+        const fiche = document.getElementById(`fiche-${id}`);
         const haut = fiche?.getBoundingClientRect().top ?? 0;
         if (haut > window.innerHeight * 0.75) window.scrollBy({ top: haut - window.innerHeight * 0.35, behavior: 'smooth' });
       } else if (precedente) {
@@ -302,7 +322,7 @@ export function QuiFaitQuoi({
                 type="button"
                 id={`logo-${institution.id}`}
                 aria-expanded={choisie}
-                aria-controls={institution.id}
+                aria-controls={`fiche-${institution.id}`}
                 onClick={() => changer(choisie ? null : institution.id)}
                 className={`flex min-w-0 flex-col items-center gap-2.5 rounded-lg px-1 pt-3 pb-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
                   choisie ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'

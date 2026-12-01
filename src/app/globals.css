@@ -154,9 +154,13 @@
     outline-offset: 2px;
   }
 
+  /* Pas de défilement doux pour toute la page (retiré le 01/12/2026) : Chrome
+     l'appliquait aussi au retour arrière, la page défilait alors depuis le haut
+     jusqu'à la position du lecteur ; et Next.js 16 l'appliquait aux changements
+     de page. Les défilements voulus du site (retour en haut, leçons, fiches,
+     pagination) gardent leur douceur, donnée par leur propre code. */
   html {
     font-size: var(--font-size);
-    scroll-behavior: smooth;
   }
 
   body {

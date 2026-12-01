@@ -7,7 +7,7 @@ import {
 } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
-import { EDITORIAL_ENTRIES } from '@/lib/navigation';
+import { EDITORIAL_ENTRIES, rubriqueDuMenu } from '@/lib/navigation';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 
@@ -109,6 +109,9 @@ const EMPTY_FORM: ArticleForm = {
   published_at: '',
 };
 
+/** Rubrique proposée à la rédaction pour une clé d'article : Entreprises est rangée dans Niger. */
+const rubriqueDeRedaction = (cle: string) => (cle === 'entreprises' ? rubriqueDuMenu(cle) : cle);
+
 /**
  * Sections assignables a un article, DERIVEES de la source unique navigation.ts
  * (drapeau isEditorial).
@@ -197,8 +200,12 @@ export function ArticlesManager() {
       subtitle: full.subtitle || '',
       slug: full.slug || '',
       excerpt: full.excerpt || '',
-      category: full.category || 'economie',
-      sections: full.sections || [full.category || 'economie'],
+      // Un ancien article Entreprises s'ouvre classé Niger, où ses articles sont
+      // rangés depuis le 01/12/2026 : la case Niger est cochée et décochable, au
+      // lieu d'une rubrique cachée qu'on ne pouvait plus retirer. « marches »
+      // reste tel quel : il porte le thème « Marchés et BRVM » de Finance.
+      category: rubriqueDeRedaction(full.category || 'economie'),
+      sections: [...new Set((full.sections || [full.category || 'economie']).map(rubriqueDeRedaction))],
       content_type: full.content_type || 'free',
       author_name: full.author_name || 'NFI Report',
       main_image_url: full.main_image_url || '',

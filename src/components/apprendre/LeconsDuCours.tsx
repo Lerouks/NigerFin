@@ -1,8 +1,12 @@
 'use client';
 
-import { Children, useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Lock } from 'lucide-react';
 import { typographieFr } from '@/lib/typographie-fr';
+import { entreeMarquee, etatDuSite, marquerEntree, siteHydrate } from '@/lib/historique';
+
+/** Marque de l'entrée d'historique : leçon déjà amenée à l'écran (voir src/lib/historique.ts). */
+const MARQUE_LECON = 'nfiLecon';
 
 export interface LigneLecon {
   id: string;
@@ -33,7 +37,19 @@ function basDeLEnTete(): number {
  */
 export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; children: ReactNode }) {
   const contenus = Children.toArray(children);
-  const [ouverte, setOuverte] = useState<string | null>(null);
+  // Rendue dans le navigateur seulement (retour arrière, clic) : la leçon de
+  // l'adresse est ouverte dès le premier rendu, pour que la page ait déjà sa
+  // hauteur quand le navigateur rend la position du lecteur.
+  const [ouverte, setOuverte] = useState<string | null>(() => {
+    if (!siteHydrate()) return null;
+    let slug = window.location.hash.slice(1);
+    try {
+      slug = decodeURIComponent(slug);
+    } catch {
+      // Ancre mal encodée : aucune leçon ne lui correspond.
+    }
+    return lecons.some((l) => l.slug === slug) ? slug : null;
+  });
   // Sans animation à l'arrivée sur la page, et quand une leçon se ferme pour en laisser ouvrir une autre.
   const [instantane, setInstantane] = useState(true);
   const lignes = useRef(new Map<string, HTMLElement>());
@@ -49,22 +65,22 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
   }, []);
 
   // La leçon de l'adresse (#leçon) s'ouvre à l'arrivée : lien partagé, ancienne page de leçon.
-  useEffect(() => {
-    const depuisAdresse = () => {
+  // Elle s'ouvre avant l'affichage (useLayoutEffect) pour que la page ait déjà sa
+  // hauteur quand le navigateur rend la position d'un retour arrière ; et une
+  // leçon déjà amenée à l'écran (entrée marquée) ne fait plus remonter la page
+  // jusqu'à son titre : le lecteur retrouve l'endroit où il lisait (01/12/2026).
+  useLayoutEffect(() => {
+    const depuisAdresse = (evenement?: Event) => {
       const slug = decodeURIComponent(window.location.hash.slice(1));
       if (!lecons.some((l) => l.slug === slug)) return;
-      aAmener.current = { slug, doux: false };
+      if (evenement || !entreeMarquee(MARQUE_LECON, slug)) aAmener.current = { slug, doux: false };
       setInstantane(true);
       setOuverte(slug);
     };
-    let suite = 0;
-    const debut = window.requestAnimationFrame(() => {
-      depuisAdresse();
-      suite = window.requestAnimationFrame(() => setInstantane(false));
-    });
+    depuisAdresse();
+    const suite = window.requestAnimationFrame(() => setInstantane(false));
     window.addEventListener('hashchange', depuisAdresse);
     return () => {
-      window.cancelAnimationFrame(debut);
       window.cancelAnimationFrame(suite);
       window.removeEventListener('hashchange', depuisAdresse);
     };
@@ -85,6 +101,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
       const { slug, doux } = aAmener.current;
       aAmener.current = null;
       amener(slug, doux);
+      marquerEntree(MARQUE_LECON, slug);
       if (!doux) image = window.requestAnimationFrame(() => setInstantane(false));
     }
     return () => window.cancelAnimationFrame(image);
@@ -93,7 +110,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
   const basculer = (slug: string) => {
     if (ouverte === slug) {
       setOuverte(null);
-      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      window.history.replaceState({ ...etatDuSite(), [MARQUE_LECON]: null }, '', window.location.pathname + window.location.search);
       return;
     }
     if (ouverte) {
@@ -105,7 +122,8 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
       setInstantane(false);
       setOuverte(slug);
     }
-    window.history.replaceState(null, '', `#${slug}`);
+    // La leçon ouverte à la main est marquée : au retour, elle se rouvre sans déplacer la page.
+    window.history.replaceState({ ...etatDuSite(), [MARQUE_LECON]: slug }, '', `#${slug}`);
   };
 
   return (
@@ -115,7 +133,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
         return (
           <section
             key={l.id}
-            id={l.slug}
+            id={`rang-${l.slug}`}
             ref={(el) => {
               if (el) lignes.current.set(l.slug, el);
               else lignes.current.delete(l.slug);

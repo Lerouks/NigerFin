@@ -1,11 +1,13 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { Header } from '@/components/Header';
 import { Footer } from '@/components/Footer';
 import { BreakingNews } from '@/components/BreakingNews';
 import { BarreDeNavigation } from '@/components/BarreDeNavigation';
+import { HistoriqueDesAncres } from '@/components/HistoriqueDesAncres';
+import { noterSiteHydrate } from '@/lib/historique';
 import type { FlashBannerData } from '@/lib/site-data';
 
 interface MainLayoutShellProps {
@@ -15,6 +17,8 @@ interface MainLayoutShellProps {
 
 export function MainLayoutShell({ children, initialFlashBanner }: MainLayoutShellProps) {
   const pathname = usePathname() ?? '/';
+  // Les effets d'un parent passent après ceux de ses enfants : ici, toute la page est hydratée.
+  useEffect(noterSiteHydrate, []);
   // Le Cockpit admin et la route preview de design-review ont leur propre chrome
   // (sidebar desktop + bottom nav mobile via AdminShell). On retire le Header,
   // Footer et BreakingNews du site public pour donner une vraie experience admin.
@@ -31,6 +35,7 @@ export function MainLayoutShell({ children, initialFlashBanner }: MainLayoutShel
           qu'une page prérendue ne bascule jamais en rendu côté navigateur. */}
       <Suspense fallback={null}>
         <BarreDeNavigation />
+        <HistoriqueDesAncres />
       </Suspense>
       <a
         href="#main-content"

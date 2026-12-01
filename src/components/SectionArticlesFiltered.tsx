@@ -19,6 +19,7 @@ import {
   type Facette,
   type OptionChoix,
 } from '@/lib/filtres-articles';
+import { etatDuSite } from '@/lib/historique';
 
 /**
  * Liste des articles d'une rubrique, avec sa barre « Trier et filtrer ».
@@ -164,11 +165,14 @@ export function SectionArticlesFiltered({
 
   // Un choix remplace l'adresse (pas de nouvelle entrée d'historique) ; une page
   // de résultats en ajoute une, comme un lien.
+  // L'ancre (fiche ouverte de Finance, #bceao) et les marques du site restent ;
+  // Next.js recopie lui-même son état et suit la nouvelle adresse.
   const publier = (suivant: { choix: ChoixArticles; page: number }, mode: 'remplacer' | 'ajouter') => {
     setEtat(suivant);
-    const adresse = window.location.pathname + adresseDesChoix(suivant.choix, suivant.page, window.location.search);
+    const { pathname, search, hash } = window.location;
+    const adresse = pathname + adresseDesChoix(suivant.choix, suivant.page, search) + hash;
     if (mode === 'ajouter') window.history.pushState(null, '', adresse);
-    else window.history.replaceState(null, '', adresse);
+    else window.history.replaceState(etatDuSite(), '', adresse);
   };
 
   const changer = <K extends keyof ChoixArticles>(cle: K, valeur: ChoixArticles[K]) => {
@@ -231,9 +235,13 @@ export function SectionArticlesFiltered({
   const paginatedArticles = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const goToPage = (page: number) => {
+    // La page affichée : aucune entrée d'historique en double.
+    if (page === safePage) return;
     publier({ choix, page }, 'ajouter');
-    // Haut de la liste, sous l'en-tête collant, plutôt que haut de la page.
-    const haut = (racine.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 96;
+    // Haut de la liste, juste sous l'en-tête collant (64 px sur téléphone, 122 px
+    // à l'ordinateur), plutôt que haut de la page.
+    const entete = document.querySelector('header')?.getBoundingClientRect().height ?? 64;
+    const haut = (racine.current?.getBoundingClientRect().top ?? 0) + window.scrollY - entete - 16;
     window.scrollTo({ top: Math.max(0, haut), behavior: 'smooth' });
   };
 

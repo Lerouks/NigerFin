@@ -5,7 +5,6 @@ export function AboutHero() {
     <section className="bg-[#0d0d0d] text-white py-20 md:py-28 relative overflow-hidden">
       <div className="absolute inset-0 hero-grid-pattern" />
       <div className="absolute top-0 inset-x-0 h-[2px] bg-linear-to-r from-transparent via-gold/40 to-transparent" />
-      <div className="absolute -top-32 left-1/2 -translate-x-1/2 w-96 h-96 bg-gold/3 rounded-full blur-3xl" />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 text-center relative">
         <Image

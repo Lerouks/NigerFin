@@ -365,7 +365,7 @@ export default function SimulateurSalaireNiger() {
         c ? (
           mode === 'salarie' ? (
             <BlocResultat
-              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;F&nbsp;CFA{c.charges > 0 ? <>, {c.charges}&nbsp;charge{c.charges > 1 ? 's' : ''} de famille</> : null}</>}
+              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;FCFA{c.charges > 0 ? <>, {c.charges}&nbsp;charge{c.charges > 1 ? 's' : ''} de famille</> : null}</>}
               libelle="Salaire NET perçu"
               valeur={<Montant valeur={<AnimVal value={c.salaireNet} suffix="" />} unite="FCFA" />}
               secondaires={[
@@ -381,7 +381,7 @@ export default function SimulateurSalaireNiger() {
             />
           ) : (
             <BlocResultat
-              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;F&nbsp;CFA</>}
+              rappel={<>Salaire brut&nbsp;: {fmt(c.brut)}&nbsp;FCFA</>}
               libelle="Coût total employeur"
               valeur={<Montant valeur={<AnimVal value={c.coutTotal} suffix="" />} unite="FCFA" />}
               secondaires={[

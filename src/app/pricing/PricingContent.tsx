@@ -94,9 +94,9 @@ function PricingHero() {
           Tarifs
         </p>
         <h1 className="text-[2.25rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-[3rem]">
-          Choisis le rythme
+          Choisissez le rythme
           <br />
-          <span className="text-gold">qui te convient.</span>
+          <span className="text-gold">qui vous convient.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-gray-600 sm:text-[17px]">
           À partir de {formatPrice(PREMIUM_MONTHLY_PRICE)}/mois. Paiement unique,

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Tarifs Premium : abonnement mensuel et annuel',
     description:
-      'Choisis le rythme qui te convient. À partir de 5 000 FCFA/mois. Mobile Money (Airtel, Moov) ou Visa, Mastercard, American Express. Paiement unique, sans engagement.',
+      'Choisissez le rythme qui vous convient. À partir de 5 000 FCFA/mois. Mobile Money (Airtel, Moov) ou Visa, Mastercard, American Express. Paiement unique, sans engagement.',
     type: 'website',
     url: '/pricing',
   },

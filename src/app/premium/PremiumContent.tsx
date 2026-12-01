@@ -436,7 +436,7 @@ function PricingTeaser() {
             Tarifs
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            Choisis le rythme qui te convient.
+            Choisissez le rythme qui vous convient.
           </h2>
         </FadeUp>
 

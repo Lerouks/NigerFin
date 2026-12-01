@@ -178,3 +178,60 @@ export function libelleAfficher(n: number): string {
   if (n === 1) return 'Afficher l’article';
   return `Afficher les ${n}${NBSP}articles`;
 }
+
+// ─── Les choix dans l'adresse de la page ─────────────────────────────────────
+//
+// Décision du 01/12/2026 (Raouf : « La page remonte en haut » au retour) : le
+// tri, les filtres et la page de résultats vivent dans l'adresse
+// (?sujet=marches&tri=anciens&page=2). Un retour arrière depuis un article
+// retrouve donc la liste telle qu'on l'a laissée, et le lien de l'étiquette
+// « Marchés » ouvre Finance avec le thème déjà choisi. Les valeurs par défaut
+// n'apparaissent jamais dans l'adresse.
+
+export const PARAMETRES_CHOIX = { theme: 'sujet', acces: 'acces', tri: 'tri', duree: 'duree', page: 'page' } as const;
+
+interface LecteurDeParametres {
+  get(nom: string): string | null;
+}
+
+function parmi<T extends string>(valeur: string | null, permises: readonly T[], defaut: T): T {
+  return valeur !== null && (permises as readonly string[]).includes(valeur) ? (valeur as T) : defaut;
+}
+
+/** Les choix et la page lus dans l'adresse ; toute valeur inconnue retombe sur le défaut. */
+export function choixDepuisAdresse(
+  parametres: LecteurDeParametres | null,
+  facettes: Facette[],
+): { choix: ChoixArticles; page: number } {
+  if (!parametres) return { choix: CHOIX_PAR_DEFAUT, page: 1 };
+  const sujet = parametres.get(PARAMETRES_CHOIX.theme);
+  const page = Number.parseInt(parametres.get(PARAMETRES_CHOIX.page) ?? '', 10);
+  return {
+    choix: {
+      theme: sujet !== null && facettes.some((f) => f.key === sujet) ? sujet : null,
+      acces: parmi(parametres.get(PARAMETRES_CHOIX.acces), OPTIONS_ACCES.map((o) => o.valeur), CHOIX_PAR_DEFAUT.acces),
+      tri: parmi(parametres.get(PARAMETRES_CHOIX.tri), OPTIONS_TRI.map((o) => o.valeur), CHOIX_PAR_DEFAUT.tri),
+      duree: parmi(parametres.get(PARAMETRES_CHOIX.duree), OPTIONS_DUREE.map((o) => o.valeur), CHOIX_PAR_DEFAUT.duree),
+    },
+    page: Number.isFinite(page) && page > 1 ? page : 1,
+  };
+}
+
+/**
+ * La partie « ?… » de l'adresse pour ces choix, en gardant les autres
+ * paramètres déjà présents (provenance d'une campagne, par exemple).
+ */
+export function adresseDesChoix(choix: ChoixArticles, page: number, existants = ''): string {
+  const p = new URLSearchParams(existants);
+  const poser = (nom: string, valeur: string | null, defaut: string | null) => {
+    if (valeur === null || valeur === defaut) p.delete(nom);
+    else p.set(nom, valeur);
+  };
+  poser(PARAMETRES_CHOIX.theme, choix.theme, CHOIX_PAR_DEFAUT.theme);
+  poser(PARAMETRES_CHOIX.acces, choix.acces, CHOIX_PAR_DEFAUT.acces);
+  poser(PARAMETRES_CHOIX.tri, choix.tri, CHOIX_PAR_DEFAUT.tri);
+  poser(PARAMETRES_CHOIX.duree, choix.duree, CHOIX_PAR_DEFAUT.duree);
+  poser(PARAMETRES_CHOIX.page, page > 1 ? String(page) : null, null);
+  const chaine = p.toString();
+  return chaine ? `?${chaine}` : '';
+}

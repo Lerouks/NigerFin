@@ -109,7 +109,7 @@ export default function NouveauMotDePassePage() {
 
   return (
     <AuthLayout>
-      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12 animate-fade-in-up">
+      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold mb-3">Nouveau mot de passe</h1>
           <p className="text-gray-500 text-sm">Choisissez le mot de passe qui remplacera l&apos;ancien.</p>

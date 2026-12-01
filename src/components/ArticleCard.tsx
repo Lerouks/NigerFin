@@ -4,7 +4,7 @@ import { Clock, ArrowUpRight } from 'lucide-react';
 import type { Article } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
-import { SECTION_META } from '@/lib/sections';
+import { etiquettesDeRubriques } from '@/lib/sections';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
 interface ArticleCardProps {
@@ -19,15 +19,15 @@ function getImageUrl(article: Article): string {
 }
 
 function SectionBadges({ sections, category, variant = 'light' }: { sections?: string[]; category: string; variant?: 'light' | 'dark' }) {
-  const items = sections && sections.length > 0 ? sections : [category];
+  const items = etiquettesDeRubriques(sections && sections.length > 0 ? sections : [category]);
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       {items.map((s, i) => (
-        <span key={s}>
+        <span key={s.cle}>
           <span className={`text-[11px] tracking-widest uppercase ${
             variant === 'dark' ? 'text-white/50' : 'text-gray-500'
           }`}>
-            {SECTION_META[s]?.label || s}
+            {s.label}
           </span>
           {i < items.length - 1 && (
             <span className={`mx-1 text-[11px] ${variant === 'dark' ? 'text-white/20' : 'text-gray-200'}`}>&bull;</span>

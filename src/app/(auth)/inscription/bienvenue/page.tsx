@@ -109,7 +109,7 @@ function BienvenueContenu() {
   return (
     <div className="min-h-[85vh] bg-background flex items-center justify-center px-4 py-10">
       <div className="w-full max-w-lg">
-        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-10 animate-fade-in-up">
+        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-10">
           <div className="text-center mb-8">
             <h1 className="text-2xl font-bold mb-2 text-balance">
               {prenom ? <>Bienvenue, <span className="whitespace-nowrap">{prenom}</span></> : 'Bienvenue'}

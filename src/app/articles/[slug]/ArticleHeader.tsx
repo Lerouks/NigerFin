@@ -5,7 +5,7 @@ import type { Article } from '@/types';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { formatDate } from '@/lib/utils';
 import { paragrapheFr } from '@/lib/typographie-fr';
-import { SECTION_META } from '@/lib/sections';
+import { etiquettesDeRubriques } from '@/lib/sections';
 import { getContentTypeFromArticle } from '@/lib/access-control';
 
 interface ArticleHeaderProps {
@@ -31,13 +31,13 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
   return (
     <>
       <div className="flex flex-wrap items-center gap-2 mb-3 sm:mb-4">
-        {(article.sections || [article.category]).map((s) => (
+        {etiquettesDeRubriques(article.sections?.length ? article.sections : [article.category]).map((s) => (
           <Link
-            key={s}
-            href={SECTION_META[s]?.path || `/${s}`}
+            key={s.cle}
+            href={s.path}
             className="text-[11px] tracking-[0.15em] uppercase text-gray-500 hover:text-black transition-colors"
           >
-            {SECTION_META[s]?.label || s}
+            {s.label}
           </Link>
         ))}
         {isPremium && (

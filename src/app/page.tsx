@@ -43,18 +43,22 @@ export const metadata: Metadata = {
 // 1h offre un bon compromis fraîcheur/cache hit.
 export const revalidate = 3600;
 
-// Sections displayed on homepage (in order)
-const HOME_SECTIONS = ['economie', 'finance', 'marches', 'entreprises'] as const;
+// Rubriques de l'accueil : celles du menu, dans son ordre (choix de Raouf,
+// 01/12/2026). Les articles Marchés sont dans Finance, les articles sur les
+// entreprises dans Niger (RUBRIQUE_DE_RANGEMENT, navigation.ts) : plus aucune
+// rubrique de l'accueil ne mène à une page qui n'est pas dans le menu.
+const HOME_SECTIONS = ['economie', 'finance', 'niger'] as const;
 const SECTION_INTROS: Record<string, string> = {
   economie:
     "Conjoncture, politiques publiques et grands équilibres macroéconomiques du Niger et de la zone UEMOA.",
   finance:
     "Banques, microfinance, marché du crédit, régulation BCEAO et inclusion financière.",
-  marches:
-    "Cours BRVM, devises, matières premières et indices clés pour l'économie nigérienne.",
-  entreprises:
-    "Acteurs stratégiques nigériens et régionaux : résultats, stratégies, opportunités.",
+  niger:
+    "Les chiffres du pays et ses entreprises stratégiques : résultats, stratégies, opportunités.",
 };
+// « Voir tous » de Niger mène droit aux articles de la page Niger, sous ses
+// chiffres et ses entreprises.
+const LIEN_VOIR_TOUS: Record<string, string> = { niger: '/niger#a-lire' };
 
 const LATEST_COUNT = 4; // 1 vedette + 3 secondaires dans « Dernières actualités »
 const ARTICLES_PER_SECTION = 4; // 1 vedette + 3 secondaires par rubrique
@@ -262,7 +266,7 @@ export default async function HomePage() {
               key={sectionKey}
               sectionKey={sectionKey}
               sectionLabel={meta.label}
-              sectionPath={meta.path}
+              sectionPath={LIEN_VOIR_TOUS[sectionKey] ?? meta.path}
               articles={articles}
               intro={SECTION_INTROS[sectionKey]}
             />

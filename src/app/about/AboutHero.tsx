@@ -13,16 +13,16 @@ export function AboutHero() {
           alt="NFI Report"
           width={160}
           height={114}
-          className="mb-8 mx-auto animate-fade-in"
+          className="mb-8 mx-auto"
           priority
         />
-        <div className="inline-flex items-center gap-2.5 mb-4 animate-fade-in delay-100">
+        <div className="inline-flex items-center gap-2.5 mb-4">
           <span className="text-[11px] tracking-[0.2em] uppercase text-gold/60 font-semibold">À propos</span>
         </div>
-        <h1 className="text-4xl md:text-5xl mb-5 leading-[1.1] animate-fade-in-up delay-150">
+        <h1 className="text-4xl md:text-5xl mb-5 leading-[1.1]">
           L&apos;information économique qui fait avancer l&apos;Afrique
         </h1>
-        <p className="text-[17px] text-white/45 max-w-2xl mx-auto leading-relaxed animate-fade-in-up delay-200">
+        <p className="text-[17px] text-white/45 max-w-2xl mx-auto leading-relaxed">
           Votre source d&apos;information économique et financière pour le Niger et l&apos;Afrique de l&apos;Ouest.
         </p>
       </div>

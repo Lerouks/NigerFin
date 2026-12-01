@@ -53,7 +53,8 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
   const { user, isLoading, userRole } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [resolvedBody, setResolvedBody] = useState<string | null>(null);
+  // Texte gratuit : déjà nettoyé par le serveur, affiché dès le premier rendu.
+  const [resolvedBody, setResolvedBody] = useState<string | null>(htmlBody || null);
   const [bodyError, setBodyError] = useState(false);
   const contentType = getContentTypeFromArticle(article);
 
@@ -69,10 +70,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
   }, [contentType, userRole, isLoading]);
 
   useEffect(() => {
-    if (htmlBody && !resolvedBody) {
-      setResolvedBody(htmlBody);
-      return;
-    }
+    if (htmlBody) return;
     if (!accessResult?.allowed) return;
     if (resolvedBody) return;
     let cancelled = false;
@@ -178,7 +176,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
                     ) : (
                       <div
                         className="article-content"
-                        dangerouslySetInnerHTML={{ __html: sanitizeHtmlClient(resolvedBody) }}
+                        dangerouslySetInnerHTML={{ __html: htmlBody ? resolvedBody : sanitizeHtmlClient(resolvedBody) }}
                       />
                     )}
                   </ReglageLignes>

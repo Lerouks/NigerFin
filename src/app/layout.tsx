@@ -185,7 +185,14 @@ export default async function RootLayout({
   const initialFlashBanner = sansMenu ? { enabled: false as const, items: [] } : await getFlashBanner();
 
   return (
-    <html lang="fr" dir="ltr" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
+    // data-scroll-behavior (01/12/2026) : le site défile en douceur (globals.css),
+    // et depuis Next.js 16 ce défilement doux s'appliquait aussi aux changements
+    // de page. Après un clic depuis le milieu d'une page, la nouvelle page
+    // s'affichait puis glissait vers le haut sous les yeux du lecteur (mesuré en
+    // production : 1 055 px → 66 px en 0,4 s sur iPhone). Avec cet attribut,
+    // Next.js remet un défilement instantané le temps de la navigation ; les
+    // ancres internes gardent leur défilement doux.
+    <html lang="fr" dir="ltr" data-scroll-behavior="smooth" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"

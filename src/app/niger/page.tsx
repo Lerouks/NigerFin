@@ -73,7 +73,9 @@ async function getEntreprises(): Promise<(EntrepriseSurCarte & EntrepriseDuMur &
 export default async function NigerPage() {
   const [entreprises, { articles }] = await Promise.all([
     getEntreprises(),
-    getArticlesByCategory('entreprises', 1, 3),
+    // Tous les articles Niger, ceux sur les entreprises compris (rangés dans
+    // Niger le 01/12/2026, choix de Raouf).
+    getArticlesByCategory('niger', 1, 24),
   ]);
   const detteAffichee = pourcentFr(DETTE_PUBLIQUE.totale);
 
@@ -196,7 +198,7 @@ export default async function NigerPage() {
 
       {/* Les entreprises stratégiques, lues en base (visibles dans l'admin). */}
       {entreprises.length > 0 && (
-        <section id="entreprises" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 scroll-mt-24">
+        <section id="entreprises" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 scroll-mt-24 lg:scroll-mt-36">
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
             <div>
               <h2 className="text-[24px] font-bold tracking-[-0.01em]">Les entreprises</h2>
@@ -208,9 +210,9 @@ export default async function NigerPage() {
         </section>
       )}
 
-      {/* Nos articles sur les entreprises : seulement s'il y en a. */}
+      {/* Les articles Niger, entreprises comprises : seulement s'il y en a. */}
       {articles.length > 0 && (
-        <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16">
+        <section id="a-lire" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 scroll-mt-24 lg:scroll-mt-36">
           <h2 className="mb-6 text-[24px] font-bold tracking-[-0.01em]">À lire</h2>
           <div className="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-3">
             {articles.map((article) => (

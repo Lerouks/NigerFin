@@ -18,18 +18,17 @@ import {
 
 function FadeUp({
   children,
-  delay = 0,
   className = '',
 }: {
   children: React.ReactNode;
+  /** Ancien délai d'apparition, sans effet depuis le 01/12/2026. */
   delay?: number;
   className?: string;
 }) {
   return (
-    <div
-      className={`animate-fade-in-up ${className}`}
-      style={delay > 0 ? { animationDelay: `${delay * 1000}ms` } : undefined}
-    >
+    // Plus d'apparition en fondu (01/12/2026) : elle se rejouait à chaque visite
+    // et à chaque retour arrière. Le bloc s'affiche d'un coup.
+    <div className={className || undefined}>
       {children}
     </div>
   );

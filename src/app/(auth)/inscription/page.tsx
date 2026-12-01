@@ -22,7 +22,7 @@ function InscriptionContent() {
 
   return (
     <AuthLayout>
-      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-10 animate-fade-in-up">
+      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-10">
         <FormulaireInscription
           suite={suite}
           emailInitial={searchParams.get('email') ?? ''}

@@ -3,6 +3,8 @@ import { describe, expect, it } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import {
+  adresseDesChoix,
+  choixDepuisAdresse,
   CHOIX_PAR_DEFAUT,
   choixProposes,
   filtrerArticles,
@@ -177,5 +179,40 @@ describe('la barre sur la page', () => {
     const source = readFileSync('src/app/finance/page.tsx', 'utf8');
     expect(source).toContain("label: 'Marchés et BRVM'");
     expect(source).not.toContain('Marchés & BRVM');
+  });
+});
+
+describe('les choix vivent dans l’adresse (retour arrière, 01/12/2026)', () => {
+  const facettes = [{ key: 'marches', label: 'Marchés et BRVM' }];
+  const lire = (q: string) => choixDepuisAdresse(new URLSearchParams(q), facettes);
+
+  it('sans paramètre : les choix par défaut, page 1', () => {
+    expect(lire('')).toEqual({ choix: CHOIX_PAR_DEFAUT, page: 1 });
+    expect(choixDepuisAdresse(null, facettes)).toEqual({ choix: CHOIX_PAR_DEFAUT, page: 1 });
+  });
+
+  it('lit le thème, le type, le tri, la durée et la page', () => {
+    expect(lire('sujet=marches&acces=premium&tri=anciens&duree=courts&page=3')).toEqual({
+      choix: { theme: 'marches', acces: 'premium', tri: 'anciens', duree: 'courts' },
+      page: 3,
+    });
+  });
+
+  it('une valeur inconnue retombe sur le défaut, jamais sur une liste vide', () => {
+    expect(lire('sujet=inconnu&acces=tout&tri=hasard&duree=1h&page=-2')).toEqual({ choix: CHOIX_PAR_DEFAUT, page: 1 });
+    // Un thème qui n’est pas une facette de la rubrique est ignoré.
+    expect(choixDepuisAdresse(new URLSearchParams('sujet=marches'), []).choix.theme).toBeNull();
+  });
+
+  it('écrit seulement ce qui diffère du défaut, et garde les autres paramètres', () => {
+    expect(adresseDesChoix(CHOIX_PAR_DEFAUT, 1)).toBe('');
+    expect(adresseDesChoix({ ...CHOIX_PAR_DEFAUT, theme: 'marches', tri: 'anciens' }, 2)).toBe('?sujet=marches&tri=anciens&page=2');
+    expect(adresseDesChoix(CHOIX_PAR_DEFAUT, 1, '?utm_source=whatsapp&tri=anciens')).toBe('?utm_source=whatsapp');
+  });
+
+  it('lire puis écrire redonne la même adresse', () => {
+    const q = '?sujet=marches&acces=gratuits&tri=lus&duree=longs&page=2';
+    const { choix, page } = lire(q);
+    expect(adresseDesChoix(choix, page)).toBe(q);
   });
 });

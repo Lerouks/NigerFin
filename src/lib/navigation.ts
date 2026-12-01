@@ -84,9 +84,12 @@ export const NAVIGATION: NavigationEntry[] = [
   {
     // Entreprises sort de la barre le 24/11/2026 (décision de Raouf), puis son
     // Atlas est fondu dans la page Niger le même jour : /entreprises renvoie
-    // (301, next.config.js) vers la section « Les entreprises » de /niger. La
-    // rubrique reste pour la catégorie des articles ; ses fiches gardent leur
-    // adresse /entreprises/[slug].
+    // (301, next.config.js) vers la section « Les entreprises » de /niger. Les
+    // fiches gardent leur adresse /entreprises/[slug].
+    // Le 01/12/2026, Raouf range aussi les ARTICLES sur les entreprises dans
+    // Niger : la clé reste lue en base (anciens articles), mais elle n'est plus
+    // proposée dans l'admin et s'affiche partout comme Niger
+    // (RUBRIQUE_DE_RANGEMENT ci-dessous, SECTION_META dans sections.ts).
     key: 'entreprises',
     label: 'Entreprises',
     path: '/entreprises',
@@ -95,7 +98,7 @@ export const NAVIGATION: NavigationEntry[] = [
     inNav: false,
     inFooter: false,
     inSitemap: false,
-    isEditorial: true,
+    isEditorial: false,
   },
   {
     // « Éducation » devient « Apprendre » le 24/11/2026, puis son adresse suit
@@ -165,6 +168,27 @@ export const NAVIGATION: NavigationEntry[] = [
     isEditorial: true,
   },
 ];
+
+/**
+ * Anciennes rubriques d'articles, rangées dans une rubrique du menu (choix de
+ * Raouf, 01/12/2026) : un article classé Entreprises est un article Niger, un
+ * article classé Marchés est un article Finance. Les clés restent en base ; le
+ * site les lit avec la rubrique qui les accueille.
+ */
+export const RUBRIQUE_DE_RANGEMENT: Readonly<Record<string, string>> = {
+  entreprises: 'niger',
+  marches: 'finance',
+};
+
+/** La rubrique du menu qui accueille une clé d'article (elle-même si elle en est une). */
+export function rubriqueDuMenu(cle: string): string {
+  return RUBRIQUE_DE_RANGEMENT[cle] ?? cle;
+}
+
+/** Les clés d'article qu'une rubrique du menu rassemble : la sienne et celles qu'elle accueille. */
+export function clesDeLaRubrique(rubrique: string): string[] {
+  return [rubrique, ...Object.keys(RUBRIQUE_DE_RANGEMENT).filter((cle) => RUBRIQUE_DE_RANGEMENT[cle] === rubrique)];
+}
 
 /** La rubrique est-elle celle de la page affichée ? Son chemin ou un de ses chemins associés. */
 export function estRubriqueActive(entry: Pick<NavigationEntry, 'path' | 'actifSur'>, pathname: string): boolean {

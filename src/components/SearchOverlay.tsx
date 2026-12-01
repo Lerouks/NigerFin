@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { Search, X, Clock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import type { Article } from '@/types';
+import { SECTION_META } from '@/lib/sections';
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -155,7 +156,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2">
                             <span className="text-[10px] tracking-widest uppercase text-gray-500">
-                              {article.category}
+                              {SECTION_META[article.category]?.label ?? article.category}
                             </span>
                             {article.isPremium && (
                               <span className="text-[10px] font-semibold bg-[#8a8e95]/10 text-[#8a8e95] px-2 py-0.5 rounded-full ring-1 ring-inset ring-[#8a8e95]/20">

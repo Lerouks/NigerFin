@@ -4,7 +4,10 @@ import { notFound } from 'next/navigation';
 import { getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
 import { SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
 import { ArticleContent } from './ArticleContent';
+import { sanitizeHtml } from '@/lib/sanitize-html';
 import { ArticleHeader } from './ArticleHeader';
+import { rubriqueDuMenu } from '@/lib/navigation';
+import { SECTION_META } from '@/lib/sections';
 
 export const revalidate = 3600;
 
@@ -77,7 +80,13 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
 
   // Security: never include premium body in static payload
   const isPremium = article.contentType === 'premium' || article.isPremium;
-  const safeHtmlBody = isPremium ? '' : htmlBody;
+  // Le texte gratuit est nettoyé ICI, côté serveur, pour être dans la page dès
+  // son arrivée (01/12/2026) : avant, il n'apparaissait qu'après le chargement
+  // du code, en retard pour le lecteur, absent pour Google, et la page trop
+  // courte au retour arrière remontait en haut. Le nettoyage du navigateur
+  // (DOMPurify) rend une chaîne vide côté serveur : il ne sert plus qu'au
+  // texte Premium, chargé après la vérification de l'abonnement.
+  const safeHtmlBody = isPremium ? '' : sanitizeHtml(htmlBody);
 
   const related = await getRelatedArticles(
     article.slug.current,
@@ -122,14 +131,17 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   };
 
   // SEO M-2 : BreadcrumbList JSON-LD pour rich results SERP.
-  const categoryLabel =
-    article.category.charAt(0).toUpperCase() + article.category.slice(1);
+  // La rubrique du menu qui range l'article (Entreprises → Niger, Marchés →
+  // Finance), avec son libellé accentué et son adresse réelle.
+  const rubrique = SECTION_META[rubriqueDuMenu(article.category)];
+  const categoryLabel = rubrique?.label ?? article.category;
+  const categoryPath = rubrique?.path ?? `/${article.category}`;
   const breadcrumbLd = {
     '@context': 'https://schema.org',
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Accueil', item: siteUrl },
-      { '@type': 'ListItem', position: 2, name: categoryLabel, item: `${siteUrl}/${article.category}` },
+      { '@type': 'ListItem', position: 2, name: categoryLabel, item: `${siteUrl}${categoryPath}` },
       { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
     ],
   };

@@ -1,11 +1,14 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ClavierReact } from 'react';
+import { useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ArticleCard } from '@/components/ArticleCard';
 import type { Article } from '@/types';
 import {
   CHOIX_PAR_DEFAUT,
+  adresseDesChoix,
+  choixDepuisAdresse,
   choixProposes,
   filtrerArticles,
   libelleAfficher,
@@ -130,8 +133,20 @@ export function SectionArticlesFiltered({
   viewRanking = AUCUN_CLASSEMENT,
   facets = AUCUNE_FACETTE,
 }: SectionArticlesFilteredProps) {
-  const [choix, setChoix] = useState<ChoixArticles>(CHOIX_PAR_DEFAUT);
-  const [currentPage, setCurrentPage] = useState(1);
+  // Tri, filtres et page vivent dans l'adresse (?sujet=…&tri=…&page=…) : un
+  // retour arrière depuis un article retrouve la liste telle qu'on l'a
+  // laissée. L'état local suit l'adresse quand elle change sans nous (retour
+  // arrière, lien d'étiquette « Marchés » qui ouvre Finance déjà filtrée).
+  const parametres = useSearchParams();
+  const cleAdresse = parametres?.toString() ?? '';
+  const depuisAdresse = useMemo(() => choixDepuisAdresse(parametres, facets), [parametres, facets]);
+  const [etat, setEtat] = useState(depuisAdresse);
+  const [adresseVue, setAdresseVue] = useState(cleAdresse);
+  if (adresseVue !== cleAdresse) {
+    setAdresseVue(cleAdresse);
+    setEtat(depuisAdresse);
+  }
+  const { choix, page: currentPage } = etat;
   const [ouvert, setOuvert] = useState(false);
   const racine = useRef<HTMLDivElement>(null);
   const bouton = useRef<HTMLButtonElement>(null);
@@ -147,14 +162,21 @@ export function SectionArticlesFiltered({
   const aDesChoix = proposes.tris.length > 0 || !seulementTri;
   const titre = seulementTri ? 'Trier' : 'Trier et filtrer';
 
+  // Un choix remplace l'adresse (pas de nouvelle entrée d'historique) ; une page
+  // de résultats en ajoute une, comme un lien.
+  const publier = (suivant: { choix: ChoixArticles; page: number }, mode: 'remplacer' | 'ajouter') => {
+    setEtat(suivant);
+    const adresse = window.location.pathname + adresseDesChoix(suivant.choix, suivant.page, window.location.search);
+    if (mode === 'ajouter') window.history.pushState(null, '', adresse);
+    else window.history.replaceState(null, '', adresse);
+  };
+
   const changer = <K extends keyof ChoixArticles>(cle: K, valeur: ChoixArticles[K]) => {
-    setChoix((c) => ({ ...c, [cle]: valeur }));
-    setCurrentPage(1);
+    publier({ choix: { ...choix, [cle]: valeur }, page: 1 }, 'remplacer');
   };
 
   const resetFilters = () => {
-    setChoix(CHOIX_PAR_DEFAUT);
-    setCurrentPage(1);
+    publier({ choix: CHOIX_PAR_DEFAUT, page: 1 }, 'remplacer');
   };
 
   const fermer = useCallback((rendreLaMain = true) => {
@@ -209,8 +231,10 @@ export function SectionArticlesFiltered({
   const paginatedArticles = filtered.slice((safePage - 1) * PER_PAGE, safePage * PER_PAGE);
 
   const goToPage = (page: number) => {
-    setCurrentPage(page);
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+    publier({ choix, page }, 'ajouter');
+    // Haut de la liste, sous l'en-tête collant, plutôt que haut de la page.
+    const haut = (racine.current?.getBoundingClientRect().top ?? 0) + window.scrollY - 96;
+    window.scrollTo({ top: Math.max(0, haut), behavior: 'smooth' });
   };
 
   const getPageNumbers = (): (number | 'ellipsis')[] => {
@@ -384,7 +408,7 @@ export function SectionArticlesFiltered({
           </div>
         ) : (
           <div
-            className={`grid gap-6 stagger-grid ${
+            className={`grid gap-6 ${
               paginatedArticles.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
             }`}
           >

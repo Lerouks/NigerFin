@@ -1,6 +1,7 @@
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase';
 import { typographier, typographierHtml } from '@/lib/typographie';
+import { clesDeLaRubrique, rubriqueDuMenu } from '@/lib/navigation';
 
 /**
  * Tags d'invalidation utilisés par unstable_cache.
@@ -178,18 +179,21 @@ async function getArticlesByCategoryUncached(
   if (!supabase) return { articles: [], total: 0 };
 
   const offset = (page - 1) * limit;
+  // Une rubrique du menu rassemble aussi les anciennes clés qu'elle accueille
+  // (Niger : entreprises ; Finance : marches). Voir RUBRIQUE_DE_RANGEMENT.
+  const cles = clesDeLaRubrique(category);
 
   const { count } = await supabase
     .from('articles')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'published')
-    .contains('sections', [category]);
+    .overlaps('sections', cles);
 
   const { data } = await supabase
     .from('articles')
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
-    .contains('sections', [category])
+    .overlaps('sections', cles)
     .order('published_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
@@ -201,7 +205,9 @@ async function getArticlesByCategoryUncached(
 
 export const getArticlesByCategory = unstable_cache(
   getArticlesByCategoryUncached,
-  ['articles-by-category'],
+  // Clé changée le 01/12/2026 : une rubrique lit désormais aussi les clés
+  // qu'elle accueille ; l'ancienne entrée du cache ne doit pas resservir.
+  ['articles-by-category-2026-12-01'],
   { tags: [ARTICLE_CACHE_TAG], revalidate: 3600 },
 );
 
@@ -216,6 +222,10 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
   const supabase = createServiceClient();
   if (!supabase) return [];
   const TARGET = 3;
+  // « Même rubrique » au sens du menu : un article Entreprises appelle les
+  // articles Niger, un article Marchés les articles Finance.
+  const cles = clesDeLaRubrique(rubriqueDuMenu(category));
+  const memeRubrique = (a: Article) => a.sections.some((s) => cles.includes(s));
 
   // Fetch candidates: same section OR overlapping tags, max 20
   const { data: candidates } = await supabase
@@ -223,7 +233,7 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
     .neq('slug', currentSlug)
-    .or(`sections.cs.{${category}}${tags.length > 0 ? `,tags.ov.{${tags.join(',')}}` : ''}`)
+    .or(`sections.ov.{${cles.join(',')}}${tags.length > 0 ? `,tags.ov.{${tags.join(',')}}` : ''}`)
     .order('published_at', { ascending: false })
     .limit(20);
 
@@ -240,7 +250,7 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
   // Level 1: same section + shared tags, sorted by tag overlap
   if (tags.length > 0) {
     const level1 = pool
-      .filter((a) => a.sections.includes(category) && a.tags.some((t) => tags.includes(t)))
+      .filter((a) => memeRubrique(a) && a.tags.some((t) => tags.includes(t)))
       .sort((a, b) => {
         const overlapA = a.tags.filter((t) => tags.includes(t)).length;
         const overlapB = b.tags.filter((t) => tags.includes(t)).length;
@@ -252,7 +262,7 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
 
   // Level 2: same section, most recent
   if (result.length < TARGET) {
-    const level2 = pool.filter((a) => a.sections.includes(category));
+    const level2 = pool.filter(memeRubrique);
     for (const a of level2) add(a);
   }
 
@@ -329,7 +339,7 @@ async function getLatestBySectionUncached(
         .from('articles')
         .select(ARTICLE_SUMMARY_FIELDS)
         .eq('status', 'published')
-        .contains('sections', [section])
+        .overlaps('sections', clesDeLaRubrique(section))
         .order('published_at', { ascending: false })
         .limit(limit);
       return [section, (data || []).map((row) => toArticle(row as unknown as SupabaseArticle))] as const;
@@ -342,7 +352,7 @@ async function getLatestBySectionUncached(
 /** Get the latest N articles for each section in parallel (homepage) */
 export const getLatestBySection = unstable_cache(
   getLatestBySectionUncached,
-  ['latest-by-section'],
+  ['latest-by-section-2026-12-01'],
   { tags: [ARTICLE_CACHE_TAG], revalidate: 3600 },
 );
 

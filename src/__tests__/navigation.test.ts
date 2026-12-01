@@ -7,10 +7,13 @@ import {
   SITEMAP_ENTRIES,
   EDITORIAL_ENTRIES,
   SIMULATEURS_MENU,
+  RUBRIQUE_DE_RANGEMENT,
+  clesDeLaRubrique,
+  rubriqueDuMenu,
 } from '@/lib/navigation';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { SECTION_META } from '@/lib/sections';
+import { SECTION_META, etiquettesDeRubriques } from '@/lib/sections';
 
 /**
  * TAXONOMIE DE NAVIGATION
@@ -127,15 +130,54 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     expect(config).toMatch(/source: '\/entreprises',\s*destination: '\/niger#entreprises',\s*permanent: true/);
   });
 
-  it('« marches » reste une cle connue, mais son lien de tag pointe vers /finance', () => {
+  it('« marches » reste une cle connue ; son etiquette ouvre Finance, theme Marchés deja choisi (01/12/2026)', () => {
     // Retirer la cle aurait casse les liens de tag des articles deja publies.
     expect(SECTION_META.marches).toBeDefined();
-    expect(SECTION_META.marches!.path).toBe('/finance');
+    expect(SECTION_META.marches!.path).toBe('/finance?sujet=marches');
     expect(SECTION_META.marches!.label).toBe('Marchés');
   });
 
   it('n\'est plus proposee a la redaction d\'un nouvel article', () => {
     expect(EDITORIAL_ENTRIES.map((e) => e.key)).not.toContain('marches');
+  });
+});
+
+describe('Les articles Entreprises sont rangés dans Niger, les articles Marchés dans Finance (01/12/2026)', () => {
+  it('chaque ancienne rubrique a une rubrique du menu pour l\'accueillir', () => {
+    expect(RUBRIQUE_DE_RANGEMENT).toEqual({ entreprises: 'niger', marches: 'finance' });
+    for (const accueil of Object.values(RUBRIQUE_DE_RANGEMENT)) {
+      expect(NAV_ENTRIES.map((e) => e.key)).toContain(accueil);
+    }
+  });
+
+  it('une rubrique du menu lit aussi les clés qu\'elle accueille', () => {
+    expect(clesDeLaRubrique('niger')).toEqual(['niger', 'entreprises']);
+    expect(clesDeLaRubrique('finance')).toEqual(['finance', 'marches']);
+    expect(clesDeLaRubrique('economie')).toEqual(['economie']);
+    expect(rubriqueDuMenu('entreprises')).toBe('niger');
+    expect(rubriqueDuMenu('economie')).toBe('economie');
+  });
+
+  it('l\'étiquette d\'un article Entreprises dit « Niger » et ouvre la page Niger', () => {
+    expect(SECTION_META.entreprises).toEqual({ label: 'Niger', path: '/niger' });
+  });
+
+  it('Entreprises n\'est plus proposée à la rédaction d\'un nouvel article', () => {
+    expect(EDITORIAL_ENTRIES.map((e) => e.key)).not.toContain('entreprises');
+  });
+
+  it('un article Entreprises et Niger ne montre qu\'une étiquette « Niger »', () => {
+    expect(etiquettesDeRubriques(['entreprises', 'niger']).map((e) => e.label)).toEqual(['Niger']);
+    expect(etiquettesDeRubriques(['marches', 'economie', 'finance']).map((e) => e.label)).toEqual(['Marchés', 'Économie', 'Finance']);
+  });
+
+  it('aucune étiquette ne mène à une page qui redirige', () => {
+    const config = readFileSync(join(process.cwd(), 'next.config.js'), 'utf8');
+    const redirigees = [...config.matchAll(/source: '([^']+)'/g)].map((m) => m[1]);
+    for (const cle of Object.keys(SECTION_META)) {
+      const chemin = SECTION_META[cle]!.path.split(/[?#]/)[0];
+      expect(redirigees, `étiquette ${cle}`).not.toContain(chemin);
+    }
   });
 });
 

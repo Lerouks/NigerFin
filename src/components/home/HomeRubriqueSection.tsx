@@ -3,6 +3,7 @@ import Link from 'next/link';
 import type { Article } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
+import { paragrapheFr } from '@/lib/typographie-fr';
 
 interface HomeRubriqueSectionProps {
   sectionKey: string;
@@ -55,7 +56,7 @@ export function HomeRubriqueSection({
             </h2>
             {intro ? (
               <p className="mt-3 text-[15px] md:text-[16px] italic text-gray-700 max-w-2xl leading-relaxed">
-                {intro}
+                {paragrapheFr(intro)}
               </p>
             ) : null}
           </div>

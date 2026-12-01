@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest';
+import { renderToStaticMarkup } from 'react-dom/server';
+import { ToolSeoContent, soudures, texteDuSimulateur } from '@/app/simulateurs/[slug]/ToolSeoContent';
+
+/**
+ * Textes du bas des six simulateurs, validés par Raouf le 01/12/2026. Ces tests
+ * gardent les règles d'écriture de NFI REPORT et les faits corrigés ce jour-là.
+ */
+const SIMULATEURS = ['emprunt', 'interets-simples', 'interets-composes', 'salaire', 'indices-economiques', 'budget-familial'];
+
+function tout(slug: string): string {
+  const t = texteDuSimulateur(slug)!;
+  const blocs = t.sections.flatMap((s) => [
+    s.titre,
+    ...s.blocs.map((b) =>
+      'paragraphe' in b ? b.paragraphe : 'puces' in b ? b.puces.join(' ') : b.tableau.lignes.flat().join(' '),
+    ),
+  ]);
+  return [t.ouverture, ...blocs, t.mention ?? ''].join(' ');
+}
+
+describe('textes du bas des simulateurs', () => {
+  it.each(SIMULATEURS)('%s a un texte', (slug) => {
+    expect(texteDuSimulateur(slug)?.sections.length).toBeGreaterThan(0);
+  });
+
+  it.each(SIMULATEURS)('%s respecte les règles d’écriture', (slug) => {
+    const texte = tout(slug);
+    expect(texte).not.toMatch(/\bselon\b|d’après|d'après/i);
+    expect(texte).not.toMatch(/%/);
+    expect(texte).not.toMatch(/[—–]/);
+    expect(texte).not.toMatch(/\b(tu|toi|ton|ta|tes)\b/i);
+    expect(texte).not.toMatch(/'/);
+  });
+
+  it('ne garde aucune des erreurs corrigées le 01/12/2026', () => {
+    const textes = SIMULATEURS.map(tout).join(' ');
+    for (const erreur of ['Einstein', 'TAEG', 'COMINAK', 'Sénégal', '50/30/20', 'prélèvements sociaux', '19 pour cent']) {
+      expect(textes).not.toContain(erreur);
+    }
+  });
+
+  it('cite le taux de l’usure en vigueur et le barème de l’ITS en neuf tranches', () => {
+    expect(tout('emprunt')).toContain('14 pour cent par an pour un prêt bancaire, 24 pour cent');
+    const salaire = texteDuSimulateur('salaire')!;
+    const tableau = salaire.sections.flatMap((s) => s.blocs).find((b) => 'tableau' in b);
+    expect(tableau && 'tableau' in tableau ? tableau.tableau.lignes.length : 0).toBe(9);
+  });
+
+  it('soude les nombres à « pour cent », les dates et les articles', () => {
+    expect(soudures('à 8 pour cent')).toBe('à 8 pour cent');
+    expect(soudures('le 1er juin 2026')).toBe('le 1er juin 2026');
+    expect(soudures('l’article 143 du Code')).toBe('l’article 143 du Code');
+  });
+
+  it('affiche le tableau du barème et la mention en petit', () => {
+    // Les soudures typographiques remplacent des espaces par des insécables.
+    const html = renderToStaticMarkup(<ToolSeoContent slug="salaire" />).replace(/[\u00a0\u202f]/g, ' ');
+    expect(html.match(/<tr/g)?.length).toBe(9);
+    expect(html).toContain('Ce contenu ne constitue pas un conseil fiscal personnalisé.');
+  });
+
+  it('ne rend rien pour un simulateur inconnu', () => {
+    expect(renderToStaticMarkup(<ToolSeoContent slug="inconnu" />)).toBe('');
+  });
+});

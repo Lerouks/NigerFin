@@ -1,196 +1,360 @@
-import { paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
+import { finSoudee, paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
 
-interface ToolSeoBlock {
-  intro: string;
-  howItWorks: { title: string; body: string };
-  context: { title: string; body: string };
-  tips: { title: string; bullets: string[] };
+/*
+ * Texte du bas de chaque simulateur, réécrit le 01/12/2026 et validé par Raouf
+ * (« ok »). Un seul bloc par page : il remplace le bloc « éducation » de
+ * ToolContent et l'ancien texte de référencement, qui se suivaient et se
+ * répétaient. Les exemples chiffrés sont ceux qu'affiche le simulateur pour les
+ * mêmes valeurs ; les règles citées ont été lues dans leurs textes officiels
+ * (décision n°19 du 29/12/2025 du Conseil des ministres de l'UMOA pour l'usure,
+ * articles 143, 148, 149 et 150 du Code général des impôts 2026 pour l'ITS).
+ * Les mots ne se changent pas sans l'accord de Raouf.
+ */
+
+type Bloc =
+  | { paragraphe: string }
+  | { tableau: { legende: string; lignes: [string, string][] } }
+  | { puces: string[] };
+
+interface Section {
+  titre: string;
+  blocs: Bloc[];
 }
 
-const SEO_CONTENT: Record<string, ToolSeoBlock> = {
+interface TexteSimulateur {
+  ouverture: string;
+  sections: Section[];
+  /** Affichée en petit à la fin : date des règles citées et réserve. */
+  mention?: string;
+}
+
+const TEXTES: Record<string, TexteSimulateur> = {
   'emprunt': {
-    intro:
-      "Que vous prépariez l'achat d'un véhicule, le financement d'un projet immobilier à Niamey ou un crédit à la consommation auprès d'une banque locale (SONIBANK, BOA Niger, Ecobank Niger, BAGRI, Banque Atlantique), simuler votre emprunt avant de signer est essentiel. Ce simulateur calcule vos mensualités, le coût total du crédit et la part des intérêts en quelques secondes, à partir des trois variables clés : le montant emprunté, la durée et le taux d'intérêt.",
-    howItWorks: {
-      title: 'Comment fonctionne le simulateur',
-      body:
-        "Le simulateur applique la formule classique du crédit amortissable à mensualités constantes. La mensualité est calculée à partir du capital emprunté, du taux mensuel (taux annuel divisé par 12) et du nombre total de mensualités. Vous obtenez immédiatement le détail de chaque versement et la décomposition entre capital remboursé et intérêts payés sur toute la durée du prêt.",
-    },
-    context: {
-      title: 'Contexte du crédit au Niger',
-      body:
-        "Au Niger comme dans l'ensemble de la zone UEMOA, le taux d'usure fixé par la BCEAO encadre les conditions de crédit (15 % pour les particuliers, 19 % pour les microcrédits hors structures spécialisées). Les taux pratiqués par les banques varient selon le profil de l'emprunteur, la nature du financement et les garanties apportées. Comparer plusieurs offres reste indispensable avant de s'engager.",
-    },
-    tips: {
-      title: 'Conseils pour bien emprunter',
-      bullets: [
-        "Vérifier que la mensualité reste sous 33 % de vos revenus nets pour préserver votre reste à vivre.",
-        "Comparer le TAEG (Taux Annuel Effectif Global) plutôt que le seul taux nominal, car il intègre frais de dossier, assurance et garanties.",
-        "Privilégier une durée plus courte si vos revenus le permettent : la durée double souvent les intérêts payés.",
-        "Anticiper la possibilité d'un remboursement anticipé en lisant attentivement les pénalités du contrat.",
-        "Conserver une épargne de précaution équivalente à au moins 3 mois de mensualités avant de souscrire.",
-      ],
-    },
+    ouverture:
+      'Le simulateur d’emprunt calcule la mensualité d’un crédit et ce qu’il coûte au total, à partir de la somme empruntée et des conditions de la banque (le taux annuel et la durée en mois).',
+    sections: [
+      {
+        titre: 'Une mensualité fixe jusqu’à la dernière',
+        blocs: [
+          {
+            paragraphe:
+              'Le calcul suit la formule du crédit à mensualités constantes, avec un taux mensuel égal au taux annuel divisé par 12. Les intérêts se calculent sur le capital qui reste dû : ils pèsent davantage sur les premières mensualités, puis baissent à mesure que le capital se rembourse. Par exemple, 5 000 000 FCFA empruntés à 8 pour cent sur 24 mois donnent une mensualité de 226 136 FCFA, soit 427 275 FCFA d’intérêts au total.',
+          },
+        ],
+      },
+      {
+        titre: 'Un taux plafonné dans l’UMOA',
+        blocs: [
+          {
+            paragraphe:
+              'Au Niger, comme dans les autres pays de l’UMOA (l’union monétaire de la BCEAO), le taux d’un crédit ne peut pas dépasser le taux de l’usure. Le Conseil des ministres de l’UMOA l’a fixé le 29 décembre 2025, pour une entrée en vigueur le 1er juin 2026 : 14 pour cent par an pour un prêt bancaire, 24 pour cent pour tous les autres prêteurs, microfinance comprise. Sur le même exemple, un taux de 14 pour cent porte les intérêts à 761 546 FCFA.',
+          },
+        ],
+      },
+      {
+        titre: 'Avant de signer',
+        blocs: [
+          {
+            puces: [
+              'Comparer les offres sur leur coût total, frais de dossier et assurance compris : deux crédits au même taux peuvent coûter des sommes différentes.',
+              'Raccourcir la durée quand le revenu le permet : à 8 pour cent, 5 000 000 FCFA sur 48 mois coûtent 859 101 FCFA d’intérêts, plus du double des 427 275 FCFA d’un crédit sur 24 mois.',
+              'Demander avant de signer ce que coûte un remboursement anticipé (rembourser tout ou partie du crédit plus tôt que prévu).',
+              'Garder une réserve d’au moins trois mensualités pour passer un mois difficile sans retard de paiement.',
+            ],
+          },
+        ],
+      },
+    ],
+    mention:
+      'Taux de l’usure en vigueur au 1er décembre 2026 ; ils peuvent évoluer, et l’offre écrite de la banque fait foi. Ce contenu ne constitue pas un conseil financier personnalisé.',
   },
   'interets-simples': {
-    intro:
-      "L'intérêt simple est le mécanisme financier le plus basique et le plus utilisé pour les placements de courte durée, les bons du Trésor BCEAO, les comptes sur livret bancaires et certains crédits à très court terme. Contrairement à l'intérêt composé, les intérêts générés ne se réinvestissent pas dans le capital, ce qui rend le calcul prévisible et linéaire dans le temps.",
-    howItWorks: {
-      title: 'La formule de calcul',
-      body:
-        "L'intérêt simple se calcule en multipliant le capital initial par le taux d'intérêt annuel et par la durée exprimée en années (Intérêt = Capital × Taux × Durée). Pour une durée en mois, la durée est divisée par 12. À la fin de la période, vous récupérez votre capital initial plus les intérêts cumulés.",
-    },
-    context: {
-      title: 'Quand utiliser l\'intérêt simple',
-      body:
-        "L'intérêt simple est utilisé pour les bons du Trésor de l'UEMOA, les dépôts à terme bancaires, certains comptes d'épargne classiques au Niger et la plupart des produits financiers à moins de 12 mois. Au-delà d'un an, la majorité des placements basculent en intérêt composé, où les intérêts produisent à leur tour des intérêts.",
-    },
-    tips: {
-      title: 'Bien choisir son placement à intérêt simple',
-      bullets: [
-        "Vérifier la sécurité du produit : un bon du Trésor BCEAO offre une garantie souveraine, un compte bancaire dépend de la solidité de la banque.",
-        "Comparer le taux net après prélèvements sociaux et fiscaux applicables au Niger.",
-        "Privilégier les durées courtes (3 à 12 mois) si vous anticipez un besoin de liquidité.",
-        "Réinvestir manuellement les intérêts sur un nouveau placement pour reproduire un effet composé.",
-      ],
-    },
+    ouverture:
+      'Le simulateur d’intérêts simples calcule ce que rapporte une somme placée quand les intérêts ne s’ajoutent pas au capital : ils sont versés à part, et le capital reste le même jusqu’à la fin.',
+    sections: [
+      {
+        titre: 'Le même gain chaque année',
+        blocs: [
+          {
+            paragraphe:
+              'Les intérêts se calculent en multipliant le capital par le taux annuel, puis par la durée en années. Le gain est donc identique d’une année à l’autre. Par exemple, 1 000 000 FCFA placés à 5 pour cent pendant trois ans rapportent 150 000 FCFA. Une durée de quelques mois s’écrit en fraction d’année : six mois font 0,5 an, soit 25 000 FCFA dans le même exemple.',
+          },
+        ],
+      },
+      {
+        titre: 'Quand ce calcul s’applique',
+        blocs: [
+          {
+            paragraphe:
+              'Ce calcul correspond aux placements dont les intérêts sont retirés au lieu d’être replacés, comme un dépôt à terme dont on encaisse les intérêts à chaque échéance. Dès que les intérêts restent placés et rapportent à leur tour, le résultat se calcule avec le simulateur d’intérêts composés.',
+          },
+        ],
+      },
+      {
+        titre: 'Pour comparer deux placements',
+        blocs: [
+          {
+            puces: [
+              'Rapporter le taux à la durée réelle : un taux annuel de 5 pour cent sur six mois rapporte 2,5 pour cent du capital.',
+              'Demander si les intérêts sont versés ou replacés : replacés, ils rapportent davantage.',
+              'Comparer le taux à la hausse des prix : un placement à 3 pour cent quand les prix montent de 3 pour cent ne fait que garder le pouvoir d’achat.',
+              'Vérifier à quelle date le capital redevient disponible, et ce que coûte un retrait avant l’échéance.',
+            ],
+          },
+        ],
+      },
+    ],
   },
   'interets-composes': {
-    intro:
-      "L'intérêt composé est l'un des mécanismes les plus puissants en finance personnelle : les intérêts générés s'ajoutent au capital et produisent à leur tour des intérêts, créant un effet de levier exponentiel sur le long terme. C'est ce qu'Albert Einstein qualifiait de huitième merveille du monde. Ce simulateur calcule la croissance de votre capital sur la durée de votre choix.",
-    howItWorks: {
-      title: 'La formule de l\'intérêt composé',
-      body:
-        "Le capital final se calcule comme Capital × (1 + Taux)^Durée. À chaque période, les intérêts s'ajoutent au capital de la période suivante. Plus la durée est longue, plus l'écart avec un placement à intérêt simple devient spectaculaire : sur 30 ans à 8 %, votre capital est multiplié par 10, contre 3,4 en intérêt simple.",
-    },
-    context: {
-      title: 'Où trouver l\'intérêt composé au Niger et en UEMOA',
-      body:
-        "L'intérêt composé est à l'œuvre dans la plupart des placements à long terme : assurance-vie en unités de compte, plans d'épargne actions, OPCVM, dividendes réinvestis sur la BRVM, immobilier locatif (loyers réinvestis) et certaines obligations à coupons réinvestis. Pour bénéficier pleinement de cet effet, le facteur clé est la durée : commencer tôt vaut bien plus que placer beaucoup tard.",
-    },
-    tips: {
-      title: 'Maximiser l\'effet de l\'intérêt composé',
-      bullets: [
-        "Commencer le plus tôt possible : 30 ans à 50 000 FCFA/mois à 8 % donnent plus que 60 ans à 200 000 FCFA/mois.",
-        "Ne pas retirer les intérêts : chaque retrait casse l'effet de capitalisation.",
-        "Augmenter régulièrement le montant placé en parallèle de l'évolution de vos revenus.",
-        "Diversifier les supports pour limiter le risque sans sacrifier le rendement composé.",
-        "Garder en tête l'inflation : un rendement nominal de 8 % donne 4-5 % réel après inflation UEMOA.",
-      ],
-    },
+    ouverture:
+      'Le simulateur d’intérêts composés montre ce que devient une épargne quand ses intérêts restent placés et rapportent à leur tour. Des versements réguliers peuvent s’ajouter au capital de départ.',
+    sections: [
+      {
+        titre: 'Des intérêts qui rapportent des intérêts',
+        blocs: [
+          {
+            paragraphe:
+              'À chaque période, les intérêts gagnés rejoignent le capital, et la période suivante se calcule sur ce nouveau montant. Le simulateur laisse choisir le rythme de cet ajout, de l’année au jour. Par exemple, 1 000 000 FCFA placés à 7 pour cent avec un ajout chaque mois deviennent 1 417 625 FCFA en cinq ans, puis 8 116 497 FCFA en trente ans, contre 3 100 000 FCFA en intérêts simples.',
+          },
+        ],
+      },
+      {
+        titre: 'Le temps fait la différence',
+        blocs: [
+          {
+            paragraphe:
+              'À titre d’exemple, à 7 pour cent, 100 000 FCFA de départ puis 50 000 FCFA par mois pendant vingt ans donnent 26 450 207 FCFA. Avec 100 000 FCFA par mois pendant dix ans, la somme versée est la même, 12 100 000 FCFA, mais le résultat tombe à 17 509 447 FCFA. Sur la BRVM, des dividendes réinvestis en actions suivent la même logique, avec un rendement qui change d’une année à l’autre.',
+          },
+        ],
+      },
+      {
+        titre: 'Ce qui fait grossir une épargne',
+        blocs: [
+          {
+            puces: [
+              'Commencer tôt, même avec de petits montants : dans l’exemple ci-dessus, dix années de plus rapportent davantage qu’un versement doublé.',
+              'Laisser les intérêts placés : chaque retrait réduit la base sur laquelle se calculent les intérêts suivants.',
+              'Tenir compte de la hausse des prix : à 7 pour cent par an quand les prix montent de 3 pour cent, le pouvoir d’achat de l’épargne progresse d’environ 4 pour cent par an.',
+              'Garder en tête que le taux saisi est une hypothèse : un placement en actions ne rapporte pas le même pourcentage chaque année.',
+            ],
+          },
+        ],
+      },
+    ],
   },
   'salaire': {
-    intro:
-      "Comprendre la décomposition de son salaire au Niger est essentiel avant toute négociation salariale, signature de contrat ou changement d'employeur. Ce simulateur estime votre salaire net mensuel à partir du brut, en intégrant les cotisations CNSS, l'impôt sur les traitements et salaires (ITS) et les autres prélèvements sociaux applicables selon la réglementation nigérienne en vigueur.",
-    howItWorks: {
-      title: 'Calcul du salaire net au Niger',
-      body:
-        "Le salaire net se calcule en trois étapes principales. D'abord, on déduit les cotisations CNSS (Caisse Nationale de Sécurité Sociale) à hauteur de 5,25 % pour le salarié et 15,40 % pour l'employeur. Ensuite, on applique l'impôt sur les traitements et salaires (ITS) selon le barème progressif nigérien, qui prend en compte la situation familiale et le nombre de parts. Le résultat constitue le salaire net versé chaque mois au salarié.",
-    },
-    context: {
-      title: 'Le marché du travail nigérien',
-      body:
-        "Au Niger, le SMIG (Salaire Minimum Interprofessionnel Garanti) est fixé à 30 047 FCFA mensuels. Les rémunérations varient fortement selon les secteurs : la fonction publique offre des grilles indiciaires structurées, le secteur bancaire et minier des salaires plus élevés, et le secteur informel reste dominant. Le code du travail nigérien encadre les contrats, les congés payés et les indemnités de licenciement.",
-    },
-    tips: {
-      title: 'Bien lire sa fiche de paie',
-      bullets: [
-        "Vérifier que les cotisations CNSS apparaissent bien à 5,25 % du salaire brut sur la fiche de paie.",
-        "Demander le détail du calcul de l'ITS si le montant retenu vous semble incohérent.",
-        "Comparer le salaire net affiché à votre virement bancaire effectif chaque mois.",
-        "Prendre en compte les avantages en nature (logement, transport, téléphone) dans la négociation salariale globale.",
-        "Conserver toutes vos fiches de paie : elles sont indispensables pour le calcul de la retraite CNSS.",
-      ],
-    },
+    ouverture:
+      'Le simulateur de salaire estime le salaire net à partir du brut mensuel, en retirant les cotisations du salarié et l’ITS (l’impôt sur les traitements et salaires). Il donne aussi ce que le salarié coûte à son employeur.',
+    sections: [
+      {
+        titre: 'Du brut au salaire imposable',
+        blocs: [
+          {
+            paragraphe:
+              'Avant le barème, l’article 143 du Code général des impôts 2026 retire du salaire les retenues pour la retraite, puis un abattement de 13 pour cent pour frais professionnels. Les personnes à charge ouvrent droit à un abattement de plus, de 7 pour cent pour une personne à 30 pour cent pour sept (article 149).',
+          },
+        ],
+      },
+      {
+        titre: 'Le barème de l’ITS en 2026',
+        blocs: [
+          {
+            paragraphe:
+              'L’ITS se calcule chaque mois, par tranches : chaque taux ne s’applique qu’à la part du salaire comprise dans sa tranche (article 150).',
+          },
+          {
+            tableau: {
+              legende: 'Barème mensuel de l’ITS en 2026',
+              lignes: [
+                ['Jusqu’à 25 000 FCFA', '1 pour cent'],
+                ['De 25 001 à 50 000 FCFA', '2 pour cent'],
+                ['De 50 001 à 100 000 FCFA', '6 pour cent'],
+                ['De 100 001 à 150 000 FCFA', '13 pour cent'],
+                ['De 150 001 à 300 000 FCFA', '25 pour cent'],
+                ['De 300 001 à 400 000 FCFA', '30 pour cent'],
+                ['De 400 001 à 700 000 FCFA', '32 pour cent'],
+                ['De 700 001 à 1 000 000 FCFA', '34 pour cent'],
+                ['Au-delà de 1 000 000 FCFA', '35 pour cent'],
+              ],
+            },
+          },
+          {
+            paragraphe:
+              'Par exemple, un salaire imposable de 150 000 FCFA paie 10 250 FCFA d’ITS par mois, soit moins de 7 pour cent.',
+          },
+        ],
+      },
+      {
+        titre: 'Les personnes à charge',
+        blocs: [
+          {
+            paragraphe:
+              'Le Code compte jusqu’à sept personnes à charge par ménage, dont six enfants au plus, avec des conditions d’âge pour les enfants. Quand les deux conjoints travaillent, ils remplissent l’imprimé de répartition des charges de famille et le remettent chacun à son employeur.',
+          },
+        ],
+      },
+    ],
+    mention:
+      'Barème et abattements du Code général des impôts 2026, en vigueur au 1er décembre 2026 ; ils peuvent changer avec chaque loi de finances. Ce contenu ne constitue pas un conseil fiscal personnalisé.',
   },
   'indices-economiques': {
-    intro:
-      "Suivre les indicateurs économiques clés du Niger et de la zone UEMOA est essentiel pour comprendre la conjoncture, anticiper les évolutions de prix, prendre des décisions d'investissement éclairées et ajuster sa stratégie financière personnelle ou professionnelle. Cette page regroupe les principaux indices publiés par la BCEAO, l'INS Niger et les institutions internationales.",
-    howItWorks: {
-      title: 'Les indicateurs disponibles',
-      body:
-        "Le tableau de bord présente la croissance du PIB (Produit Intérieur Brut), l'inflation mesurée par l'IHPC (Indice Harmonisé des Prix à la Consommation), le taux directeur de la BCEAO, la dette publique en pourcentage du PIB, les réserves de change de l'UEMOA et les principaux taux de change FCFA face à l'euro, au dollar et au yuan. Chaque chiffre est mis à jour selon les publications officielles.",
-    },
-    context: {
-      title: 'Comprendre l\'économie nigérienne',
-      body:
-        "L'économie du Niger repose sur l'agriculture (40 % du PIB), l'élevage, l'uranium (2e producteur mondial historique avec SOMAÏR et COMINAK), le pétrole exporté via le pipeline Niger-Bénin et un secteur informel important. Le pays bénéficie de l'ancrage du FCFA à l'euro (parité fixe à 655,957 FCFA/EUR) et de la stabilité monétaire qui en découle, gérée par la BCEAO.",
-    },
-    tips: {
-      title: 'Utiliser les indicateurs pour décider',
-      bullets: [
-        "Surveiller l'inflation IHPC pour ajuster votre épargne : un placement à 4 % net avec 5 % d'inflation est en perte réelle.",
-        "Suivre le taux directeur BCEAO pour anticiper les évolutions des taux de crédit bancaire.",
-        "Comparer la croissance du PIB à celle des pays voisins (Mali, Burkina Faso, Sénégal) pour situer la performance économique.",
-        "Consulter les réserves de change UEMOA, indicateur de la solidité du FCFA.",
-        "Observer le taux d'endettement du Niger par rapport au critère de convergence UEMOA (70 % du PIB).",
-      ],
-    },
+    ouverture:
+      'La page Indices économiques rassemble les grands chiffres de l’économie du Niger : la richesse produite et sa croissance, les prix, la dette publique, les comptes avec l’extérieur et la population.',
+    sections: [
+      {
+        titre: 'D’où viennent les chiffres',
+        blocs: [
+          {
+            paragraphe:
+              'Les séries annuelles viennent de la Banque mondiale et du FMI, qui publient avec un ou deux ans de décalage ; le PIB (la richesse produite en un an) y figure en francs CFA courants. Les chiffres plus récents viennent des bulletins de l’Institut national de la statistique (INS), avec la date de leur dernière publication.',
+          },
+        ],
+      },
+      {
+        titre: 'Lire la croissance et la dette',
+        blocs: [
+          {
+            paragraphe:
+              'La croissance réelle mesure la hausse de la production une fois la hausse des prix retirée. Par exemple, un PIB qui gagne 5 pour cent en francs CFA courants quand les prix montent de 3 pour cent correspond à une croissance réelle d’environ 2 pour cent. Pour la dette publique, les pays de l’UEMOA se donnent un plafond de 70 pour cent du PIB, et pour l’inflation, 3 pour cent par an.',
+          },
+        ],
+      },
+      {
+        titre: 'Ce que ces chiffres disent du quotidien',
+        blocs: [
+          {
+            puces: [
+              'Comparer l’inflation au rendement de son épargne : un placement qui rapporte moins que la hausse des prix fait perdre du pouvoir d’achat.',
+              'Regarder la date de chaque chiffre : une série de la Banque mondiale décrit une année écoulée, un bulletin de l’INS des mois plus récents.',
+              'Lire le PIB par habitant avec la population : il ne monte que si la richesse grandit plus vite que le nombre d’habitants.',
+            ],
+          },
+        ],
+      },
+    ],
   },
   'budget-familial': {
-    intro:
-      "Construire un budget familial structuré est la première étape d'une gestion financière saine, en particulier dans un contexte où le coût de la vie à Niamey et dans les autres villes nigériennes évolue. Ce simulateur vous aide à analyser vos revenus, catégoriser vos dépenses, calculer votre taux d'épargne et identifier les postes où réaliser des économies sans sacrifier votre qualité de vie.",
-    howItWorks: {
-      title: 'La méthode 50/30/20 adaptée au Niger',
-      body:
-        "Le simulateur s'inspire de la règle 50/30/20 : 50 % des revenus pour les besoins essentiels (loyer, alimentation, transport, santé, scolarité), 30 % pour les envies (loisirs, restaurants, voyages, abonnements), et 20 % pour l'épargne et le remboursement de dettes. Cette répartition est ajustable selon votre situation familiale (nombre d'enfants, charges spécifiques, soutien à la famille élargie souvent significatif au Niger).",
-    },
-    context: {
-      title: 'Postes de dépenses spécifiques au Niger',
-      body:
-        "Dans le contexte nigérien, certains postes méritent une attention particulière : la solidarité familiale et les transferts vers les proches (souvent 10 à 15 % du budget), les frais de scolarité privée si les enfants sont en école hors public, le coût des consultations médicales et médicaments rarement intégralement pris en charge, et l'entretien éventuel d'un véhicule dans une ville où les transports en commun restent limités.",
-    },
-    tips: {
-      title: 'Construire un budget durable',
-      bullets: [
-        "Tracer toutes vos dépenses pendant un mois avant de fixer un budget : les chiffres réels surprennent toujours.",
-        "Viser un taux d'épargne minimum de 10 %, idéalement 15-20 % si votre situation le permet.",
-        "Constituer une épargne de précaution équivalente à 3-6 mois de dépenses essentielles.",
-        "Automatiser le virement de l'épargne dès la réception du salaire (paye-toi en premier).",
-        "Réviser le budget tous les trimestres pour ajuster aux évolutions de revenus et de prix.",
-      ],
-    },
+    ouverture:
+      'Le simulateur de budget familial compare les dépenses d’un foyer à son revenu mensuel. Il calcule ce qui reste en fin de mois et la part du revenu que prend chaque poste de dépense.',
+    sections: [
+      {
+        titre: 'Chaque poste face à une fourchette',
+        blocs: [
+          {
+            paragraphe:
+              'Les dépenses se rangent en six postes : l’alimentation, le logement, le transport, la scolarité, la santé et les autres dépenses. Le simulateur rapporte chacun au revenu et le compare à une fourchette de repère, par exemple 35 à 50 pour cent du revenu pour l’alimentation et 15 à 25 pour cent pour le logement. Ces fourchettes servent de repères, et chaque foyer les adapte à sa situation.',
+          },
+        ],
+      },
+      {
+        titre: 'Le taux d’épargne',
+        blocs: [
+          {
+            paragraphe:
+              'Le taux d’épargne est la part du revenu qui reste une fois les dépenses payées. Le simulateur vise au moins 10 pour cent et signale un déficit dès que les dépenses dépassent le revenu. Par exemple, un revenu de 250 000 FCFA et 220 000 FCFA de dépenses laissent 30 000 FCFA, soit 12 pour cent d’épargne ; pour un foyer de cinq personnes, ces dépenses font 1 467 FCFA par personne et par jour.',
+          },
+        ],
+      },
+      {
+        titre: 'Pour un budget qui tient',
+        blocs: [
+          {
+            puces: [
+              'Noter toutes les dépenses pendant un mois avant de remplir le simulateur : les petites dépenses du quotidien pèsent vite sur le total.',
+              'Inscrire l’argent donné ou envoyé aux proches dans les autres dépenses, pour qu’il entre dans le calcul.',
+              'Mettre l’épargne de côté dès l’arrivée du salaire, avant les autres dépenses.',
+              'Refaire le calcul quand le revenu ou les prix changent.',
+            ],
+          },
+        ],
+      },
+    ],
   },
 };
 
+/** Ce qui ne se coupe jamais en fin de ligne : « 8 pour cent », « 1er juin », « article 143 ». */
+export function soudures(texte: string): string {
+  return texte
+    .replace(/(\d) pour cent/g, '$1 pour cent')
+    .replace(
+      /(\d{1,2}(?:er)?) (janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)/g,
+      '$1 $2',
+    )
+    .replace(/(articles?) (\d)/g, '$1 $2');
+}
+
+/**
+ * Paragraphe justifié : ponctuation, soudures et fin soudée seulement. Souder
+ * aussi les mots-outils creuserait des blancs dans les lignes justifiées.
+ */
+function justifie(texte: string): string {
+  return finSoudee(ponctuationFr(soudures(texte)));
+}
+
+export function texteDuSimulateur(slug: string): TexteSimulateur | undefined {
+  return TEXTES[slug];
+}
+
 export function ToolSeoContent({ slug }: { slug: string }) {
-  const content = SEO_CONTENT[slug];
-  if (!content) return null;
+  const texte = TEXTES[slug];
+  if (!texte) return null;
 
   return (
     <section className="border-t border-black/6 bg-white">
       {/* Même bord gauche que l'en-tête et le simulateur (30/11/2026). */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-        <div className="prose prose-sm sm:prose-base max-w-3xl">
-          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 mb-10 text-justify hyphens-auto">
-            {ponctuationFr(content.intro)}
+        <div className="max-w-3xl">
+          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 text-justify hyphens-auto">
+            {justifie(texte.ouverture)}
           </p>
 
-          <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-3">
-            {typographieFr(content.howItWorks.title)}
-          </h2>
-          <p className="text-[15px] leading-relaxed text-gray-700 mb-8 text-justify hyphens-auto">
-            {ponctuationFr(content.howItWorks.body)}
-          </p>
+          {texte.sections.map((section) => (
+            <div key={section.titre} className="mt-10">
+              <h2 className="text-xl sm:text-2xl font-bold text-[#111] mb-3">{typographieFr(section.titre)}</h2>
+              <div className="space-y-4">
+                {section.blocs.map((bloc, i) => {
+                  if ('paragraphe' in bloc) {
+                    return (
+                      <p key={i} className="text-[15px] leading-relaxed text-gray-700 text-justify hyphens-auto">
+                        {justifie(bloc.paragraphe)}
+                      </p>
+                    );
+                  }
+                  if ('tableau' in bloc) {
+                    return (
+                      <table key={i} className="w-full border-collapse text-[15px] text-gray-700">
+                        <caption className="sr-only">{bloc.tableau.legende}</caption>
+                        <tbody>
+                          {bloc.tableau.lignes.map(([tranche, taux]) => (
+                            <tr key={tranche} className="border-b border-black/6 last:border-b-0">
+                              <td className="py-2 pr-4 align-top">{typographieFr(soudures(tranche))}</td>
+                              <td className="py-2 text-right align-top whitespace-nowrap font-medium text-[#111]">
+                                {ponctuationFr(soudures(taux))}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    );
+                  }
+                  return (
+                    <ul key={i} className="space-y-2.5 text-[15px] text-gray-700">
+                      {bloc.puces.map((puce) => (
+                        <li key={puce} className="flex items-start gap-3">
+                          <span aria-hidden="true" className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
+                          <span className="leading-relaxed">{paragrapheFr(soudures(puce))}</span>
+                        </li>
+                      ))}
+                    </ul>
+                  );
+                })}
+              </div>
+            </div>
+          ))}
 
-          <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-3">
-            {typographieFr(content.context.title)}
-          </h2>
-          <p className="text-[15px] leading-relaxed text-gray-700 mb-8 text-justify hyphens-auto">
-            {ponctuationFr(content.context.body)}
-          </p>
-
-          <h2 className="text-xl sm:text-2xl font-bold text-[#111] mt-10 mb-4">
-            {typographieFr(content.tips.title)}
-          </h2>
-          <ul className="space-y-2.5 text-[15px] text-gray-700">
-            {content.tips.bullets.map((tip) => (
-              <li key={tip} className="flex items-start gap-3">
-                <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-                <span className="leading-relaxed">{paragrapheFr(tip)}</span>
-              </li>
-            ))}
-          </ul>
+          {texte.mention && (
+            <p className="mt-10 text-[13px] leading-relaxed text-gray-500">{paragrapheFr(soudures(texte.mention))}</p>
+          )}
         </div>
       </div>
     </section>

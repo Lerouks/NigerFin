@@ -6,6 +6,7 @@ import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import { AvertissementSimulateur } from '@/components/AvertissementSimulateur';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
 
 const Spinner = () => <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
 
@@ -53,7 +54,10 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
                 <h1 className="text-[26px] leading-tight sm:text-3xl font-bold">{typographieFr(title)}</h1>
                 {isPremium && <span className="text-[12px] font-medium bg-white/10 text-white/70 px-2.5 py-1 rounded-full">Premium</span>}
               </div>
-              <p className="text-white/70 text-[14px] mt-1">{paragrapheFr(description)}</p>
+              {/* Le régleur des lignes évite une fin de ligne creuse ou un début de phrase abandonné à 320 px. */}
+              <ReglageLignes>
+                <p className="text-white/70 text-[14px] mt-1">{paragrapheFr(description)}</p>
+              </ReglageLignes>
             </div>
           </div>
         </div>

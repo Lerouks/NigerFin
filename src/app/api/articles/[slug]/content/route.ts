@@ -2,7 +2,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { typographierHtml } from '@/lib/typographie';
-import { DEFAULT_READER_PREMIUM_LIMIT } from '@/lib/access-control';
 
 export async function GET(
   _request: NextRequest,
@@ -79,43 +78,11 @@ export async function GET(
       return NextResponse.json({ body: bodyToHtml(article.body || '') }, { headers: noCacheHeaders });
     }
 
-    // Subscription expired or missing - do NOT downgrade here (cron handles that)
-    // Fall through to monthly free article limit check
+    // Abonnement fini ou absent : pas de rétrogradation ici (la tâche planifiée s'en charge).
   }
 
-  // Articles Premium offerts chaque mois à un compte gratuit : le même nombre que
-  // la page de l'article et le mur Premium. La colonne de réglage lue ici avant le
-  // 27/11/2026 n'existait pas en base : seule la valeur de secours jouait.
-  const limit = DEFAULT_READER_PREMIUM_LIMIT;
-
-  // Count from tracking table for current month, only count articles that are
-  // STILL premium (if an article was changed from premium to free, exclude it)
-  const startOfMonth = new Date(Date.UTC(
-    new Date().getUTCFullYear(),
-    new Date().getUTCMonth(),
-    1
-  ));
-  const { data: trackedArticles } = await service
-    .from('premium_article_tracking')
-    .select('article_id')
-    .eq('user_id', user.id)
-    .gte('read_at', startOfMonth.toISOString());
-
-  let premiumReadCount = 0;
-  const articleIds = Array.from(new Set((trackedArticles || []).map(t => t.article_id)));
-  if (articleIds.length > 0) {
-    const { count: stillPremiumCount } = await service
-      .from('articles')
-      .select('*', { count: 'exact', head: true })
-      .in('id', articleIds)
-      .eq('content_type', 'premium');
-    premiumReadCount = stillPremiumCount ?? 0;
-  }
-
-  if (premiumReadCount < limit) {
-    return NextResponse.json({ body: bodyToHtml(article.body || '') }, { headers: noCacheHeaders });
-  }
-
+  // Le Premium est réservé aux abonnés : un compte gratuit n'ouvre plus aucun
+  // article Premium (décision de Raouf, 01/12/2026).
   return NextResponse.json({ error: 'Premium subscription required' }, { status: 403, headers: noCacheHeaders });
 }
 

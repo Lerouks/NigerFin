@@ -386,7 +386,7 @@ function FreePlanCard({ isSignedIn }: { isSignedIn: boolean }) {
                 Accès limité, 0 {CURRENCY}
               </h3>
               <p className="max-w-md text-[13.5px] text-gray-600">
-                3 articles Premium par mois, newsletter mensuelle, simulateurs de base.
+                Articles gratuits, début de la newsletter, simulateurs de base.
               </p>
             </div>
             <Link

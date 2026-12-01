@@ -215,10 +215,10 @@ export async function POST(request: NextRequest) {
     issueInvoice({
       userId: paymentRequest.user_id,
       amountXof: paymentRequest.amount,
-      description: `Abonnement Premium NFI Report (${cycleLabelLower})`,
+      description: `Abonnement Premium NFI REPORT (${cycleLabelLower})`,
       lineItems: [
         {
-          description: `Premium ${cycleLabelLower}, accès illimité aux articles, analyses, simulateurs et briefings exclusifs (du ${periode.debut.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })} au ${expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })}).`,
+          description: `Premium ${cycleLabelLower} : accès illimité aux articles, à la newsletter complète, aux simulateurs avancés et aux cours (du ${periode.debut.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })} au ${expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })}).`,
           qty: 1,
           unitPriceXof: paymentRequest.amount,
           totalXof: paymentRequest.amount,

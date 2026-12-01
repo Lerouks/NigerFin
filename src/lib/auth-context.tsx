@@ -41,7 +41,6 @@ interface AuthContextType {
   isLoading: boolean;
   isSignedIn: boolean;
   userRole: UserRole | null;
-  premiumArticlesUsed: number;
   error: string | null;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: ErreurAuth | null }>;
   signUp: (entree: EntreeInscription) => Promise<{ error: ErreurAuth | null; existingUser: boolean }>;
@@ -63,7 +62,6 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   isSignedIn: false,
   userRole: null,
-  premiumArticlesUsed: 0,
   error: null,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null, existingUser: false }),
@@ -78,9 +76,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [premiumArticlesUsed, setPremiumArticlesUsed] = useState(0);
   const [isLoading, setIsLoading] = useState(!isSupabaseConfigured ? false : true);
-  const [error, setError] = useState<string | null>(null);
+  const [error] = useState<string | null>(null);
   const [supabase] = useState<SupabaseClient | null>(() =>
     isSupabaseConfigured ? createBrowserSupabaseClient() : null
   );
@@ -107,22 +104,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
-  const fetchPremiumCount = useCallback(async () => {
-    try {
-      const res = await fetch('/api/user/premium-count');
-      if (res.ok) {
-        const data = await res.json();
-        setPremiumArticlesUsed(data.count || 0);
-      }
-    } catch (err) {
-      Sentry.captureException(err, { tags: { context: 'auth-fetch-premium-count' } });
-      setError('Impossible de charger le compteur premium');
-    }
-  }, []);
-
   const refreshProfile = useCallback(async () => {
-    await Promise.all([fetchProfile(), fetchPremiumCount()]);
-  }, [fetchProfile, fetchPremiumCount]);
+    await fetchProfile();
+  }, [fetchProfile]);
 
   useEffect(() => {
     if (!supabase) return;
@@ -131,7 +115,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        await Promise.all([fetchProfile(), fetchPremiumCount()]);
+        await fetchProfile();
       }
       setIsLoading(false);
     }).catch((err) => {
@@ -147,15 +131,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       setIsLoading(false);
       if (session?.user) {
         // Fetch immediately - retry logic handles cookie sync delays
-        Promise.all([fetchProfile(0), fetchPremiumCount()]);
+        fetchProfile(0);
       } else {
         setProfile(null);
-        setPremiumArticlesUsed(0);
       }
     });
 
     return () => subscription.unsubscribe();
-  }, [supabase, fetchProfile, fetchPremiumCount]);
+  }, [supabase, fetchProfile]);
 
   // Refresh profile when tab becomes visible (detects admin subscription changes)
   useEffect(() => {
@@ -253,7 +236,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return;
     await supabase.auth.signOut({ scope: 'local' });
     setProfile(null);
-    setPremiumArticlesUsed(0);
   };
 
   const signOutEverywhere = async (): Promise<{ error: string | null }> => {
@@ -261,7 +243,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const { error } = await supabase.auth.signOut({ scope: 'global' });
     if (error) return { error: error.message };
     setProfile(null);
-    setPremiumArticlesUsed(0);
     return { error: null };
   };
 
@@ -274,7 +255,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isSignedIn: !!session,
         userRole: (profile?.role as UserRole) || null,
-        premiumArticlesUsed,
         error,
         signIn,
         signUp,

@@ -88,7 +88,7 @@ NON. Il n'y a :
 - Pas de systeme de codes promo
 - Pas de coupons Stripe configures
 
-Le seul mecanisme "gratuit" est les 3 articles premium/mois pour les readers.
+Aucun mecanisme "gratuit" sur le premium : les 3 articles premium/mois des readers ont ete retires le 01/12/2026.
 
 
 # HOOKS ET UTILITAIRES

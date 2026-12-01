@@ -4,13 +4,10 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
-import { DEFAULT_READER_PREMIUM_LIMIT } from '@/lib/access-control';
 import { PREMIUM_MONTHLY_PRICE, CURRENCY } from '@/config/pricing';
 
 interface PremiumPaywallProps {
   articleTitle?: string;
-  /** Articles Premium offerts chaque mois par un compte gratuit. */
-  articlesOfferts?: number;
 }
 
 /**
@@ -20,12 +17,11 @@ interface PremiumPaywallProps {
  *
  * Mounted inside ArticleContent when access is denied.
  *
- * Au visiteur sans compte, le mur propose aussi le compte gratuit, qui ouvre
- * quelques articles Premium par mois (décision de Raouf, 27/11/2026) : c'est
- * l'étape qui fait d'un visiteur un lecteur connu, puis un abonné. Après
- * l'inscription ou la connexion, il revient sur cet article.
+ * Depuis le 01/12/2026 (décision de Raouf), un compte gratuit n'ouvre plus
+ * d'article Premium : le mur propose l'abonnement, et la connexion à qui est
+ * déjà abonné. Après la connexion, il revient sur cet article.
  */
-export function PremiumPaywall({ articleTitle, articlesOfferts = DEFAULT_READER_PREMIUM_LIMIT }: PremiumPaywallProps) {
+export function PremiumPaywall({ articleTitle }: PremiumPaywallProps) {
   const { isSignedIn } = useAuth();
   const retour = encodeURIComponent(usePathname() ?? '/');
 
@@ -62,9 +58,7 @@ export function PremiumPaywall({ articleTitle, articlesOfferts = DEFAULT_READER_
 
         {/* Message */}
         <p className="text-[15px] sm:text-[17px] text-gray-600 mb-6 max-w-md leading-relaxed text-balance">
-          {isSignedIn
-            ? 'Passez en Premium pour accéder à l\'intégralité de nos analyses et contenus exclusifs.'
-            : <>Créez un compte gratuit pour lire {articlesOfferts}{'\u00a0'}articles Premium par mois, ou abonnez{'\u2011'}vous pour <span className="whitespace-nowrap">tout lire.</span></>}
+          Passez en Premium pour accéder à l’intégralité de nos analyses et contenus exclusifs.
         </p>
 
         {/* Primary CTA */}
@@ -77,16 +71,6 @@ export function PremiumPaywall({ articleTitle, articlesOfferts = DEFAULT_READER_
             <span className="whitespace-nowrap">{`${PREMIUM_MONTHLY_PRICE.toLocaleString('fr-FR')}\u00a0${CURRENCY}/mois`}</span>
           </span>
         </Link>
-
-        {/* Compte gratuit, pour le visiteur */}
-        {!isSignedIn && (
-          <Link
-            href={`/inscription?redirect=${retour}`}
-            className="inline-flex w-full max-w-sm items-center justify-center gap-2 border border-[#111] text-[#111] bg-white px-5 py-3 rounded-lg text-[15px] font-semibold hover:bg-[#f4f4f5] active:scale-[0.98] transition-all mt-3"
-          >
-            Créer un compte gratuit
-          </Link>
-        )}
 
         {/* Secondary links */}
         <div className="flex items-center gap-4 mt-4 text-[13px]">

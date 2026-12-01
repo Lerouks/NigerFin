@@ -3,18 +3,17 @@ import {
   checkArticleAccess,
   getContentTypeFromArticle,
   canAccessTool,
-  DEFAULT_READER_PREMIUM_LIMIT,
 } from '@/lib/access-control';
 
 describe('checkArticleAccess', () => {
   // ── Visitor (no user role) ──────────────────────────────────────────────
   describe('visitor (not logged in)', () => {
     it('lets a visitor read every free article, with no monthly count', () => {
-      expect(checkArticleAccess('free', null, 0)).toEqual({ allowed: true });
+      expect(checkArticleAccess('free', null)).toEqual({ allowed: true });
     });
 
     it('blocks premium content with login_required', () => {
-      const result = checkArticleAccess('premium', null, 0);
+      const result = checkArticleAccess('premium', null);
       expect(result).toEqual({ allowed: false, reason: 'login_required' });
     });
   });
@@ -22,53 +21,33 @@ describe('checkArticleAccess', () => {
   // ── Admin ───────────────────────────────────────────────────────────────
   describe('admin', () => {
     it('allows free content', () => {
-      expect(checkArticleAccess('free', 'admin', 0)).toEqual({ allowed: true });
+      expect(checkArticleAccess('free', 'admin')).toEqual({ allowed: true });
     });
 
     it('allows premium content regardless of count', () => {
-      expect(checkArticleAccess('premium', 'admin', 999)).toEqual({ allowed: true });
+      expect(checkArticleAccess('premium', 'admin')).toEqual({ allowed: true });
     });
   });
 
   // ── Premium user ────────────────────────────────────────────────────────
   describe('premium user', () => {
     it('allows free content', () => {
-      expect(checkArticleAccess('free', 'premium', 0)).toEqual({ allowed: true });
+      expect(checkArticleAccess('free', 'premium')).toEqual({ allowed: true });
     });
 
     it('allows premium content', () => {
-      expect(checkArticleAccess('premium', 'premium', 0)).toEqual({ allowed: true });
+      expect(checkArticleAccess('premium', 'premium')).toEqual({ allowed: true });
     });
   });
 
   // ── Reader ──────────────────────────────────────────────────────────────
   describe('reader', () => {
     it('allows free content', () => {
-      expect(checkArticleAccess('free', 'reader', 0)).toEqual({ allowed: true });
+      expect(checkArticleAccess('free', 'reader')).toEqual({ allowed: true });
     });
 
-    it('allows premium content under monthly limit', () => {
-      expect(checkArticleAccess('premium', 'reader', 2)).toEqual({ allowed: true });
-    });
-
-    it('blocks premium content at monthly limit', () => {
-      const result = checkArticleAccess('premium', 'reader', 3);
-      expect(result).toEqual({ allowed: false, reason: 'paywall_reader' });
-    });
-
-    it('blocks premium content over monthly limit', () => {
-      const result = checkArticleAccess('premium', 'reader', 10);
-      expect(result).toEqual({ allowed: false, reason: 'paywall_reader' });
-    });
-
-    it('respects custom premium limit', () => {
-      // Custom limit of 5, 4 read should still be allowed
-      expect(checkArticleAccess('premium', 'reader', 4, 5)).toEqual({ allowed: true });
-      // At 5 should be blocked
-      expect(checkArticleAccess('premium', 'reader', 5, 5)).toEqual({
-        allowed: false,
-        reason: 'paywall_reader',
-      });
+    it('bloque le Premium : un compte gratuit n’ouvre plus aucun article Premium (01/12/2026)', () => {
+      expect(checkArticleAccess('premium', 'reader')).toEqual({ allowed: false, reason: 'paywall_reader' });
     });
   });
 });
@@ -112,10 +91,17 @@ describe('canAccessTool', () => {
   });
 });
 
-describe('DEFAULT_READER_PREMIUM_LIMIT', () => {
-  it('offre 3 articles Premium par mois à un compte gratuit, comme le dit le mur Premium', () => {
-    expect(DEFAULT_READER_PREMIUM_LIMIT).toBe(3);
-    expect(checkArticleAccess('premium', 'reader', 2)).toEqual({ allowed: true });
-    expect(checkArticleAccess('premium', 'reader', 3)).toEqual({ allowed: false, reason: 'paywall_reader' });
+describe('plus d’articles Premium offerts', () => {
+  it('ni le code ni les textes du site ne promettent d’articles Premium gratuits', async () => {
+    const { readFileSync, readdirSync, statSync } = await import('node:fs');
+    const { join } = await import('node:path');
+    const fichiers = (d: string): string[] => readdirSync(d).flatMap((n) => {
+      const c = join(d, n);
+      return statSync(c).isDirectory() ? fichiers(c) : [c];
+    });
+    const coupables = fichiers(join(process.cwd(), 'src'))
+      .filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes('__tests__'))
+      .filter((f) => /(trois|3)(\s|\\u00a0|&nbsp;|\{'\\u00a0'\})+articles(\s|\\u00a0)+Premium(\s|\\u00a0)+(par|offerts)|DEFAULT_READER_PREMIUM_LIMIT|premium-count|track-article/i.test(readFileSync(f, 'utf8')));
+    expect(coupables).toEqual([]);
   });
 });

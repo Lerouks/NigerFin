@@ -26,9 +26,9 @@ Le plan Premium donne acces a :
 
 Oui, il existe un plan gratuit implicite (tout utilisateur inscrit avec role: 'reader'). Limites :
 
-- Visiteur non connecte : 3 articles (tous types confondus) par mois, tracke via localStorage avec reset au 1er du mois suivant.
-- Utilisateur connecte (reader) : articles gratuits illimites + 3 articles premium par mois (configurable via la table paywall_config.free_articles_count).
-- Newsletter mensuelle uniquement.
+- Visiteur non connecte : articles gratuits illimites (compteur localStorage retire le 27/11/2026).
+- Utilisateur connecte (reader) : articles gratuits illimites, aucun article premium (les 3 articles premium offerts par mois ont ete retires le 01/12/2026, decision de Raouf ; paywall_config.free_articles_count et la table premium_article_tracking ne sont plus lus).
+- Newsletter : le debut de chaque numero (version courte), le Premium la recoit en entier.
 - Outils de base uniquement.
 
 Le compteur premium est stocke dans la table premium_article_tracking et compte cote serveur via /api/user/premium-count.
@@ -96,8 +96,7 @@ export const PREMIUM_TIER: PremiumTier = {
 
 export const FREE_TIER_FEATURES = [
   'Articles gratuits illimites',
-  '3 articles premium par mois',
-  'Newsletter mensuelle',
+  'Debut de la newsletter',
   'Outils de base',
 ];
 

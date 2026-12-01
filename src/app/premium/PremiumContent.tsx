@@ -75,7 +75,7 @@ const FAQ = [
   },
   {
     q: 'Y a-t-il un essai gratuit ?',
-    a: 'Pas pour le moment. Mais vous pouvez lire 3 articles Premium par mois gratuitement pour tester la qualité.',
+    a: 'Pas pour le moment.',
   },
   {
     q: 'Que recouvre exactement Premium ?',

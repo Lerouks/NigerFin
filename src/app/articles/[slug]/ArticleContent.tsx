@@ -22,7 +22,6 @@ import {
   getContentTypeFromArticle,
   type AccessResult,
 } from '@/lib/access-control';
-import { trackPremiumArticleRead } from '@/lib/user-profile';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
@@ -51,10 +50,9 @@ function WhatsAppIcon({ className }: { className?: string }) {
 }
 
 export function ArticleContent({ article, htmlBody, relatedArticles = [], header }: ArticleContentProps) {
-  const { user, isSignedIn, isLoading, userRole, premiumArticlesUsed, refreshProfile } = useAuth();
+  const { user, isLoading, userRole } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
-  const [hasTracked, setHasTracked] = useState(false);
   const [resolvedBody, setResolvedBody] = useState<string | null>(null);
   const [bodyError, setBodyError] = useState(false);
   const contentType = getContentTypeFromArticle(article);
@@ -67,18 +65,8 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
   useEffect(() => {
     if (isLoading) return;
 
-    const result = checkArticleAccess(contentType, userRole, premiumArticlesUsed);
-    setAccessResult(result);
-
-    // Un compte gratuit qui ouvre un article Premium utilise un de ses articles
-    // offerts du mois : le serveur en tient le compte.
-    if (result.allowed && !hasTracked && isSignedIn && contentType === 'premium' && userRole === 'reader') {
-      trackPremiumArticleRead(article._id, article.slug.current).then(() => {
-        refreshProfile();
-      });
-      setHasTracked(true);
-    }
-  }, [contentType, userRole, premiumArticlesUsed, article, isSignedIn, isLoading, hasTracked, refreshProfile]);
+    setAccessResult(checkArticleAccess(contentType, userRole));
+  }, [contentType, userRole, isLoading]);
 
   useEffect(() => {
     if (htmlBody && !resolvedBody) {

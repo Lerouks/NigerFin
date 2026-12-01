@@ -1,4 +1,5 @@
-import { finSoudee, paragrapheFr, ponctuationFr, typographieFr } from '@/lib/typographie-fr';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { debutsSoudes, finSoudee, ponctuationFr, souderMotsOutils, typographieFr } from '@/lib/typographie-fr';
 
 /*
  * Texte du bas de chaque simulateur, réécrit le 01/12/2026 et validé par Raouf
@@ -283,12 +284,54 @@ export function soudures(texte: string): string {
     .replace(/(articles?) (\d)/g, '$1 $2');
 }
 
+const echapper = (texte: string) => texte.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
 /**
- * Paragraphe justifié : ponctuation, soudures et fin soudée seulement. Souder
- * aussi les mots-outils creuserait des blancs dans les lignes justifiées.
+ * Paragraphe du texte, justifié sur ordinateur et tablette, aligné à gauche sur
+ * téléphone (01/12/2026).
+ * - Sur téléphone, le régleur des lignes des articles (ReglageLignes) choisit
+ *   les coupures sur le rendu réel : ni mot-outil ni début de phrase en bout
+ *   de ligne, ni dernière ligne de un à trois mots. Sur une colonne aussi
+ *   étroite, la justification laissait ces défauts ou débordait de quelques
+ *   pixels.
+ * - Sur ordinateur, le texte reste justifié et le navigateur coupe seul : les
+ *   mots à garder ensemble sont groupés dans un <span> qui ne se coupe pas,
+ *   séparés par des espaces ordinaires que la justification étire comme les
+ *   autres (une espace insécable, elle, ne s'étire pas et creusait des blancs).
  */
-function justifie(texte: string): string {
-  return finSoudee(ponctuationFr(soudures(texte)));
+function paragraphe(texte: string): { __html: string } {
+  const soude = finSoudee(debutsSoudes(souderAutres(souderMotsOutils(ponctuationFr(soudures(texte)))), 4, 40), 4, 40);
+  return {
+    __html: soude
+      .split(' ')
+      .map((groupe) =>
+        groupe.includes('\u00a0')
+          ? `<span class="whitespace-nowrap">${echapper(groupe.replace(/\u00a0/g, ' '))}</span>`
+          : echapper(groupe),
+      )
+      .join(' '),
+  };
+}
+
+/**
+ * Mots qui, en bout de ligne, appellent le mot suivant, en plus des mots-outils
+ * du site : pronoms sujets et quelques adverbes (liste du contrôle des lignes).
+ */
+const AUTRES = ['il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut'];
+const AUTRE = new RegExp(`(^|[\\s\u00a0])(${AUTRES.join('|')}) (?=\\S)`, 'giu');
+function souderAutres(texte: string): string {
+  let avant = '';
+  let apres = texte;
+  while (apres !== avant) {
+    avant = apres;
+    apres = avant.replace(AUTRE, (_, debut: string, mot: string) => `${debut}${mot}\u00a0`);
+  }
+  return apres;
+}
+
+/** Puce ou mention, alignée à gauche : le régleur pose lui-même ses coupures. */
+function html(texte: string): { __html: string } {
+  return { __html: echapper(typographieFr(soudures(texte))) };
 }
 
 export function texteDuSimulateur(slug: string): TexteSimulateur | undefined {
@@ -299,35 +342,32 @@ export function ToolSeoContent({ slug }: { slug: string }) {
   const texte = TEXTES[slug];
   if (!texte) return null;
 
+  const classeParagraphe = 'leading-relaxed text-gray-700 text-left text-pretty sm:text-justify sm:hyphens-auto';
   return (
     <section className="border-t border-black/6 bg-white">
       {/* Même bord gauche que l'en-tête et le simulateur (30/11/2026). */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
-        <div className="max-w-3xl">
-          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 text-justify hyphens-auto">
-            {justifie(texte.ouverture)}
-          </p>
+        {/* Le régleur règle les paragraphes, les puces et la mention, sauf ce
+            qui est justifié (ordinateur) et ce qui porte data-sans-reglage. */}
+        <ReglageLignes className="max-w-3xl">
+          <p className={`text-[15px] sm:text-[16px] ${classeParagraphe}`} dangerouslySetInnerHTML={paragraphe(texte.ouverture)} />
 
           {texte.sections.map((section) => (
             <div key={section.titre} className="mt-10">
-              <h2 className="text-xl sm:text-2xl font-bold text-[#111] mb-3">{typographieFr(section.titre)}</h2>
+              <h2 data-sans-reglage="" className="text-xl sm:text-2xl font-bold text-[#111] mb-3">{typographieFr(section.titre)}</h2>
               <div className="space-y-4">
                 {section.blocs.map((bloc, i) => {
                   if ('paragraphe' in bloc) {
-                    return (
-                      <p key={i} className="text-[15px] leading-relaxed text-gray-700 text-justify hyphens-auto">
-                        {justifie(bloc.paragraphe)}
-                      </p>
-                    );
+                    return <p key={i} className={`text-[15px] ${classeParagraphe}`} dangerouslySetInnerHTML={paragraphe(bloc.paragraphe)} />;
                   }
                   if ('tableau' in bloc) {
                     return (
-                      <table key={i} className="w-full border-collapse text-[15px] text-gray-700">
+                      <table key={i} data-sans-reglage="" className="w-full border-collapse text-[13px] min-[360px]:text-[14px] sm:text-[15px] text-gray-700">
                         <caption className="sr-only">{bloc.tableau.legende}</caption>
                         <tbody>
                           {bloc.tableau.lignes.map(([tranche, taux]) => (
                             <tr key={tranche} className="border-b border-black/6 last:border-b-0">
-                              <td className="py-2 pr-4 align-top">{typographieFr(soudures(tranche))}</td>
+                              <td className="py-2 pr-4 align-top whitespace-nowrap">{typographieFr(soudures(tranche))}</td>
                               <td className="py-2 text-right align-top whitespace-nowrap font-medium text-[#111]">
                                 {ponctuationFr(soudures(taux))}
                               </td>
@@ -339,10 +379,10 @@ export function ToolSeoContent({ slug }: { slug: string }) {
                   }
                   return (
                     <ul key={i} className="space-y-2.5 text-[15px] text-gray-700">
-                      {bloc.puces.map((puce) => (
-                        <li key={puce} className="flex items-start gap-3">
+                      {bloc.puces.map((element) => (
+                        <li key={element} className="flex items-start gap-3">
                           <span aria-hidden="true" className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-                          <span className="leading-relaxed">{paragrapheFr(soudures(puce))}</span>
+                          <span className="ligne-reglee leading-relaxed" dangerouslySetInnerHTML={html(element)} />
                         </li>
                       ))}
                     </ul>
@@ -353,9 +393,9 @@ export function ToolSeoContent({ slug }: { slug: string }) {
           ))}
 
           {texte.mention && (
-            <p className="mt-10 text-[13px] leading-relaxed text-gray-500">{paragrapheFr(soudures(texte.mention))}</p>
+            <p className="mt-10 text-[13px] leading-relaxed text-gray-500" dangerouslySetInnerHTML={html(texte.mention)} />
           )}
-        </div>
+        </ReglageLignes>
       </div>
     </section>
   );

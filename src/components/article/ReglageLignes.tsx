@@ -151,6 +151,9 @@ function regler(bloc: Element) {
   const style = getComputedStyle(bloc);
   if (style.display === 'inline' || style.display === 'none' || style.whiteSpace === 'nowrap') return;
   restaurer(bloc);
+  // Texte justifié (bas des simulateurs, sur ordinateur) : un <br> posé ici
+  // casserait la justification de sa ligne ; le navigateur coupe seul.
+  if (style.textAlign === 'justify') return;
   const largeur = bloc.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (largeur <= 0 || contientDesBlocs(bloc)) return;
   // Un bloc vide ou d'un seul mot n'a pas de coupure à choisir.

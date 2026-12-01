@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { compute } from '@/components/tools/SimulateurSalaire';
+import { decidePorte } from '@/lib/pre-lancement';
 import {
   lettreBudget,
   lettreEmprunt,
@@ -158,5 +159,11 @@ describe('PDF des simulateurs : phrases validées', () => {
       .flatMap((l) => [l.phrase, ...l.retenir, l.methode, l.sources])
       .join(' ');
     expect(toutes).not.toMatch(/\bselon\b|d’après|[\u2014\u2013]|'|\b(tu|toi|ton|ta|tes)\b/i);
+  });
+
+  it('les polices et QR codes du PDF passent la porte du pré-lancement, pour tout abonné', () => {
+    for (const chemin of ['/fonts/pdf/Inter-Regular.otf', '/fonts/pdf/PlayfairDisplay-900.ttf', '/pdf/qr/emprunt.png']) {
+      expect(decidePorte({ chemin, preLancement: true, admin: false, session: true })).toBe('passer');
+    }
   });
 });

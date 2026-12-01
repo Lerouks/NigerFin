@@ -51,7 +51,7 @@ const API_OUVERTES = [
 /** Fichiers servis tels quels (dossier public, robots.txt). Le plan du site (.xml) n'en fait pas partie. */
 const EXTENSIONS_OUVERTES = new Set([
   'png', 'jpg', 'jpeg', 'gif', 'webp', 'avif', 'svg', 'ico',
-  'js', 'css', 'woff', 'woff2', 'ttf', 'txt', 'webmanifest', 'mp4', 'webm', 'pdf',
+  'js', 'css', 'woff', 'woff2', 'ttf', 'otf', 'txt', 'webmanifest', 'mp4', 'webm', 'pdf',
 ]);
 
 /** `chemin` est `section` ou l'une de ses sous-pages (« /auth » ne couvre pas « /authentique »). */

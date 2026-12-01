@@ -122,7 +122,8 @@ export function SimulateurEmprunt() {
           <div className="space-y-5">
             <ChampUnite id="emprunt-montant" libelle="Montant" unite="FCFA" valeur={amount} surChange={setAmount} placeholder="Ex: 5 000 000" milliers />
             {/* Taux et durée côte à côte, même sur téléphone : le résultat remonte. */}
-            <div className="grid grid-cols-2 gap-4">
+            {/* Sous 360 px (iPhone SE), la durée prend un peu plus de place : « Ex: 24 » y était rogné par « mois ». */}
+            <div className="grid grid-cols-2 max-[360px]:grid-cols-[5fr_6fr] gap-4">
               <ChampUnite id="emprunt-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 8" decimales />
               <ChampUnite id="emprunt-duree" libelle="Durée" unite="mois" valeur={duration} surChange={setDuration} placeholder="Ex: 24" />
             </div>

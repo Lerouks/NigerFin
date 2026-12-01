@@ -93,8 +93,9 @@ function PricingHero() {
         <p className="mb-3 text-[12px] font-semibold uppercase tracking-wider text-gold">
           Tarifs
         </p>
-        <h1 className="text-[2.25rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-[3rem]">
-          Choisissez le rythme
+        {/* « qui vous convient. » ne tient pas à 36 px sur 320 px : 30 px sous 360 px. */}
+        <h1 className="text-[1.875rem] min-[360px]:text-[2.25rem] font-bold leading-[1.1] tracking-tight text-foreground sm:text-[3rem]">
+          Choisissez le{'\u00a0'}rythme
           <br />
           <span className="text-gold">qui vous convient.</span>
         </h1>

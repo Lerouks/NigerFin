@@ -36,7 +36,7 @@ const toolsMeta: Record<string, { title: string; description: string; premium: b
   },
   'budget-familial': {
     title: 'Simulateur de budget familial Niger',
-    description: "Analysez votre budget familial avec la méthode 50/30/20 adaptée au Niger. Obtenez des conseils personnalisés et exportez un récapitulatif PDF.",
+    description: "Analysez votre budget familial poste par poste, face à des fourchettes de repère adaptées au Niger. Obtenez des conseils personnalisés et exportez un récapitulatif PDF.",
     premium: true,
   },
 };

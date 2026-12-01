@@ -8,7 +8,7 @@ import {
   ArrowRight, Sparkles,
 } from 'lucide-react';
 import { BILLING_OPTIONS, formatPrice, PREMIUM_MONTHLY_PRICE } from '@/config/pricing';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 
 const SCREENSHOTS = [
   {
@@ -40,7 +40,7 @@ const BENEFITS = [
   {
     icon: FileText,
     title: 'Articles et analyses illimités',
-    desc: 'Toute la rubrique Premium débloquée. Décryptages bancaires, dynamiques économiques régionales, marchés africains.',
+    desc: 'Toute la rubrique Premium débloquée : banques, économie régionale et marchés africains.',
   },
   {
     icon: Wrench,
@@ -285,7 +285,7 @@ function BenefitsSection() {
             Ce que vous débloquez
           </p>
           <h2 className="mt-3 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
-            {paragrapheFr('Tout ce qu’il vous faut pour comprendre, décider et agir.', 16)}
+            {typographieFr('Tout pour comprendre, décider et agir.')}
           </h2>
         </FadeUp>
 
@@ -318,9 +318,9 @@ function ManifestoBanner() {
           Notre raison d&rsquo;être
         </p>
         <h2 className="mt-4 text-3xl font-bold leading-tight tracking-tight text-foreground sm:text-4xl md:text-5xl">
-          {paragrapheFr('Pour les jeunes qui veulent', 16)}
+          {typographieFr('Pour les jeunes :')}
           <br className="hidden sm:block" />
-          <span className="text-gold"> {paragrapheFr('savoir, agir et investir.', 16)}</span>
+          <span className="text-gold"> {typographieFr('savoir, agir et investir.')}</span>
         </h2>
       </FadeUp>
     </section>
@@ -532,10 +532,11 @@ function FinalCta() {
   return (
     <section className="bg-foreground py-24 sm:py-32">
       <FadeUp className="mx-auto max-w-3xl px-4 text-center sm:px-6 lg:px-8">
-        <h2 className="text-balance text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-5xl">
-          Investissez dans ce que personne ne peut vous prendre :
+        {/* 26 px sous 360 px : « votre connaissance. » tient sur une ligne. */}
+        <h2 className="text-balance text-[1.625rem] min-[360px]:text-3xl font-bold leading-[1.15] tracking-tight text-white sm:text-5xl">
+          Personne ne{'\u00a0'}peut{'\u00a0'}vous prendre
           <br />
-          <span className="text-gold">votre connaissance.</span>
+          <span className="text-gold">votre{'\u00a0'}connaissance.</span>
         </h2>
         <p className="mx-auto mt-6 max-w-xl text-[16px] leading-relaxed text-gray-300">
           {paragrapheFr('Rejoignez les membres Premium de NFI\u00a0REPORT et lisez la newsletter en intégralité.')}

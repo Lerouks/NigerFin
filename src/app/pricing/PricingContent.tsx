@@ -101,7 +101,7 @@ function PricingHero() {
           <span className="text-gold">qui vous convient.</span>
         </h1>
         <p className="mx-auto mt-5 max-w-xl text-[16px] leading-relaxed text-gray-600 sm:text-[17px]">
-          {paragrapheFr(`À partir de ${formatPrice(PREMIUM_MONTHLY_PRICE)}/mois. Paiement unique, sans engagement ni prélèvement automatique.`)}
+          {paragrapheFr(`Paiement unique, sans engagement ni prélèvement automatique, à partir de ${formatPrice(PREMIUM_MONTHLY_PRICE)} par mois.`)}
         </p>
       </div>
     </section>

@@ -75,7 +75,11 @@ function metaArticle(a: Article): string {
 /**
  * Titre passé au régleur des lignes (celui des articles et des pieds de
  * rubrique), qui choisit ses coupures sur le rendu réel, à chaque largeur :
- * jamais une dernière ligne de un à trois mots, même à 320 px.
+ * jamais une dernière ligne de un à trois mots. Sur téléphone, sa taille suit la
+ * largeur de l'écran (19 px à 320 px, 24 px dès 407 px) pour que chaque ligne
+ * garde la même place : en tailles fixes, « en Afrique » restait seul à 320 et à
+ * 375 px, la ligne « les investissements en Afrique » dépassant de 1 à 4 px
+ * (02/12/2026).
  */
 function titreRegle(texte: string): { __html: string } {
   return {
@@ -177,7 +181,7 @@ export default async function HomePage() {
                 <p className="mt-3.5 mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(recentVedette)}</p>
                 <ReglageLignes>
                   <h3
-                    className="text-[22px] min-[375px]:text-[24px] sm:text-[26px] lg:text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-foreground group-hover:text-foreground/75 transition-colors"
+                    className="text-[length:clamp(19px,5.9vw,24px)] sm:text-[26px] lg:text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-foreground group-hover:text-foreground/75 transition-colors"
                     dangerouslySetInnerHTML={titreRegle(recentVedette.title)}
                   />
                 </ReglageLignes>

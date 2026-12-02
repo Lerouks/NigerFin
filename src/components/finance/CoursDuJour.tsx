@@ -127,8 +127,10 @@ export async function CoursDuJour() {
               </span>
               <span className="text-[13px] text-gray-500">{c.unite}</span>
             </p>
-            {/* Le même affichage que l'encadré de l'accueil et des articles (02/12/2026). */}
-            <VariationDuJour variation={c.variation} mention={c.mention} className="mt-0.5 block text-[13px]" />
+            {/* Le même affichage que l'encadré de l'accueil et des articles (02/12/2026). En 12 px
+                sous 360 px : « depuis mars 2026 » (111 px en 13 px) dépassait les 106 px de la
+                seconde colonne d'un téléphone de 320 px et finissait sur « mars 2026 » seul. */}
+            <VariationDuJour variation={c.variation} mention={c.mention} className="mt-0.5 block text-[12px] min-[360px]:text-[13px]" />
             {c.date && c.date < plusRecente ? (
               <p className="text-[12px] text-gray-400">au {dateCourte(c.date)}</p>
             ) : null}

@@ -8,7 +8,6 @@ import { Link2, Check } from 'lucide-react';
 import { Facebook, Linkedin } from '@/components/icons/social';
 import { useAuth } from '@/lib/auth-context';
 import { CommentsSection } from '@/components/CommentsSection';
-import { MarketDataWidget } from '@/components/MarketDataWidget';
 import { PremiumPaywall } from '@/components/PremiumPaywall';
 import { ProtectedArticleBody } from '@/components/ProtectedArticleBody';
 import { NewsletterPopup } from '@/components/NewsletterPopup';
@@ -31,6 +30,11 @@ interface ArticleContentProps {
   relatedArticles?: Article[];
   /** Server-rendered article header (sections, title, subtitle, metadata, hero image). */
   header: ReactNode;
+  /**
+   * L'encadré des cours, rempli sur le serveur (EncadreCoursDuJour) : les mêmes
+   * chiffres que l'accueil et la page Finance (02/12/2026).
+   */
+  encadreCours?: ReactNode;
 }
 
 function XIcon({ className }: { className?: string }) {
@@ -49,7 +53,7 @@ function WhatsAppIcon({ className }: { className?: string }) {
   );
 }
 
-export function ArticleContent({ article, htmlBody, relatedArticles = [], header }: ArticleContentProps) {
+export function ArticleContent({ article, htmlBody, relatedArticles = [], header, encadreCours }: ArticleContentProps) {
   const { user, isLoading, userRole } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -263,7 +267,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
           <aside className="lg:col-span-4">
             {/* Sticky pour ne pas etirer la sidebar 1300px sous la fin de l'article */}
             <div className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-              <MarketDataWidget />
+              {encadreCours}
             </div>
           </aside>
         </div>

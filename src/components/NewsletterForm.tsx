@@ -12,6 +12,7 @@ import {
   MESSAGE_ADRESSE_DEJA_INSCRITE,
   MESSAGES_ECHEC,
 } from '@/lib/newsletter/inscription';
+import { paragrapheFr } from '@/lib/typographie-fr';
 
 /**
  * Ce que le bloc affiche à la place du formulaire :
@@ -87,14 +88,14 @@ export function NewsletterForm() {
         <Check className="w-4 h-4 text-emerald-400" />
       </div>
       <div className="min-w-0">
-        <p className="text-[14px] text-white/80 text-balance">{texte}</p>
+        <p className="text-[14px] text-white/80 text-balance">{paragrapheFr(texte, 24)}</p>
         {autre && (
           <button
             type="button"
             onClick={inscrireUneAutreAdresse}
             className="-my-2 inline-flex min-h-[44px] items-center text-balance text-left text-[13px] text-white/55 underline underline-offset-2 hover:text-white/80 transition-colors"
           >
-            Inscrire une autre adresse
+            {paragrapheFr('Inscrire une autre adresse', 18)}
           </button>
         )}
       </div>
@@ -102,12 +103,17 @@ export function NewsletterForm() {
   );
 
   return (
-    <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-8 md:p-10 scroll-mt-[180px]">
-      <h3 className="text-[22px] md:text-[26px] text-white mb-2 leading-tight font-semibold">
-        Ne manquez rien de l’actualité économique
+    <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-6 min-[375px]:p-8 md:p-10 scroll-mt-[180px]">
+      {/* « de l’actualité économique » reste d’un bloc : sur téléphone, le titre
+          se coupe après « Ne manquez rien », jamais après « de ». La taille
+          suit la largeur pour que ce bloc tienne dès 320 px (mesuré le 02/12/2026). */}
+      <h3 className="text-[18px] min-[360px]:text-[20px] min-[375px]:text-[22px] md:text-[26px] text-white mb-2 leading-tight font-semibold">
+        Ne manquez rien <span className="inline-block">de l’actualité économique</span>
       </h3>
+      {/* Une phrase par bloc : une phrase commence toujours en début de ligne. */}
       <p className="text-[14px] text-white/45 mb-7 max-w-md">
-        Briefings, analyses et données de marché. Recevez le meilleur de NFI Report dans votre boîte mail.
+        <span className="block">{paragrapheFr('Briefings, analyses et données de marché.', 24)}</span>
+        <span className="block">{paragrapheFr('Recevez le meilleur de NFI Report dans votre boîte mail.', 24)}</span>
       </p>
 
       {affichage === 'ici' ? (

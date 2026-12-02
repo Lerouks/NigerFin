@@ -6,6 +6,7 @@ import { SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config
 import { ArticleContent } from './ArticleContent';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { ArticleHeader } from './ArticleHeader';
+import { EncadreCoursDuJour } from '@/components/EncadreCoursDuJour';
 import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 
@@ -163,6 +164,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         htmlBody={safeHtmlBody}
         relatedArticles={related}
         header={<ArticleHeader article={article} />}
+        encadreCours={<EncadreCoursDuJour />}
       />
     </>
   );

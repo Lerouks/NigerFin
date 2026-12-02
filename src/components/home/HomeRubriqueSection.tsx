@@ -3,7 +3,8 @@ import Link from 'next/link';
 import type { Article } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
+import { EnteteSection } from './EnteteSection';
 
 interface HomeRubriqueSectionProps {
   sectionKey: string;
@@ -13,182 +14,85 @@ interface HomeRubriqueSectionProps {
   intro?: string;
 }
 
+/** Au plus trois cartes par rubrique sur l'accueil. */
+export const CARTES_PAR_RUBRIQUE = 3;
+
 /**
- * Section rubrique de l'accueil : 1 vedette format magazine (gauche) +
- * jusqu'a 3 articles secondaires en liste verticale dense (droite).
- * Style FT Big Story / NYT Section. Remplace le pattern monotone "grille
- * 2 colonnes ArticleCard identiques" qui faisait blog Medium.
+ * Soudure de la fin du titre, en caractères : assez pour ne jamais finir sur deux
+ * mots, jamais plus que la colonne la plus étroite ne peut tenir (une carte sur
+ * trois colonnes à 768 px n'a que 186 px de texte).
  */
-export function HomeRubriqueSection({
-  sectionKey,
-  sectionLabel,
-  sectionPath,
-  articles,
-  intro,
-}: HomeRubriqueSectionProps) {
-  if (articles.length === 0) return null;
-  const [vedette, ...rest] = articles;
-  const secondary = rest.slice(0, 3);
-  if (!vedette) return null;
-  // Une rubrique avec un seul article : la vedette s'étale sur toute la
-  // largeur (image à gauche, texte à droite) au lieu de laisser une colonne
-  // vide ou une mention « à venir ».
-  const seul = secondary.length === 0;
+const SOUDURE_TITRE = { couchee: 26, deux: 24, trois: 18 } as const;
+
+function Carte({ article, rubrique, couchee = false, soudure }: { article: Article; rubrique: string; couchee?: boolean; soudure: number }) {
+  const meta = [article.isPremium ? 'Premium' : null, rubrique, article.readTime ? `${article.readTime} min` : null]
+    .filter(Boolean)
+    .join(' · ');
+  return (
+    <Link
+      href={`/articles/${article.slug.current}`}
+      className={
+        'group flex w-full flex-col overflow-hidden rounded-xl border border-black/6 bg-white' +
+        (couchee ? ' md:grid md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]' : '')
+      }
+    >
+      <div className={'relative aspect-video w-full overflow-hidden bg-secondary' + (couchee ? ' md:aspect-[16/10]' : '')}>
+        <Image
+          src={article.mainImage?.url || fallbackImageUrl}
+          alt={article.mainImage?.alt || article.title}
+          fill
+          sizes={couchee ? '(min-width: 1024px) 700px, (min-width: 768px) 50vw, 100vw' : '(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw'}
+          className="object-cover transition-transform duration-500 group-hover:scale-[1.02]"
+        />
+      </div>
+      <article className={'flex flex-1 flex-col px-5 pb-5 pt-[18px]' + (couchee ? ' md:justify-center md:px-7 md:py-6' : '')}>
+        <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{meta}</p>
+        <h3
+          className={
+            'font-semibold leading-[1.3] text-[#1a1a1a] transition-colors group-hover:text-gray-600 ' +
+            (couchee ? 'text-[17px] md:text-[20px] lg:text-[22px]' : 'text-[17px]')
+          }
+        >
+          {paragrapheFr(article.title, soudure)}
+        </h3>
+        {article.excerpt ? (
+          <p className={'mt-2 text-[14px] leading-normal text-gray-600 ' + (couchee ? 'line-clamp-2 md:line-clamp-3 md:text-[15px]' : 'line-clamp-2')}>
+            {typographieFr(article.excerpt)}
+          </p>
+        ) : null}
+        {article.publishedAt ? (
+          <p className={'text-[12px] text-gray-500 ' + (couchee ? 'mt-3.5' : 'mt-auto pt-3.5')}>{formatDate(article.publishedAt)}</p>
+        ) : null}
+      </article>
+    </Link>
+  );
+}
+
+/**
+ * Une rubrique de l'accueil (maquette D « L'actuelle, corrigée », choisie par
+ * Raouf le 02/12/2026) : titre, présentation, lien « Tout voir », puis jusqu'à
+ * trois cartes. La grille suit le nombre d'articles pour ne jamais laisser de
+ * trou : une carte couchée pour un seul article, deux ou trois colonnes sinon.
+ */
+export function HomeRubriqueSection({ sectionKey, sectionLabel, sectionPath, articles, intro }: HomeRubriqueSectionProps) {
+  const cartes = articles.slice(0, CARTES_PAR_RUBRIQUE);
+  if (cartes.length === 0) return null;
+  const titreId = `home-section-${sectionKey}`;
 
   return (
-    <section
-      aria-labelledby={`home-section-${sectionKey}`}
-      className="pt-12 md:pt-16 border-t border-black/10"
-    >
-      <header className="mb-8 md:mb-10">
-        <div className="flex items-center gap-3 mb-3">
-          <span className="text-[11px] uppercase tracking-[0.24em] text-foreground font-extrabold">
-            Rubrique
-          </span>
-        </div>
-        <div className="flex items-end justify-between gap-4 flex-wrap">
-          <div>
-            <h2
-              id={`home-section-${sectionKey}`}
-              className="font-black tracking-tight leading-[1.05] text-[clamp(1.875rem,3.5vw,2.5rem)] text-foreground"
-            >
-              {sectionLabel}
-            </h2>
-            {intro ? (
-              <p className="mt-3 text-[15px] md:text-[16px] italic text-gray-700 max-w-2xl leading-relaxed">
-                {paragrapheFr(intro)}
-              </p>
-            ) : null}
-          </div>
-          <Link
-            href={sectionPath}
-            className="inline-flex items-center gap-2 text-[12px] md:text-[13px] font-bold uppercase tracking-[0.14em] text-foreground hover:text-foreground/70 transition-colors border-b-2 border-gold pb-1"
-          >
-            Voir tous
-            <svg aria-hidden width="12" height="12" viewBox="0 0 12 12" fill="none">
-              <path
-                d="M2 6h8m0 0L7 3m3 3L7 9"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </Link>
-        </div>
-      </header>
-
-      {/* Grid vedette + liste secondaires */}
-      <div
-        className={
-          seul
-            ? 'grid grid-cols-1'
-            : 'grid grid-cols-1 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] gap-8 lg:gap-12'
-        }
-      >
-        {/* Vedette */}
-        <Link
-          href={`/articles/${vedette.slug.current}`}
-          className="group block"
-        >
-          <article
-            className={
-              seul
-                ? 'lg:grid lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)] lg:gap-12 lg:items-center'
-                : undefined
-            }
-          >
-            <div
-              className={
-                'relative aspect-[16/10] overflow-hidden bg-secondary mb-5' + (seul ? ' lg:mb-0' : '')
-              }
-            >
-              <Image
-                src={vedette.mainImage?.url || fallbackImageUrl}
-                alt={vedette.mainImage?.alt || vedette.title}
-                fill
-                sizes="(min-width: 1024px) 720px, 100vw"
-                quality={85}
-                className="object-cover group-hover:scale-[1.02] transition-transform duration-500"
-              />
-            </div>
-            <div>
-            <div className="flex items-center gap-2 mb-3 text-[11px] uppercase tracking-[0.18em] text-gray-600 font-semibold">
-              {vedette.isPremium ? (
-                <span className="text-gold font-bold">Premium</span>
-              ) : null}
-              {vedette.isPremium ? <span aria-hidden className="text-gray-300">·</span> : null}
-              <span>{sectionLabel}</span>
-            </div>
-            <h3 className="text-[clamp(1.5rem,2.5vw,2rem)] font-black tracking-tight leading-[1.1] text-foreground group-hover:text-foreground/75 transition-colors">
-              {vedette.title}
-            </h3>
-            {vedette.excerpt ? (
-              <p className="mt-3 text-[15px] md:text-[16px] leading-relaxed text-gray-700 line-clamp-3">
-                {vedette.excerpt}
-              </p>
-            ) : null}
-            <div className="mt-4 flex items-center gap-3 text-[12px] text-gray-600">
-              {vedette.author?.name ? (
-                <span className="font-semibold">{vedette.author.name}</span>
-              ) : null}
-              {vedette.publishedAt ? (
-                <>
-                  <span aria-hidden className="w-1 h-1 rounded-full bg-gray-400" />
-                  <span>{formatDate(vedette.publishedAt)}</span>
-                </>
-              ) : null}
-            </div>
-            </div>
-          </article>
-        </Link>
-
-        {/* Secondaires : liste dense FT-style (rien si la rubrique n'a qu'un article) */}
-        {secondary.length > 0 ? (
-        <div>
-            <ul>
-              {secondary.map((a, idx) => (
-                <li
-                  key={a._id}
-                  className={
-                    'group ' +
-                    (idx < secondary.length - 1 ? 'border-b border-black/8' : '')
-                  }
-                >
-                  <Link
-                    href={`/articles/${a.slug.current}`}
-                    className="flex items-start gap-4 py-5 first:pt-0 last:pb-0"
-                  >
-                    <div className="relative w-24 h-24 md:w-28 md:h-28 shrink-0 overflow-hidden bg-secondary">
-                      <Image
-                        src={a.mainImage?.url || fallbackImageUrl}
-                        alt={a.mainImage?.alt || a.title}
-                        fill
-                        sizes="112px"
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[10px] uppercase tracking-[0.16em] text-gray-600 font-bold mb-1.5">
-                        {a.isPremium ? (
-                          <span className="text-gold mr-2">Premium</span>
-                        ) : null}
-                        {sectionLabel}
-                      </div>
-                      <h4 className="text-[15px] md:text-[16px] font-bold leading-snug text-foreground group-hover:text-foreground/70 transition-colors line-clamp-3">
-                        {a.title}
-                      </h4>
-                      <div className="mt-2 text-[11px] text-gray-500">
-                        {a.publishedAt ? formatDate(a.publishedAt) : ''}
-                      </div>
-                    </div>
-                  </Link>
-                </li>
-              ))}
-            </ul>
-        </div>
-        ) : null}
-      </div>
+    <section aria-labelledby={titreId} className="pt-11">
+      <EnteteSection id={titreId} titre={sectionLabel} presentation={intro} lien={{ href: sectionPath, texte: 'Tout voir' }} />
+      {cartes.length === 1 ? (
+        <Carte article={cartes[0]!} rubrique={sectionLabel} couchee soudure={SOUDURE_TITRE.couchee} />
+      ) : (
+        <ul className={'grid grid-cols-1 gap-5 lg:gap-6 ' + (cartes.length === 2 ? 'sm:grid-cols-2' : 'md:grid-cols-3')}>
+          {cartes.map((a) => (
+            <li key={a._id} className="flex">
+              <Carte article={a} rubrique={sectionLabel} soudure={cartes.length === 3 ? SOUDURE_TITRE.trois : SOUDURE_TITRE.deux} />
+            </li>
+          ))}
+        </ul>
+      )}
     </section>
   );
 }

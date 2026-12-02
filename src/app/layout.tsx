@@ -61,20 +61,19 @@ const baseMetadata: Metadata = {
     'uranium',
     'FCFA',
   ],
-  // Icône d'onglet (23/11/2026) : un rond parfait, sans bord, en dégradé
-  // argent vers graphite, avec la pyramide blanche du logo officiel. Choix
-  // validé dans le vrai Safari : Safari pose une plaque blanche derrière une
-  // icône trop sombre en mode sombre, et derrière une icône trop claire en
-  // mode clair ; ce dégradé reste net dans les deux modes (le rond noir et le
-  // logo seul sans fond, eux, ne passaient que dans un mode). Safari ignore
-  // les icônes par mode (attribut media, SVG). Traits épaissis à 16 et 32
-  // pixels. « ?v=3 » change l'adresse pour que Safari remplace l'icône déjà en
-  // cache. L'icône iPhone reste carrée : iOS arrondit lui-même ses coins.
+  // Icône d'onglet (02/12/2026, choix de la direction) : carré noir aux coins
+  // arrondis et pyramide blanche épaissie, comme l'icône de TradingView et
+  // comme l'icône iPhone et le logo de la connexion Google. Mesuré dans le
+  // Safari du Mac : noir en mode clair ; en mode sombre, Safari entoure toute
+  // icône foncée d'un fin contour blanc, TradingView compris. L'ancien rond
+  // argent vers graphite (23/11) évitait ce contour mais paraissait gris.
+  // Safari ignore les icônes par mode (attribut media, SVG). « ?v=4 » change
+  // l'adresse pour que Safari remplace l'icône déjà en cache.
   icons: {
     icon: [
-      { url: '/favicon.ico?v=3', sizes: '16x16 32x32 48x48' },
-      { url: '/icone-32.png?v=3', sizes: '32x32', type: 'image/png' },
-      { url: '/icone-192.png?v=3', sizes: '192x192', type: 'image/png' },
+      { url: '/favicon.ico?v=4', sizes: '16x16 32x32 48x48' },
+      { url: '/icone-32.png?v=4', sizes: '32x32', type: 'image/png' },
+      { url: '/icone-192.png?v=4', sizes: '192x192', type: 'image/png' },
     ],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },

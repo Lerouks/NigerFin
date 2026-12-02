@@ -1,88 +1,24 @@
+import { BlocTexte, type Bloc } from '@/components/page/BlocTexte';
+
+const TEXTE_CONTACT: readonly Bloc[] = [
+  { titre: 'Comment nous joindre' },
+  { paragraphe: 'Ce formulaire permet d’écrire à NFI Report pour toute demande relative à nos articles, nos analyses, nos simulateurs financiers ou un partenariat.' },
+  { paragraphe: 'Pour les demandes professionnelles structurées (partenariats stratégiques, interviews, prises de parole, reconnaissance de presse), n’hésitez pas à joindre votre organisation, votre fonction et un descriptif précis du projet.' },
+  { titre: 'Types de demandes que nous traitons' },
+  {
+    liste: [
+      '<strong>Demandes éditoriales</strong> : suggestions de sujets, signalements d’informations, corrections, droits de réponse, demandes de clarification sur un article publié.',
+      '<strong>Partenariats stratégiques</strong> : collaboration éditoriale, co-production de contenus, échange d’expertise sectorielle avec institutions, banques, entreprises et ONG actives au Niger ou en UEMOA.',
+      '<strong>Publicité et partenariats</strong> : toute demande d’une entreprise ou d’une institution qui souhaite toucher nos lecteurs (consultez aussi notre page Publicité).',
+      '<strong>Demandes presse</strong> : sollicitations d’interviews, déclarations officielles, communiqués de presse à diffuser, demandes de citations pour d’autres médias.',
+      '<strong>Support abonnés Premium</strong> : une question sur l’abonnement, la facturation, l’accès aux contenus payants, le renouvellement ou un problème technique.',
+      '<strong>Suggestions et retours</strong> : améliorations à apporter au site, aux simulateurs financiers, à la newsletter, à l’offre éditoriale en général.',
+    ],
+  },
+  { titre: 'Confidentialité de vos messages' },
+  { paragraphe: 'Toutes les communications adressées à NFI Report sont traitées de manière confidentielle. Vos données personnelles (nom, email, téléphone) sont conservées uniquement pour répondre à votre demande, pendant une durée maximale de 12 mois. Elles ne sont jamais partagées avec des tiers à des fins commerciales et vous pouvez à tout moment demander leur suppression conformément à notre politique de confidentialité et à la loi nigérienne n° 2017-28 relative à la protection des données à caractère personnel.' },
+];
+
 export function ContactSeoBlock() {
-  return (
-    <section className="bg-white border-t border-black/6">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-20">
-        <div className="prose prose-sm sm:prose-base max-w-none">
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#111] mb-4">
-            Comment nous joindre
-          </h2>
-          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 text-pretty mb-6 text-justify hyphens-auto">
-            Ce formulaire permet d&apos;écrire à NFI Report pour toute demande relative à nos
-            articles, nos analyses, nos simulateurs <span className="whitespace-nowrap">financiers ou un partenariat.</span>
-          </p>
-          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 text-pretty mb-10 text-justify hyphens-auto">
-            Pour les demandes professionnelles structurées (partenariats stratégiques,
-            interviews, prises de parole, reconnaissance de presse), n&apos;hésitez pas à
-            joindre votre organisation, votre fonction et un descriptif précis du projet.
-          </p>
-
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#111] mt-10 mb-4">
-            Types de demandes que nous traitons
-          </h2>
-          <ul className="space-y-3 text-[15px] text-gray-700 mb-10">
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Demandes éditoriales</strong>&nbsp;: suggestions de sujets, signalements
-                d&apos;informations, corrections, droits de réponse, demandes de clarification
-                sur un article publié.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Partenariats stratégiques</strong>&nbsp;: collaboration éditoriale,
-                co-production de contenus, échange d&apos;expertise sectorielle avec
-                institutions, banques, entreprises et ONG actives au Niger ou en UEMOA.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Publicité et sponsoring</strong>&nbsp;: encarts publicitaires display,
-                articles sponsorisés clairement identifiés, newsletters dédiées, partenariats
-                événementiels (consultez aussi notre page Publicité).
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Demandes presse</strong>&nbsp;: sollicitations d&apos;interviews,
-                déclarations officielles, communiqués de presse à diffuser, demandes de
-                citations pour d&apos;autres médias.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Support abonnés Premium</strong>&nbsp;: questions sur l&apos;abonnement,
-                facturation, accès aux contenus payants, renouvellement, problèmes techniques.
-              </span>
-            </li>
-            <li className="flex items-start gap-3">
-              <span className="mt-2 shrink-0 w-1.5 h-1.5 rounded-full bg-gold" />
-              <span className="leading-relaxed">
-                <strong>Suggestions et retours</strong>&nbsp;: améliorations à apporter au site,
-                aux simulateurs financiers, <span className="whitespace-nowrap">à la newsletter,</span>{' '}
-                <span className="whitespace-nowrap">à l&apos;offre éditoriale en général.</span>
-              </span>
-            </li>
-          </ul>
-
-          <h2 className="text-2xl sm:text-3xl font-bold text-[#111] mt-10 mb-4">
-            Confidentialité de vos messages
-          </h2>
-          <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 text-pretty text-justify hyphens-auto">
-            Toutes les communications adressées à NFI Report sont traitées de manière
-            confidentielle. Vos données personnelles (nom, email, téléphone) sont conservées
-            uniquement pour répondre à votre demande, pendant une durée maximale de 12&nbsp;mois.
-            Elles ne sont jamais partagées avec des tiers à des fins commerciales et vous
-            pouvez à tout moment demander leur suppression conformément à notre politique de
-            confidentialité et à la loi nigérienne n°&nbsp;2017-28 sur la protection des données
-            personnelles.
-          </p>
-        </div>
-      </div>
-    </section>
-  );
+  return <BlocTexte blocs={TEXTE_CONTACT} />;
 }

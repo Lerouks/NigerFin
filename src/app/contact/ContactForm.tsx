@@ -2,7 +2,9 @@
 
 import { Turnstile } from '@/components/securite/Turnstile';
 import { useState, useEffect } from 'react';
-import { Mail, Phone, MapPin, Send, Check } from 'lucide-react';
+import { ChevronDown, Send } from 'lucide-react';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { regle } from '@/components/page/texte-regle';
 import { useToast } from '@/components/Toast';
 
 interface ContactSection {
@@ -11,6 +13,10 @@ interface ContactSection {
   display_order: number;
 }
 
+/**
+ * Coordonnées et formulaire de la page Contact (maquette A choisie par Raouf le
+ * 02/12/2026) : liste à filets, champs simples, aucune carte ni icône noire.
+ */
 export function ContactForm() {
   const { show } = useToast();
   const [formData, setFormData] = useState({ name: '', email: '', subject: '', message: '' });
@@ -69,135 +75,108 @@ export function ContactForm() {
     }
   };
 
+  const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
+  const CHAMP = 'w-full min-h-[48px] rounded-lg border border-black/15 bg-white px-4 py-3 text-base text-[#111] placeholder:text-gray-400 focus:outline-hidden focus:border-[#111] transition-colors';
+  const LIBELLE = 'block text-[14px] font-medium text-[#111] mb-1.5';
+  // Courriel et téléphone : zone à toucher de 44 px de haut, on les touche pour écrire ou appeler.
+  const LIEN = 'inline-flex min-h-[44px] items-center text-[#111] underline decoration-black/20 underline-offset-4 hover:decoration-black transition-colors';
+  const heures = hoursText.split('|').map((ligne) => {
+    const morceaux = ligne.trim().split(/\s*:\s*/);
+    return { jour: morceaux[0] || '', horaire: morceaux.slice(1).join(':') || '' };
+  });
+
   return (
-    <div className="min-h-screen bg-background">
-      {/* Hero */}
-      <section className="bg-[#0d0d0d] text-white py-20 md:py-24 relative overflow-hidden">
-        <div className="absolute inset-0 hero-grid-pattern" />
-        <div className="absolute top-0 inset-x-0 h-[2px] bg-linear-to-r from-transparent via-gold/40 to-transparent" />
-        <div className="absolute -bottom-20 right-0 w-72 h-72 bg-gold/3 rounded-full blur-3xl" />
-
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 relative">
-          <div className="inline-flex items-center gap-2.5 mb-4">
-            <span className="text-[11px] tracking-[0.2em] uppercase text-gold/60 font-semibold">Contact</span>
-          </div>
-          <h1 className="text-4xl md:text-5xl mb-4 leading-[1.1]">Parlons ensemble</h1>
-          <p className="text-[16px] text-white/40 max-w-xl leading-relaxed">
-            Une question, une suggestion ou une opportunité de partenariat ? Notre équipe est à votre écoute.
-          </p>
-        </div>
-      </section>
-
-      {/* Content */}
-      <section className="py-16 md:py-24">
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-12">
-            {/* Contact Info */}
-            <div className="lg:col-span-1 space-y-6">
-              <div className="space-y-6">
-                {[
-                  { icon: MapPin, label: 'Adresse', content: address.split('\n').map((line, i) => <span key={i}>{i > 0 && <br />}{line}</span>) },
-                  { icon: Mail, label: 'Email', content: <a href={`mailto:${email}`} className="text-gray-600 text-sm hover:text-gold transition-colors">{email}</a> },
-                  { icon: Phone, label: 'Téléphone', content: <a href={`tel:${phone.replace(/\s/g, '')}`} className="text-gray-600 text-sm hover:text-gold transition-colors">{phone}</a> },
-                ].map(({ icon: Icon, label, content }) => (
-                  <div key={label} className="flex items-start gap-4 group">
-                    <div className="w-10 h-10 bg-[#111] text-white rounded-xl flex items-center justify-center shrink-0 group-hover:bg-gold transition-colors duration-300">
-                      <Icon className="w-4 h-4" />
-                    </div>
-                    <div className="min-w-0 flex-1">
-                      <h3 className="font-semibold mb-1">{label}</h3>
-                      <p className="text-gray-600 text-sm">{content}</p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              <div className="bg-white p-5 rounded-xl border border-black/6 relative overflow-hidden">
-                <div className="absolute top-0 inset-x-0 h-[2px] bg-linear-to-r from-transparent via-gold/20 to-transparent" />
-                <h3 className="font-bold mb-3">Heures d&apos;ouverture</h3>
-                <div className="space-y-2 text-sm text-gray-600">
-                  {hoursText.split('|').map((line, i) => {
-                    const parts = line.trim().split(/\s*:\s*/);
-                    const label = parts[0] || '';
-                    const value = parts.slice(1).join(':') || '';
-                    return (
-                      <div key={i} className="flex justify-between">
-                        <span>{label}</span>
-                        <span className="font-medium text-gray-700">{value}</span>
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
+    <div className="border-t border-black/8">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
+        <section aria-labelledby="contact-coordonnees">
+          <h2 id="contact-coordonnees" className={H2}>Nos coordonnées</h2>
+          <dl className="mt-4 border-t border-black/10">
+            <div className="border-b border-black/10 py-3">
+              <dt className="text-[13px] text-gray-500">Adresse</dt>
+              <dd className="mt-0.5 text-[16px] leading-relaxed text-[#111] whitespace-pre-line">{address}</dd>
             </div>
+            <div className="border-b border-black/10 py-3">
+              <dt className="text-[13px] text-gray-500">E-mail</dt>
+              <dd className="text-[16px]"><a href={`mailto:${email}`} className={LIEN}>{email}</a></dd>
+            </div>
+            <div className="border-b border-black/10 py-3">
+              <dt className="text-[13px] text-gray-500">Téléphone</dt>
+              <dd className="text-[16px]"><a href={`tel:${phone.replace(/\s/g, '')}`} className={LIEN}>{phone}</a></dd>
+            </div>
+            <div className="border-b border-black/10 py-3">
+              <dt className="text-[13px] text-gray-500">Heures d’ouverture</dt>
+              <dd className="mt-1 space-y-1 text-[15px]">
+                {heures.map((h) => (
+                  <span key={h.jour} className="flex justify-between gap-4">
+                    <span className="text-gray-600">{h.jour}</span>
+                    <span className="font-medium text-[#111] tabular-nums">{h.horaire}</span>
+                  </span>
+                ))}
+              </dd>
+            </div>
+          </dl>
+        </section>
 
-            {/* Form */}
-            <div className="lg:col-span-2">
-              {submitted ? (
-                <div className="text-center py-20 bg-white border border-black/6 rounded-2xl animate-fade-in-up">
-                  <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-5">
-                    <Check className="w-7 h-7 text-emerald-500" />
-                  </div>
-                  <h2 className="text-2xl mb-3 font-bold">Message envoyé</h2>
-                  <p className="text-gray-600 mb-8">Merci pour votre message.</p>
-                  <button
-                    onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', subject: '', message: '' }); }}
-                    className="bg-[#111] text-white px-8 py-3 rounded-xl hover:bg-[#222] transition-colors text-[14px]"
-                  >
-                    Envoyer un autre message
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="bg-white rounded-2xl p-7 md:p-9 border border-black/6 space-y-5 relative overflow-hidden">
-                  <div className="absolute top-0 inset-x-0 h-[2px] bg-linear-to-r from-transparent via-gold/20 to-transparent" />
-                  <h2 className="text-2xl font-bold mb-2">Envoyez-nous un message</h2>
-                  <p className="text-gray-500 mb-6">Remplissez le formulaire ci-dessous et nous reviendrons vers vous rapidement.</p>
-
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <div>
-                      <label htmlFor="name" className="block text-sm font-medium mb-2">Nom complet</label>
-                      <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className="w-full border border-black/8 rounded-xl px-4 py-2.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base" placeholder="Votre nom" />
-                    </div>
-                    <div>
-                      <label htmlFor="email" className="block text-sm font-medium mb-2">Email</label>
-                      <input id="email" type="email" required value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className="w-full border border-black/8 rounded-xl px-4 py-2.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base" placeholder="votre@email.com" />
-                    </div>
-                  </div>
-
+        <section aria-labelledby="contact-message" className="lg:col-span-2">
+          {submitted ? (
+            <div className="max-w-2xl">
+              <h2 id="contact-message" className={H2}>Message envoyé</h2>
+              <p className="mt-3 text-[16px] leading-relaxed text-gray-600">Merci pour votre message.</p>
+              <button
+                onClick={() => { setSubmitted(false); setFormData({ name: '', email: '', subject: '', message: '' }); }}
+                className="mt-6 inline-flex min-h-[44px] items-center rounded-lg bg-[#111] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#333] transition-colors"
+              >
+                Envoyer un autre message
+              </button>
+            </div>
+          ) : (
+            <form onSubmit={handleSubmit} className="max-w-2xl">
+              <h2 id="contact-message" className={H2}>Envoyez-nous un message</h2>
+              <ReglageLignes>
+                <p className="mt-3 text-[15px] md:text-[16px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={regle('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')} />
+              </ReglageLignes>
+              <div className="mt-6 space-y-5">
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
-                    <label htmlFor="subject" className="block text-sm font-medium mb-2">Sujet</label>
-                    <select id="subject" required value={formData.subject} onChange={(e) => setFormData(prev => ({ ...prev, subject: e.target.value }))} className="w-full border border-black/8 rounded-xl px-4 py-2.5 bg-background focus:outline-hidden focus:ring-2 focus:ring-gold/10 transition-all text-base">
+                    <label htmlFor="name" className={LIBELLE}>Nom complet</label>
+                    <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className={CHAMP} placeholder="Votre nom" />
+                  </div>
+                  <div>
+                    <label htmlFor="email" className={LIBELLE}>Email</label>
+                    <input id="email" type="email" required value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className={CHAMP} placeholder="votre@email.com" />
+                  </div>
+                </div>
+                <div>
+                  <label htmlFor="subject" className={LIBELLE}>Sujet</label>
+                  <div className="relative">
+                    <select id="subject" required value={formData.subject} onChange={(e) => setFormData(prev => ({ ...prev, subject: e.target.value }))} className={`${CHAMP} appearance-none pr-11`}>
                       <option value="">Choisir un sujet</option>
                       <option value="general">Question générale</option>
                       <option value="partenariat">Partenariat / Publicité</option>
-                      <option value="redaction">Proposition d&apos;article</option>
+                      <option value="redaction">Proposition d’article</option>
                       <option value="technique">Support technique</option>
                       <option value="abonnement">Abonnement Premium</option>
                     </select>
+                    <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                   </div>
-
-                  <div>
-                    <label htmlFor="message" className="block text-sm font-medium mb-2">Message</label>
-                    <textarea id="message" required rows={6} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className="w-full border border-black/8 rounded-xl px-4 py-3 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 resize-none transition-all text-base" placeholder="Votre message..." />
-                  </div>
-
-                  {error && (
-                    <div role="alert" className="bg-red-50 border border-red-200 text-red-700 text-sm rounded-lg px-4 py-3">
-                      {error}
-                    </div>
-                  )}
-
-                  <Turnstile onJeton={setJeton} tour={tour} action="contact" />
-                  <button type="submit" disabled={loading} className="bg-[#111] text-white px-7 py-3 rounded-xl hover:bg-[#222] transition-all duration-200 flex items-center gap-2 text-[14px] disabled:opacity-50 active:scale-[0.98] font-medium">
-                    <Send className="w-4 h-4" />
-                    {loading ? 'Envoi...' : 'Envoyer le message'}
-                  </button>
-                </form>
-              )}
-            </div>
-          </div>
-        </div>
-      </section>
+                </div>
+                <div>
+                  <label htmlFor="message" className={LIBELLE}>Message</label>
+                  <textarea id="message" required rows={6} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className={`${CHAMP} resize-none`} placeholder="Votre message…" />
+                </div>
+                {error && (
+                  <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
+                )}
+                <Turnstile onJeton={setJeton} tour={tour} action="contact" />
+                <button type="submit" disabled={loading} className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#111] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#333] transition-colors disabled:opacity-50">
+                  <Send className="w-4 h-4" aria-hidden="true" />
+                  {loading ? 'Envoi…' : 'Envoyer le message'}
+                </button>
+              </div>
+            </form>
+          )}
+        </section>
+      </div>
     </div>
   );
 }

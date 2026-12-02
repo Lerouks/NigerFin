@@ -1,17 +1,4 @@
 import { NAV_ENTRIES } from '@/lib/navigation';
-import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
-
-/** Texte passé au régleur des lignes (même méthode que les titres de l'accueil). */
-export function regle(texte: string): { __html: string } {
-  return {
-    __html: souderPronomsEtAdverbes(typographieFr(texte)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-  };
-}
-
-/** Plusieurs phrases, chacune sur sa ligne (span.phrase en bloc, vu par le régleur). */
-export function phrasesReglees(phrases: string[]): { __html: string } {
-  return { __html: phrases.map((p) => `<span class="phrase block">${regle(p).__html}</span>`).join('') };
-}
 
 /**
  * Phrase courte des rubriques qui n'ont pas de sous-titre dans le menu

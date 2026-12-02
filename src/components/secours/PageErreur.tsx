@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { RefreshCw } from 'lucide-react';
-import { EnTeteSecours } from './EnTeteSecours';
+import { EnTetePage } from '@/components/page/EnTetePage';
 import { ListeRubriques } from './ListeRubriques';
 
 /**
@@ -14,7 +14,7 @@ import { ListeRubriques } from './ListeRubriques';
 export function PageErreur({ reset }: { reset: () => void }) {
   return (
     <div className="min-h-[70vh] bg-background">
-      <EnTeteSecours titre="Page indisponible" phrase={['Elle n\'a pas pu s\'afficher.', 'Réessayez dans un instant.']}>
+      <EnTetePage titre="Page indisponible" phrase={['Elle n\'a pas pu s\'afficher.', 'Réessayez dans un instant.']}>
         <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
           <button
             type="button"
@@ -28,7 +28,7 @@ export function PageErreur({ reset }: { reset: () => void }) {
             Retour à l’accueil <span aria-hidden="true">→</span>
           </Link>
         </div>
-      </EnTeteSecours>
+      </EnTetePage>
       <ListeRubriques />
     </div>
   );

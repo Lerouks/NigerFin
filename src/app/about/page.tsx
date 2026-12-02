@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
-import { AboutHero } from './AboutHero';
-import { AboutContent } from './AboutContent';
+import { EnTetePage } from '@/components/page/EnTetePage';
+import { AProposCorps } from './AProposCorps';
 import { AboutSeoBlock } from './AboutSeoBlock';
 import { fetchLegalSections } from '@/lib/legal-sections';
 
@@ -8,7 +8,7 @@ export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: 'À propos : notre mission et notre équipe',
-  description: "Découvrez la mission, les valeurs et les fondateurs de NFI Report, source d'information économique et financière du Niger et de l'Afrique.",
+  description: "Découvrez la mission et la couverture de NFI Report, source d'information économique et financière du Niger et de l'Afrique de l'Ouest.",
   alternates: { canonical: '/about' },
   openGraph: {
     title: 'À propos : notre mission et notre équipe',
@@ -54,8 +54,14 @@ export default async function AboutPage() {
   const sections = dbSections.length > 0 ? dbSections : FALLBACK_SECTIONS;
   return (
     <div className="min-h-screen bg-background">
-      <AboutHero />
-      <AboutContent sections={sections} />
+      {/* « qui fait avancer l'Afrique » : 11,24 em, « L'information économique » : 12,15 em (Inter 700, -0,025 em). */}
+      <EnTetePage
+        code="À propos"
+        titre={['L’information économique', 'qui fait avancer l’Afrique']}
+        largeurEm={12.4}
+        phrase="Votre source d’information économique et financière pour le Niger et l’Afrique de l’Ouest."
+      />
+      <AProposCorps sections={sections} />
       <AboutSeoBlock />
     </div>
   );

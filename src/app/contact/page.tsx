@@ -1,4 +1,5 @@
 import type { Metadata } from 'next';
+import { EnTetePage } from '@/components/page/EnTetePage';
 import { ContactForm } from './ContactForm';
 import { ContactSeoBlock } from './ContactSeoBlock';
 
@@ -18,9 +19,14 @@ export const metadata: Metadata = {
 
 export default function ContactPage() {
   return (
-    <>
+    <div className="min-h-screen bg-background">
+      <EnTetePage
+        code="Contact"
+        titre="Parlons ensemble"
+        phrase="Une question, une suggestion ou une opportunité de partenariat ? Notre équipe est à votre écoute."
+      />
       <ContactForm />
       <ContactSeoBlock />
-    </>
+    </div>
   );
 }

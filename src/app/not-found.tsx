@@ -2,8 +2,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { EnteteSection } from '@/components/home/EnteteSection';
-import { EnTeteSecours } from '@/components/secours/EnTeteSecours';
-import { regle } from '@/components/secours/textes';
+import { EnTetePage } from '@/components/page/EnTetePage';
+import { regle } from '@/components/page/texte-regle';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { getAllArticles } from '@/lib/articles';
 import { rubriqueDuMenu } from '@/lib/navigation';
@@ -35,11 +35,11 @@ export default async function NotFound() {
   }
   return (
     <div className="min-h-[70vh] bg-background">
-      <EnTeteSecours code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
+      <EnTetePage code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
         <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline">
           Retour à l’accueil <span aria-hidden="true">→</span>
         </Link>
-      </EnTeteSecours>
+      </EnTetePage>
       {articles.length > 0 ? (
         <section aria-labelledby="secours-dernieres" className="border-t border-black/8">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 md:pt-12 pb-16 md:pb-24">

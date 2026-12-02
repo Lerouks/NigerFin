@@ -1,3 +1,4 @@
+import { VariationDuJour } from '@/components/data/VariationDuJour';
 import { getCoursDuJour, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
 import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { MentionCours } from './MentionCours';
@@ -14,9 +15,6 @@ import { SourcesDesCours, type SourceDeCours } from './SourcesDesCours';
  * La page Marchés, qui l'ouvrait aussi, est supprimée le 02/12/2026 : son
  * détail (séance de la BRVM, devises de la BCEAO) se replie sous cette carte.
  */
-
-const NB = '\u00a0';
-const MOINS = '\u2212';
 
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
@@ -53,25 +51,6 @@ function separation(index: number, total: number): string {
     index % colonnesLarges === 0 ? 'lg:border-l-0 lg:pl-0' : 'lg:border-l lg:pl-4',
     total === 7 ? (index === 0 ? 'xl:border-l-0 xl:pl-0' : 'xl:border-l xl:pl-4') : '',
   ].join(' ');
-}
-
-function LigneVariation({ cours }: { cours: Cours }) {
-  if (cours.mention) {
-    return <p className="mt-0.5 text-[13px] text-gray-500">{cours.mention}</p>;
-  }
-  const v = cours.variation;
-  if (v === null) return null;
-  if (Math.abs(v) < 0.005) {
-    return <p className="mt-0.5 text-[13px] text-gray-500">inchangé</p>;
-  }
-  const hausse = v > 0;
-  return (
-    <p className={`mt-0.5 text-[13px] font-semibold tabular-nums ${hausse ? 'text-emerald-700' : 'text-red-700'}`}>
-      <span aria-hidden="true">{hausse ? '▲' : '▼'} </span>
-      <span className="sr-only">{hausse ? 'En hausse de' : 'En baisse de'} </span>
-      {`${hausse ? '+' : MOINS}${nombre(Math.abs(v), 2)}${NB}%`}
-    </p>
-  );
 }
 
 /** Courbe d'un mois, à l'échelle du temps ; le dernier point est marqué. */
@@ -148,7 +127,8 @@ export async function CoursDuJour() {
               </span>
               <span className="text-[13px] text-gray-500">{c.unite}</span>
             </p>
-            <LigneVariation cours={c} />
+            {/* Le même affichage que l'encadré de l'accueil et des articles (02/12/2026). */}
+            <VariationDuJour variation={c.variation} mention={c.mention} className="mt-0.5 block text-[13px]" />
             {c.date && c.date < plusRecente ? (
               <p className="text-[12px] text-gray-400">au {dateCourte(c.date)}</p>
             ) : null}

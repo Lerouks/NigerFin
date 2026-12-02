@@ -22,7 +22,9 @@ const TELEPHONE = /\+\d{3}(?:[ \u00a0\u202f]\d{2}){4}/g;
 /** Texte suivi d'une page (Publicité) : réglé comme une phrase, adresses et numéros d'un seul tenant. */
 export function regleTexte(texte: string): { __html: string } {
   const html = regle(texte).__html
-    .replace(TELEPHONE, (m) => `<span class="whitespace-nowrap">${m}</span>`)
+    // Espaces insécables dans le numéro : le régleur coupe aux espaces ordinaires,
+    // même dans un span insécable (« +227 » seul en fin de ligne, vu le 02/12/2026).
+    .replace(TELEPHONE, (m) => `<span class="whitespace-nowrap">${m.replace(/[ \u202f]/g, '\u00a0')}</span>`)
     .replace(COURRIEL_OU_SITE, (m) => `<span class="whitespace-nowrap">${m}</span>`);
   return { __html: html };
 }

@@ -20,8 +20,9 @@ import {
  * pour relancer un relevé manqué sans attendre le lendemain).
  *
  * Il ajoute la séance du jour aux historiques du Composite et de BOA Niger
- * (page Finance), et range la séance complète, indices et actions, pour la
- * page Marchés (25/11/2026). Une séance encore ouverte, déjà enregistrée, ou un
+ * (cours du jour de Finance), et range la séance complète, indices et actions,
+ * pour le volet « La séance de la BRVM » de Finance (page Marchés du 25/11 au
+ * 02/12/2026). Une séance encore ouverte, déjà enregistrée, ou un
  * jour férié (la page répète la dernière séance) ne change rien.
  */
 
@@ -99,7 +100,6 @@ export async function releverBrvm(): Promise<BilanReleveBrvm> {
     // Le cache des séances d'abord, puis les pages qui les affichent.
     revalidateTag('brvm-seances', { expire: 0 });
     revalidatePath('/finance');
-    revalidatePath('/marches');
   }
 
   return {

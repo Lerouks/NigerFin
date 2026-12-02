@@ -5,8 +5,8 @@ import { releverBrvm } from '@/lib/releve-brvm';
 
 /**
  * Relancer à la main le relevé de la BRVM (même travail que la tâche planifiée
- * du soir), pour rattraper une séance manquée ou remplir la page Marchés sans
- * attendre le lendemain. Réservé à l'administration.
+ * du soir), pour rattraper une séance manquée ou remplir le volet BRVM de
+ * Finance sans attendre le lendemain. Réservé à l'administration.
  *
  * POST /api/admin/releve-brvm
  */

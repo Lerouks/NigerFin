@@ -11,7 +11,7 @@ import {
   clesDeLaRubrique,
   rubriqueDuMenu,
 } from '@/lib/navigation';
-import { readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SECTION_META, etiquettesDeRubriques } from '@/lib/sections';
 
@@ -112,14 +112,50 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     expect(NAV_ENTRIES.map((e) => e.key)).toContain('niger');
   });
 
-  it('Marchés et Niger restent accessibles depuis le pied de page', () => {
-    expect(FOOTER_ENTRIES.map((e) => e.key)).toContain('marches');
+  it('Niger reste dans le pied de page ; Marchés en sort avec sa page (02/12/2026)', () => {
+    expect(FOOTER_ENTRIES.map((e) => e.key)).not.toContain('marches');
     expect(FOOTER_ENTRIES.map((e) => e.key)).toContain('niger');
   });
 
-  it('Marchés et Niger restent indexés dans le sitemap', () => {
-    expect(SITEMAP_ENTRIES.map((e) => e.path)).toContain('/marches');
+  it('Niger reste indexé dans le sitemap et le plan du site ; /marches n\'y est plus', () => {
+    expect(SITEMAP_ENTRIES.map((e) => e.path)).not.toContain('/marches');
     expect(SITEMAP_ENTRIES.map((e) => e.path)).toContain('/niger');
+  });
+
+  it('la page Marchés est supprimée (02/12/2026) : /marches renvoie vers Finance, qui garde la séance de la BRVM et les devises', () => {
+    // Choix de Raouf : « supprime totalement la page marché », puis « 8 cours +
+    // détail replié » et « B · Deux volets ».
+    const racine = process.cwd();
+    expect(existsSync(join(racine, 'src', 'app', 'marches', 'page.tsx'))).toBe(false);
+    const config = readFileSync(join(racine, 'next.config.js'), 'utf8');
+    expect(config).toMatch(/source: '\/marches',\s*destination: '\/finance',\s*permanent: true/);
+    const finance = readFileSync(join(racine, 'src', 'app', 'finance', 'page.tsx'), 'utf8');
+    expect(finance).toContain('<SeanceBrvm />');
+    expect(finance).toContain('<DevisesBceao />');
+  });
+
+  it('les liens vers les cours de Finance visent des ancres qui existent', () => {
+    const lire = (...chemin: string[]) => readFileSync(join(process.cwd(), 'src', ...chemin), 'utf8');
+    expect(lire('components', 'finance', 'CoursDuJour.tsx')).toContain('id="cours-du-jour"');
+    expect(lire('components', 'finance', 'SeanceBrvm.tsx')).toContain('id="seance-brvm"');
+    expect(lire('components', 'finance', 'DevisesBceao.tsx')).toContain('id="devises-bceao"');
+    expect(lire('components', 'MarketDataWidget.tsx')).toContain('href="/finance#cours-du-jour"');
+    const institutions = lire('data', 'institutions-finance.ts');
+    expect(institutions).toContain("href: '/finance#cours-du-jour'");
+    expect(institutions).toContain("href: '/finance#seance-brvm'");
+  });
+
+  it('plus aucun lien du site ne mène à /marches', () => {
+    const src = join(process.cwd(), 'src');
+    const fichiers = (readdirSync(src, { recursive: true }) as string[]).filter(
+      (f) => /\.(tsx?|mdx?)$/.test(f) && !f.includes('__tests__'),
+    );
+    for (const f of fichiers) {
+      const texte = readFileSync(join(src, f), 'utf8');
+      expect(texte, f).not.toMatch(/href[=:]\s*\{?\s*["'`]\/marches(?:["'`?#/])/);
+      // Ni rafraîchissement d'une page qui n'existe plus.
+      expect(texte, f).not.toMatch(/revalidatePath\(\s*["'`]\/marches["'`]/);
+    }
   });
 
   it('l\'Atlas /entreprises est fondu dans la page Niger : redirection permanente, ni pied de page ni sitemap', () => {

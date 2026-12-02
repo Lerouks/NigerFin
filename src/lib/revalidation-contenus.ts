@@ -13,7 +13,7 @@ import { APPRENDRE_CACHE_TAG } from '@/lib/apprendre/cache';
  * jusqu'à l'expiration du cache, une heure plus tard.
  */
 
-const RUBRIQUES_ARTICLES = ['/economie', '/finance', '/apprendre', '/marches', '/niger'] as const;
+const RUBRIQUES_ARTICLES = ['/economie', '/finance', '/apprendre', '/niger'] as const;
 
 export const PAGES_LEGALES = [
   '/mentions-legales',

@@ -12,8 +12,8 @@ import {
   analyserToutesLesActions,
   construireSeanceComplete,
 } from '@/lib/brvm-seances';
-import { palmares } from '@/components/marches/SeanceBrvm';
-import { lignesDevises } from '@/components/marches/DevisesBceao';
+import { palmares } from '@/components/finance/SeanceBrvm';
+import { lignesDevises } from '@/components/finance/DevisesBceao';
 import { lignesNewsletter, sourcesNewsletter } from '@/lib/newsletter/market-sync';
 import type { Cours } from '@/lib/cours-du-jour';
 
@@ -198,6 +198,16 @@ describe('Le franc CFA face aux devises', () => {
     expect(dollar.valeur).toBe(599.87);
     expect(dollar.variation).toBeCloseTo(0.2557, 3);
     expect(lignes.find((l) => l.libelle.startsWith('100'))!.valeur).toBeCloseTo(376.51, 2);
+  });
+
+  it('ne garde que les cinq grandes monnaies, et met le naira de la tuile juste après le dollar (02/12/2026)', () => {
+    const jours = [{ date: '2026-12-01', devises: { 'Dollar us': 601.41, 'Yuan chinois': 90.24, 'Livre sterling': 785.17, 'Yen japonais': 3.7619, 'Franc suisse': 713.54, 'Rand sud-africain': 34.682 } }];
+    expect(lignesDevises(jours).map((l) => l.libelle)).toEqual(['Euro', 'Dollar américain', 'Yuan chinois', 'Livre sterling', '100\u00a0yens japonais']);
+    const avecNaira = lignesDevises(jours, { valeur: 43.66, variation: -0.95, date: '2026-12-01' });
+    expect(avecNaira.map((l) => l.libelle)).toEqual(['Euro', 'Dollar américain', '100\u00a0nairas', 'Yuan chinois', 'Livre sterling', '100\u00a0yens japonais']);
+    expect(avecNaira[2]).toEqual({ libelle: '100\u00a0nairas', valeur: 43.66, variation: -0.95 });
+    // Un naira d'un autre jour que le tableau porte sa propre date.
+    expect(lignesDevises(jours, { valeur: 43.5, variation: null, date: '2026-11-28' })[2]!.date).toBe('2026-11-28');
   });
 
   it('ne donne aucune variation sans jour précédent, et rien sans cours', () => {

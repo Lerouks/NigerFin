@@ -1,7 +1,10 @@
 import type { Metadata } from 'next';
 import { CategoryHero } from '@/components/CategoryHero';
 import { CoursDuJour } from '@/components/finance/CoursDuJour';
+import { DevisesBceao } from '@/components/finance/DevisesBceao';
+import { OuvrirSurAncre } from '@/components/finance/OuvrirSurAncre';
 import { QuiFaitQuoi } from '@/components/finance/QuiFaitQuoi';
+import { SeanceBrvm } from '@/components/finance/SeanceBrvm';
 import { HubFooter } from '@/components/HubFooter';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getArticlesByCategory, getArticleViewRanking } from '@/lib/articles';
@@ -26,11 +29,19 @@ export default async function FinancePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 pb-14 md:pb-20">
         {/*
           Les cours du jour (24/11/2026), sources officielles et taux de la BCEAO
-          depuis le 25/11/2026, puis « Le système financier de l'UEMOA » : une carte
-          noire avec les neuf logos, la fiche de chacun s'ouvrant dessous (26/11/2026).
+          depuis le 25/11/2026. Dessous, fermés à l'arrivée, la séance de la BRVM et
+          les devises de la BCEAO, repris de la page Marchés supprimée le 02/12/2026
+          (choix de Raouf : « 8 cours + détail replié », présentation « B · Deux
+          volets »). Puis « Le système financier de l'UEMOA » : une carte noire avec
+          les neuf logos, la fiche de chacun s'ouvrant dessous (26/11/2026).
         */}
         <div className="mb-12 md:mb-16 space-y-6 md:space-y-8">
-          <CoursDuJour lienTousLesCours />
+          <div className="space-y-3">
+            <CoursDuJour />
+            <SeanceBrvm />
+            <DevisesBceao />
+          </div>
+          <OuvrirSurAncre />
           <QuiFaitQuoi institutions={institutions} {...TEXTES_QUI_FAIT_QUOI} />
         </div>
         <SectionArticlesFiltered

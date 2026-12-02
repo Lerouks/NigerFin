@@ -119,7 +119,6 @@ export async function GET(request: NextRequest) {
 
   // Revalidate pages that display market data
   revalidatePath('/');
-  revalidatePath('/marches');
 
   const updated = results.filter((r) => r.status === 'updated').length;
   const errors = results.filter((r) => r.status === 'error').length;

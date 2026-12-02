@@ -16,8 +16,8 @@ export const SECTION_META: Record<string, { label: string; path: string }> =
  * accueille (choix de Raouf, 01/12/2026), jamais à une page qui n'est plus une
  * rubrique :
  * - « marches » garde son libellé, Marchés, et ouvre Finance avec le thème
- *   Marchés déjà choisi dans « Trier et filtrer ». La page /marches, elle, reste
- *   en 200 (pied de page) : seul le lien de TAG change de destination.
+ *   Marchés déjà choisi dans « Trier et filtrer ». La page /marches, elle, est
+ *   supprimée le 02/12/2026 et renvoie vers /finance (next.config.js).
  * - « entreprises » s'affiche Niger et ouvre la page Niger : les articles sur
  *   les entreprises y sont rangés, à côté du mur des logos.
  */

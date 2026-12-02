@@ -1,4 +1,3 @@
-import Link from 'next/link';
 import { getCoursDuJour, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
 import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { MentionCours } from './MentionCours';
@@ -12,7 +11,8 @@ import { SourcesDesCours, type SourceDeCours } from './SourcesDesCours';
  * Une tuile dont la source est en panne disparaît ; le bloc entier disparaît
  * s'il ne reste que l'euro. Les sources s'ouvrent par le bouton « Sources »
  * (choix de Raouf le 24/11/2026, à la place d'un paragraphe sous les tuiles).
- * Le même bloc ouvre la page Marchés (sans le lien « Tous les cours »).
+ * La page Marchés, qui l'ouvrait aussi, est supprimée le 02/12/2026 : son
+ * détail (séance de la BRVM, devises de la BCEAO) se replie sous cette carte.
  */
 
 const NB = '\u00a0';
@@ -119,7 +119,7 @@ function sourcesDesCours(cours: Cours[]): SourceDeCours[] {
   return cours.map((c) => ({ cours: c.libelle, source: paragrapheFr(c.source, 24) }));
 }
 
-export async function CoursDuJour({ lienTousLesCours = false }: { lienTousLesCours?: boolean } = {}) {
+export async function CoursDuJour() {
   const cours = await getCoursDuJour();
   if (cours.length < 2) return null;
 
@@ -127,7 +127,7 @@ export async function CoursDuJour({ lienTousLesCours = false }: { lienTousLesCou
   const plusRecente = dates.at(-1)!;
 
   return (
-    <section aria-labelledby="cours-du-jour-titre" className="rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
+    <section id="cours-du-jour" aria-labelledby="cours-du-jour-titre" className="scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
       <header className="relative flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id="cours-du-jour-titre" className="text-[18px] sm:text-[19px] font-bold tracking-tight text-[#111]">
@@ -156,18 +156,6 @@ export async function CoursDuJour({ lienTousLesCours = false }: { lienTousLesCou
           </div>
         ))}
       </div>
-
-      {lienTousLesCours ? (
-        <p className="mt-5 border-t border-black/8 pt-4 text-right">
-          <Link
-            href="/marches"
-            className="inline-flex items-center gap-1 text-[14px] font-semibold text-[#111] underline-offset-4 hover:underline"
-          >
-            Tous les cours
-            <span aria-hidden="true">→</span>
-          </Link>
-        </p>
-      ) : null}
 
     </section>
   );

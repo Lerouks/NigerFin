@@ -6,7 +6,7 @@ export const revalidate = 86400;
 
 export const metadata: Metadata = {
   title: 'Plan du site : toutes les rubriques',
-  description: 'Retrouvez l\'ensemble des pages et rubriques de NFI Report : économie, finance, marchés, simulateurs, éducation et plus.',
+  description: 'Retrouvez l\'ensemble des pages et rubriques de NFI Report : économie, finance, simulateurs, éducation et plus.',
   alternates: { canonical: '/plan-du-site' },
 };
 
@@ -103,9 +103,9 @@ export default function PlanDuSitePage() {
             <h2 className="text-2xl sm:text-3xl font-bold text-[#111] mb-4">À propos de ce plan du site</h2>
             <p className="text-[15px] sm:text-[16px] leading-relaxed text-gray-700 mb-6 text-justify hyphens-auto">
               Ce plan du site recense l&apos;ensemble des pages publiques de NFI Report,
-              organisées par thématique pour faciliter votre navigation. Il couvre nos cinq
-              rubriques éditoriales principales (Économie, Finance, Marchés, Entreprises,
-              Niger), notre section dédiée à l&apos;éducation financière, nos simulateurs
+              organisées par thématique pour faciliter votre navigation. Il couvre nos trois
+              rubriques éditoriales principales (Économie, Finance et Niger), notre
+              section dédiée à l&apos;éducation financière, nos simulateurs
               (emprunt, intérêts simples et composés, salaire, budget familial,
               indices économiques), ainsi que toutes les pages
               transactionnelles <span className="whitespace-nowrap">et institutionnelles du site.</span>

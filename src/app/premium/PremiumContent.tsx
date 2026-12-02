@@ -10,13 +10,9 @@ import {
 import { BILLING_OPTIONS, formatPrice, PREMIUM_MONTHLY_PRICE } from '@/config/pricing';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 
+// « Cours marchés » retiré le 02/12/2026 : la capture montrait la page Marchés,
+// supprimée, et les cours du jour sont gratuits dans Finance, pas réservés à Premium.
 const SCREENSHOTS = [
-  {
-    src: '/premium/marches.webp',
-    alt: 'Page Marchés - cours BRVM, devises, matières premières',
-    label: 'Cours marchés',
-    desc: 'Cours BRVM, devises FCFA / EUR / USD et matières premières (or, pétrole, uranium) mis à jour plusieurs fois par jour. Les chiffres qui pèsent sur votre pouvoir d’achat et vos placements.',
-  },
   {
     src: '/premium/article-premium.webp',
     alt: 'Article Premium - Banques nigériennes sous pression',

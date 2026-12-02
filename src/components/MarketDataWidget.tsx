@@ -86,7 +86,7 @@ export function MarketDataWidget() {
           <MentionCours />
         </p>
         <p className="mt-2">
-          <Link href="/marches" className="font-semibold text-[#111] underline-offset-4 hover:underline">
+          <Link href="/finance#cours-du-jour" className="font-semibold text-[#111] underline-offset-4 hover:underline">
             Tous les cours et leurs sources
           </Link>
         </p>

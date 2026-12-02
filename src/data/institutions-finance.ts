@@ -47,7 +47,7 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
       'Elle fixe les règles que suivent les banques, la microfinance et le mobile money.',
     ],
     site: { libelle: 'Le site de la BCEAO', url: 'https://www.bceao.int' },
-    lienInterne: { libelle: 'Les cours du jour', href: '/marches' },
+    lienInterne: { libelle: 'Les cours du jour', href: '/finance#cours-du-jour' },
   },
   {
     id: 'uemoa',
@@ -82,7 +82,7 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
       // nombre de sociétés cotées lu dans le dernier relevé.
     ],
     site: { libelle: 'Le site de la BRVM', url: 'https://www.brvm.org' },
-    lienInterne: { libelle: 'La séance du jour', href: '/marches' },
+    lienInterne: { libelle: 'La séance du jour', href: '/finance#seance-brvm' },
   },
   {
     id: 'amf-umoa',

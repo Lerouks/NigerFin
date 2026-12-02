@@ -214,7 +214,7 @@ export async function enregistrerSeancesBrvm(
   if (error) throw new Error(`Enregistrement des séances BRVM (${historique}) : ${error.message}`);
 }
 
-// ─── Séance complète (page Marchés, 25/11/2026) ──────────────────────────────
+// ─── Séance complète (volet BRVM de Finance ; page Marchés jusqu'au 02/12/2026) ─
 
 export interface IndiceBrvm {
   nom: string;

@@ -1,12 +1,14 @@
 import { lireSeanceComplete, SYMBOLE_BOA_NIGER, type ActionBrvm, type SeanceComplete } from '@/lib/brvm-seances';
 import { dateLongueFr } from '@/lib/cours-du-jour';
+import { Repli } from './Repli';
 
 /**
- * « La séance de la BRVM » (page Marchés, 25/11/2026) : les quatre grands
- * indices, les plus fortes hausses et baisses, BOA Niger, et toutes les actions
- * cotées, tels que la BRVM les publie après la clôture. La séance est relevée
- * chaque soir de séance par /api/cron/releve-brvm ; plus vieille que dix jours,
- * elle n'est plus affichée.
+ * « La séance de la BRVM » : les quatre grands indices, les plus fortes hausses
+ * et baisses, BOA Niger, et toutes les actions cotées, tels que la BRVM les
+ * publie après la clôture. Faite pour la page Marchés le 25/11/2026, repliée
+ * sous les cours du jour de la page Finance depuis la suppression de Marchés
+ * (02/12/2026). La séance est relevée chaque soir de séance par
+ * /api/cron/releve-brvm ; plus vieille que dix jours, elle n'est plus affichée.
  */
 
 const NB = ' ';
@@ -78,7 +80,8 @@ function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[]
   );
 }
 
-export function TableauSeance({ seance }: { seance: SeanceComplete }) {
+/** Le détail de la séance, sans titre : le titre est porté par le bloc qui le contient. */
+function CorpsSeance({ seance }: { seance: SeanceComplete }) {
   const indices = INDICES.map((i) => ({ ...i, valeur: seance.indices.find((x) => i.nom.test(x.nom)) }))
     .filter((i) => i.valeur)
     .map((i) => ({ libelle: i.libelle, ...i.valeur! }));
@@ -87,16 +90,9 @@ export function TableauSeance({ seance }: { seance: SeanceComplete }) {
   const actions = [...seance.actions].sort((a, b) => a.symbole.localeCompare(b.symbole));
 
   return (
-    <section aria-labelledby="brvm-titre" className="rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <h2 id="brvm-titre" className="text-[18px] sm:text-[19px] font-bold tracking-tight text-[#111]">
-          La séance de la BRVM
-        </h2>
-        <p className="text-[13px] text-gray-500">séance du {dateLongueFr(seance.date)}</p>
-      </header>
-
+    <div className="space-y-6">
       {indices.length > 0 ? (
-        <div className="mt-5 grid grid-cols-2 gap-y-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-y-5 lg:grid-cols-4">
           {indices.map((i, index) => (
             <div
               key={i.libelle}
@@ -123,7 +119,7 @@ export function TableauSeance({ seance }: { seance: SeanceComplete }) {
       ) : null}
 
       {seance.capitalisationActions || seance.valeurTransactions ? (
-        <dl className="mt-6 grid grid-cols-1 gap-3 border-t border-black/8 pt-4 text-[14px] sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 border-t border-black/8 pt-4 text-[14px] sm:grid-cols-2">
           {seance.capitalisationActions ? (
             <div>
               <dt className="text-[13px] text-gray-500">Capitalisation des actions</dt>
@@ -140,7 +136,7 @@ export function TableauSeance({ seance }: { seance: SeanceComplete }) {
       ) : null}
 
       {boan ? (
-        <div className="mt-6 rounded-lg bg-gray-50 px-4 py-3">
+        <div className="rounded-lg bg-gray-50 px-4 py-3">
           <p className="text-[14px] font-semibold text-[#111]">{`Bank${NB}of${NB}Africa${NB}Niger`}</p>
           <p className="text-[13px] text-gray-500">la seule société nigérienne cotée</p>
           <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
@@ -152,12 +148,12 @@ export function TableauSeance({ seance }: { seance: SeanceComplete }) {
         </div>
       ) : null}
 
-      <div className="mt-6 grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
         <ListeActions titre="Plus fortes hausses" actions={hausses} />
         <ListeActions titre="Plus fortes baisses" actions={baisses} />
       </div>
 
-      <details className="group mt-6 border-t border-black/8 pt-4">
+      <details className="group border-t border-black/8 pt-4">
         <summary className="cursor-pointer list-none text-[14px] font-semibold text-[#111] [&::-webkit-details-marker]:hidden">
           <span className="underline-offset-4 group-hover:underline">{`Les ${actions.length} actions cotées`}</span>
           <span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-90">›</span>
@@ -188,20 +184,25 @@ export function TableauSeance({ seance }: { seance: SeanceComplete }) {
         </table>
       </details>
 
-      <p className="mt-5 text-[13px] text-gray-500">
+      <p className="text-[13px] text-gray-500">
         Cours de clôture publiés par la{' '}
         <a href="https://www.brvm.org/fr/cours-actions/0" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
           BRVM
         </a>
         .
       </p>
-    </section>
+    </div>
   );
 }
 
+/** Le volet « La séance de la BRVM », fermé sous les cours du jour de Finance ; ancre #seance-brvm. */
 export async function SeanceBrvm({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
   const seance = await lireSeanceComplete().catch(() => null);
   if (!seance) return null;
   if (Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(seance.date) > 10 * JOUR_MS) return null;
-  return <TableauSeance seance={seance} />;
+  return (
+    <Repli id="seance-brvm" titre="La séance de la BRVM" date={`séance du ${dateLongueFr(seance.date)}`}>
+      <CorpsSeance seance={seance} />
+    </Repli>
+  );
 }

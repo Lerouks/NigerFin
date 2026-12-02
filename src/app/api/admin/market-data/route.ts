@@ -35,7 +35,6 @@ const UpdateBody = z.object({
 
 function revalidateMarketPages() {
   revalidatePath('/');
-  revalidatePath('/marches');
 }
 
 // GET: list all market data (admin only)

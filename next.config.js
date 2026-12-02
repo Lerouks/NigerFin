@@ -57,6 +57,13 @@ const nextConfig = {
         permanent: true,
       },
       {
+        // La page Marchés est supprimée (choix de Raouf, 02/12/2026) : les cours
+        // du jour, la séance de la BRVM et les devises de la BCEAO sont dans Finance.
+        source: '/marches',
+        destination: '/finance',
+        permanent: true,
+      },
+      {
         source: '/niger/entreprises-strategiques',
         destination: '/niger#entreprises',
         permanent: true,

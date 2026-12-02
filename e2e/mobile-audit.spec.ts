@@ -9,7 +9,6 @@ const PAGES = [
   { name: 'articles', path: '/articles' },
   { name: 'economie', path: '/economie' },
   { name: 'finance', path: '/finance' },
-  { name: 'marches', path: '/marches' },
   { name: 'niger', path: '/niger' },
   { name: 'education', path: '/education' },
   { name: 'entreprises', path: '/entreprises' },

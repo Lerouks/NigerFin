@@ -7,7 +7,7 @@ const PAGES = [
   { name: 'articles', path: '/articles' },
   { name: 'pricing', path: '/pricing' },
   { name: 'premium', path: '/premium' },
-  { name: 'marches', path: '/marches' },
+  { name: 'finance', path: '/finance' },
   { name: 'education', path: '/education' },
   { name: 'connexion', path: '/connexion' },
   { name: 'inscription', path: '/inscription' },

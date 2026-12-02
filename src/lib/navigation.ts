@@ -10,9 +10,11 @@
  * silencieuse. Tout se declare desormais ICI, une seule fois.
  *
  * REGLE D'OR : on renomme des LIBELLES, jamais des CHEMINS.
- * Deux exceptions datées, décidées par Raouf le 25/11/2026 avant l'ouverture du
- * site au public : /apprendre (ex-/education) et /simulateurs (ex-/outils et
- * /outil/*). Les anciennes adresses renvoient vers les nouvelles (next.config.js).
+ * Exceptions datées, décidées par Raouf avant l'ouverture du site au public :
+ * /apprendre (ex-/education) et /simulateurs (ex-/outils et /outil/*) le
+ * 25/11/2026 ; /entreprises fondue dans /niger le 24/11/2026 ; /marches
+ * supprimée et renvoyée vers /finance le 02/12/2026. Les anciennes adresses
+ * renvoient vers les nouvelles (next.config.js).
  * Aucune URL existante ne doit changer, aucune redirection n'est a ecrire. Les
  * `path` ci-dessous sont figes ; seuls les `label` sont du ressort editorial.
  */
@@ -134,20 +136,22 @@ export const NAVIGATION: NavigationEntry[] = [
 
   // --- Hors barre de navigation, mais toujours vivants ---
   {
-    // Marches sort de la barre, la PAGE RESTE en 200 et n'est JAMAIS redirigee.
-    // Ses articles remontent dans Finance, via la facette « Marches & BRVM ».
-    // La cle reste dans SECTION_META (voir sections.ts) pour que les liens de
-    // tag deja publies continuent de fonctionner, en pointant vers /finance.
-    // Precedent : le Wall Street Journal regroupe « Markets & Finance » sous
-    // /finance tout en gardant Economy separee.
+    // Marchés sort de la barre le 24/11/2026, puis la PAGE est supprimée le
+    // 02/12/2026 (choix de Raouf : « supprime totalement la page marché […] quand
+    // on va faire un truc marché ça sera un truc finance ») : /marches renvoie
+    // (308, next.config.js) vers /finance, où la séance de la BRVM et les devises
+    // se replient sous les cours du jour. Elle quitte donc le pied de page, le
+    // sitemap et le plan du site. La clé reste : c'est la rubrique d'articles en
+    // base, rangée dans Finance via la facette « Marchés et BRVM » (SECTION_META
+    // dans sections.ts, RUBRIQUE_DE_RANGEMENT ci-dessous).
     key: 'marches',
     label: 'Marchés',
     path: '/marches',
     order: 6,
     register: 'comprendre',
     inNav: false,
-    inFooter: true,
-    inSitemap: true,
+    inFooter: false,
+    inSitemap: false,
     isEditorial: false,
   },
   {

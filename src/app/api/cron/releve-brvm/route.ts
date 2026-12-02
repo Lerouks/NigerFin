@@ -6,7 +6,7 @@ import { releverBrvm } from '@/lib/releve-brvm';
 /**
  * Relevé quotidien de la BRVM (vercel.json : 17 h UTC, du lundi au vendredi,
  * après la clôture de 15 h 30) : historiques du BRVM Composite et de BOA Niger
- * pour les cours du jour, séance complète pour la page Marchés. Le travail est
+ * pour les cours du jour, séance complète pour le volet BRVM de Finance. Le travail est
  * dans src/lib/releve-brvm.ts, partagé avec /api/admin/releve-brvm.
  */
 export const maxDuration = 60;

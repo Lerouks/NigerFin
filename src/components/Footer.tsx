@@ -59,9 +59,8 @@ export function Footer() {
             {/*
               Rubriques DERIVEES de la source unique navigation.ts. Les six liens
               etaient ecrits a la main ici, et divergeaient deja du Header (les
-              simulateurs manquaient). Le pied de page est aussi le refuge des
-              deux pages sorties de la barre principale, Marches et Niger, qui
-              restent ainsi accessibles et indexees.
+              simulateurs manquaient). La page Marchés, qui n'était plus que dans
+              le pied de page, est supprimée le 02/12/2026 (renvoi vers Finance).
             */}
             <ul className="space-y-2.5 text-[13px]">
               {FOOTER_ENTRIES.map((entry) => (

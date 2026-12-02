@@ -15,7 +15,6 @@ const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const TARGETS = [
   { src: 'premium/article-premium.png', maxWidth: 900 },
   { src: 'premium/outil-budget.png', maxWidth: 900 },
-  { src: 'premium/marches.png', maxWidth: 900 },
   { src: 'images/mockup-phone.png', maxWidth: 800 },
   { src: 'newsletter/citation-001-schweitzer.jpeg', maxWidth: 1080 },
   { src: 'og-image.png', maxWidth: 1200 },

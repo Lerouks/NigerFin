@@ -99,7 +99,6 @@ export async function POST() {
   }
 
   revalidatePath('/');
-  revalidatePath('/marches');
 
   const updated = results.filter((r) => r.status === 'updated').length;
   const errors = results.filter((r) => r.status === 'error').length;

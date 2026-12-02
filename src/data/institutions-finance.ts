@@ -1,7 +1,8 @@
 /**
  * Les neuf institutions de la carte « Le système financier de l'UEMOA », dans
- * la page Finance (/finance#institutions), dans l'ordre de la rangée de logos
- * (choix de Raouf du 26/11/2026 : « Carte noire dans la page », « Compact »).
+ * la page Finance (/finance#institutions), dans l'ordre de la grille de logos
+ * (carte blanche depuis le 02/12/2026, choix de Raouf : « B · Logos avec
+ * rôle » ; avant, une carte noire, choisie le 26/11/2026).
  *
  * Les textes sont ceux de la page vérifiée le 25/11/2026 (sites des
  * institutions) ; quelques phrases ont été retournées le 26/11/2026, sans en
@@ -10,10 +11,9 @@
  * (BCEAO, relevé de la BRVM) ou les prend à l'INS, et ne montre rien d'incertain
  * ni d'antérieur à 2025 (règle de Raouf, 26/11/2026).
  *
- * Logos : fichiers des sites officiels, en deux versions dans
- * public/logos/institutions/ : `<id>.png` (couleurs d'origine, fond transparent)
- * et `<id>-sur-noir.png` (écritures sombres passées en blanc, couleurs gardées,
- * jamais de carré blanc dessous).
+ * Logos : fichiers des sites officiels, dans public/logos/institutions/,
+ * `<id>.png` (couleurs d'origine, fond transparent). Les versions « sur noir »
+ * de la carte noire ont été retirées le 02/12/2026 avec elle.
  */
 
 export interface InstitutionFinance {
@@ -22,7 +22,7 @@ export interface InstitutionFinance {
   nomComplet: string;
   /** Le rôle en quelques mots, sous le sigle de la tuile. */
   role: string;
-  /** Dimensions réelles des deux fichiers de logo (identiques pour les deux versions). */
+  /** Dimensions réelles du fichier de logo. */
   logo: { largeur: number; hauteur: number };
   /** Une phrase par élément : un début de phrase ne reste jamais en bout de ligne. */
   presentation: string[];

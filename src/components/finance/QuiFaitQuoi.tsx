@@ -48,18 +48,24 @@ function largeurOptique(logo: { largeur: number; hauteur: number }, surface: num
   return Math.round(largeur);
 }
 
-function Logo({ institution, version, telephone, ordi }: { institution: InstitutionAffichee; version: 'clair' | 'sur-noir'; telephone: number; ordi: number }) {
+/**
+ * Logo d'une institution, en couleurs d'origine. Il passe de sa taille de
+ * téléphone à sa taille d'ordinateur selon la largeur de l'écran dans la fiche,
+ * selon celle de la carte dans la grille (`grille`).
+ */
+function Logo({ institution, telephone, ordi, grille = false }: { institution: InstitutionAffichee; telephone: number; ordi: number; grille?: boolean }) {
   const { id, logo } = institution;
   return (
     <span
-      className="relative block w-[var(--l-tel)] max-w-full lg:w-[var(--l-ordi)]"
+      data-logo
+      className={`relative block w-[var(--l-tel)] max-w-full ${grille ? '@min-[400px]:w-[var(--l-ordi)]' : 'lg:w-[var(--l-ordi)]'}`}
       style={{ '--l-tel': `${telephone}px`, '--l-ordi': `${ordi}px`, aspectRatio: `${logo.largeur} / ${logo.hauteur}` } as CSSProperties}
     >
       <Image
-        src={`/logos/institutions/${id}${version === 'sur-noir' ? '-sur-noir' : ''}.png`}
+        src={`/logos/institutions/${id}.png`}
         alt=""
         fill
-        sizes={`(max-width: 1023px) ${telephone}px, ${ordi}px`}
+        sizes={`(max-width: ${grille ? 465 : 1023}px) ${telephone}px, ${ordi}px`}
         className="object-contain"
       />
     </span>
@@ -123,7 +129,6 @@ function Fiche({
           <span className="flex h-[50px] w-[86px] shrink-0 items-center md:h-[70px] md:w-[136px]">
             <Logo
               institution={institution}
-              version="clair"
               telephone={largeurOptique(institution.logo, 2500, 50, 86)}
               ordi={largeurOptique(institution.logo, 5400, 70, 136)}
             />
@@ -206,13 +211,24 @@ type DocumentAvecTransitions = Document & { startViewTransition?: (rappel: () =>
 /**
  * « Le système financier de l'UEMOA », dans la page Finance sous les cours du
  * jour (choix de Raouf, 26/11/2026 : « je voulais que ça fasse partie de la
- * page finance », puis « Carte noire dans la page » et « Compact » ; l'ancien
- * titre « Qui fait quoi dans la finance » jugé « amateur »). Une carte
- * noire avec les neuf logos en couleurs officielles, sur une rangée sur
- * ordinateur et en 3 × 3 sur téléphone ; la fiche claire de l'institution
- * choisie s'ouvre juste dessous, une pointe vers son logo. Les neuf fiches
- * sont dans la page dès le serveur (lisibles par les moteurs de recherche),
- * une seule est montrée, et l'adresse suit la fiche ouverte (#bceao).
+ * page finance » ; l'ancien titre « Qui fait quoi dans la finance » jugé
+ * « amateur »).
+ *
+ * Depuis le 02/12/2026, une carte blanche comme celles du dessus, et non plus
+ * la carte noire du 26/11 (Raouf : « pq le fond est noir c moche », « pas tt
+ * sur la meme ligne bref propre » ; maquette choisie : « B · Logos avec
+ * rôle »). Chaque logo est suivi de son sigle et de son rôle, le rôle toujours
+ * sur une seule ligne : une liste sur téléphone, deux colonnes sur tablette,
+ * trois sur ordinateur. Les colonnes suivent la largeur de la carte, pas celle
+ * de l'écran (requêtes de conteneur) : le rôle le plus long, « La banque
+ * centrale des huit pays », mesure 212 px, et chaque seuil lui laisse sa
+ * place. Sous 288 px de carte (téléphones de 320 px), le rôle passe sous le
+ * logo et le sigle plutôt que de finir sur deux ou trois mots.
+ *
+ * La fiche claire de l'institution choisie s'ouvre juste dessous, une pointe
+ * vers son logo. Les neuf fiches sont dans la page dès le serveur (lisibles
+ * par les moteurs de recherche), une seule est montrée, et l'adresse suit la
+ * fiche ouverte (#bceao).
  */
 export function QuiFaitQuoi({
   institutions,
@@ -243,7 +259,8 @@ export function QuiFaitQuoi({
     const racine = section.current;
     const bouton = ouverte ? document.getElementById(`logo-${ouverte}`) : null;
     if (!racine || !bouton) return setEncoche(null);
-    const r = bouton.getBoundingClientRect();
+    // La pointe vise le logo lui-même, pas le milieu de sa case.
+    const r = (bouton.querySelector('[data-logo]') ?? bouton).getBoundingClientRect();
     setEncoche(Math.round(r.left + r.width / 2 - racine.getBoundingClientRect().left));
   }, [ouverte]);
 
@@ -304,16 +321,25 @@ export function QuiFaitQuoi({
 
   return (
     <section ref={section} id="institutions" aria-labelledby="institutions-titre" className="relative scroll-mt-20 lg:scroll-mt-32">
-      <div className="rounded-xl bg-[#0b0b0c] px-4 py-5 text-white sm:px-6 sm:py-6">
+      {/* Même carte que « Les cours du jour » : la largeur de son contenu décide des colonnes. */}
+      <div className="@container rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
         <AjusteurLignes>
-          <h2 id="institutions-titre" className="text-[18px] sm:text-[19px] font-bold tracking-tight">
+          {/* En 18 px, le titre mesure 278 px : sur les téléphones de 320 px, sa taille suit la
+              largeur de la carte pour tenir sur une ligne (sinon « de l'UEMOA » finissait seul). */}
+          <h2 id="institutions-titre" className="text-[length:clamp(16px,6.3cqw,18px)] sm:text-[19px] font-bold tracking-tight text-[#111]">
             {titre}
           </h2>
-          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-[#c9ccd1]">{intro}</p>
+          <p className="mt-1.5 max-w-2xl text-[15px] leading-relaxed text-gray-600">{intro}</p>
         </AjusteurLignes>
-        <p className="mt-1 text-[13px] text-[#8a8e95] [text-wrap:balance]">{aide}</p>
+        <p className="mt-1 text-[13px] text-gray-500 [text-wrap:balance]">{aide}</p>
 
-        <div className="mt-4 grid grid-cols-3 gap-1 sm:gap-2 lg:grid-cols-9" role="group" aria-label="Les institutions">
+        {/* Un filet au-dessus de chaque case : le premier rang souligne l'introduction,
+            et une case seule en bas de deux colonnes ne laisse aucun trait dans le vide. */}
+        <div
+          className="mt-4 grid grid-cols-1 @min-[664px]:grid-cols-2 @min-[1068px]:grid-cols-3"
+          role="group"
+          aria-label="Les institutions"
+        >
           {institutions.map((institution) => {
             const choisie = ouverte === institution.id;
             return (
@@ -324,24 +350,28 @@ export function QuiFaitQuoi({
                 aria-expanded={choisie}
                 aria-controls={`fiche-${institution.id}`}
                 onClick={() => changer(choisie ? null : institution.id)}
-                className={`flex min-w-0 flex-col items-center gap-2.5 rounded-lg px-1 pt-3 pb-2 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                  choisie ? 'bg-white/[0.08]' : 'hover:bg-white/[0.05]'
+                className={`grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 border-t border-black/[0.08] px-1 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] @min-[288px]:gap-y-0 @min-[400px]:grid-cols-[80px_minmax(0,1fr)] @min-[400px]:gap-x-3 @min-[400px]:px-2 @min-[664px]:px-2.5 @min-[664px]:py-3.5 @min-[664px]:@max-[1068px]:even:border-l @min-[1068px]:grid-cols-[96px_minmax(0,1fr)] @min-[1068px]:gap-x-3.5 @min-[1068px]:px-3.5 @min-[1068px]:py-4 @min-[1068px]:[&:not(:nth-child(3n+1))]:border-l ${
+                  choisie ? 'bg-black/[0.035]' : 'hover:bg-black/[0.02]'
                 }`}
               >
-                <span className="flex h-[44px] w-full items-center justify-center lg:h-[50px]">
+                <span className="row-start-1 flex h-9 items-center justify-center @min-[288px]:row-span-2 @min-[400px]:h-11">
                   <Logo
                     institution={institution}
-                    version="sur-noir"
-                    telephone={largeurOptique(institution.logo, 2000, 40, 92)}
-                    ordi={largeurOptique(institution.logo, 2600, 46, 112)}
+                    grille
+                    telephone={largeurOptique(institution.logo, 1150, 34, 64)}
+                    ordi={largeurOptique(institution.logo, 2200, 42, 96)}
                   />
                 </span>
-                <span className={`relative pb-1.5 text-center text-[12px] leading-tight sm:text-[12.5px] ${choisie ? 'text-white' : 'text-[#8a8e95]'}`}>
+                <span className="relative col-start-2 row-start-1 justify-self-start pb-0.5 text-[15px] font-semibold leading-tight text-[#111] @min-[288px]:self-end">
                   {institution.sigle}
                   <span
                     aria-hidden="true"
-                    className={`absolute inset-x-0 bottom-0 h-[2px] origin-center bg-white transition-transform duration-200 ${choisie ? 'scale-x-100' : 'scale-x-0'}`}
+                    className={`absolute inset-x-0 bottom-0 h-[2px] origin-left bg-[#111] transition-transform duration-200 ${choisie ? 'scale-x-100' : 'scale-x-0'}`}
                   />
+                </span>
+                {/* Jamais sur deux lignes : chaque seuil de la grille garde 212 px au rôle le plus long. */}
+                <span className="col-span-2 row-start-2 whitespace-nowrap text-[13px] leading-snug text-gray-500 @min-[288px]:col-span-1 @min-[288px]:col-start-2 @min-[288px]:self-start @min-[400px]:text-[13.5px]">
+                  {institution.role}
                 </span>
               </button>
             );

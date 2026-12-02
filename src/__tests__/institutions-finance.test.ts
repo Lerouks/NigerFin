@@ -4,10 +4,10 @@ import { join } from 'node:path';
 import { INSTITUTIONS_FINANCE } from '@/data/institutions-finance';
 
 /**
- * « QUI FAIT QUOI DANS LA FINANCE » (carte noire de la page Finance, choix de
- * Raouf du 26/11/2026, et non une page à part)
+ * « QUI FAIT QUOI DANS LA FINANCE » (carte de la page Finance, choix de
+ * Raouf du 26/11/2026, et non une page à part ; carte blanche depuis le 02/12)
  *
- * Ce qui doit tenir : les deux versions de chaque logo réellement présentes,
+ * Ce qui doit tenir : le logo de chaque institution réellement présent,
  * aux dimensions déclarées ; aucun texte qui cite une année antérieure à 2025 ;
  * la carte dans la page Finance, et l'ancienne adresse qui y renvoie.
  */
@@ -26,12 +26,10 @@ describe('Qui fait quoi dans la finance', () => {
     expect(new Set(ids).size).toBe(9);
   });
 
-  it.each(INSTITUTIONS_FINANCE.map((i) => [i.id, i] as const))('%s : logo clair et logo sur noir présents, aux bonnes dimensions', (id, institution) => {
-    for (const suffixe of ['', '-sur-noir']) {
-      const chemin = join(process.cwd(), 'public', 'logos', 'institutions', `${id}${suffixe}.png`);
-      expect(existsSync(chemin), chemin).toBe(true);
-      expect(dimensionsPng(chemin)).toEqual(institution.logo);
-    }
+  it.each(INSTITUTIONS_FINANCE.map((i) => [i.id, i] as const))('%s : logo présent, aux bonnes dimensions', (id, institution) => {
+    const chemin = join(process.cwd(), 'public', 'logos', 'institutions', `${id}.png`);
+    expect(existsSync(chemin), chemin).toBe(true);
+    expect(dimensionsPng(chemin)).toEqual(institution.logo);
   });
 
   it('aucun texte ne cite une année antérieure à 2025 (règle de Raouf, 26/11/2026)', () => {

@@ -1,36 +1,78 @@
+import Image from 'next/image';
 import Link from 'next/link';
-import { ArrowRight } from 'lucide-react';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { EnteteSection } from '@/components/home/EnteteSection';
+import { EnTeteSecours } from '@/components/secours/EnTeteSecours';
+import { regle } from '@/components/secours/textes';
+import { fallbackImageUrl } from '@/data/mock-data';
+import { getAllArticles } from '@/lib/articles';
+import { rubriqueDuMenu } from '@/lib/navigation';
+import { SECTION_META } from '@/lib/sections';
+import { formatDate } from '@/lib/utils';
+import type { Article } from '@/types';
 
-export default function NotFound() {
+/** « Économie · 17 avril 2026 », comme dans « Dernières actualités » de l'accueil. */
+function metaArticle(a: Article): string {
+  const cle = rubriqueDuMenu(a.sections?.[0] ?? a.category);
+  return [a.isPremium ? 'Premium' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
+    .filter(Boolean)
+    .join(' · ');
+}
+
+/**
+ * Page 404, maquette A « Pour continuer à lire », choisie par Raouf le
+ * 02/12/2026 : alignée à gauche comme les rubriques, sans grand « 404 » en
+ * filigrane, puis les trois derniers articles. Le lecteur arrivé par un vieux
+ * lien partagé repart avec un article. Si la base ne répond pas, la liste
+ * disparaît et la page reste propre.
+ */
+export default async function NotFound() {
+  let articles: Article[] = [];
+  try {
+    articles = (await getAllArticles(1, 3)).articles;
+  } catch {
+    articles = [];
+  }
   return (
-    <div className="min-h-[70vh] bg-background flex items-center justify-center">
-      <div className="text-center px-4">
-        <div className="mb-8">
-          <span className="text-[120px] md:text-[160px] font-bold text-black/4 leading-none block">
-            404
-          </span>
-        </div>
-        <h1 className="text-3xl md:text-4xl font-bold mb-4 -mt-16">Page introuvable</h1>
-        <p className="text-gray-500 text-[15px] mb-8 max-w-md mx-auto leading-relaxed">
-          La page que vous recherchez n&apos;existe pas ou a été déplacée. Retournez à
-          l&apos;accueil pour continuer votre lecture.
-        </p>
-        <div className="flex flex-col sm:flex-row gap-3 justify-center">
-          <Link
-            href="/"
-            className="inline-flex items-center justify-center gap-2 bg-[#111] text-white px-7 py-3 rounded-full hover:bg-[#333] transition-colors text-[14px]"
-          >
-            Retour à l&apos;accueil
-            <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link
-            href="/contact"
-            className="inline-flex items-center justify-center gap-2 border border-black/10 px-7 py-3 rounded-full hover:bg-black/5 transition-colors text-[14px]"
-          >
-            Nous contacter
-          </Link>
-        </div>
-      </div>
+    <div className="min-h-[70vh] bg-background">
+      <EnTeteSecours code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
+        <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline">
+          Retour à l’accueil <span aria-hidden="true">→</span>
+        </Link>
+      </EnTeteSecours>
+      {articles.length > 0 ? (
+        <section aria-labelledby="secours-dernieres" className="border-t border-black/8">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 md:pt-12 pb-16 md:pb-24">
+            <EnteteSection id="secours-dernieres" titre="Dernières actualités" lien={{ href: '/articles', texte: 'Tous les articles' }} />
+            <ul className="grid grid-cols-1 lg:grid-cols-3 gap-x-8">
+              {articles.map((a, i) => (
+                <li key={a._id} className={i < articles.length - 1 ? 'border-b border-black/8 lg:border-b-0' : undefined}>
+                  <Link href={`/articles/${a.slug.current}`} className="group flex lg:block items-start gap-4 py-4 lg:py-0">
+                    <div className="relative w-24 min-[375px]:w-[120px] lg:w-full aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
+                      <Image
+                        src={a.mainImage?.url || fallbackImageUrl}
+                        alt={a.mainImage?.alt || a.title}
+                        fill
+                        sizes="(min-width: 1024px) 400px, 120px"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
+                    </div>
+                    <div className="flex-1 min-w-0 lg:mt-3">
+                      <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(a)}</p>
+                      <ReglageLignes>
+                        <h3
+                          className="text-[16px] lg:text-[17px] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors"
+                          dangerouslySetInnerHTML={regle(a.title)}
+                        />
+                      </ReglageLignes>
+                    </div>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
     </div>
   );
 }

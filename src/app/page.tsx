@@ -7,7 +7,7 @@ import { MarketRail } from '@/components/MarketRail';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { EnteteSection, TITRE_SECTION } from '@/components/home/EnteteSection';
 import { CARTES_PAR_RUBRIQUE, HomeRubriqueSection } from '@/components/home/HomeRubriqueSection';
-import { SimulateursAccueil } from '@/components/home/SimulateursAccueil';
+import { PracticalTools } from '@/components/PracticalTools';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { getAllArticles, getLatestBySection } from '@/lib/articles';
@@ -266,18 +266,6 @@ export default async function HomePage() {
         </div>
       </section>
 
-      {/* Simulateurs : un encadré simple, sans partage gratuit et Premium. */}
-      <section
-        aria-labelledby="home-simulateurs-heading"
-        className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12"
-      >
-        <SimulateursAccueil />
-      </section>
-
-      {/* Place de l'offre : entre les simulateurs et la lettre, réglée à
-          l'étape 6 du plan (gratuit d'abord ou Premium). Rien tant qu'elle
-          n'est pas décidée. */}
-
       {/* Lettre d'information */}
       <section
         aria-labelledby="home-newsletter-heading"
@@ -288,6 +276,10 @@ export default async function HomePage() {
         </h2>
         <NewsletterForm />
       </section>
+
+      {/* Simulateurs (gratuits et Premium), remis comme avant à la demande de
+          Raouf le 02/12/2026 : « le truc des simulateur remet comme c'etait ». */}
+      <PracticalTools />
     </div>
   );
 }

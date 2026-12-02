@@ -164,7 +164,10 @@ export function PracticalTools({ avecEnTete = true }: { avecEnTete?: boolean } =
             <span className="text-[11px] tracking-[0.15em] uppercase text-gray-500 block mb-3">
               Simulateurs
             </span>
-            <h2 className="text-3xl md:text-4xl mb-4">Calculez, simulez, anticipez</h2>
+            {/* Sur téléphone, la taille suit la largeur de l'écran pour que le titre
+                tienne sur une ligne : en 30 px, il mesure 402 px et finissait sur
+                « simulez, anticipez » ou « anticipez » seul jusqu'à 440 px (02/12/2026). */}
+            <h2 className="text-[length:clamp(20px,7.35vw_-_2.8px,30px)] leading-[1.2] md:text-4xl mb-4">Calculez, simulez, anticipez</h2>
             <p className="text-gray-500 text-[15px] leading-relaxed">
               {paragrapheFr(
                 'Des calculateurs et simulateurs professionnels conçus pour les investisseurs et professionnels au Niger et en Afrique.',

@@ -15,8 +15,8 @@ export const metadata: Metadata = {
 // Règle éditoriale du 22/11/2026 : aucune promesse (formats, audience
 // « qualifiée », engagements) et aucun chiffre d'audience qui change.
 const INTRO = [
-  'NFI Report couvre l’économie et la finance du Niger et de l’Afrique de l’Ouest, en français, sur son site et sur ses réseaux sociaux.',
-  'Les entreprises et les institutions qui souhaitent toucher cette audience peuvent nous écrire pour en parler.',
+  'NFI Report couvre en français l’économie et la finance de l’Afrique de l’Ouest, à commencer par le Niger.',
+  'Les entreprises et les institutions peuvent nous écrire pour s’adresser à nos lecteurs.',
 ];
 
 const SECOURS = [

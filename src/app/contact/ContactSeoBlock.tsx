@@ -16,7 +16,7 @@ const TEXTE_CONTACT: readonly Bloc[] = [
     ],
   },
   { titre: 'Confidentialité de vos messages' },
-  { paragraphe: 'Toutes les communications adressées à NFI Report sont traitées de manière confidentielle. Vos données personnelles (nom, email, téléphone) sont conservées uniquement pour répondre à votre demande, pendant une durée maximale de 12 mois. Elles ne sont jamais partagées avec des tiers à des fins commerciales et vous pouvez à tout moment demander leur suppression conformément à notre politique de confidentialité et à la loi nigérienne n° 2017-28 relative à la protection des données à caractère personnel.' },
+  { paragraphe: 'Toutes les communications adressées à NFI Report sont traitées de manière confidentielle. Vos données personnelles (nom, email, téléphone) sont conservées uniquement pour répondre à votre demande, pendant une durée maximale de 12 mois. Elles ne sont jamais partagées avec des tiers à des fins commerciales. Vous pouvez demander leur suppression à tout moment, comme le prévoient notre politique de confidentialité et la loi nigérienne n° 2017-28 relative à la protection des données à caractère personnel.' },
 ];
 
 export function ContactSeoBlock() {

@@ -59,7 +59,7 @@ export default async function AboutPage() {
         code="À propos"
         titre={['L’information économique', 'qui fait avancer l’Afrique']}
         largeurEm={12.4}
-        phrase="Votre source d’information économique et financière pour le Niger et l’Afrique de l’Ouest."
+        phrase="Nous expliquons en français l’économie et la finance du Niger."
       />
       <AProposCorps sections={sections} />
       <AboutSeoBlock />

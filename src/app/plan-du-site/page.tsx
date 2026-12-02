@@ -65,10 +65,10 @@ const sections = [
 
 const TEXTE_PLAN: readonly Bloc[] = [
   { titre: 'À propos de ce plan du site' },
-  { paragraphe: 'Ce plan du site recense l’ensemble des pages publiques de NFI Report, organisées par thématique pour faciliter votre navigation. Il couvre nos trois rubriques éditoriales principales (Économie, Finance et Niger), notre section dédiée à l’éducation financière, nos simulateurs (emprunt, intérêts simples et composés, salaire, budget familial, indices économiques), ainsi que toutes les pages transactionnelles et institutionnelles du site.' },
+  { paragraphe: 'Ce plan du site recense l’ensemble des pages publiques de NFI Report, organisées par thématique pour faciliter votre navigation. Il regroupe nos rubriques, nos cours, nos simulateurs et toutes les pages pratiques du site.' },
   { paragraphe: 'Pour les moteurs de recherche, nous publions également un sitemap XML complet à l’adresse <a href="/sitemap.xml" class="text-[#111] underline underline-offset-2">/sitemap.xml</a> qui contient l’ensemble des articles, pages et ressources accessibles. Le sitemap est mis à jour automatiquement à chaque publication d’un nouvel article ou d’une nouvelle catégorie. Vous pouvez aussi consulter notre fichier <a href="/robots.txt" class="text-[#111] underline underline-offset-2">/robots.txt</a> pour les directives destinées aux robots d’indexation.' },
   { titre: 'Comment naviguer efficacement' },
-  { paragraphe: 'Si vous découvrez NFI Report, nous vous recommandons de commencer par la page d’accueil pour découvrir nos derniers articles, puis d’explorer la rubrique qui correspond le plus à vos centres d’intérêt. Pour aller plus loin, les cours de la rubrique Apprendre reprennent les bases de l’argent et des marchés, leçon par leçon.' },
+  { paragraphe: 'Si vous découvrez NFI Report, commencez par la page d’accueil et ses derniers articles, puis explorez la rubrique qui vous intéresse le plus. Pour aller plus loin, les cours de la rubrique Apprendre reprennent les bases de l’argent et des marchés, leçon par leçon.' },
   { paragraphe: 'Si vous cherchez une information précise (un indicateur économique, un cours de marché, une analyse spécifique), utilisez la barre de recherche en haut du site ou consultez directement le sitemap XML qui liste l’ensemble des articles indexés.' },
 ];
 

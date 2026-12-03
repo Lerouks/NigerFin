@@ -1,5 +1,8 @@
 /**
- * Les neuf institutions de la carte « Le système financier de l'UEMOA », dans
+ * Les neuf institutions de la carte « Le système financier de l'UEMOA », puis
+ * ses trois partenaires internationaux (FMI, Banque mondiale, BAD : choix de
+ * Raouf, 03/12/2026, « Oui, groupe à part », sans BIDC, banque de l'AES ni
+ * Banque islamique de développement ; textes à valider par lui), dans
  * la page Apprendre sous les cours depuis le 03/12/2026 (/apprendre#institutions ;
  * avant, dans la page Finance), dans l'ordre de la grille de logos
  * (carte blanche depuis le 02/12/2026, choix de Raouf : « B · Logos avec
@@ -12,9 +15,17 @@
  * (BCEAO, relevé de la BRVM) ou les prend à l'INS, et ne montre rien d'incertain
  * ni d'antérieur à 2025 (règle de Raouf, 26/11/2026).
  *
+ * Les partenaires portent des chiffres fixes, tous datés de 2025 ou après et
+ * sourcés (sources), lus le 03/12/2026 sur les pages de l'institution :
+ * communiqués du FMI du 29/07 et du 08/10/2026, page Niger de la Banque
+ * mondiale (chiffres de septembre 2026), communiqué de la BAD du 19/11/2025.
+ *
  * Logos : fichiers des sites officiels, dans public/logos/institutions/,
  * `<id>.png` (couleurs d'origine, fond transparent). Les versions « sur noir »
- * de la carte noire ont été retirées le 02/12/2026 avec elle.
+ * de la carte noire ont été retirées le 02/12/2026 avec elle. Partenaires
+ * (03/12/2026), rendus en PNG de 360 px de haut : sceau du FMI et logo de la
+ * BAD de Wikimedia Commons (domaine public), emblème du fichier officiel de la
+ * Banque mondiale.
  */
 
 export interface InstitutionFinance {
@@ -30,6 +41,10 @@ export interface InstitutionFinance {
   pourVous: string[];
   site?: { libelle: string; url: string };
   lienInterne?: { libelle: string; href: string };
+  /** « partenaires » : sous le titre « Les partenaires internationaux », après les neuf institutions. */
+  groupe?: 'partenaires';
+  /** D'où viennent les chiffres fixes de la fiche, une phrase par source. */
+  sources?: string[];
 }
 
 export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
@@ -163,5 +178,65 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
     ],
     pourVous: [],
     site: { libelle: 'Le site de la CIMA', url: 'https://cima-afrique.org' },
+  },
+  {
+    id: 'fmi',
+    sigle: 'FMI',
+    nomComplet: 'Fonds monétaire international',
+    role: 'L’appui aux finances de l’État',
+    logo: { largeur: 360, hauteur: 360 },
+    presentation: [
+      'Le Fonds monétaire international, basé à Washington, prête à ses pays membres pour les aider à garder des finances solides, en échange de réformes vérifiées lors de revues régulières.',
+      // Sans « depuis décembre 2021 » : aucune année antérieure à 2025 dans la carte (règle de Raouf, 26/11/2026).
+      // « dont la fin a été repoussée » plutôt que « prolongé jusqu’en » : à 320 px, « jusqu’en décembre 2026. » finissait seul (03/12/2026).
+      'Le Niger suit avec lui un programme appelé facilité élargie de crédit, dont la fin a été repoussée à décembre\u00a02026.',
+    ],
+    pourVous: [
+      'Au 29\u00a0juillet\u00a02026, ce programme avait apporté au Niger environ 342 millions de dollars de prêts.',
+      'En octobre\u00a02026, ses équipes et le Niger se sont entendus sur un nouveau programme de 38 mois, d’environ 203 millions de dollars, pour renforcer les finances publiques et soutenir la croissance tirée par le secteur privé.',
+      'Ses prévisions servent de repère : en octobre\u00a02026, il attendait 7 % de croissance au Niger pour 2026.',
+    ],
+    site: { libelle: 'Le site du FMI', url: 'https://www.imf.org/fr/Home' },
+    groupe: 'partenaires',
+    sources: ['Chiffres : communiqués du FMI du 29\u00a0juillet et du 8\u00a0octobre\u00a02026.'],
+  },
+  {
+    id: 'banque-mondiale',
+    sigle: 'Banque mondiale',
+    nomComplet: 'Groupe de la Banque mondiale',
+    role: 'Le financement du développement',
+    logo: { largeur: 360, hauteur: 360 },
+    presentation: [
+      'La Banque mondiale, basée à Washington, finance par des dons et des prêts à long terme des projets de développement : routes, énergie, eau, santé, agriculture.',
+      'Sa filiale IFC, la Société financière internationale, finance des entreprises privées.',
+    ],
+    pourVous: [
+      // Insécables : « 23 opérations », « BOA Niger » et « 1 000 kilomètres » ne se coupent jamais en fin de ligne. Ordre des secteurs
+      // choisi pour la dernière ligne : « et l’agriculture. » finissait seul de 320 à 375 px (03/12/2026).
+      'En septembre\u00a02026, elle finançait 23\u00a0opérations au Niger, pour 4,6 milliards de dollars de dons et de prêts, surtout dans l’eau, l’énergie, les transports et l’agriculture.',
+      'Elle finance notamment le barrage de Kandadji, qui vise à fournir de l’électricité à plus de 4,5 millions de personnes.',
+      'En septembre\u00a02026, IFC avait 56,8 millions de dollars investis au Niger, dont un financement de BOA\u00a0Niger pour aider les petites entreprises à obtenir des prêts.',
+    ],
+    site: { libelle: 'Le site de la Banque mondiale', url: 'https://www.banquemondiale.org/ext/fr/country/niger' },
+    groupe: 'partenaires',
+    sources: ['Chiffres : page de la Banque mondiale sur le Niger, septembre\u00a02026.'],
+  },
+  {
+    id: 'bad',
+    sigle: 'BAD',
+    nomComplet: 'Banque africaine de développement',
+    role: 'Le développement du continent',
+    logo: { largeur: 689, hauteur: 360 },
+    presentation: [
+      'La Banque africaine de développement, installée à Abidjan, finance des projets dans les pays africains.',
+      'Elle prête aussi par le Fonds africain de développement, son guichet de prêts à conditions très favorables.',
+    ],
+    pourVous: [
+      'Le 31\u00a0octobre\u00a02025, ses projets en cours au Niger dépassaient 663 milliards de francs\u00a0CFA, dans l’énergie, les transports, l’eau, l’agriculture et le numérique.',
+      'En novembre\u00a02025, le Niger a réceptionné plus de 1 000\u00a0kilomètres de fibre optique qu’elle a financés, pour un internet haut débit.',
+    ],
+    site: { libelle: 'Le site de la BAD', url: 'https://www.afdb.org/fr' },
+    groupe: 'partenaires',
+    sources: ['Chiffres : communiqué de la BAD du 19\u00a0novembre\u00a02025.'],
   },
 ];

@@ -26,20 +26,27 @@ const dateCourte = (iso: string) =>
   premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }));
 
 /**
- * Colonnes sur ordinateur : une seule rangée jusqu'à six cours. Sept cours ne
- * tiennent sur une rangée qu'à partir de 1 280 px (en dessous, « BRVM
- * Composite » sortirait de sa colonne) : quatre colonnes entre 1 024 et 1 280 px.
- * Huit cours font deux rangées de quatre, sur tous les ordinateurs : huit
- * colonnes serreraient « 655,957 FCFA » au point de renvoyer l'unité dessous.
+ * Colonnes en pleine largeur : une seule rangée jusqu'à six cours. Sept cours
+ * ne tiennent sur une rangée qu'à partir de 1 160 px de carte (en dessous,
+ * « BRVM Composite » sortirait de sa colonne) : quatre colonnes avant. Huit
+ * cours font deux rangées de quatre : huit colonnes serreraient « 655,957 FCFA »
+ * au point de renvoyer l'unité dessous.
+ *
+ * Depuis le 03/12/2026, les colonnes suivent la largeur de la carte et non
+ * celle de l'écran (requêtes de conteneur) : à partir de 1 280 px, la carte
+ * passe dans la colonne de droite de Finance (choix de Raouf : « F3 · Deux
+ * colonnes »), où elle garde deux colonnes comme sur téléphone. Les seuils
+ * (540, 900, 1 160 px de carte) tombent là où tombaient ceux de l'écran (640,
+ * 1 024, 1 280 px) quand la carte occupe toute la largeur.
  */
 const COLONNES_LARGES: Record<number, string> = {
-  2: 'lg:grid-cols-2',
-  3: 'lg:grid-cols-3',
-  4: 'lg:grid-cols-4',
-  5: 'lg:grid-cols-5',
-  6: 'lg:grid-cols-6',
-  7: 'lg:grid-cols-4 xl:grid-cols-7',
-  8: 'lg:grid-cols-4',
+  2: '@min-[900px]:grid-cols-2',
+  3: '@min-[900px]:grid-cols-3',
+  4: '@min-[900px]:grid-cols-4',
+  5: '@min-[900px]:grid-cols-5',
+  6: '@min-[900px]:grid-cols-6',
+  7: '@min-[900px]:grid-cols-4 @min-[1160px]:grid-cols-7',
+  8: '@min-[900px]:grid-cols-4',
 };
 
 /** Bordure de séparation : jamais sur la première tuile d'une rangée (2, 3, puis 4 à 8 colonnes). */
@@ -47,9 +54,9 @@ function separation(index: number, total: number): string {
   const colonnesLarges = total >= 7 ? 4 : total;
   return [
     index % 2 === 0 ? 'border-l-0 pl-0' : 'border-l pl-3',
-    index % 3 === 0 ? 'sm:border-l-0 sm:pl-0' : 'sm:border-l sm:pl-4',
-    index % colonnesLarges === 0 ? 'lg:border-l-0 lg:pl-0' : 'lg:border-l lg:pl-4',
-    total === 7 ? (index === 0 ? 'xl:border-l-0 xl:pl-0' : 'xl:border-l xl:pl-4') : '',
+    index % 3 === 0 ? '@min-[540px]:border-l-0 @min-[540px]:pl-0' : '@min-[540px]:border-l @min-[540px]:pl-4',
+    index % colonnesLarges === 0 ? '@min-[900px]:border-l-0 @min-[900px]:pl-0' : '@min-[900px]:border-l @min-[900px]:pl-4',
+    total === 7 ? (index === 0 ? '@min-[1160px]:border-l-0 @min-[1160px]:pl-0' : '@min-[1160px]:border-l @min-[1160px]:pl-4') : '',
   ].join(' ');
 }
 
@@ -106,7 +113,7 @@ export async function CoursDuJour() {
   const plusRecente = dates.at(-1)!;
 
   return (
-    <section id="cours-du-jour" aria-labelledby="cours-du-jour-titre" className="scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
+    <section id="cours-du-jour" aria-labelledby="cours-du-jour-titre" className="@container scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:px-6 sm:py-6">
       <header className="relative flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
           <h2 id="cours-du-jour-titre" className="text-[18px] sm:text-[19px] font-bold tracking-tight text-[#111]">
@@ -117,7 +124,7 @@ export async function CoursDuJour() {
         <SourcesDesCours sources={sourcesDesCours(cours)} mention={<MentionCours />} />
       </header>
 
-      <div className={`mt-5 grid grid-cols-2 gap-y-6 sm:grid-cols-3 ${COLONNES_LARGES[cours.length] ?? 'lg:grid-cols-6'}`}>
+      <div className={`mt-5 grid grid-cols-2 gap-y-6 @min-[540px]:grid-cols-3 ${COLONNES_LARGES[cours.length] ?? '@min-[900px]:grid-cols-6'}`}>
         {cours.map((c, index) => (
           <div key={c.cle} className={`min-w-0 border-black/8 pr-2 sm:pr-3 ${separation(index, cours.length)}`}>
             <p className="whitespace-nowrap text-[13px] text-gray-500">{c.libelle}</p>

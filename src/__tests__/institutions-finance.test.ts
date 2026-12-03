@@ -9,7 +9,9 @@ import { INSTITUTIONS_FINANCE } from '@/data/institutions-finance';
  *
  * Ce qui doit tenir : le logo de chaque institution réellement présent,
  * aux dimensions déclarées ; aucun texte qui cite une année antérieure à 2025 ;
- * la carte dans la page Finance, et l'ancienne adresse qui y renvoie.
+ * la carte dans la page Apprendre, et l'ancienne adresse qui y renvoie. Depuis
+ * le 03/12/2026, les trois partenaires internationaux (FMI, Banque mondiale,
+ * BAD) ferment la liste, en groupe à part, chacun avec la source de ses chiffres.
  */
 
 function dimensionsPng(chemin: string): { largeur: number; hauteur: number } {
@@ -21,9 +23,26 @@ function dimensionsPng(chemin: string): { largeur: number; hauteur: number } {
 const ids = INSTITUTIONS_FINANCE.map((i) => i.id);
 
 describe('Qui fait quoi dans la finance', () => {
-  it('les neuf institutions ont un identifiant unique', () => {
-    expect(ids).toHaveLength(9);
-    expect(new Set(ids).size).toBe(9);
+  it('neuf institutions de l’Union puis trois partenaires, chacun avec un identifiant unique', () => {
+    expect(ids).toHaveLength(12);
+    expect(new Set(ids).size).toBe(12);
+    expect(INSTITUTIONS_FINANCE.filter((i) => i.groupe === 'partenaires').map((i) => i.id)).toEqual(['fmi', 'banque-mondiale', 'bad']);
+    // Le groupe à part vient après les neuf, jamais au milieu.
+    expect(INSTITUTIONS_FINANCE.slice(9).every((i) => i.groupe === 'partenaires')).toBe(true);
+  });
+
+  it('les chiffres des partenaires sont sourcés, et aucun n’est antérieur à 2025', () => {
+    for (const i of INSTITUTIONS_FINANCE.filter((x) => x.groupe === 'partenaires')) {
+      expect(i.sources?.length, i.id).toBeGreaterThan(0);
+      for (const annee of (i.sources ?? []).join(' ').match(/\b(19|20)\d{2}\b/g) ?? []) {
+        expect(Number(annee), `${i.id} : ${annee}`).toBeGreaterThanOrEqual(2025);
+      }
+    }
+  });
+
+  it('chaque rôle tient sur une ligne de la grille (pas plus long que « La banque centrale des huit pays »)', () => {
+    const plusLong = 'La banque centrale des huit pays'.length;
+    for (const i of INSTITUTIONS_FINANCE) expect(i.role.length, i.id).toBeLessThanOrEqual(plusLong);
   });
 
   it.each(INSTITUTIONS_FINANCE.map((i) => [i.id, i] as const))('%s : logo présent, aux bonnes dimensions', (id, institution) => {

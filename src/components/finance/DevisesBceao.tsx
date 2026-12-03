@@ -83,7 +83,8 @@ export function lignesDevises(
   return lignes;
 }
 
-function Variation({ valeur }: { valeur: number | null }) {
+/** Variation sur un jour, en vert ou en rouge (aussi dans « Les Bourses du monde »). */
+export function Variation({ valeur }: { valeur: number | null }) {
   if (valeur === null) return <span className="text-gray-500">parité fixe</span>;
   if (Math.abs(valeur) < 0.005) return <span className="text-gray-500">inchangé</span>;
   const hausse = valeur > 0;

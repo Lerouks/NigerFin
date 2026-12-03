@@ -59,6 +59,12 @@ interface SectionArticlesFilteredProps {
   viewRanking?: string[];
   /** Facettes thématiques proposées en plus des choix habituels. */
   facets?: SectionFacet[];
+  /**
+   * Deux colonnes d'articles à partir de 1 280 px, quand une colonne de cours
+   * occupe la droite de la page (Finance, 03/12/2026) : à trois, chaque carte
+   * n'avait que 230 px et ses rubriques passaient sur trois lignes.
+   */
+  colonneEtroite?: boolean;
 }
 
 /** Un groupe de choix exclusifs, en segments (flèches du clavier pour passer d'un choix à l'autre). */
@@ -133,6 +139,7 @@ export function SectionArticlesFiltered({
   sectionLabel: _sectionLabel,
   viewRanking = AUCUN_CLASSEMENT,
   facets = AUCUNE_FACETTE,
+  colonneEtroite = false,
 }: SectionArticlesFilteredProps) {
   // Tri, filtres et page vivent dans l'adresse (?sujet=…&tri=…&page=…) : un
   // retour arrière depuis un article retrouve la liste telle qu'on l'a
@@ -417,7 +424,11 @@ export function SectionArticlesFiltered({
         ) : (
           <div
             className={`grid gap-6 ${
-              paginatedArticles.length === 1 ? 'grid-cols-1' : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+              paginatedArticles.length === 1
+                ? 'grid-cols-1'
+                : colonneEtroite
+                  ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-2'
+                  : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
             }`}
           >
             {paginatedArticles.map((article) => (

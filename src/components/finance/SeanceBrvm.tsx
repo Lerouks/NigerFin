@@ -108,12 +108,12 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
   return (
     <div className="space-y-6">
       {indices.length > 0 ? (
-        <div className="grid grid-cols-2 gap-y-5 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-y-5 @min-[880px]:grid-cols-4">
           {indices.map((i, index) => (
             <div
               key={i.libelle}
               className={`min-w-0 border-black/8 pr-2 ${index % 2 === 0 ? 'pl-0' : 'border-l pl-3'} ${
-                index % 4 === 0 ? 'lg:border-l-0 lg:pl-0' : 'lg:border-l lg:pl-4'
+                index % 4 === 0 ? '@min-[880px]:border-l-0 @min-[880px]:pl-0' : '@min-[880px]:border-l @min-[880px]:pl-4'
               }`}
             >
               <p className="whitespace-nowrap text-[13px] text-gray-500">{i.libelle}</p>
@@ -135,7 +135,7 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
       ) : null}
 
       {seance.capitalisationActions || seance.valeurTransactions ? (
-        <dl className="grid grid-cols-1 gap-3 border-t border-black/8 pt-4 text-[14px] sm:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 border-t border-black/8 pt-4 text-[14px] @min-[520px]:grid-cols-2">
           {seance.capitalisationActions ? (
             <div>
               <dt className="text-[13px] text-gray-500">Capitalisation des actions</dt>
@@ -164,7 +164,7 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
         </div>
       ) : null}
 
-      <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-6 @min-[660px]:grid-cols-2">
         <ListeActions titre="Plus fortes hausses" actions={hausses} />
         <ListeActions titre="Plus fortes baisses" actions={baisses} />
       </div>

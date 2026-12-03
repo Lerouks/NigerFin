@@ -132,6 +132,16 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     const finance = readFileSync(join(racine, 'src', 'app', 'finance', 'page.tsx'), 'utf8');
     expect(finance).toContain('<SeanceBrvm />');
     expect(finance).toContain('<DevisesBceao />');
+    expect(finance).toContain('<BoursesMonde />');
+  });
+
+  it('Finance en deux colonnes à partir de 1 280 px, les cours avant les articles dans la page (choix de Raouf, 03/12/2026 : « F3 · Deux colonnes »)', () => {
+    const finance = readFileSync(join(process.cwd(), 'src', 'app', 'finance', 'page.tsx'), 'utf8');
+    expect(finance).toContain('xl:grid xl:grid-cols-[minmax(0,1fr)_380px]');
+    // Sur téléphone, les cours passent en premier ; sur ordinateur, ils vont à droite.
+    expect(finance.indexOf('<CoursDuJour />')).toBeLessThan(finance.indexOf('<SectionArticlesFiltered'));
+    expect(finance).toContain('xl:col-start-2 xl:row-start-1');
+    expect(finance).not.toMatch(/sticky/);
   });
 
   it('les liens vers les cours de Finance visent des ancres qui existent', () => {
@@ -139,6 +149,7 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     expect(lire('components', 'finance', 'CoursDuJour.tsx')).toContain('id="cours-du-jour"');
     expect(lire('components', 'finance', 'SeanceBrvm.tsx')).toContain('id="seance-brvm"');
     expect(lire('components', 'finance', 'DevisesBceao.tsx')).toContain('id="devises-bceao"');
+    expect(lire('components', 'finance', 'BoursesMonde.tsx')).toContain('id="bourses-monde"');
     expect(lire('components', 'MarketDataWidget.tsx')).toContain('href="/finance#cours-du-jour"');
     const institutions = lire('data', 'institutions-finance.ts');
     expect(institutions).toContain("href: '/finance#cours-du-jour'");

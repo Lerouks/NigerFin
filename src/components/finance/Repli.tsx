@@ -6,6 +6,8 @@ import { ChevronDown } from 'lucide-react';
  * titre et sa date, le détail s'ouvre dessous. Élément details natif : il
  * s'ouvre sans script, au doigt comme au clavier, et son contenu reste dans la
  * page pour les moteurs de recherche. Fermé à l'arrivée sur tous les écrans.
+ * Son contenu est un conteneur (03/12/2026) : ses colonnes suivent la largeur
+ * du volet, pleine page jusqu'à 1 279 px, colonne de droite au-delà.
  */
 export function Repli({ id, titre, date, children }: { id: string; titre: string; date: string; children: ReactNode }) {
   return (
@@ -18,7 +20,7 @@ export function Repli({ id, titre, date, children }: { id: string; titre: string
           className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500 transition-transform duration-200 group-open/repli:rotate-180 sm:right-6"
         />
       </summary>
-      <div className="border-t border-black/8 px-4 pb-5 pt-5 sm:px-6 sm:pb-6">{children}</div>
+      <div className="@container border-t border-black/8 px-4 pb-5 pt-5 sm:px-6 sm:pb-6">{children}</div>
     </details>
   );
 }

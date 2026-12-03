@@ -30,6 +30,8 @@ export interface InstitutionAffichee {
   sources: string[];
   site?: { libelle: string; url: string };
   lienInterne?: { libelle: string; href: string };
+  /** « partenaires » : rangé sous son propre titre, après les institutions de l'Union. */
+  groupe?: 'partenaires';
 }
 
 /**
@@ -226,8 +228,12 @@ type DocumentAvecTransitions = Document & { startViewTransition?: (rappel: () =>
  * place. Sous 288 px de carte (téléphones de 320 px), le rôle passe sous le
  * logo et le sigle plutôt que de finir sur deux ou trois mots.
  *
+ * Depuis le 03/12/2026, les partenaires internationaux (FMI, Banque mondiale,
+ * BAD) suivent les neuf institutions de l'Union, sous leur propre titre, dans
+ * une grille identique (choix de Raouf : « Oui, groupe à part »).
+ *
  * La fiche claire de l'institution choisie s'ouvre juste dessous, une pointe
- * vers son logo. Les neuf fiches sont dans la page dès le serveur (lisibles
+ * vers son logo. Toutes les fiches sont dans la page dès le serveur (lisibles
  * par les moteurs de recherche), une seule est montrée, et l'adresse suit la
  * fiche ouverte (#bceao).
  */
@@ -237,12 +243,15 @@ export function QuiFaitQuoi({
   intro,
   aide,
   mention,
+  partenaires,
 }: {
   institutions: InstitutionAffichee[];
   titre: string;
   intro: string;
   aide: string;
   mention: string[];
+  /** Titre du groupe des partenaires internationaux. */
+  partenaires?: string;
 }) {
   // Rendue dans le navigateur seulement (retour arrière, clic) : la fiche de
   // l'adresse est ouverte dès le premier rendu, la page a déjà sa hauteur quand
@@ -255,6 +264,7 @@ export function QuiFaitQuoi({
   });
   const [encoche, setEncoche] = useState<number | null>(null);
   const section = useRef<HTMLElement>(null);
+  const partenairesInternationaux = institutions.filter((i) => i.groupe === 'partenaires');
 
   const placerEncoche = useCallback(() => {
     const racine = section.current;
@@ -320,6 +330,43 @@ export function QuiFaitQuoi({
     else suite();
   };
 
+  const tuile = (institution: InstitutionAffichee) => {
+    const choisie = ouverte === institution.id;
+    return (
+      <button
+        key={institution.id}
+        type="button"
+        id={`logo-${institution.id}`}
+        aria-expanded={choisie}
+        aria-controls={`fiche-${institution.id}`}
+        onClick={() => changer(choisie ? null : institution.id)}
+        className={`grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 border-t border-black/[0.08] px-1 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] @min-[288px]:gap-y-0 @min-[400px]:grid-cols-[80px_minmax(0,1fr)] @min-[400px]:gap-x-3 @min-[400px]:px-2 @min-[664px]:px-2.5 @min-[664px]:py-3.5 @min-[664px]:@max-[1068px]:even:border-l @min-[1068px]:grid-cols-[96px_minmax(0,1fr)] @min-[1068px]:gap-x-3.5 @min-[1068px]:px-3.5 @min-[1068px]:py-4 @min-[1068px]:[&:not(:nth-child(3n+1))]:border-l ${
+          choisie ? 'bg-black/[0.035]' : 'hover:bg-black/[0.02]'
+        }`}
+      >
+        <span className="row-start-1 flex h-9 items-center justify-center @min-[288px]:row-span-2 @min-[400px]:h-11">
+          <Logo
+            institution={institution}
+            grille
+            telephone={largeurOptique(institution.logo, 1150, 34, 64)}
+            ordi={largeurOptique(institution.logo, 2200, 42, 96)}
+          />
+        </span>
+        <span className="relative col-start-2 row-start-1 justify-self-start pb-0.5 text-[15px] font-semibold leading-tight text-[#111] @min-[288px]:self-end">
+          {institution.sigle}
+          <span
+            aria-hidden="true"
+            className={`absolute inset-x-0 bottom-0 h-[2px] origin-left bg-[#111] transition-transform duration-200 ${choisie ? 'scale-x-100' : 'scale-x-0'}`}
+          />
+        </span>
+        {/* Jamais sur deux lignes : chaque seuil de la grille garde 212 px au rôle le plus long. */}
+        <span className="col-span-2 row-start-2 whitespace-nowrap text-[13px] leading-snug text-gray-500 @min-[288px]:col-span-1 @min-[288px]:col-start-2 @min-[288px]:self-start @min-[400px]:text-[13.5px]">
+          {institution.role}
+        </span>
+      </button>
+    );
+  };
+
   return (
     <section ref={section} id="institutions" aria-labelledby="institutions-titre" className="relative scroll-mt-20 lg:scroll-mt-32">
       {/* Même carte que « Les cours du jour » : la largeur de son contenu décide des colonnes. */}
@@ -336,48 +383,17 @@ export function QuiFaitQuoi({
 
         {/* Un filet au-dessus de chaque case : le premier rang souligne l'introduction,
             et une case seule en bas de deux colonnes ne laisse aucun trait dans le vide. */}
-        <div
-          className="mt-4 grid grid-cols-1 @min-[664px]:grid-cols-2 @min-[1068px]:grid-cols-3"
-          role="group"
-          aria-label="Les institutions"
-        >
-          {institutions.map((institution) => {
-            const choisie = ouverte === institution.id;
-            return (
-              <button
-                key={institution.id}
-                type="button"
-                id={`logo-${institution.id}`}
-                aria-expanded={choisie}
-                aria-controls={`fiche-${institution.id}`}
-                onClick={() => changer(choisie ? null : institution.id)}
-                className={`grid min-w-0 grid-cols-[64px_minmax(0,1fr)] items-center gap-x-2.5 gap-y-1.5 border-t border-black/[0.08] px-1 py-3 text-left transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] @min-[288px]:gap-y-0 @min-[400px]:grid-cols-[80px_minmax(0,1fr)] @min-[400px]:gap-x-3 @min-[400px]:px-2 @min-[664px]:px-2.5 @min-[664px]:py-3.5 @min-[664px]:@max-[1068px]:even:border-l @min-[1068px]:grid-cols-[96px_minmax(0,1fr)] @min-[1068px]:gap-x-3.5 @min-[1068px]:px-3.5 @min-[1068px]:py-4 @min-[1068px]:[&:not(:nth-child(3n+1))]:border-l ${
-                  choisie ? 'bg-black/[0.035]' : 'hover:bg-black/[0.02]'
-                }`}
-              >
-                <span className="row-start-1 flex h-9 items-center justify-center @min-[288px]:row-span-2 @min-[400px]:h-11">
-                  <Logo
-                    institution={institution}
-                    grille
-                    telephone={largeurOptique(institution.logo, 1150, 34, 64)}
-                    ordi={largeurOptique(institution.logo, 2200, 42, 96)}
-                  />
-                </span>
-                <span className="relative col-start-2 row-start-1 justify-self-start pb-0.5 text-[15px] font-semibold leading-tight text-[#111] @min-[288px]:self-end">
-                  {institution.sigle}
-                  <span
-                    aria-hidden="true"
-                    className={`absolute inset-x-0 bottom-0 h-[2px] origin-left bg-[#111] transition-transform duration-200 ${choisie ? 'scale-x-100' : 'scale-x-0'}`}
-                  />
-                </span>
-                {/* Jamais sur deux lignes : chaque seuil de la grille garde 212 px au rôle le plus long. */}
-                <span className="col-span-2 row-start-2 whitespace-nowrap text-[13px] leading-snug text-gray-500 @min-[288px]:col-span-1 @min-[288px]:col-start-2 @min-[288px]:self-start @min-[400px]:text-[13.5px]">
-                  {institution.role}
-                </span>
-              </button>
-            );
-          })}
+        <div className={`mt-4 ${GRILLE}`} role="group" aria-label="Les institutions">
+          {institutions.filter((i) => i.groupe !== 'partenaires').map(tuile)}
         </div>
+        {partenairesInternationaux.length > 0 && partenaires ? (
+          <>
+            <h3 className="mt-6 text-[15px] font-semibold text-[#111]">{partenaires}</h3>
+            <div className={`mt-2 ${GRILLE}`} role="group" aria-label={partenaires}>
+              {partenairesInternationaux.map(tuile)}
+            </div>
+          </>
+        ) : null}
       </div>
 
       {institutions.map((institution) => (
@@ -393,3 +409,6 @@ export function QuiFaitQuoi({
     </section>
   );
 }
+
+/** Une liste sur téléphone, deux colonnes sur tablette, trois sur ordinateur, selon la largeur de la carte. */
+const GRILLE = 'grid grid-cols-1 @min-[664px]:grid-cols-2 @min-[1068px]:grid-cols-3';

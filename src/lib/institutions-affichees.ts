@@ -7,8 +7,9 @@ import { dateLongueFr } from '@/lib/cours-du-jour';
 import { typographieFr } from '@/lib/typographie-fr';
 
 /**
- * Les neuf institutions de la carte « Le système financier de l'UEMOA », prêtes
- * pour la page Finance : textes passés par la typographie française,
+ * Les neuf institutions de la carte « Le système financier de l'UEMOA » et ses
+ * trois partenaires internationaux (03/12/2026), prêts pour la page Apprendre :
+ * textes passés par la typographie française,
  * chiffres du jour lus chaque jour (BCEAO, relevé de la BRVM) ou pris à l'INS.
  * Un chiffre dont la source ne répond plus disparaît. Règle de Raouf
  * (26/11/2026) : aucun chiffre incertain ni antérieur à 2025.
@@ -96,9 +97,10 @@ export async function lireInstitutionsAffichees(): Promise<InstitutionAffichee[]
       valeur: c.valeur,
       detail: c.detail ? typographieFr(c.detail) : undefined,
     })),
-    sources: (sources[i.id] ?? []).map(typographieFr),
+    sources: [...(sources[i.id] ?? []), ...(i.sources ?? [])].map(typographieFr),
     site: i.site,
     lienInterne: i.lienInterne,
+    ...(i.groupe ? { groupe: i.groupe } : {}),
   }));
 
   return institutions;
@@ -108,9 +110,15 @@ export async function lireInstitutionsAffichees(): Promise<InstitutionAffichee[]
 export const TEXTES_QUI_FAIT_QUOI = {
   // Choisi par Raouf le 26/11/2026, à la place de « Qui fait quoi dans la finance ».
   titre: typographieFr('Le système financier de l’UEMOA'),
+  // Proposée à Raouf le 03/12/2026 avec les partenaires : « neuf » n'était plus juste.
+  // « Ce que font … au quotidien » : avec « : ce qu’ils font », le sujet et le verbe
+  // se séparaient à 320 et 360 px. « partenaires internationaux » soudés : sur
+  // ordinateur, l'adjectif partait seul à la ligne suivante (03/12/2026).
   intro: typographieFr(
-    'Ce que font les neuf grandes institutions de la finance ouest-africaine, et ce que cela change pour votre argent au Niger.',
+    'Ce que font les grandes institutions de la finance ouest-africaine et les partenaires\u00a0internationaux du Niger, et ce que cela change pour votre argent au quotidien.',
   ),
+  // Choisi par Raouf le 03/12/2026 (« Oui, groupe à part »).
+  partenaires: typographieFr('Les partenaires internationaux'),
   aide: typographieFr('Choisissez une institution pour ouvrir sa fiche.'),
   mention: [
     'Ces informations sont données à titre indicatif, à jour en novembre 2026.',

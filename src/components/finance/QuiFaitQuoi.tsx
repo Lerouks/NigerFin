@@ -209,10 +209,11 @@ function Fiche({
 type DocumentAvecTransitions = Document & { startViewTransition?: (rappel: () => void) => { finished: Promise<void> } };
 
 /**
- * « Le système financier de l'UEMOA », dans la page Finance sous les cours du
- * jour (choix de Raouf, 26/11/2026 : « je voulais que ça fasse partie de la
- * page finance » ; l'ancien titre « Qui fait quoi dans la finance » jugé
- * « amateur »).
+ * « Le système financier de l'UEMOA », dans la page Apprendre sous les cours
+ * depuis le 03/12/2026 (choix de Raouf : « Apprendre seulement ») ; avant, dans
+ * la page Finance sous les cours du jour (26/11/2026 : « je voulais que ça
+ * fasse partie de la page finance » ; l'ancien titre « Qui fait quoi dans la
+ * finance » jugé « amateur »).
  *
  * Depuis le 02/12/2026, une carte blanche comme celles du dessus, et non plus
  * la carte noire du 26/11 (Raouf : « pq le fond est noir c moche », « pas tt
@@ -273,7 +274,7 @@ export function QuiFaitQuoi({
     return () => observateur.disconnect();
   }, [placerEncoche]);
 
-  // Arrivée par un lien (/finance#brvm) : la fiche s'ouvre et vient en haut de
+  // Arrivée par un lien (/apprendre#brvm) : la fiche s'ouvre et vient en haut de
   // l'écran, une fois. L'entrée d'historique est alors marquée : au retour
   // arrière (depuis un article, par exemple), la fiche se rouvre sans déplacer
   // la page et le lecteur retrouve l'endroit où il l'avait laissée (01/12/2026).

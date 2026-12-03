@@ -2,7 +2,9 @@ import type { Metadata } from 'next';
 import { CategoryHero } from '@/components/CategoryHero';
 import { HubFooter } from '@/components/HubFooter';
 import { DamierThemes } from '@/components/apprendre/DamierThemes';
+import { QuiFaitQuoi } from '@/components/finance/QuiFaitQuoi';
 import { getThemes } from '@/lib/apprendre/donnees';
+import { lireInstitutionsAffichees, TEXTES_QUI_FAIT_QUOI } from '@/lib/institutions-affichees';
 
 export const revalidate = 3600;
 
@@ -17,7 +19,7 @@ export const metadata: Metadata = {
 };
 
 export default async function ApprendrePage() {
-  const themes = await getThemes();
+  const [themes, institutions] = await Promise.all([getThemes(), lireInstitutionsAffichees()]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -25,6 +27,15 @@ export default async function ApprendrePage() {
       <section aria-label="Les thèmes" className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 py-10 md:py-14">
         <DamierThemes themes={themes} />
       </section>
+      {/*
+        « Le système financier de l'UEMOA », venu de la page Finance le 03/12/2026
+        (choix de Raouf : « Apprendre seulement », sous les cours) : du savoir qui
+        ne bouge pas, à côté des cours. Une fiche s'ouvre depuis l'adresse
+        (/apprendre#bceao).
+      */}
+      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 pb-12 md:pb-16">
+        <QuiFaitQuoi institutions={institutions} {...TEXTES_QUI_FAIT_QUOI} />
+      </div>
       <HubFooter
         paragraphs={[
           'Apprendre réunit les cours de NFI REPORT sur l’argent, l’économie et les marchés. Chaque cours suit un ordre : la première leçon pose les bases, et chaque leçon mène à la suivante.',

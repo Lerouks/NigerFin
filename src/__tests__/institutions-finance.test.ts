@@ -47,13 +47,16 @@ describe('Qui fait quoi dans la finance', () => {
     }
   });
 
-  it('fait partie de la page Finance, et l’ancienne page à part y renvoie', () => {
+  it('vit dans Apprendre sous les cours depuis le 03/12/2026, plus dans Finance, et l’ancienne page y renvoie', () => {
     const racine = process.cwd();
+    const apprendre = readFileSync(join(racine, 'src', 'app', 'apprendre', 'page.tsx'), 'utf8');
     const finance = readFileSync(join(racine, 'src', 'app', 'finance', 'page.tsx'), 'utf8');
-    expect(finance).toContain('<QuiFaitQuoi institutions={institutions} {...TEXTES_QUI_FAIT_QUOI} />');
+    expect(apprendre).toContain('<QuiFaitQuoi institutions={institutions} {...TEXTES_QUI_FAIT_QUOI} />');
+    expect(apprendre.indexOf('<DamierThemes')).toBeLessThan(apprendre.indexOf('<QuiFaitQuoi'));
+    expect(finance).not.toContain('<QuiFaitQuoi');
     expect(existsSync(join(racine, 'src', 'app', 'finance', 'institutions', 'page.tsx'))).toBe(false);
     const config = readFileSync(join(racine, 'next.config.js'), 'utf8');
-    expect(config).toMatch(/source:\s*'\/finance\/institutions',\s*destination:\s*'\/finance#institutions',\s*permanent:\s*true/);
+    expect(config).toMatch(/source:\s*'\/finance\/institutions',\s*destination:\s*'\/apprendre#institutions',\s*permanent:\s*true/);
     expect(readFileSync(join(racine, 'src', 'app', 'sitemap.ts'), 'utf8')).not.toContain('/finance/institutions');
   });
 });

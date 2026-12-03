@@ -3,12 +3,10 @@ import { CategoryHero } from '@/components/CategoryHero';
 import { CoursDuJour } from '@/components/finance/CoursDuJour';
 import { DevisesBceao } from '@/components/finance/DevisesBceao';
 import { OuvrirSurAncre } from '@/components/finance/OuvrirSurAncre';
-import { QuiFaitQuoi } from '@/components/finance/QuiFaitQuoi';
 import { SeanceBrvm } from '@/components/finance/SeanceBrvm';
 import { HubFooter } from '@/components/HubFooter';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getArticlesByCategory, getArticleViewRanking } from '@/lib/articles';
-import { lireInstitutionsAffichees, TEXTES_QUI_FAIT_QUOI } from '@/lib/institutions-affichees';
 
 export const revalidate = 3600;
 export const metadata: Metadata = {
@@ -18,10 +16,9 @@ export const metadata: Metadata = {
 };
 
 export default async function FinancePage() {
-  const [{ articles, total }, viewRanking, institutions] = await Promise.all([
+  const [{ articles, total }, viewRanking] = await Promise.all([
     getArticlesByCategory('finance', 1, 500),
     getArticleViewRanking(),
-    lireInstitutionsAffichees(),
   ]);
   return (
     <div className="min-h-screen bg-background">
@@ -39,17 +36,15 @@ export default async function FinancePage() {
           depuis le 25/11/2026. Dessous, fermés à l'arrivée, la séance de la BRVM et
           les devises de la BCEAO, repris de la page Marchés supprimée le 02/12/2026
           (choix de Raouf : « 8 cours + détail replié », présentation « B · Deux
-          volets »). Puis « Le système financier de l'UEMOA » : une carte avec
-          les neuf logos, la fiche de chacun s'ouvrant dessous (26/11/2026).
+          volets »). La carte « Le système financier de l'UEMOA », ici du
+          26/11 au 03/12/2026, est passée dans Apprendre (choix de Raouf, 03/12/2026 :
+          « Apprendre seulement »).
         */}
-        <div className="mb-12 md:mb-16 space-y-6 md:space-y-8">
-          <div className="space-y-3">
-            <CoursDuJour />
-            <SeanceBrvm />
-            <DevisesBceao />
-          </div>
+        <div className="mb-12 md:mb-16 space-y-3">
+          <CoursDuJour />
+          <SeanceBrvm />
+          <DevisesBceao />
           <OuvrirSurAncre />
-          <QuiFaitQuoi institutions={institutions} {...TEXTES_QUI_FAIT_QUOI} />
         </div>
         <SectionArticlesFiltered
           articles={articles}

@@ -1,6 +1,7 @@
 /**
  * Les neuf institutions de la carte « Le système financier de l'UEMOA », dans
- * la page Finance (/finance#institutions), dans l'ordre de la grille de logos
+ * la page Apprendre sous les cours depuis le 03/12/2026 (/apprendre#institutions ;
+ * avant, dans la page Finance), dans l'ordre de la grille de logos
  * (carte blanche depuis le 02/12/2026, choix de Raouf : « B · Logos avec
  * rôle » ; avant, une carte noire, choisie le 26/11/2026).
  *

@@ -50,10 +50,10 @@ const nextConfig = {
   async redirects() {
     return [
       {
-        // « Qui fait quoi dans la finance » fait partie de la page Finance
-        // (choix de Raouf, 26/11/2026) : l'ancienne page à part y renvoie.
+        // La carte des institutions, page à part puis dans Finance (26/11/2026),
+        // vit dans Apprendre depuis le 03/12/2026 : l'ancienne page y renvoie.
         source: '/finance/institutions',
-        destination: '/finance#institutions',
+        destination: '/apprendre#institutions',
         permanent: true,
       },
       {

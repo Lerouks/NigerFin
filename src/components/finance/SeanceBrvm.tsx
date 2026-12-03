@@ -1,14 +1,17 @@
+import { societeBrvm } from '@/data/societes-brvm';
 import { lireSeanceComplete, SYMBOLE_BOA_NIGER, type ActionBrvm, type SeanceComplete } from '@/lib/brvm-seances';
 import { dateLongueFr } from '@/lib/cours-du-jour';
 import { Repli } from './Repli';
 
 /**
- * « La séance de la BRVM » : les quatre grands indices, les plus fortes hausses
- * et baisses, BOA Niger, et toutes les actions cotées, tels que la BRVM les
- * publie après la clôture. Faite pour la page Marchés le 25/11/2026, repliée
- * sous les cours du jour de la page Finance depuis la suppression de Marchés
- * (02/12/2026). La séance est relevée chaque soir de séance par
- * /api/cron/releve-brvm ; plus vieille que dix jours, elle n'est plus affichée.
+ * « La séance de la BRVM » : les quatre grands indices, la capitalisation, BOA
+ * Niger et les plus fortes hausses et baisses, tels que la BRVM les publie
+ * après la clôture. Faite pour la page Marchés le 25/11/2026, repliée sous les
+ * cours du jour de la page Finance depuis la suppression de Marchés
+ * (02/12/2026). La liste des 48 actions cotées en a été retirée le 03/12/2026
+ * (Raouf : « supprime completment Les 48 actions cotées »). La séance est
+ * relevée chaque soir de séance par /api/cron/releve-brvm ; plus vieille que
+ * dix jours, elle n'est plus affichée.
  */
 
 const NB = ' ';
@@ -53,29 +56,43 @@ export function palmares(actions: ActionBrvm[]): { hausses: ActionBrvm[]; baisse
   };
 }
 
-/** Un palmarès en tableau : symbole et société, clôture, variation (des données, pas des phrases). */
+/**
+ * Un palmarès : symbole, clôture et variation sur une ligne, la société et son
+ * pays sur toute la largeur en dessous (des données, pas des phrases). Le nom
+ * ne se coupe jamais : sous le symbole seul, dans une colonne étroite, il
+ * finissait sur « D'IVOIRE » seul en ligne sur téléphone (03/12/2026).
+ */
 function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[] }) {
   if (actions.length === 0) return null;
   return (
     <div>
       <h3 className="text-[14px] font-semibold text-[#111]">{titre}</h3>
-      <table className="mt-2 w-full text-[14px]">
-        <caption className="sr-only">{titre} de la séance : clôture en FCFA et variation</caption>
-        <tbody className="divide-y divide-black/6">
-          {actions.map((a) => (
-            <tr key={a.symbole}>
-              <th scope="row" className="py-2 pr-3 text-left font-normal">
-                <span className="font-semibold text-[#111]">{a.symbole}</span>
-                <span className="block text-[12px] leading-snug text-gray-500">{a.nom}</span>
-              </th>
-              <td className="py-2 pr-3 text-right align-top tabular-nums text-[#111]">{nombre(a.cloture, 0)}</td>
-              <td className="py-2 text-right align-top text-[13px]">
+      <ul className="mt-2 divide-y divide-black/6 text-[14px]">
+        {actions.map((a) => {
+          const societe = societeBrvm(a.symbole, a.nom);
+          return (
+            <li key={a.symbole} className="grid grid-cols-[1fr_auto_5.5rem] items-baseline gap-x-3 py-2">
+              <span className="font-semibold text-[#111]">{a.symbole}</span>
+              <span className="text-right tabular-nums text-[#111]">
+                {nombre(a.cloture, 0)}
+                <span className="sr-only">{`${NB}FCFA`}</span>
+              </span>
+              <span className="text-right text-[13px]">
                 <Variation valeur={a.variation} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+              </span>
+              <span className="col-span-3 text-[12px] leading-snug text-gray-500">
+                <span className="whitespace-nowrap">{societe.nom}</span>
+                {societe.pays ? (
+                  <>
+                    {', '}
+                    <span className="whitespace-nowrap">{societe.pays}</span>
+                  </>
+                ) : null}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
     </div>
   );
 }
@@ -87,7 +104,6 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
     .map((i) => ({ libelle: i.libelle, ...i.valeur! }));
   const { hausses, baisses } = palmares(seance.actions);
   const boan = seance.actions.find((a) => a.symbole === SYMBOLE_BOA_NIGER);
-  const actions = [...seance.actions].sort((a, b) => a.symbole.localeCompare(b.symbole));
 
   return (
     <div className="space-y-6">
@@ -152,37 +168,6 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
         <ListeActions titre="Plus fortes hausses" actions={hausses} />
         <ListeActions titre="Plus fortes baisses" actions={baisses} />
       </div>
-
-      <details className="group border-t border-black/8 pt-4">
-        <summary className="cursor-pointer list-none text-[14px] font-semibold text-[#111] [&::-webkit-details-marker]:hidden">
-          <span className="underline-offset-4 group-hover:underline">{`Les ${actions.length} actions cotées`}</span>
-          <span aria-hidden="true" className="ml-1 inline-block transition-transform group-open:rotate-90">›</span>
-        </summary>
-        <table className="mt-3 w-full text-[13px]">
-          <caption className="sr-only">Cours de clôture et variation de chaque action cotée à la BRVM</caption>
-          <thead>
-            <tr className="border-b border-black/10 text-left text-[12px] text-gray-500">
-              <th scope="col" className="py-2 pr-3 font-medium">Action</th>
-              <th scope="col" className="py-2 pr-3 text-right font-medium">Clôture (FCFA)</th>
-              <th scope="col" className="py-2 text-right font-medium">Sur la séance</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-black/6">
-            {actions.map((a) => (
-              <tr key={a.symbole} className={a.symbole === SYMBOLE_BOA_NIGER ? 'bg-gray-50' : undefined}>
-                <th scope="row" className="py-2 pr-3 text-left font-normal">
-                  <span className="font-semibold text-[#111]">{a.symbole}</span>
-                  <span className="block text-[11.5px] leading-snug text-gray-500">{a.nom}</span>
-                </th>
-                <td className="py-2 pr-3 text-right tabular-nums text-[#111]">{nombre(a.cloture, 0)}</td>
-                <td className="py-2 text-right">
-                  <Variation valeur={a.variation} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
 
       <p className="text-[13px] text-gray-500">
         Cours de clôture publiés par la{' '}

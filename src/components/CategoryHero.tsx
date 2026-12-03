@@ -3,6 +3,13 @@ import { paragrapheFr } from '@/lib/typographie-fr';
 interface CategoryHeroProps {
   title: string;
   description: string;
+  /**
+   * Phrase en 14 px sous 340 px de large. Pour une fin soudée qui dépasserait
+   * sinon la ligne d'un téléphone de 320 px (288 px utiles) : celle de Finance,
+   * « banques, crédit, épargne, investissement. », mesure 296 px en 15 px
+   * (03/12/2026).
+   */
+  descriptionSerree?: boolean;
 }
 
 /**
@@ -18,14 +25,16 @@ interface CategoryHeroProps {
  * qu'une rubrique est une rubrique n'apporte rien. Reste l'essentiel, un titre
  * et une phrase, poses par un simple filet bas de 1 px.
  */
-export function CategoryHero({ title, description }: CategoryHeroProps) {
+export function CategoryHero({ title, description, descriptionSerree = false }: CategoryHeroProps) {
   return (
     <section className="bg-background border-b border-black/8">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight text-[#111] wrap-break-word">
           {title}
         </h1>
-        <p className="text-gray-600 text-[15px] md:text-[16px] mt-3 max-w-2xl leading-relaxed">
+        <p
+          className={`text-gray-600 ${descriptionSerree ? 'text-[14px] min-[340px]:text-[15px]' : 'text-[15px]'} md:text-[16px] mt-3 max-w-2xl leading-relaxed`}
+        >
           {paragrapheFr(description)}
         </p>
       </div>

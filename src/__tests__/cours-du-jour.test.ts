@@ -19,13 +19,14 @@ import {
   PARITE_EURO_FCFA,
   ageEnJours,
   dernierMois,
-  dollarEnFcfa,
   getCoursDuJour,
   orEnFcfaLeGramme,
   pointA,
   pointsYahoo,
+  serieDevise,
   variationPourcent,
 } from '@/lib/cours-du-jour';
+import { coursBceEnFcfa } from '@/lib/bce';
 import {
   ajouterSeance,
   ajouterSeanceAction,
@@ -143,7 +144,7 @@ describe('BOA Niger (page des cours des actions)', () => {
 
 describe('Calculs des cours', () => {
   it('convertit le dollar de la BCE en FCFA par la parité fixe', () => {
-    const serie = dollarEnFcfa({ '2026-11-24': { USD: 1.0963 }, '2026-11-23': { USD: 1.1 }, '2026-11-22': {} });
+    const serie = serieDevise(coursBceEnFcfa({ '2026-11-24': { USD: 1.0963 }, '2026-11-23': { USD: 1.1 }, '2026-11-22': {} }), 'Dollar us');
     expect(serie.map((p) => p.date)).toEqual(['2026-11-23', '2026-11-24']);
     expect(serie[1]!.valeur).toBeCloseTo(PARITE_EURO_FCFA / 1.0963, 6);
   });
@@ -297,6 +298,23 @@ describe('Assemblage des tuiles', () => {
     expect(cours.map((c) => c.cle)).toEqual(['dollar', 'naira', 'brvm', 'boan', 'or', 'brent', 'euro']);
     expect(cours[0]!.valeur).toBeCloseTo(PARITE_EURO_FCFA / 1.0963, 6);
     expect(cours[0]!.source).toContain('Banque centrale européenne');
+  });
+
+  it('prend la BCE, et le dit, quand elle a un jour d’avance sur la BCEAO (03/12/2026)', async () => {
+    repondre({
+      // La BCEAO n'a encore publié que le 23 ; la BCE a déjà le 24.
+      get_all_reference_by_date: (url: string) => (url.includes('2026-11-24') ? '<h2>Cours des devises du jour sans cours</h2>' : coursBceao(url)),
+      'bceao.int/fr': accueilBceao,
+      'cbn.gov.ng': naira,
+      'api.frankfurter.dev': { rates: { '2026-11-23': { USD: 1.1 }, '2026-11-24': { USD: 1.0963 } } },
+      'GC%3DF': yahoo([3600, 3590, 3582.8]),
+      'BZ%3DF': yahoo([88, 87.6, 87.12]),
+    });
+    const cours = await getCoursDuJour(AUJOURDHUI);
+    expect(cours[0]).toMatchObject({ cle: 'dollar', date: '2026-11-24' });
+    expect(cours[0]!.valeur).toBeCloseTo(PARITE_EURO_FCFA / 1.0963, 6);
+    expect(cours[0]!.source).toContain('Banque centrale européenne');
+    expect(cours[0]!.source).not.toContain('BCEAO');
   });
 
   it('retire la tuile d’une source en panne, et l’or sans dollar', async () => {

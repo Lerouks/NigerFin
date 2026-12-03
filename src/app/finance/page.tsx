@@ -25,14 +25,21 @@ export default async function FinancePage() {
   ]);
   return (
     <div className="min-h-screen bg-background">
-      <CategoryHero title="Finance" description="Votre argent : banques, crédit, épargne, placements et marchés au Niger et en Afrique de l'Ouest." />
+      {/*
+        Phrase de Raouf, 03/12/2026 (« met votre argent banques credit epargne
+        investissement »). Une seule ligne dès qu'elle tient ; sur téléphone, elle
+        se coupe après « Votre argent : », les quatre derniers mots soudés pour ne
+        jamais laisser deux ou trois mots seuls en dernière ligne (en 14 px sous
+        340 px de large, sinon ces quatre mots dépassent l'écran de 320 px).
+      */}
+      <CategoryHero title="Finance" descriptionSerree description={'Votre argent : banques,\u00a0crédit,\u00a0épargne,\u00a0investissement.'} />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 pb-14 md:pb-20">
         {/*
           Les cours du jour (24/11/2026), sources officielles et taux de la BCEAO
           depuis le 25/11/2026. Dessous, fermés à l'arrivée, la séance de la BRVM et
           les devises de la BCEAO, repris de la page Marchés supprimée le 02/12/2026
           (choix de Raouf : « 8 cours + détail replié », présentation « B · Deux
-          volets »). Puis « Le système financier de l'UEMOA » : une carte noire avec
+          volets »). Puis « Le système financier de l'UEMOA » : une carte avec
           les neuf logos, la fiche de chacun s'ouvrant dessous (26/11/2026).
         */}
         <div className="mb-12 md:mb-16 space-y-6 md:space-y-8">

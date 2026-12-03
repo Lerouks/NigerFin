@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
-import { coursBceaoSurPeriode, encadreBceao } from '@/lib/bceao';
+import { PARITE_EURO_FCFA, coursBce, coursLesPlusRecents } from '@/lib/bce';
+import { coursBceaoSurPeriode, encadreBceao, type CoursBceao } from '@/lib/bceao';
 import { lireSeancesBrvm, type SeanceBrvm } from '@/lib/brvm-seances';
 import { serieNairaCbn } from '@/lib/cbn';
 
@@ -12,9 +13,10 @@ import { serieNairaCbn } from '@/lib/cbn';
  * Sources officielles depuis le 25/11/2026 (choix fait en autonomie, à la
  * demande de Raouf de « réfléchir à d'où viennent les chiffres ») :
  * - Euro : parité fixe du franc CFA, 655,957 FCFA.
- * - Dollar : cours de référence publié chaque jour par la BCEAO (bceao.ts). En
- *   secours seulement, celui de la Banque centrale européenne converti par la
- *   parité fixe : c'est le même chiffre, la BCEAO le calcule ainsi.
+ * - Dollar : cours de référence de la BCEAO (bceao.ts) ou de la Banque centrale
+ *   européenne converti par la parité fixe (bce.ts) : c'est le même chiffre, la
+ *   BCEAO le calcule ainsi, mais elle le publie environ deux jours plus tard.
+ *   Le plus récent des deux l'emporte, la BCEAO à date égale (03/12/2026).
  * - Naira : cours officiel de la Banque centrale du Nigeria (cbn.ts). Il
  *   remplace un cours « indicatif » de source inconnue, 2 % trop haut.
  * - BRVM Composite et BOA Niger (seule société nigérienne cotée) : séances
@@ -29,7 +31,7 @@ import { serieNairaCbn } from '@/lib/cbn';
  * d'où vient le chiffre affiché, secours compris.
  */
 
-export const PARITE_EURO_FCFA = 655.957;
+export { PARITE_EURO_FCFA };
 const GRAMMES_PAR_ONCE = 31.1034768;
 const DELAI_MS = 8000;
 const JOUR_MS = 86_400_000;
@@ -90,12 +92,11 @@ export function ageEnJours(date: string, aujourdhui: Date): number {
   return Math.floor((Date.parse(dateIso(aujourdhui)) - Date.parse(date)) / JOUR_MS);
 }
 
-/** Taux de la BCE (dollars pour un euro) en FCFA pour un dollar. */
-export function dollarEnFcfa(taux: Record<string, { USD?: number }>): PointDeCours[] {
-  return Object.entries(taux)
-    .filter(([, t]) => typeof t.USD === 'number' && t.USD > 0)
-    .map(([date, t]) => ({ date, valeur: PARITE_EURO_FCFA / t.USD! }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+/** Une devise des cours de référence (BCEAO ou BCE), jour par jour, en FCFA. */
+export function serieDevise(jours: CoursBceao[], nom: string): PointDeCours[] {
+  return jours
+    .map((j) => ({ date: j.date, valeur: j.devises[nom] ?? NaN }))
+    .filter((p) => Number.isFinite(p.valeur) && p.valeur > 0);
 }
 
 /** Dernier point connu à une date donnée (ou avant). */
@@ -159,20 +160,6 @@ async function lireJson<T>(url: string, entetes?: Record<string, string>): Promi
   if (!reponse.ok) throw new Error(`${new URL(url).host} : réponse ${reponse.status}`);
   return (await reponse.json()) as T;
 }
-
-const serieDollar = unstable_cache(
-  async (): Promise<PointDeCours[]> => {
-    const debut = dateIso(new Date(Date.now() - 45 * JOUR_MS));
-    const json = await lireJson<{ rates?: Record<string, { USD?: number }> }>(
-      `https://api.frankfurter.dev/v1/${debut}..?base=EUR&symbols=USD`,
-    );
-    const serie = dollarEnFcfa(json.rates ?? {});
-    if (serie.length < 2) throw new Error('BCE : série du dollar trop courte');
-    return serie;
-  },
-  ['cours-dollar-bce-v1'],
-  { revalidate: 3600, tags: ['cours-du-jour'] },
-);
 
 function serieYahoo(symbole: string) {
   return unstable_cache(
@@ -277,18 +264,10 @@ function tuile(
   };
 }
 
-/** Le dollar de la BCEAO, jour par jour ; vide si elle ne répond pas. */
-async function serieDollarBceao(aujourdhui: Date): Promise<PointDeCours[]> {
-  const jours = await coursBceaoSurPeriode(aujourdhui, PROFONDEUR_JOURS + 3);
-  return jours
-    .map((j) => ({ date: j.date, valeur: j.devises['Dollar us'] ?? NaN }))
-    .filter((p) => Number.isFinite(p.valeur) && p.valeur > 0);
-}
-
 export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> {
-  const [dollarBceao, dollarBce, naira, brvm, boan, orUsd, brent, encadre] = await Promise.all([
-    essayer(() => serieDollarBceao(aujourdhui)),
-    essayer(serieDollar),
+  const [joursBceao, joursBce, naira, brvm, boan, orUsd, brent, encadre] = await Promise.all([
+    essayer(() => coursBceaoSurPeriode(aujourdhui, PROFONDEUR_JOURS + 3)),
+    essayer(coursBce),
     essayer(serieNairaCbn),
     essayer(seancesBrvm),
     essayer(seancesBoaNiger),
@@ -297,15 +276,20 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
     essayer(encadreBceao),
   ]);
 
-  // La BCEAO d'abord ; la BCE seulement si la BCEAO ne donne pas de cours récent.
-  const bceaoUtilisable =
-    !!dollarBceao && dollarBceao.length >= 2 && ageEnJours(dollarBceao.at(-1)!.date, aujourdhui) <= AGE_MAX_JOURS;
-  const dollar = bceaoUtilisable ? dollarBceao : dollarBce;
+  // Le cours le plus récent des deux banques centrales, la BCEAO à date égale.
+  const devises = coursLesPlusRecents(joursBceao ?? [], joursBce ?? []);
+  const dollar = devises ? serieDevise(devises.jours, 'Dollar us') : null;
   const taux = encadre?.taux ?? null;
 
   const tuiles: Array<Cours | null> = [
     tuile(
-      { cle: 'dollar', libelle: 'Dollar', unite: 'FCFA', decimales: 0, source: bceaoUtilisable ? SOURCES.dollarBceao : SOURCES.dollarBce },
+      {
+        cle: 'dollar',
+        libelle: 'Dollar',
+        unite: 'FCFA',
+        decimales: 0,
+        source: devises?.source === 'bce' ? SOURCES.dollarBce : SOURCES.dollarBceao,
+      },
       dollar,
       aujourdhui,
     ),

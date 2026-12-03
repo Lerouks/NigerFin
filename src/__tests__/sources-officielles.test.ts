@@ -5,6 +5,8 @@ vi.mock('next/cache', () => ({
 }));
 
 import { analyserCoursBceao, analyserEncadreBceao, dateBceao, joursOuvres, nombreBceao } from '@/lib/bceao';
+import { coursBceEnFcfa, coursLesPlusRecents } from '@/lib/bce';
+import { SYMBOLES_CONNUS, societeBrvm } from '@/data/societes-brvm';
 import { nairaEnFcfa } from '@/lib/cbn';
 import {
   analyserActiviteMarche,
@@ -213,6 +215,44 @@ describe('Le franc CFA face aux devises', () => {
   it('ne donne aucune variation sans jour précédent, et rien sans cours', () => {
     expect(lignesDevises([{ date: '2026-11-25', devises: { 'Dollar us': 599.87 } }])[1]!.variation).toBeNull();
     expect(lignesDevises([])).toEqual([]);
+  });
+
+  it('lit la BCE comme la BCEAO : mêmes noms de devises, en FCFA par la parité fixe (03/12/2026)', () => {
+    // Les taux de la BCE du 1er décembre 2026 (Frankfurter) ; la BCEAO a publié 601,41, 90,24, 785,17 et 3,7619.
+    const [jour] = coursBceEnFcfa({ '2026-12-01': { CNY: 7.2691, GBP: 0.83543, JPY: 174.37, USD: 1.0907 } });
+    expect(jour!.date).toBe('2026-12-01');
+    expect(jour!.devises['Dollar us']).toBeCloseTo(601.41, 2);
+    expect(jour!.devises['Yuan chinois']).toBeCloseTo(90.24, 2);
+    expect(jour!.devises['Livre sterling']).toBeCloseTo(785.17, 2);
+    expect(jour!.devises['Yen japonais']! * 100).toBeCloseTo(376.19, 2);
+    expect(coursBceEnFcfa({ '2026-12-02': {} })).toEqual([]);
+  });
+
+  it('prend le plus récent des deux, la BCEAO à date égale', () => {
+    const bceao = [{ date: '2026-12-01', devises: { 'Dollar us': 601.41 } }];
+    const bceEnAvance = [...bceao, { date: '2026-12-02', devises: { 'Dollar us': 604.23 } }];
+    expect(coursLesPlusRecents(bceao, bceEnAvance)?.source).toBe('bce');
+    expect(coursLesPlusRecents(bceao, bceao)?.source).toBe('bceao');
+    expect(coursLesPlusRecents([], bceao)?.source).toBe('bce');
+    expect(coursLesPlusRecents(bceao, [])?.source).toBe('bceao');
+    expect(coursLesPlusRecents([], [])).toBeNull();
+  });
+});
+
+describe('Les sociétés cotées à la BRVM, écrites à la française (03/12/2026)', () => {
+  it('connaît les 48 actions cotées le 03/12/2026', () => {
+    expect(SYMBOLES_CONNUS).toHaveLength(48);
+    expect(societeBrvm('ABJC', "SERVAIR ABIDJAN COTE D'IVOIRE")).toEqual({ nom: 'Servair Abidjan', pays: 'Côte d’Ivoire' });
+    expect(societeBrvm('BOAN', 'BANK OF AFRICA NIGER')).toEqual({ nom: 'Bank of Africa', pays: 'Niger' });
+    expect(societeBrvm('SNTS', 'SONATEL SENEGAL')).toEqual({ nom: 'Sonatel', pays: 'Sénégal' });
+  });
+
+  it('sépare le pays d’une société inconnue et lui rend ses accents, sans toucher au nom', () => {
+    expect(societeBrvm('NOUVC', "NOUVELLE SOCIETE COTE D'IVOIRE")).toEqual({ nom: 'NOUVELLE SOCIETE', pays: 'Côte d’Ivoire' });
+    expect(societeBrvm('NOUVC', 'NOUVELLE SOCIETE COTE D’IVOIRE')).toEqual({ nom: 'NOUVELLE SOCIETE', pays: 'Côte d’Ivoire' });
+    expect(societeBrvm('NOUVB', 'NOUVELLE BANQUE DU BENIN')).toEqual({ nom: 'NOUVELLE BANQUE', pays: 'Bénin' });
+    expect(societeBrvm('NOUVBF', 'NOUVELLE BANQUE BURKINA FASO')).toEqual({ nom: 'NOUVELLE BANQUE', pays: 'Burkina Faso' });
+    expect(societeBrvm('NOUVX', 'SOCIETE SANS PAYS')).toEqual({ nom: 'SOCIETE SANS PAYS', pays: null });
   });
 });
 

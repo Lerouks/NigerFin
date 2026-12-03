@@ -1,14 +1,19 @@
+import { PAGE_COURS_BCE, coursBce, coursLesPlusRecents, type SourceDevises } from '@/lib/bce';
 import { PAGE_COURS_BCEAO, coursBceaoSurPeriode, type CoursBceao } from '@/lib/bceao';
 import { PAGE_CBN } from '@/lib/cbn';
 import { PARITE_EURO_FCFA, dateLongueFr, getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
+import { typographieFr } from '@/lib/typographie-fr';
 import { Repli } from './Repli';
 
 /**
- * « Le franc CFA face aux devises » : les cours de référence que la BCEAO
- * publie chaque jour ouvré, pour les cinq grandes monnaies du monde. Fait pour
- * la page Marchés le 25/11/2026, replié sous les cours du jour de la page
- * Finance depuis la suppression de Marchés (02/12/2026). La variation se
- * compare au jour publié précédent. Sans cours de la BCEAO de moins de dix
+ * « Le franc CFA face aux devises » : les cours de référence des cinq grandes
+ * monnaies du monde, chaque jour ouvré. Fait pour la page Marchés le
+ * 25/11/2026, replié sous les cours du jour de la page Finance depuis la
+ * suppression de Marchés (02/12/2026). Depuis le 03/12/2026, le plus récent des
+ * cours de la BCEAO et de ceux de la Banque centrale européenne convertis par
+ * la parité fixe (les mêmes chiffres, que la BCEAO publie environ deux jours
+ * plus tard) ; la phrase sous le tableau nomme celui qui est affiché. La
+ * variation se compare au jour publié précédent. Sans cours de moins de dix
  * jours, le bloc disparaît.
  */
 
@@ -92,14 +97,18 @@ function Variation({ valeur }: { valeur: number | null }) {
 }
 
 /** Le tableau des devises et sa source, sans titre : le titre est porté par le bloc qui le contient. */
-function CorpsDevises({ lignes, avecNaira }: { lignes: LigneDevise[]; avecNaira: boolean }) {
+function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; avecNaira: boolean; source: SourceDevises }) {
+  const origine =
+    source === 'bce'
+      ? 'cours de référence de la Banque centrale européenne convertis par la parité fixe'
+      : 'cours de référence de la BCEAO';
   return (
     <div>
       <table className="w-full text-[14px]">
         <caption className="sr-only">
           {avecNaira
-            ? 'Valeur en francs CFA de chaque devise : cours de référence de la BCEAO, et de la Banque centrale du Nigeria pour le naira'
-            : 'Valeur en francs CFA de chaque devise, cours de référence de la BCEAO'}
+            ? `Valeur en francs CFA de chaque devise : ${origine}, et de la Banque centrale du Nigeria pour le naira`
+            : `Valeur en francs CFA de chaque devise : ${origine}`}
         </caption>
         <thead>
           <tr className="border-b border-black/10 text-left text-[12px] text-gray-500">
@@ -123,16 +132,33 @@ function CorpsDevises({ lignes, avecNaira }: { lignes: LigneDevise[]; avecNaira:
           ))}
         </tbody>
       </table>
-      <p className="mt-4 text-[13px] text-gray-500">
-        Cours de référence publiés par la{' '}
-        <a href={PAGE_COURS_BCEAO} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-          BCEAO
-        </a>
+      {/* Lignes équilibrées : à 360 px, « fixe ; le naira, » restait seul sur une ligne à moitié vide (03/12/2026). */}
+      <p className="mt-4 text-balance text-[13px] text-gray-500">
+        {source === 'bce' ? (
+          <>
+            {typographieFr('Cours de référence de la')}
+            {NB}
+            <a href={PAGE_COURS_BCE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+              Banque centrale européenne
+            </a>
+            {typographieFr(', convertis en FCFA par la parité fixe')}
+          </>
+        ) : (
+          <>
+            {typographieFr('Cours de référence publiés par la')}
+            {NB}
+            <a href={PAGE_COURS_BCEAO} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+              BCEAO
+            </a>
+          </>
+        )}
         {avecNaira ? (
           <>
-            {'\u00a0'}; le naira, par la{' '}
+            {'\u00a0'}; {typographieFr('le naira, par la')}
+            {/* « la » reste avec le nom de la banque, qui ne se coupe pas : sinon « par la » ou « Nigeria. » finissent seuls en bout de ligne. */}
+            {NB}
             <a href={PAGE_CBN} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-              Banque centrale du Nigeria
+              {`Banque${NB}centrale${NB}du${NB}Nigeria`}
             </a>
           </>
         ) : null}
@@ -144,18 +170,20 @@ function CorpsDevises({ lignes, avecNaira }: { lignes: LigneDevise[]; avecNaira:
 
 /** Le volet « Le franc CFA face aux devises », fermé sous les cours du jour de Finance ; ancre #devises-bceao. */
 export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
-  const [jours, cours] = await Promise.all([
+  const [joursBceao, joursBce, cours] = await Promise.all([
     coursBceaoSurPeriode(aujourdhui, 14).catch(() => [] as CoursBceao[]),
+    coursBce().catch(() => [] as CoursBceao[]),
     getCoursDuJour().catch(() => [] as Cours[]),
   ]);
   const naira = cours.find((c) => c.cle === 'naira') ?? null;
-  const dernier = jours.at(-1);
-  if (!dernier || Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(dernier.date) > 10 * JOUR_MS) {
+  const devises = coursLesPlusRecents(joursBceao, joursBce);
+  const dernier = devises?.jours.at(-1);
+  if (!devises || !dernier || Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(dernier.date) > 10 * JOUR_MS) {
     return null;
   }
   return (
     <Repli id="devises-bceao" titre="Le franc CFA face aux devises" date={`cours du ${dateLongueFr(dernier.date)}`}>
-      <CorpsDevises lignes={lignesDevises(jours, naira)} avecNaira={naira !== null} />
+      <CorpsDevises lignes={lignesDevises(devises.jours, naira)} avecNaira={naira !== null} source={devises.source} />
     </Repli>
   );
 }

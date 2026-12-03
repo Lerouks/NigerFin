@@ -18,6 +18,14 @@ const SENTINELLE = '00000000-0000-0000-0000-000000000000';
 
 let db: PGlite;
 
+/**
+ * Chaque test démarre sa propre base PostgreSQL (PGlite) : environ 2 s quand le
+ * Mac est calme, plus de 10 s quand il est très chargé (reproduit le 03/12/2026,
+ * charge entre 33 et 54). Les délais par défaut de Vitest (5 s par test, 10 s par
+ * préparation) faisaient alors échouer des tests justes.
+ */
+const DELAI_BASE = 60_000;
+
 beforeEach(async () => {
   db = await PGlite.create();
   await db.exec(`
@@ -41,7 +49,7 @@ beforeEach(async () => {
     insert into auth.users (id) values ('${ADMIN}');
     insert into public.user_profiles (id, role) values ('${ADMIN}', 'admin');
   `);
-});
+}, DELAI_BASE);
 
 afterEach(async () => {
   await db.close();
@@ -62,7 +70,7 @@ describe('migration 00034 : le journal accepte les actions du système', () => {
     const inserer = `insert into public.audit_log (admin_id, action, entity_type) values ($1, 'subscription_expired', 'user')`;
     expect(await codeDe(db.query(inserer, [SENTINELLE]))).toBe('23503');
     expect(await codeDe(db.query(inserer, [null]))).toBe('23502');
-  });
+  }, DELAI_BASE);
 
   it('après : une action du système s’écrit sans auteur et marquée, une action d’admin reste attribuée', async () => {
     await db.exec(MIGRATION);
@@ -78,7 +86,7 @@ describe('migration 00034 : le journal accepte les actions du système', () => {
       { admin_id: null, par_le_systeme: true, action: 'ipaymoney_payment_verified' },
       { admin_id: ADMIN, par_le_systeme: false, action: 'verify_payment' },
     ]);
-  });
+  }, DELAI_BASE);
 
   it('après : supprimer un admin qui a écrit dans le journal n’est plus bloqué, ses lignes restent sans auteur', async () => {
     await db.query(`insert into public.audit_log (admin_id, action, entity_type) values ($1, 'change_role', 'user')`, [ADMIN]);
@@ -90,7 +98,7 @@ describe('migration 00034 : le journal accepte les actions du système', () => {
 
     const lignes = await db.query('select admin_id, par_le_systeme, action from public.audit_log');
     expect(lignes.rows).toEqual([{ admin_id: null, par_le_systeme: false, action: 'change_role' }]);
-  });
+  }, DELAI_BASE);
 
   it('après : les deux clés gardent leur nom, que la route du journal utilise pour joindre l’auteur', async () => {
     await db.exec(MIGRATION);
@@ -102,5 +110,5 @@ describe('migration 00034 : le journal accepte les actions du système', () => {
       { conname: 'audit_log_admin_id_fkey', def: 'FOREIGN KEY (admin_id) REFERENCES auth.users(id) ON DELETE SET NULL' },
       { conname: 'audit_log_admin_profile_fkey', def: 'FOREIGN KEY (admin_id) REFERENCES user_profiles(id) ON DELETE SET NULL' },
     ]);
-  });
+  }, DELAI_BASE);
 });

@@ -103,6 +103,14 @@ insert into public.newsletter_issues (id, number, slug, subject, content, status
   ('${NUMERO}', 9, '009-or-brvm', 'L’or et la BRVM', '{"number": 9, "slug": "009-or-brvm", "intro": {"heading": "Or"}}', 'draft');
 `;
 
+/**
+ * Un test qui démarre sa propre base (baseSansCorbeille) au lieu de cloner le
+ * modèle : environ 2 s quand le Mac est calme, plus de 10 s quand il est très
+ * chargé (reproduit le 03/12/2026, charge entre 33 et 54), bien au-delà du délai
+ * par défaut de Vitest (5 s).
+ */
+const DELAI_BASE_NEUVE = 60_000;
+
 let modele: PGlite;
 let db: Base;
 
@@ -226,7 +234,7 @@ describe('installation et droits', () => {
     } finally {
       await base.close();
     }
-  });
+  }, DELAI_BASE_NEUVE);
 
   it('le fichier est encadré par BEGIN et COMMIT, avec un délai de verrou de 5 secondes', () => {
     const instructions = MIGRATION.split('\n').filter((l) => !l.trim().startsWith('--') && l.trim() !== '');
@@ -1824,5 +1832,5 @@ describe('les enveloppes TypeScript, sur la vraie base', () => {
     } finally {
       await sansCorbeille.close();
     }
-  });
+  }, DELAI_BASE_NEUVE);
 });

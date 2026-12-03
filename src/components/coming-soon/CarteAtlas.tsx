@@ -14,14 +14,18 @@ const [X0, Y0, X1, Y1] = CARTE_ATLAS.cadre;
  * traits gardent la même épaisseur à toutes les tailles. Les noms des villes,
  * eux, gardent une taille fixe à l'écran : ils sont posés par NomsDesVilles une
  * fois la taille de la carte connue.
+ *
+ * Sous 60 px de haut, le seuil des noms de villes, la carte n'est pas dessinée :
+ * sur un petit écran où la case anti-robots prend la place (iPhone SE, relevé du
+ * 03/12/2026), elle tombait à zéro de haut et laissait des tracés fantômes.
  */
 export function CarteAtlas({ className = '' }: { className?: string }) {
   return (
-    <div className={`relative overflow-hidden ${className}`} aria-hidden="true">
+    <div className={`relative overflow-hidden [container-type:size] ${className}`} aria-hidden="true">
       <svg
         viewBox={`${X0} ${Y0} ${X1 - X0} ${Y1 - Y0}`}
         preserveAspectRatio="xMidYMid meet"
-        className="absolute inset-0 block h-full w-full"
+        className="absolute inset-0 block h-full w-full [@container(max-height:59.98px)]:hidden"
         fill="none"
         strokeLinejoin="round"
         strokeLinecap="round"

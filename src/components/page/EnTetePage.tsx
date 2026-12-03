@@ -4,10 +4,12 @@ import { typographieFr } from '@/lib/typographie-fr';
 import { phrasesReglees, regle } from './texte-regle';
 
 /**
- * En-tête des pages hors rubriques : 404 et erreur, À propos, Contact,
- * Publicité, Plan du site (maquettes A choisies par Raouf le 02/12/2026).
- * Aligné à gauche comme l'en-tête des rubriques, sans filigrane ni petites
- * capitales ; la phrase passe au régleur des lignes.
+ * En-tête des pages hors rubriques : 404 et erreur, Contact, Publicité, Plan
+ * du site (maquettes A choisies par Raouf le 02/12/2026). Aligné à gauche comme
+ * l'en-tête des rubriques, ou tout au centre avec `centre` (Contact, Publicité et
+ * Plan du site depuis le 03/12/2026), sans filigrane ni petites capitales ; la
+ * phrase passe au régleur des lignes. À propos a son propre bandeau
+ * (src/app/about/BandeauAPropos.tsx).
  *
  * Titre long : le donner en morceaux, qui ne se coupent jamais (le titre ne
  * passe à la ligne qu'entre deux morceaux), avec `largeurEm`, la largeur du
@@ -16,17 +18,19 @@ import { phrasesReglees, regle } from './texte-regle';
  * pour que ce morceau tienne sur la ligne : jamais deux ou trois mots seuls en
  * dernière ligne, jamais de titre qui déborde.
  */
-export function EnTetePage({ code, titre, largeurEm, phrase, children }: {
+export function EnTetePage({ code, titre, largeurEm, phrase, centre = false, children }: {
   code?: string;
   titre: string | readonly string[];
   largeurEm?: number;
   phrase?: string | readonly string[];
+  /** Tout au centre (Contact, Publicité, Plan du site, choix de Raouf du 03/12/2026). */
+  centre?: boolean;
   children?: ReactNode;
 }) {
   const morceaux = typeof titre === 'string' ? [titre] : titre;
   const borne = largeurEm ? ({ '--titre-max': `calc((100vw - 2rem) / ${largeurEm})` } as CSSProperties) : undefined;
   return (
-    <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 md:pt-20 pb-10 md:pb-14">
+    <section className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 md:pt-20 pb-10 md:pb-14${centre ? ' text-center' : ''}`}>
       {code ? <p className="mb-2 text-[13px] leading-snug text-gray-500">{code}</p> : null}
       <h1
         style={borne}
@@ -44,7 +48,7 @@ export function EnTetePage({ code, titre, largeurEm, phrase, children }: {
       {phrase ? (
         <ReglageLignes>
           <p
-            className="mt-3 max-w-2xl text-[15px] md:text-[16px] leading-relaxed text-gray-600"
+            className={`mt-3 max-w-2xl text-[15px] md:text-[16px] leading-relaxed text-gray-600${centre ? ' mx-auto' : ''}`}
             dangerouslySetInnerHTML={typeof phrase === 'string' ? regle(phrase) : phrasesReglees([...phrase])}
           />
         </ReglageLignes>

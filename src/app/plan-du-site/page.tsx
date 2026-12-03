@@ -75,18 +75,18 @@ const TEXTE_PLAN: readonly Bloc[] = [
 export default function PlanDuSitePage() {
   return (
     <div className="min-h-screen bg-background">
-      <EnTetePage titre="Plan du site" phrase="Retrouvez l’ensemble des pages de NFI Report." />
+      <EnTetePage centre titre="Plan du site" phrase="Retrouvez l’ensemble des pages de NFI Report." />
 
-      {/* Maquette A choisie par Raouf le 02/12/2026 : listes à filets, sans carte ni petites capitales. */}
+      {/* Listes à filets, sans carte ni petites capitales (02/12/2026), tout au centre (03/12/2026). */}
       <div className="border-t border-black/8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-12">
           {sections.map((section) => (
-            <section key={section.title}>
+            <section key={section.title} className="text-center">
               <h2 className="text-[20px] lg:text-[22px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]">{section.title}</h2>
               <ul className="mt-3 border-t border-black/10">
                 {section.links.map((link) => (
                   <li key={link.href} className="border-b border-black/10">
-                    <Link href={link.href} className="group flex min-h-[48px] items-center justify-between gap-4 py-2.5 text-[16px] text-[#111] hover:text-[#111]/70 transition-colors">
+                    <Link href={link.href} className="group flex min-h-[48px] items-center justify-center gap-2 py-2.5 text-[16px] text-[#111] hover:text-[#111]/70 transition-colors">
                       <span>{typographieFr(link.label)}</span>
                       <span aria-hidden="true" className="text-gray-400 group-hover:text-[#111] transition-colors">→</span>
                     </Link>
@@ -98,7 +98,7 @@ export default function PlanDuSitePage() {
         </div>
       </div>
 
-      <BlocTexte blocs={TEXTE_PLAN} />
+      <BlocTexte blocs={TEXTE_PLAN} centre />
     </div>
   );
 }

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function ContactPage() {
   return (
     <div className="min-h-screen bg-background">
-      <EnTetePage
+      <EnTetePage centre
         code="Contact"
         titre="Parlons ensemble"
         phrase="Une question, une suggestion ou une opportunité de partenariat ? Notre équipe est à votre écoute."

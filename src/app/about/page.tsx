@@ -1,5 +1,5 @@
 import type { Metadata } from 'next';
-import { EnTetePage } from '@/components/page/EnTetePage';
+import { BandeauAPropos } from './BandeauAPropos';
 import { AProposCorps } from './AProposCorps';
 import { AboutSeoBlock } from './AboutSeoBlock';
 import { fetchLegalSections } from '@/lib/legal-sections';
@@ -54,13 +54,7 @@ export default async function AboutPage() {
   const sections = dbSections.length > 0 ? dbSections : FALLBACK_SECTIONS;
   return (
     <div className="min-h-screen bg-background">
-      {/* « qui fait avancer l'Afrique » : 11,24 em, « L'information économique » : 12,15 em (Inter 700, -0,025 em). */}
-      <EnTetePage
-        code="À propos"
-        titre={['L’information économique', 'qui fait avancer l’Afrique']}
-        largeurEm={12.4}
-        phrase="Nous expliquons en français l’économie et la finance du Niger."
-      />
+      <BandeauAPropos />
       <AProposCorps sections={sections} />
       <AboutSeoBlock />
     </div>

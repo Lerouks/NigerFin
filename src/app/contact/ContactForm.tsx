@@ -87,8 +87,10 @@ export function ContactForm() {
 
   return (
     <div className="border-t border-black/8">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
-        <section aria-labelledby="contact-coordonnees">
+      {/* Tout au centre (choix de Raouf du 03/12/2026) : coordonnées puis formulaire, l'un sous
+          l'autre. Les champs gardent leurs libellés à gauche, plus faciles à remplir. */}
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 space-y-14 md:space-y-16">
+        <section aria-labelledby="contact-coordonnees" className="mx-auto max-w-[34rem] text-center">
           <h2 id="contact-coordonnees" className={H2}>Nos coordonnées</h2>
           <dl className="mt-4 border-t border-black/10">
             <div className="border-b border-black/10 py-3">
@@ -107,7 +109,7 @@ export function ContactForm() {
               <dt className="text-[13px] text-gray-500">Heures d’ouverture</dt>
               <dd className="mt-1 space-y-1 text-[15px]">
                 {heures.map((h) => (
-                  <span key={h.jour} className="flex justify-between gap-4">
+                  <span key={h.jour} className="mx-auto flex max-w-[18rem] justify-between gap-4">
                     <span className="text-gray-600">{h.jour}</span>
                     <span className="font-medium text-[#111] tabular-nums">{h.horaire}</span>
                   </span>
@@ -117,9 +119,9 @@ export function ContactForm() {
           </dl>
         </section>
 
-        <section aria-labelledby="contact-message" className="lg:col-span-2">
+        <section aria-labelledby="contact-message" className="mx-auto max-w-2xl">
           {submitted ? (
-            <div className="max-w-2xl">
+            <div className="text-center">
               <h2 id="contact-message" className={H2}>Message envoyé</h2>
               <p className="mt-3 text-[16px] leading-relaxed text-gray-600">Merci pour votre message.</p>
               <button
@@ -130,10 +132,10 @@ export function ContactForm() {
               </button>
             </div>
           ) : (
-            <form onSubmit={handleSubmit} className="max-w-2xl">
-              <h2 id="contact-message" className={H2}>Envoyez-nous un message</h2>
+            <form onSubmit={handleSubmit}>
+              <h2 id="contact-message" className={`${H2} text-center`}>Envoyez-nous un message</h2>
               <ReglageLignes>
-                <p className="mt-3 text-[15px] md:text-[16px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={regle('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')} />
+                <p className="mt-3 text-center text-[15px] md:text-[16px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={regle('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')} />
               </ReglageLignes>
               <div className="mt-6 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -168,7 +170,7 @@ export function ContactForm() {
                   <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>
                 )}
                 <Turnstile onJeton={setJeton} tour={tour} action="contact" />
-                <button type="submit" disabled={loading} className="inline-flex min-h-[48px] items-center gap-2 rounded-lg bg-[#111] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#333] transition-colors disabled:opacity-50">
+                <button type="submit" disabled={loading} className="mx-auto flex w-fit min-h-[48px] items-center gap-2 rounded-lg bg-[#111] px-6 py-3 text-[15px] font-medium text-white hover:bg-[#333] transition-colors disabled:opacity-50">
                   <Send className="w-4 h-4" aria-hidden="true" />
                   {loading ? 'Envoi…' : 'Envoyer le message'}
                 </button>

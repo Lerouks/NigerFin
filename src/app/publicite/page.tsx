@@ -31,8 +31,8 @@ export default async function PublicitePage() {
     <HabillagePreLancement>
       <div className="min-h-screen bg-background">
   {/* « Publicité et partenariats » : 11,05 em (Inter 700, -0,025 em), d'un seul tenant. */}
-        <EnTetePage titre="Publicité et partenariats" largeurEm={11.3} />
-        <TextesPage intro={INTRO} sections={initialSections.length > 0 ? initialSections : SECOURS} />
+        <EnTetePage centre titre="Publicité et partenariats" largeurEm={11.3} />
+        <TextesPage centre intro={INTRO} sections={initialSections.length > 0 ? initialSections : SECOURS} />
       </div>
     </HabillagePreLancement>
   );

@@ -23,7 +23,7 @@ const TEXTE_A_PROPOS: readonly Bloc[] = [
 
 export function AboutSeoBlock() {
   return (
-    <BlocTexte blocs={TEXTE_A_PROPOS}>
+    <BlocTexte blocs={TEXTE_A_PROPOS} centre>
       <Link
         href="/contact"
         className="mt-8 inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold text-[#111] hover:text-[#111]/70 transition-colors"

@@ -20,5 +20,5 @@ const TEXTE_CONTACT: readonly Bloc[] = [
 ];
 
 export function ContactSeoBlock() {
-  return <BlocTexte blocs={TEXTE_CONTACT} />;
+  return <BlocTexte blocs={TEXTE_CONTACT} centre />;
 }

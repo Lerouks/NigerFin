@@ -18,6 +18,29 @@ const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=exp
 
 export const turnstileActif = CLE_DU_SITE.length > 0;
 
+/**
+ * Le format « flexible » de Cloudflare fait au moins 300 px de large. Dans un
+ * bloc plus étroit (petits téléphones, cartes à marges), la case débordait et
+ * la page bougeait de gauche à droite (relevé en production le 03/12/2026) :
+ * le format compact, 150 px de large, tient partout. Largeur inconnue (bloc
+ * masqué, mesure à 0) : on garde le format flexible, comme avant.
+ */
+const LARGEUR_MIN_FLEXIBLE = 300;
+
+export function formatDeLaCase(largeur: number): 'flexible' | 'compact' {
+  return largeur > 0 && largeur < LARGEUR_MIN_FLEXIBLE ? 'compact' : 'flexible';
+}
+
+/** Largeur que prendra la case. Vide, le conteneur est masqué : il est
+ * affiché le temps de la mesure, trop court pour que l'écran le dessine. */
+export function largeurDuConteneur(element: HTMLElement): number {
+  const avant = element.style.display;
+  element.style.display = 'block';
+  const largeur = element.getBoundingClientRect().width;
+  element.style.display = avant;
+  return largeur;
+}
+
 interface ApiTurnstile {
   render: (element: HTMLElement, options: Record<string, unknown>) => string;
   reset: (id?: string) => void;
@@ -76,7 +99,7 @@ export function Turnstile({ onJeton, tour = 0, action }: {
           action,
           language: 'fr',
           appearance: 'interaction-only',
-          size: 'flexible',
+          size: formatDeLaCase(largeurDuConteneur(conteneur.current)),
           callback: (jeton: string) => rappel.current(jeton),
           'expired-callback': () => rappel.current(null),
           'error-callback': () => rappel.current(null),

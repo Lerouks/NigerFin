@@ -108,7 +108,7 @@ function ConnexionContent() {
   if (etapeCode) {
     return (
       <AuthLayout>
-        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12">
+        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
           <EtapeCode
             email={email.trim()}
             suite={suite ? safeNextPath(suite) : null}
@@ -123,7 +123,7 @@ function ConnexionContent() {
   if (resetSent) {
     return (
       <AuthLayout>
-        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12 text-center">
+        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12 text-center">
           <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-5">
             <CheckCircle className="w-7 h-7 text-emerald-500" />
           </div>
@@ -143,7 +143,7 @@ function ConnexionContent() {
   if (forgotMode) {
     return (
       <AuthLayout>
-        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12">
+        <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
           <button onClick={() => { setForgotMode(false); setError(''); }} className="flex items-center gap-1 text-sm text-gray-500 hover:text-black mb-6 transition-colors">
             <ArrowLeft className="w-4 h-4" /> Retour
           </button>
@@ -175,7 +175,7 @@ function ConnexionContent() {
 
   return (
     <AuthLayout>
-      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12">
+      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
         <div className="text-center mb-10">
           <h1 className="text-3xl font-bold mb-3">Connexion</h1>
           <p className="text-gray-500 text-base">
@@ -234,7 +234,6 @@ function ConnexionContent() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
-                placeholder="Votre mot de passe"
               />
               <button
                 type="button"

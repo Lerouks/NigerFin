@@ -28,14 +28,16 @@ export function Footer() {
   ].filter((item) => item.url);
 
   return (
-    <footer className="bg-[#111] text-white text-center md:text-left">
+    <footer className="bg-[#111] text-white text-center lg:text-left">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        {/* Téléphone : tout centré, Rubriques et Société côte à côte (choix de
-            Raouf du 03/12/2026). Ordinateur et tablette : quatre colonnes alignées
-            à gauche. */}
-        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-10 mb-10">
-          <div className="col-span-2 md:col-span-1">
-            <div className="flex items-center justify-center gap-2.5 mb-1 md:justify-start">
+        {/* Sous 1024 px (téléphone et iPad tenu en hauteur) : tout centré,
+            Rubriques et Société côte à côte (choix de Raouf du 03/12/2026). Dès
+            1024 px (ordinateur, iPad en largeur) : quatre colonnes alignées à
+            gauche. En dessous, elles étaient trop serrées : présentation sur six
+            lignes, adresse mail au ras du bord à 768 px. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-10 mb-10">
+          <div className="col-span-2 lg:col-span-1">
+            <div className="flex items-center justify-center gap-2.5 mb-1 lg:justify-start">
               <Image
                 src="/logo-about.png"
                 alt="NFI Report"
@@ -105,11 +107,11 @@ export function Footer() {
             </ul>
           </div>
 
-          <div className="col-span-2 md:col-span-1">
+          <div className="col-span-2 lg:col-span-1">
             <h4 className="text-[11px] tracking-[0.15em] uppercase text-white/30 mb-5">
               Suivez-nous
             </h4>
-            <div className="flex justify-center gap-3 mb-5 md:justify-start">
+            <div className="flex justify-center gap-3 mb-5 lg:justify-start">
               {socialItems.length > 0 ? (
                 socialItems.map(({ icon: Icon, label, url }) => (
                   <a
@@ -128,25 +130,25 @@ export function Footer() {
             <div className="space-y-2.5">
               <a
                 href={`mailto:${contactEmail}`}
-                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 md:justify-start"
+                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
               >
                 <Mail className="w-4 h-4 shrink-0" />
                 {contactEmail}
               </a>
               <a
                 href="tel:+22791707194"
-                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 md:justify-start"
+                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
               >
                 <Phone className="w-4 h-4 shrink-0" />
                 +227&nbsp;91&nbsp;70&nbsp;71&nbsp;94
               </a>
-              <p className="text-white/40 text-[13px] flex items-start justify-center gap-2 md:justify-start">
+              <p className="text-white/40 text-[13px] flex items-start justify-center gap-2 lg:justify-start">
                 <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
                 {/* Deux lignes en bloc, jamais un <br> dans un élément flexible : Safari
                     réduisait alors le bloc à sa largeur minimale et coupait l'adresse sur
-                    quatre lignes. Téléphone : le bloc garde la largeur de sa plus longue
-                    ligne (flex-none), centré avec l'icône. Ordinateur : toute la largeur. */}
-                <span className="min-w-0 flex-none text-left md:flex-1">
+                    quatre lignes. Sous 1024 px : le bloc garde la largeur de sa plus longue
+                    ligne (flex-none), centré avec l'icône. Au-delà : toute la largeur. */}
+                <span className="min-w-0 flex-none text-left lg:flex-1">
                   <span className="block">Quartier Plateau</span>
                   <span className="block">8001&nbsp;Niamey, Niger</span>
                 </span>
@@ -156,11 +158,11 @@ export function Footer() {
         </div>
 
         <div className="border-t border-white/6 pt-8">
-          <div className="flex flex-col items-center gap-4 text-[12px] text-white/25 md:flex-row md:items-center md:justify-between">
+          <div className="flex flex-col items-center gap-4 text-[12px] text-white/25 lg:flex-row lg:items-center lg:justify-between">
             <p>&copy; {new Date().getFullYear()} NFI&nbsp;REPORT. Tous droits réservés.</p>
             {/* Pleine largeur sur téléphone : sans cela, Safari calcule la largeur de
                 la rangée sans ses espacements et renvoie « Plan du site » à la ligne. */}
-            <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-2 md:w-auto md:justify-start">
+            <div className="flex w-full flex-wrap justify-center gap-x-6 gap-y-2 lg:w-auto lg:justify-start">
               {/* Deux groupes : sur un écran de 320 px, les liens passent par trois
                   puis par deux, au lieu de laisser « Plan du site » seul sur sa ligne.
                   « Choix des cookies » rouvre le bandeau pour changer d'avis. */}

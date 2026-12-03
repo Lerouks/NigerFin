@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { paragrapheFr } from '@/lib/typographie-fr';
 import { createBrowserSupabaseClient } from '@/lib/supabase-browser';
 import { Eye, EyeOff, Lock, CheckCircle, XCircle } from 'lucide-react';
 import { AuthLayout } from '@/components/AuthLayout';
@@ -109,16 +110,18 @@ export default function NouveauMotDePassePage() {
 
   return (
     <AuthLayout>
-      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-10 sm:p-12">
+      <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold mb-3">Nouveau mot de passe</h1>
-          <p className="text-gray-500 text-sm">Choisissez le mot de passe qui remplacera l&apos;ancien.</p>
+          <p className="text-gray-500 text-sm">Choisissez le mot de passe qui remplacera l’ancien.</p>
         </div>
 
         {sessionPrete === false && (
           <div role="alert" className="bg-gray-50 border border-black/10 text-[#111] text-sm px-4 py-3 rounded-lg mb-6">
-            Ce lien n&apos;est plus valable. Les liens de réinitialisation expirent au bout d&apos;une heure.{' '}
-            <Link href="/connexion" className="underline font-medium">Demander un nouveau lien</Link>.
+            <p>{paragrapheFr('Ce lien n’est plus valable. Les liens de réinitialisation expirent au bout d’une heure.', 24)}</p>
+            <p className="mt-1">
+              <Link href="/connexion" className="underline font-medium">{'Demander un nouveau\u00a0lien'}</Link>.
+            </p>
           </div>
         )}
 
@@ -150,7 +153,6 @@ export default function NouveauMotDePassePage() {
                 disabled={sessionPrete === false}
                 onChange={(e) => setMotDePasse(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
                 className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
-                placeholder="Votre nouveau mot de passe"
               />
               <button
                 type="button"
@@ -167,7 +169,7 @@ export default function NouveauMotDePassePage() {
           </div>
 
           <div>
-            <label htmlFor="confirmation" className="block text-sm font-medium mb-2.5">Confirmer</label>
+            <label htmlFor="confirmation" className="block text-sm font-medium mb-2.5">Confirmer le mot de passe</label>
             <div className="relative">
               <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
               <input
@@ -179,7 +181,6 @@ export default function NouveauMotDePassePage() {
                 disabled={sessionPrete === false}
                 onChange={(e) => setConfirmation(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
                 className="w-full border border-black/8 rounded-xl pl-12 pr-4 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
-                placeholder="Le même, une seconde fois"
               />
             </div>
             {confirmation.length > 0 && !identiques && (
@@ -190,9 +191,9 @@ export default function NouveauMotDePassePage() {
           <button
             type="submit"
             disabled={!envoyable}
-            className="w-full bg-[#111] text-white py-3.5 rounded-xl hover:bg-[#222] transition-all duration-200 disabled:opacity-50 text-[15px] font-medium active:scale-[0.98]"
+            className="w-full bg-[#111] text-white px-4 py-3.5 rounded-xl hover:bg-[#222] transition-all duration-200 disabled:opacity-50 text-[15px] font-medium active:scale-[0.98]"
           >
-            {enCours ? 'Enregistrement…' : 'Enregistrer le nouveau mot de passe'}
+            {enCours ? 'Enregistrement…' : 'Enregistrer le nouveau\u00a0mot\u00a0de\u00a0passe'}
           </button>
         </form>
 
@@ -207,13 +208,13 @@ export default function NouveauMotDePassePage() {
 /** Les messages de Supabase arrivent en anglais : personne ici ne doit lire de l'anglais. */
 function traduire(message: string): string {
   const m = message.toLowerCase();
-  if (m.includes('should be different')) return "Le nouveau mot de passe doit être différent de l'ancien.";
+  if (m.includes('should be different')) return 'Le nouveau mot de passe doit être différent de l’ancien.';
   if (m.includes('at least')) return 'Le mot de passe est trop court.';
   if (m.includes('expired') || m.includes('invalid')) {
-    return "Ce lien n'est plus valable. Demandez-en un nouveau depuis la page de connexion.";
+    return 'Ce lien n’est plus valable. Demandez-en un nouveau depuis la page de connexion.';
   }
   if (m.includes('rate limit') || m.includes('too many')) {
     return 'Trop de tentatives. Patientez quelques minutes avant de réessayer.';
   }
-  return "Le mot de passe n'a pas pu être enregistré. Réessayez dans un instant.";
+  return 'Le mot de passe n’a pas pu être enregistré. Réessayez dans un instant.';
 }

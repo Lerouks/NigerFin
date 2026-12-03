@@ -113,7 +113,7 @@ export function NewsletterForm() {
       {/* Une phrase par bloc : une phrase commence toujours en début de ligne. */}
       <p className="text-[14px] text-white/45 mb-7 max-w-md">
         <span className="block">{paragrapheFr('Briefings, analyses et données de marché.', 24)}</span>
-        <span className="block">{paragrapheFr('Recevez le meilleur de NFI Report dans votre boîte mail.', 24)}</span>
+        <span className="block">{paragrapheFr('Recevez le meilleur de\u00a0NFI\u00a0Report dans votre boîte mail.', 24)}</span>
       </p>
 
       {affichage === 'ici' ? (

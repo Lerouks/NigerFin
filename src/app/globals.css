@@ -507,12 +507,10 @@
   outline: none;
 }
 
-/* Callout node in editor */
+/* Callout node in editor : fond gris, comme dans l'article publié. */
 .rich-editor-wrapper .tiptap div[data-type="callout"] {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-left: 4px solid #22c55e;
-  border-radius: 8px;
+  background: #f3f4f6;
+  border-radius: 6px;
   padding: 1rem 1.25rem;
   margin: 1rem 0;
 }
@@ -736,33 +734,26 @@
 }
 
 /* ─── Callout / "À retenir" Block ──────────────────────────────── */
+/* Fond gris clair, sans bordure ni emoji (choix de Raouf du 03/12/2026). */
 .article-content div[data-type="callout"] {
-  background: #f0fdf4;
-  border: 1px solid #bbf7d0;
-  border-left: 4px solid #22c55e;
-  border-radius: 0 12px 12px 0;
-  padding: 1.5rem 1.75rem;
-  margin: 2rem 0;
-}
-.article-content div[data-type="callout"]::before {
-  content: "💡";
-  display: block;
-  font-size: 1.25rem;
-  margin-bottom: 0.5rem;
+  background: #f3f4f6;
+  border-radius: 6px;
+  padding: 1.25rem 1.5rem 0.75rem;
+  margin: 2.25rem 0;
 }
 .article-content div[data-type="callout"] h3 {
-  font-size: 1.1rem;
+  font-size: 1.0625rem;
   font-weight: 700;
-  margin: 0 0 0.75rem;
+  margin: 0 0 0.5rem;
   padding: 0;
   border: none;
-  color: #166534;
+  color: #111;
 }
 .article-content div[data-type="callout"] ul {
   margin: 0;
 }
 .article-content div[data-type="callout"] li {
-  color: #15803d;
+  color: #374151;
   font-size: 1rem;
 }
 

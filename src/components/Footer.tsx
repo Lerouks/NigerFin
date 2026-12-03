@@ -30,10 +30,11 @@ export function Footer() {
   return (
     <footer className="bg-[#111] text-white text-center md:text-left">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
-        {/* Téléphone : tout centré, en une seule colonne (choix de Raouf du
-            03/12/2026). Ordinateur et tablette : quatre colonnes alignées à gauche. */}
-        <div className="grid grid-cols-1 gap-y-10 md:grid-cols-4 md:gap-10 mb-10">
-          <div>
+        {/* Téléphone : tout centré, Rubriques et Société côte à côte (choix de
+            Raouf du 03/12/2026). Ordinateur et tablette : quatre colonnes alignées
+            à gauche. */}
+        <div className="grid grid-cols-2 gap-x-6 gap-y-10 md:grid-cols-4 md:gap-10 mb-10">
+          <div className="col-span-2 md:col-span-1">
             <div className="flex items-center justify-center gap-2.5 mb-1 md:justify-start">
               <Image
                 src="/logo-about.png"
@@ -104,7 +105,7 @@ export function Footer() {
             </ul>
           </div>
 
-          <div>
+          <div className="col-span-2 md:col-span-1">
             <h4 className="text-[11px] tracking-[0.15em] uppercase text-white/30 mb-5">
               Suivez-nous
             </h4>

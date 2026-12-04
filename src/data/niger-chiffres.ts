@@ -50,24 +50,52 @@ export const SECTEURS_PIB: PartDuPib[] = [
 /** Dette publique 2025 en pourcentage du PIB (INS) et plafond de l'UEMOA. */
 export const DETTE_PUBLIQUE = { exterieure: 25.7, interieure: 22.2, totale: 47.9, plafondUemoa: 70 };
 
+/**
+ * La leçon d'Apprendre qui explique un chiffre. Le « i » à côté du chiffre y
+ * mène (demande de Raouf du 04/12/2026) ; il n'apparaît que si la leçon est
+ * publiée, pour ne jamais conduire à une leçon absente.
+ */
+export interface LeconLiee {
+  /** Adresse du cours (thème) dans Apprendre. */
+  cours: string;
+  /** Adresse de la leçon dans son cours. */
+  lecon: string;
+  /** Ce que la leçon fait comprendre, dans le nom du lien : « Comprendre la croissance ». */
+  sujet: string;
+}
+
 export interface Evolution {
   libelle: string;
   avant: string;
   apres: string;
   verdict: string;
   precision?: string;
+  lecon: LeconLiee;
 }
 
 /** De 2024 à 2025 (INS). */
 export const EN_UN_AN: Evolution[] = [
-  { libelle: 'Croissance', avant: `8,3${NB}%`, apres: `6,9${NB}%`, verdict: 'Elle ralentit' },
-  { libelle: 'Inflation', avant: `+9,1${NB}%`, apres: `${MOINS}4,7${NB}%`, verdict: 'Les prix baissent' },
+  {
+    libelle: 'Croissance',
+    avant: `8,3${NB}%`,
+    apres: `6,9${NB}%`,
+    verdict: 'Elle ralentit',
+    lecon: { cours: 'economie-monnaie', lecon: 'pib-croissance-et-recession', sujet: 'la croissance' },
+  },
+  {
+    libelle: 'Inflation',
+    avant: `+9,1${NB}%`,
+    apres: `${MOINS}4,7${NB}%`,
+    verdict: 'Les prix baissent',
+    lecon: { cours: 'bases-finance', lecon: 'comprendre-l-inflation-et-ses-effets', sujet: 'l’inflation' },
+  },
   {
     libelle: 'Déficit de l’État',
     avant: `4,3${NB}%`,
     apres: `2,5${NB}%`,
     verdict: 'Il se réduit',
     precision: `en part du PIB, dons${NB}compris`,
+    lecon: { cours: 'economie-monnaie', lecon: 'le-deficit-de-l-etat', sujet: 'le déficit de l’État' },
   },
   {
     libelle: 'Taux de couverture',
@@ -75,6 +103,7 @@ export const EN_UN_AN: Evolution[] = [
     apres: `81,5${NB}%`,
     verdict: 'Il s’améliore',
     precision: `exportations rapportées aux${NB}importations`,
+    lecon: { cours: 'economie-monnaie', lecon: 'le-commerce-exterieur-et-le-taux-de-couverture', sujet: 'le taux de couverture' },
   },
 ];
 

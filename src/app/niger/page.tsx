@@ -1,4 +1,6 @@
 import type { Metadata } from 'next';
+import Link from 'next/link';
+import { Info } from 'lucide-react';
 import { SITE_URL } from '@/lib/config';
 import { getStrategicEnterprises } from '@/lib/strategic-enterprises';
 import { getArticlesByCategory } from '@/lib/articles';
@@ -7,6 +9,7 @@ import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { CarteNigerEntreprises, type EntrepriseSurCarte } from '@/components/niger/CarteNigerEntreprises';
 import { MurEntreprises, type EntrepriseDuMur } from '@/components/niger/MurEntreprises';
 import { LIGNE_ENTREPRISE, logoEntreprise, secteurCourt } from '@/data/entreprises-niger';
+import { getCours, lienDeLecon, type Cours } from '@/lib/apprendre/donnees';
 import {
   CHIFFRES_CLES,
   DETTE_PUBLIQUE,
@@ -71,11 +74,14 @@ async function getEntreprises(): Promise<(EntrepriseSurCarte & EntrepriseDuMur &
 }
 
 export default async function NigerPage() {
-  const [entreprises, { articles }] = await Promise.all([
+  const [entreprises, { articles }, coursOuverts] = await Promise.all([
     getEntreprises(),
     // Tous les articles Niger, ceux sur les entreprises compris (rangés dans
     // Niger le 01/12/2026, choix de Raouf).
     getArticlesByCategory('niger', 1, 24),
+    // Les leçons publiées d'Apprendre : le « i » d'un chiffre n'y mène que si
+    // sa leçon est en ligne. Sans réponse de la base, la page s'affiche sans.
+    getCours().catch((): Cours[] => []),
   ]);
   const detteAffichee = pourcentFr(DETTE_PUBLIQUE.totale);
 
@@ -181,18 +187,36 @@ export default async function NigerPage() {
 
         <h3 className="mt-9 mb-3.5 text-[17px] font-bold">En un an, de 2024 à{NB}2025</h3>
         <ul className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-4">
-          {EN_UN_AN.map((e) => (
-            <li key={e.libelle} className="rounded-[10px] border border-black/8 bg-white px-5 py-[18px]">
-              <p className="text-[14px] text-gray-700">{e.libelle}</p>
-              <p className="mt-2.5 flex items-baseline gap-2.5">
-                <span className="text-[16px] text-gray-400">{e.avant}</span>
-                <span className="text-[16px] text-gray-500" aria-label="puis">→</span>
-                <span className="text-[26px] sm:text-[28px] font-bold tracking-[-0.01em]">{e.apres}</span>
-              </p>
-              <p className="mt-1.5 text-[13px] text-gray-500">{e.verdict}</p>
-              {e.precision && <p className="mt-0.5 text-[12px] text-gray-400">{soigne(e.precision)}</p>}
-            </li>
-          ))}
+          {EN_UN_AN.map((e) => {
+            const lien = lienDeLecon(coursOuverts, e.lecon.cours, e.lecon.lecon);
+            return (
+              <li key={e.libelle} className="rounded-[10px] border border-black/8 bg-white px-5 py-[18px]">
+                <p className="flex items-center text-[14px] text-gray-700">
+                  {e.libelle}
+                  {/* Le « i » mène à la leçon d'Apprendre qui explique ce chiffre
+                      (demande de Raouf du 04/12/2026). Zone à toucher de 44 px,
+                      sans changer la hauteur de la ligne. */}
+                  {lien && (
+                    <Link
+                      href={lien}
+                      title={`Comprendre ${e.lecon.sujet}`}
+                      aria-label={`Comprendre ${e.lecon.sujet}, dans Apprendre`}
+                      className="-my-3 -ml-2 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-gray-500 transition-colors hover:text-[#111] focus-visible:outline-2 focus-visible:outline-offset-[-6px] focus-visible:outline-[#111]"
+                    >
+                      <Info className="h-[15px] w-[15px]" aria-hidden="true" />
+                    </Link>
+                  )}
+                </p>
+                <p className="mt-2.5 flex items-baseline gap-2.5">
+                  <span className="text-[16px] text-gray-400">{e.avant}</span>
+                  <span className="text-[16px] text-gray-500" aria-label="puis">→</span>
+                  <span className="text-[26px] sm:text-[28px] font-bold tracking-[-0.01em]">{e.apres}</span>
+                </p>
+                <p className="mt-1.5 text-[13px] text-gray-500">{e.verdict}</p>
+                {e.precision && <p className="mt-0.5 text-[12px] text-gray-400">{soigne(e.precision)}</p>}
+              </li>
+            );
+          })}
         </ul>
       </section>
 

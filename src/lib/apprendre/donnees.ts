@@ -121,6 +121,20 @@ export function cheminLecon(coursSlug: string, leconSlug: string): string {
 }
 
 /**
+ * L'adresse d'une leçon citée par une autre page, seulement si elle est
+ * publiée dans un cours ouvert : une leçon cachée ou retirée ne reçoit aucun
+ * lien, plutôt qu'un lien qui n'ouvrirait rien.
+ */
+export function lienDeLecon(
+  coursOuverts: Pick<Cours, 'slug' | 'lecons'>[],
+  coursSlug: string,
+  leconSlug: string,
+): string | null {
+  const cours = coursOuverts.find((c) => c.slug === coursSlug);
+  return cours?.lecons.some((l) => l.slug === leconSlug) ? cheminLecon(coursSlug, leconSlug) : null;
+}
+
+/**
  * Le début d'une leçon Premium : son corps jusqu'au deuxième intertitre. Une
  * leçon d'une minute n'en montre rien de plus que sa phrase d'entrée : ses
  * trois idées sont la leçon même.

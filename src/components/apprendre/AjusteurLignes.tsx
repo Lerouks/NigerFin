@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type HTMLAttributes, type ReactNode, type RefObject } from 'react';
 import { chercher, INSECABLE, noter, SECABLES, simuler, type Espace, type Mise, type MotMesure } from '@/lib/apprendre/lignes';
 import styles from './lecon.module.css';
 
@@ -21,7 +21,8 @@ import styles from './lecon.module.css';
 
 // span.phrase : une phrase d'un paragraphe, en bloc sur les très petits écrans
 // (en ligne ailleurs, sa largeur est nulle et elle est laissée au paragraphe).
-const SELECTEUR = 'p, li, h2, h3, figcaption span, [role="radio"] > span:nth-child(2), span.phrase';
+// [data-lignes] : un bloc marqué pour être réglé, comme l'aperçu d'une leçon dans le sommaire.
+const SELECTEUR = 'p, li, h2, h3, figcaption span, [role="radio"] > span:nth-child(2), span.phrase, [data-lignes]';
 const FINE = ' ';
 
 interface Mot extends MotMesure {
@@ -233,8 +234,17 @@ function ajusterBloc(bloc: Element) {
   if (retenue.colles.length > 0) souder(retenue.colles);
 }
 
-export function AjusteurLignes({ children }: { children: ReactNode }) {
-  const cadre = useRef<HTMLDivElement>(null);
+type ProprietesAjusteur = {
+  children: ReactNode;
+  /**
+   * « span » pour régler un texte placé là où un bloc div n'a pas sa place
+   * (dans un bouton) : la racine porte alors le texte, marqué data-lignes.
+   */
+  comme?: 'div' | 'span';
+} & Omit<HTMLAttributes<HTMLElement>, 'children'>;
+
+export function AjusteurLignes({ children, comme = 'div', className, ...attributs }: ProprietesAjusteur) {
+  const cadre = useRef<HTMLElement>(null);
 
   useLayoutEffect(() => {
     const racine = cadre.current;
@@ -250,6 +260,8 @@ export function AjusteurLignes({ children }: { children: ReactNode }) {
       if (fini) return;
       actif = true;
       observateur.disconnect();
+      // La racine elle-même se règle quand elle porte le texte (aperçu dans un bouton).
+      if (racine.matches(SELECTEUR)) ajusterBloc(racine);
       racine.querySelectorAll(SELECTEUR).forEach(ajusterBloc);
       observateur.observe(racine, { childList: true, subtree: true, characterData: true });
       actif = false;
@@ -280,8 +292,16 @@ export function AjusteurLignes({ children }: { children: ReactNode }) {
     };
   }, []);
 
+  const classes = className ? `${styles.ajuste} ${className}` : styles.ajuste;
+  if (comme === 'span') {
+    return (
+      <span ref={cadre as RefObject<HTMLSpanElement>} className={classes} {...attributs}>
+        {children}
+      </span>
+    );
+  }
   return (
-    <div ref={cadre} className={styles.ajuste}>
+    <div ref={cadre as RefObject<HTMLDivElement>} className={classes} {...attributs}>
       {children}
     </div>
   );

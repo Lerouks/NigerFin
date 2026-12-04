@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { compterMots, decouperLecon, intertitres, leconDeDepart, minutesDeLecture, phrases, slugifier, slugValide } from '@/lib/apprendre/lecture';
 import { lireQuiz, QuizSchema, scoreQuiz } from '@/lib/apprendre/quiz';
 import { CorpsLecon } from '@/components/apprendre/CorpsLecon';
-import { estNotreRetouche } from '@/components/apprendre/AjusteurLignes';
+import { AjusteurLignes, estNotreRetouche } from '@/components/apprendre/AjusteurLignes';
 
 const NB = ' ';
 const FINE = ' ';
@@ -214,5 +214,20 @@ describe('ajustement des fins de ligne', () => {
     // React a réécrit le texte (nouvel état) : ce n'est plus notre version.
     expect(estNotreRetouche('Copier le lien', 'Lien copié !!!')).toBe(false);
     expect(estNotreRetouche('Leçon lue', 'Leçon vue')).toBe(false);
+  });
+
+  it('règle un texte placé dans un bouton sans y mettre de bloc div (aperçu du sommaire, 04/12/2026)', () => {
+    const apercu = renderToStaticMarkup(
+      <AjusteurLignes comme="span" data-lignes="" aria-hidden="true" className="lg:line-clamp-3">
+        La finance étudie la façon dont on gère l’argent.
+      </AjusteurLignes>,
+    );
+    expect(apercu).toMatch(/^<span /);
+    expect(apercu).not.toContain('<div');
+    expect(apercu).toContain('data-lignes=""');
+    expect(apercu).toContain('aria-hidden="true"');
+    expect(apercu).toMatch(/class="[^"]*lg:line-clamp-3/);
+    // Sans « comme », rien ne change : un bloc div autour du texte des leçons.
+    expect(renderToStaticMarkup(<AjusteurLignes><p>Texte</p></AjusteurLignes>)).toMatch(/^<div class="[^"]+"><p>Texte<\/p><\/div>$/);
   });
 });

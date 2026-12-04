@@ -3,6 +3,7 @@
 import { Children, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronDown, Lock } from 'lucide-react';
 import { typographieFr } from '@/lib/typographie-fr';
+import { AjusteurLignes } from './AjusteurLignes';
 import { entreeMarquee, etatDuSite, marquerEntree, siteHydrate } from '@/lib/historique';
 
 /** Marque de l'entrée d'historique : leçon déjà amenée à l'écran (voir src/lib/historique.ts). */
@@ -168,15 +169,19 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                     </>
                   )}
                 </span>
-                {/* Trois lignes au plus : invisible hors survol, l'aperçu garde sa place et fixe la hauteur de la ligne. */}
-                <span
+                {/* Trois lignes au plus : invisible hors survol, l'aperçu garde sa place et fixe la hauteur de la ligne.
+                    Ses fins de ligne sont réglées comme le texte des leçons (jamais « on » ni « entre » en bout de ligne) :
+                    text-wrap la remet au fil du texte, sans l'équilibrage qu'elle hériterait du titre h2. */}
+                <AjusteurLignes
+                  comme="span"
+                  data-lignes=""
                   aria-hidden="true"
-                  className={`hidden text-[15px] leading-[1.5] text-gray-500 transition duration-200 lg:line-clamp-3 ${
+                  className={`hidden text-[15px] leading-[1.5] text-gray-500 text-wrap transition duration-200 lg:line-clamp-3 ${
                     estOuverte ? 'lg:invisible' : 'translate-y-1 opacity-0 group-hover:translate-y-0 group-hover:opacity-100'
                   }`}
                 >
                   {typographieFr(l.chapeau)}
-                </span>
+                </AjusteurLignes>
                 <ChevronDown
                   aria-hidden="true"
                   strokeWidth={2}

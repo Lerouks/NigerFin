@@ -4,13 +4,14 @@ import { serverError } from '@/lib/api-error';
 import { isValidUUID, normalizeUuid } from '@/lib/validation';
 import { logAuditEvent } from '@/lib/audit';
 import { estPageAuDela, numeroDePage } from '@/lib/pagination';
+import { AUTEUR_SUPPRIME, supprimerCommentaire } from '@/lib/commentaires';
 
 // GET: list all comments with article title, paginated
 export async function GET(request: NextRequest) {
   const auth = await requireAdmin();
   if ('error' in auth) return auth.error;
 
-  const { serviceClient } = auth;
+  const { user, serviceClient } = auth;
   const url = request.nextUrl;
   const articleId = url.searchParams.get('article_id');
   const countOnly = url.searchParams.get('count_only');
@@ -19,11 +20,19 @@ export async function GET(request: NextRequest) {
   const limit = Math.min(parseInt(url.searchParams.get('limit') || '50') || 50, 100);
   const offset = (page - 1) * limit;
 
-  // Count only (for badge)
+  // Count only (for badge). Avec « depuis » : les commentaires des lecteurs
+  // arrivés après cette date, ceux de l'administrateur mis à part (la cloche
+  // du cockpit).
   if (countOnly) {
-    const { count } = await serviceClient
+    let compte = serviceClient
       .from('comments')
-      .select('*', { count: 'exact', head: true });
+      .select('*', { count: 'exact', head: true })
+      .neq('user_id', AUTEUR_SUPPRIME);
+    const depuis = url.searchParams.get('depuis');
+    if (depuis && !Number.isNaN(Date.parse(depuis))) {
+      compte = compte.gt('created_at', new Date(depuis).toISOString()).neq('user_id', user.id);
+    }
+    const { count } = await compte;
 
     return NextResponse.json({ total: count || 0 });
   }
@@ -32,6 +41,7 @@ export async function GET(request: NextRequest) {
   let query = serviceClient
     .from('comments')
     .select('id, article_id, user_id, user_name, content, parent_comment_id, created_at', { count: 'exact', head: false })
+    .neq('user_id', AUTEUR_SUPPRIME)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);
 
@@ -43,7 +53,7 @@ export async function GET(request: NextRequest) {
 
   const { data: comments, count, error } = await query;
   if (estPageAuDela(error)) {
-    let compte = serviceClient.from('comments').select('*', { count: 'exact', head: true });
+    let compte = serviceClient.from('comments').select('*', { count: 'exact', head: true }).neq('user_id', AUTEUR_SUPPRIME);
     if (articleId && isValidUUID(articleId)) compte = compte.eq('article_id', normalizeUuid(articleId));
     const { count: total } = await compte;
     return NextResponse.json({ data: [], total: total || 0, page, limit, totalPages: Math.ceil((total || 0) / limit) });
@@ -102,17 +112,8 @@ export async function DELETE(request: NextRequest) {
     return NextResponse.json({ error: 'Commentaire introuvable' }, { status: 404 });
   }
 
-  // Delete replies first (cascade)
-  await serviceClient
-    .from('comments')
-    .delete()
-    .eq('parent_comment_id', commentId);
-
-  // Delete the comment
-  const { error } = await serviceClient
-    .from('comments')
-    .delete()
-    .eq('id', commentId);
+  // Les réponses des autres lecteurs restent : voir lib/commentaires.
+  const { error } = await supprimerCommentaire(serviceClient, commentId);
 
   if (error) return serverError(error, 'admin-comments');
 

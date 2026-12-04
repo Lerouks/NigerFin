@@ -1,5 +1,6 @@
 import { SupabaseClient } from '@supabase/supabase-js';
 import { logAuditEvent } from '@/lib/audit';
+import { retirerCommentairesDuCompte } from '@/lib/commentaires';
 import { retirerLecteurDeLaCorbeille } from '@/lib/corbeille';
 import { sendTransactionalEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email-templates';
@@ -138,7 +139,10 @@ export async function deleteUserCompletely(
 
   for (const table of tables) {
     try {
-      await serviceClient.from(table).delete().eq('user_id', userId);
+      // Les commentaires, un par un : effacés en bloc, ceux qui avaient des
+      // réponses emportaient celles des autres lecteurs (voir lib/commentaires).
+      if (table === 'comments') await retirerCommentairesDuCompte(serviceClient, userId);
+      else await serviceClient.from(table).delete().eq('user_id', userId);
     } catch {
       // Some tables may not have user_id or may be empty, continue
     }
@@ -227,7 +231,9 @@ export async function deleteUserCompletely(
   }
   for (const table of ['comments', 'article_likes']) {
     try {
-      const { error } = await serviceClient.from(table).delete().eq('user_id', userId);
+      const { error } = table === 'comments'
+        ? await retirerCommentairesDuCompte(serviceClient, userId)
+        : await serviceClient.from(table).delete().eq('user_id', userId);
       if (error) {
         Sentry.captureException(error, { tags: { context: 'delete-user-second-passage' }, extra: { userId, table } });
       }

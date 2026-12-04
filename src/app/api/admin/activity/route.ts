@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { AUTEUR_SUPPRIME } from '@/lib/commentaires';
 
 interface ActivityEvent {
   id: string;
@@ -39,6 +40,7 @@ export async function GET() {
     serviceClient
       .from('comments')
       .select('id, content, user_id, user_name, created_at')
+      .neq('user_id', AUTEUR_SUPPRIME)
       .gte('created_at', since)
       .order('created_at', { ascending: false })
       .limit(10),

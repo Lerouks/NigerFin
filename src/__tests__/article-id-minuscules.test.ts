@@ -24,7 +24,7 @@ function requeteNotee(table: string) {
   const appel: Appel = { table, etapes: [] };
   appels.push(appel);
   const chaine: Record<string, unknown> = {};
-  for (const methode of ['select', 'eq', 'in', 'order', 'range', 'insert', 'delete', 'single', 'maybeSingle']) {
+  for (const methode of ['select', 'eq', 'neq', 'gt', 'in', 'order', 'range', 'insert', 'update', 'delete', 'single', 'maybeSingle']) {
     chaine[methode] = (...args: unknown[]) => {
       appel.etapes.push([methode, args]);
       return chaine;

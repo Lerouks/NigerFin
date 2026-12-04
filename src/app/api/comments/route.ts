@@ -1,9 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase';
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { serverError } from '@/lib/api-error';
 import { parsePagination, paginatedResponse } from '@/lib/pagination';
 import { isValidUUID, normalizeUuid, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { AUTEUR_SUPPRIME, supprimerCommentaire, versPublic, type LigneCommentaire } from '@/lib/commentaires';
+
+/** La date d'un commentaire telle que la base la renvoie (2026-12-04T10:15:30.123456+00:00). */
+const HORODATAGE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})?$/;
 
 export async function GET(request: NextRequest) {
   const articleIdRecu = request.nextUrl.searchParams.get('article_id');
@@ -15,6 +19,15 @@ export async function GET(request: NextRequest) {
 
   const params = parsePagination(request.nextUrl.searchParams);
 
+  // « apres » : la suite d'une discussion, à partir de la date du dernier
+  // commentaire déjà chargé, lui compris (la page écarte les doublons). Par
+  // numéro de page, une suppression entre deux chargements décalait tout et
+  // faisait sauter un commentaire.
+  const apres = request.nextUrl.searchParams.get('apres');
+  if (apres !== null && !HORODATAGE.test(apres)) {
+    return NextResponse.json({ error: 'apres invalide (date ISO requise)' }, { status: 400 });
+  }
+
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
     return NextResponse.json(paginatedResponse([], 0, params));
@@ -25,18 +38,38 @@ export async function GET(request: NextRequest) {
     .select('*', { count: 'exact', head: true })
     .eq('article_id', articleId);
 
-  const { data, error } = await supabase
+  let requete = supabase
     .from('comments')
     .select('id, article_id, user_id, user_name, content, parent_comment_id, created_at')
-    .eq('article_id', articleId)
+    .eq('article_id', articleId);
+  if (apres) requete = requete.gte('created_at', apres);
+  const debut = apres ? 0 : params.offset;
+  // Une ligne de plus que la page : elle dit seulement s'il reste une suite.
+  const { data, error } = await requete
     .order('created_at', { ascending: true })
-    .range(params.offset, params.offset + params.limit - 1);
+    .order('id', { ascending: true })
+    .range(debut, debut + params.limit);
 
   if (error) {
     return serverError(error, 'comments');
   }
 
-  return NextResponse.json(paginatedResponse(data || [], count || 0, params));
+  const recues = (data || []) as LigneCommentaire[];
+  const suite = recues.length > params.limit;
+  // « visibles » : le nombre affiché aux lecteurs, sans les commentaires vidés
+  // qui ne restent que pour garder leurs réponses (voir lib/commentaires).
+  const lignes = recues.slice(0, params.limit);
+  let visibles = lignes.filter((c) => c.user_id !== AUTEUR_SUPPRIME).length;
+  if ((count || 0) > lignes.length) {
+    const { count: compte } = await supabase
+      .from('comments')
+      .select('*', { count: 'exact', head: true })
+      .eq('article_id', articleId)
+      .neq('user_id', AUTEUR_SUPPRIME);
+    visibles = compte ?? visibles;
+  }
+
+  return NextResponse.json({ ...paginatedResponse(lignes.map(versPublic), count || 0, params), visibles, suite });
 }
 
 export async function POST(request: NextRequest) {
@@ -91,19 +124,24 @@ export async function POST(request: NextRequest) {
     if (parent_comment_id) {
       const { data: parentComment } = await supabase
         .from('comments')
-        .select('id, article_id')
+        .select('id, article_id, user_id')
         .eq('id', parent_comment_id)
         .single();
 
       if (!parentComment) {
         return NextResponse.json({ error: 'Commentaire parent introuvable' }, { status: 404 });
       }
+      if (parentComment.user_id === AUTEUR_SUPPRIME) {
+        return NextResponse.json({ error: 'Ce commentaire a été supprimé.' }, { status: 400 });
+      }
       if (normalizeUuid(parentComment.article_id) !== articleId) {
         return NextResponse.json({ error: 'Le commentaire parent n\'appartient pas à cet article' }, { status: 400 });
       }
     }
 
-    const username = user.user_metadata?.full_name || user.email?.split('@')[0] || 'Utilisateur';
+    // Jamais le début de l'adresse mail : il s'affichait en public quand le
+    // compte n'avait pas de nom (l'inscription et Google en donnent un).
+    const username = String(user.user_metadata?.full_name || user.user_metadata?.name || '').trim() || 'Lecteur';
 
     const { data, error } = await supabase
       .from('comments')
@@ -151,14 +189,23 @@ export async function DELETE(request: NextRequest) {
       .eq('id', commentId)
       .single();
 
-    if (fetchError || !comment) {
-      return NextResponse.json({ error: 'Commentaire introuvable' }, { status: 404 });
+    if (fetchError || !comment || comment.user_id === AUTEUR_SUPPRIME) {
+      return NextResponse.json({ error: 'Ce commentaire a déjà été supprimé.' }, { status: 404 });
+    }
+
+    // Le client de service, une fois le droit vérifié : avec le client du
+    // lecteur, la base refusait sans le dire qu'un administrateur supprime le
+    // commentaire d'un autre (seul l'auteur y a droit), et la réponse disait
+    // pourtant « supprimé ».
+    const service = createServiceClient();
+    if (!service) {
+      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
     }
 
     // Allow deletion by author or admin
     const isAuthor = comment.user_id === user.id;
     if (!isAuthor) {
-      const { data: profile } = await supabase
+      const { data: profile } = await service
         .from('user_profiles')
         .select('role')
         .eq('id', user.id)
@@ -169,16 +216,12 @@ export async function DELETE(request: NextRequest) {
       }
     }
 
-    const { error } = await supabase
-      .from('comments')
-      .delete()
-      .eq('id', commentId);
-
+    const { mode, parentEfface, error } = await supprimerCommentaire(service, commentId);
     if (error) {
       return serverError(error, 'comments');
     }
 
-    return NextResponse.json({ success: true });
+    return NextResponse.json({ success: true, mode, parent_efface: parentEfface });
   } catch {
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
   }

@@ -1,304 +1,381 @@
 'use client';
 
-import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Send, CornerDownRight, Trash2 } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { premierDuMois } from '@/lib/typographie-fr';
+import { typographieFr } from '@/lib/typographie-fr';
+import {
+  apresSuppression,
+  dateCommentaire,
+  fusionner,
+  nombreDeCommentaires,
+  texteCommentaire,
+  type CommentaireAffiche,
+} from '@/lib/commentaires-affichage';
 
-interface CommentData {
-  id: string;
-  article_id: string;
-  user_id: string;
-  user_name: string;
-  content: string;
-  created_at: string;
-  parent_comment_id: string | null;
+// La discussion sous un article : la version C choisie par Raouf le 04/12/2026,
+// dans la carte de l'article, sans avatars. Elle corrige l'état des lieux du
+// même jour : tous les commentaires se chargent (par 100, puis « Voir plus »
+// à partir du dernier chargé, sans en sauter après une suppression),
+// les paragraphes et les longs liens restent lisibles, « Se connecter » ramène
+// ici, une suppression se confirme et ne fait plus disparaître les réponses
+// des autres lecteurs, les dates sont celles de Niamey.
+
+interface PageDeCommentaires {
+  data?: CommentaireAffiche[];
+  /** Le nombre montré aux lecteurs, sans les commentaires vidés. */
+  visibles?: number;
+  /** D'autres commentaires suivent ceux-ci. */
+  suite?: boolean;
 }
 
 interface CommentsSectionProps {
   articleId: string;
+  /** La connexion, qui ramène ensuite le lecteur sur cette discussion. */
+  connexion: string;
 }
 
-export function CommentsSection({ articleId }: CommentsSectionProps) {
-  const { isSignedIn, user } = useAuth();
-  const [commentText, setCommentText] = useState('');
-  const [replyTo, setReplyTo] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [comments, setComments] = useState<CommentData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [submitting, setSubmitting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const PAR_PAGE = 100;
+const LONGUEUR_MAX = 5000;
 
-  const fetchComments = useCallback(async () => {
-    try {
-      const res = await fetch(`/api/comments?article_id=${encodeURIComponent(articleId)}`);
-      if (res.ok) {
-        const json = await res.json();
-        // Support both paginated envelope and plain array
-        const data = Array.isArray(json) ? json : json.data;
-        if (Array.isArray(data)) setComments(data);
-      }
-    } catch {
-      setError('Impossible de charger les commentaires.');
-    }
-    setLoading(false);
-  }, [articleId]);
+/** Les messages du serveur en français passent tels quels ; les autres, non. */
+function messageErreur(statut: number, brut: unknown, defaut: string): string {
+  if (statut === 401) return 'Votre session a expiré. Reconnectez-vous pour continuer.';
+  if (typeof brut === 'string' && /[À-ÿ]/.test(brut)) return brut;
+  return defaut;
+}
+
+const action = 'inline-flex -my-3 items-center py-3 text-[13px] font-medium text-gray-500 hover:text-gray-800';
+const bouton =
+  'inline-flex min-h-[44px] items-center rounded-lg bg-[#111] px-5 text-[14px] font-medium text-white transition-colors hover:bg-[#333] disabled:opacity-60';
+
+export function CommentsSection({ articleId, connexion }: CommentsSectionProps) {
+  const { isSignedIn, isLoading, user, userRole } = useAuth();
+  const [commentaires, setCommentaires] = useState<CommentaireAffiche[]>([]);
+  const [visibles, setVisibles] = useState(0);
+  /** La date du dernier commentaire reçu du serveur : « Voir plus » repart de là. */
+  const [curseur, setCurseur] = useState<string | null>(null);
+  const [aEncore, setAEncore] = useState(false);
+  const [chargement, setChargement] = useState(true);
+  const [suiteEnCours, setSuiteEnCours] = useState(false);
+  const [texte, setTexte] = useState('');
+  const [reponseA, setReponseA] = useState<string | null>(null);
+  const [texteReponse, setTexteReponse] = useState('');
+  const [envoi, setEnvoi] = useState(false);
+  const [erreur, setErreur] = useState<string | null>(null);
+  const [aConfirmer, setAConfirmer] = useState<string | null>(null);
+  const [enSuppression, setEnSuppression] = useState<string | null>(null);
+  // Un double toucher sur « Supprimer » n'envoie qu'une demande.
+  const suppressionPartie = useRef(false);
+
+  const lirePage = useCallback(
+    async (apres: string | null): Promise<PageDeCommentaires> => {
+      const suite = apres ? `&apres=${encodeURIComponent(apres)}` : '';
+      const res = await fetch(`/api/comments?article_id=${encodeURIComponent(articleId)}&limit=${PAR_PAGE}${suite}`);
+      if (!res.ok) throw new Error(String(res.status));
+      return res.json();
+    },
+    [articleId],
+  );
 
   useEffect(() => {
-    fetchComments();
-  }, [fetchComments]);
+    let annule = false;
+    lirePage(null)
+      .then((p) => {
+        if (annule) return;
+        const liste = p.data ?? [];
+        setCommentaires(fusionner([], liste));
+        setVisibles(p.visibles ?? liste.filter((c) => !c.supprime).length);
+        setCurseur(liste.length ? liste[liste.length - 1]!.created_at : null);
+        setAEncore(Boolean(p.suite));
+      })
+      .catch(() => {
+        if (!annule) setErreur('Impossible de charger les commentaires.');
+      })
+      .finally(() => {
+        if (!annule) setChargement(false);
+      });
+    return () => {
+      annule = true;
+    };
+  }, [lirePage]);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  // Le curseur va dans le champ de réponse qui vient de s'ouvrir.
+  useEffect(() => {
+    if (reponseA) document.getElementById(`reponse-${reponseA}`)?.focus();
+  }, [reponseA]);
+
+  const voirPlus = async () => {
+    if (suiteEnCours || !curseur) return;
+    setSuiteEnCours(true);
+    try {
+      const p = await lirePage(curseur);
+      const recus = p.data ?? [];
+      const connus = new Set(commentaires.map((c) => c.id));
+      const nouveaux = recus.filter((c) => !connus.has(c.id));
+      setCommentaires((liste) => fusionner(liste, recus));
+      if (recus.length) setCurseur(recus[recus.length - 1]!.created_at);
+      // Rien de nouveau : le bouton s'en va plutôt que de tourner en rond.
+      setAEncore(Boolean(p.suite) && nouveaux.length > 0);
+      if (typeof p.visibles === 'number') setVisibles(p.visibles);
+    } catch {
+      setErreur('Impossible de charger la suite des commentaires.');
+    }
+    setSuiteEnCours(false);
+  };
+
+  const publier = async (contenu: string, parent: string | null): Promise<boolean> => {
+    if (envoi) return false;
+    setEnvoi(true);
+    setErreur(null);
+    try {
+      const res = await fetch('/api/comments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ article_id: articleId, content: contenu, parent_comment_id: parent ?? undefined }),
+      });
+      const donnees = await res.json().catch(() => null);
+      if (!res.ok) {
+        setErreur(messageErreur(res.status, donnees?.error, 'Le commentaire n’a pas pu être publié. Réessayez.'));
+        return false;
+      }
+      setCommentaires((liste) => fusionner(liste, [donnees as CommentaireAffiche]));
+      setVisibles((n) => n + 1);
+      return true;
+    } catch {
+      setErreur('Erreur réseau. Réessayez dans un instant.');
+      return false;
+    } finally {
+      setEnvoi(false);
+    }
+  };
+
+  const envoyer = async (e: FormEvent) => {
     e.preventDefault();
-    if (!commentText.trim() || !user || submitting) return;
-
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/comments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ article_id: articleId, content: commentText }),
-      });
-      if (res.ok) {
-        setCommentText('');
-        await fetchComments();
-      } else {
-        const data = await res.json().catch(() => null);
-        setError(data?.error || 'Erreur lors de la publication du commentaire.');
-      }
-    } catch {
-      setError('Erreur réseau. Veuillez réessayer.');
+    if (!texte.trim()) {
+      document.getElementById('champ-commentaire')?.focus();
+      return;
     }
-    setSubmitting(false);
+    if (await publier(texte, null)) setTexte('');
   };
 
-  const handleReply = async (parentId: string) => {
-    if (!replyText.trim() || !user || submitting) return;
-
-    setSubmitting(true);
-    setError(null);
-    try {
-      const res = await fetch('/api/comments', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ article_id: articleId, content: replyText, parent_comment_id: parentId }),
-      });
-      if (res.ok) {
-        setReplyText('');
-        setReplyTo(null);
-        await fetchComments();
-      } else {
-        const data = await res.json().catch(() => null);
-        setError(data?.error || 'Erreur lors de la publication de la réponse.');
-      }
-    } catch {
-      setError('Erreur réseau. Veuillez réessayer.');
+  const envoyerReponse = async (e: FormEvent, parent: string) => {
+    e.preventDefault();
+    if (!texteReponse.trim()) {
+      document.getElementById(`reponse-${parent}`)?.focus();
+      return;
     }
-    setSubmitting(false);
-  };
-
-  const handleDelete = async (commentId: string) => {
-    setError(null);
-    try {
-      const res = await fetch(`/api/comments?id=${encodeURIComponent(commentId)}`, {
-        method: 'DELETE',
-      });
-      if (res.ok) {
-        await fetchComments();
-      } else {
-        const data = await res.json().catch(() => null);
-        setError(data?.error || 'Erreur lors de la suppression.');
-      }
-    } catch {
-      setError('Erreur réseau. Veuillez réessayer.');
+    if (await publier(texteReponse, parent)) {
+      setTexteReponse('');
+      setReponseA(null);
     }
   };
 
-  // Organize: top-level + replies grouped by parent
-  const { topLevel, repliesByParent } = useMemo(() => {
-    const top: CommentData[] = [];
-    const byParent = new Map<string, CommentData[]>();
-    for (const c of comments) {
-      if (!c.parent_comment_id) {
-        top.push(c);
-      } else {
-        const list = byParent.get(c.parent_comment_id);
-        if (list) list.push(c);
-        else byParent.set(c.parent_comment_id, [c]);
+  const supprimer = async (id: string) => {
+    if (suppressionPartie.current) return;
+    suppressionPartie.current = true;
+    setEnSuppression(id);
+    setErreur(null);
+    try {
+      const res = await fetch(`/api/comments?id=${encodeURIComponent(id)}`, { method: 'DELETE' });
+      const donnees = await res.json().catch(() => null);
+      if (!res.ok) {
+        setErreur(messageErreur(res.status, donnees?.error, 'Le commentaire n’a pas pu être supprimé. Réessayez.'));
+        return;
       }
+      const mode = donnees?.mode === 'vide' ? 'vide' : 'efface';
+      const parentEfface = typeof donnees?.parent_efface === 'string' ? donnees.parent_efface : null;
+      setCommentaires((liste) => apresSuppression(liste, id, mode, parentEfface));
+      setVisibles((n) => Math.max(0, n - 1));
+    } catch {
+      setErreur('Erreur réseau. Réessayez dans un instant.');
+    } finally {
+      suppressionPartie.current = false;
+      setEnSuppression(null);
+      setAConfirmer(null);
     }
-    return { topLevel: top, repliesByParent: byParent };
-  }, [comments]);
+  };
 
-  return (
-    <div className="bg-white border border-black/6 rounded-xl overflow-hidden">
-      <div className="px-7 py-5 border-b border-black/4">
-        <h3 className="text-[17px] font-semibold">Discussion ({comments.length})</h3>
-      </div>
+  const reponsesDe = (id: string) => commentaires.filter((c) => c.parent_comment_id === id);
+  // Un commentaire vidé ne s'affiche qu'au-dessus de ses réponses : seul, il
+  // ne dirait que « Ce commentaire a été supprimé ».
+  const racines = commentaires.filter((c) => !c.parent_comment_id && (!c.supprime || reponsesDe(c.id).length > 0));
+  const peutSupprimer = (c: CommentaireAffiche) =>
+    isSignedIn && !c.supprime && (c.user_id === user?.id || userRole === 'admin');
 
-      <div className="p-7">
-        {error && (
-          <div className="mb-4 p-3 bg-red-50 border border-red-200 rounded-lg text-red-700 text-[13px]">
-            {error}
-          </div>
-        )}
-
-        {isSignedIn ? (
-          <form onSubmit={handleSubmit} className="mb-8">
-            <textarea
-              value={commentText}
-              onChange={(e) => setCommentText(e.target.value)}
-              aria-label="Votre commentaire" placeholder="Partagez votre avis..."
-              className="w-full border border-black/6 rounded-lg p-4 focus:outline-hidden focus:border-black/15 focus:ring-1 focus:ring-black/5 bg-background resize-none text-[16px] transition-all"
-              rows={3}
-            />
-            <div className="flex justify-end mt-3">
+  const element = (c: CommentaireAffiche, estReponse: boolean) => {
+    if (c.supprime) {
+      return <p className="text-[14px] italic text-gray-500">Ce commentaire a été supprimé.</p>;
+    }
+    const repondre = !estReponse && isSignedIn;
+    return (
+      <>
+        <div className="flex flex-wrap items-baseline gap-x-2.5">
+          <span className="min-w-0 text-[14px] font-semibold text-gray-900 [overflow-wrap:anywhere]">
+            {c.user_name || 'Lecteur'}
+          </span>
+          <span className="whitespace-nowrap text-[13px] text-gray-500">{dateCommentaire(c.created_at)}</span>
+        </div>
+        <p className="mt-1.5 whitespace-pre-line text-[15px] leading-relaxed text-gray-800 [overflow-wrap:anywhere]">
+          {texteCommentaire(c.content)}
+        </p>
+        {aConfirmer === c.id ? (
+          <div role="group" aria-label="Confirmer la suppression" className="mt-3 rounded-lg bg-gray-50 px-4 py-3">
+            <p className="text-[14px] text-gray-800">{typographieFr('Supprimer ce commentaire ?')}</p>
+            <div className="mt-1 flex items-center gap-6">
               <button
-                type="submit"
-                disabled={!commentText.trim() || submitting}
-                className="bg-[#111] text-white px-5 py-2 rounded-lg hover:bg-[#333] transition-all duration-200 disabled:bg-gray-200 disabled:cursor-not-allowed flex items-center gap-2 text-[13px] active:scale-[0.97]"
+                type="button"
+                onClick={() => supprimer(c.id)}
+                disabled={enSuppression !== null}
+                className="inline-flex -my-1 min-h-[44px] items-center text-[14px] font-medium text-red-700 hover:text-red-800 disabled:opacity-60"
               >
-                <Send className="w-4 h-4" />
-                {submitting ? 'Publication...' : 'Publier'}
+                {enSuppression === c.id ? 'Suppression…' : 'Supprimer'}
+              </button>
+              <button
+                type="button"
+                onClick={() => setAConfirmer(null)}
+                disabled={enSuppression !== null}
+                className="inline-flex -my-1 min-h-[44px] items-center text-[14px] text-gray-600 hover:text-gray-900 disabled:opacity-60"
+              >
+                Annuler
               </button>
             </div>
-          </form>
-        ) : (
-          <div className="mb-8 p-6 bg-background rounded-lg text-center border border-black/3">
-            <p className="text-gray-500 text-[14px] mb-4">
-              Connectez-vous pour participer à la discussion
-            </p>
-            <Link
-              href="/connexion"
-              className="inline-block bg-[#111] text-white px-6 py-2.5 rounded-lg hover:bg-[#333] transition-colors text-[13px]"
-            >
-              Se connecter
-            </Link>
           </div>
-        )}
-
-        {loading ? (
-          <div className="text-center py-8 text-gray-500 text-[14px]">Chargement des commentaires...</div>
-        ) : comments.length === 0 ? (
-          <div className="text-center py-8 text-gray-500 text-[14px]">Aucun commentaire pour le moment. Soyez le premier !</div>
-        ) : (
-          <div className="space-y-6">
-            {topLevel.map((comment) => (
-              <div key={comment.id}>
-                <CommentItem
-                  comment={comment}
-                  isSignedIn={isSignedIn}
-                  currentUserId={user?.id}
-                  replyTo={replyTo}
-                  setReplyTo={setReplyTo}
-                  onDelete={handleDelete}
-                />
-                {/* Reply form */}
-                {replyTo === comment.id && isSignedIn && (
-                  <div className="ml-11 mt-3">
-                    <textarea
-                      value={replyText}
-                      onChange={(e) => setReplyText(e.target.value)}
-                      aria-label="Votre réponse" placeholder="Écrire une réponse..."
-                      className="w-full border border-black/6 rounded-lg p-3 focus:outline-hidden focus:border-black/15 bg-background resize-none text-[13px]"
-                      rows={2}
-                    />
-                    <div className="flex justify-end gap-2 mt-2">
-                      <button onClick={() => { setReplyTo(null); setReplyText(''); }} className="text-[12px] text-gray-500 hover:text-gray-600">Annuler</button>
-                      <button
-                        onClick={() => handleReply(comment.id)}
-                        disabled={!replyText.trim() || submitting}
-                        className="bg-[#111] text-white px-4 py-1.5 rounded-lg text-[12px] hover:bg-[#333] disabled:bg-gray-200 disabled:cursor-not-allowed"
-                      >
-                        Répondre
-                      </button>
-                    </div>
-                  </div>
-                )}
-                {/* Replies */}
-                {(repliesByParent.get(comment.id) || []).map((reply) => (
-                  <div key={reply.id} className="ml-11 mt-4 pl-4 border-l-2 border-black/4">
-                    <CommentItem
-                      comment={reply}
-                      isSignedIn={isSignedIn}
-                      currentUserId={user?.id}
-                      replyTo={null}
-                      setReplyTo={() => {}}
-                      onDelete={handleDelete}
-                      isReply
-                    />
-                  </div>
-                ))}
-              </div>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-}
-
-function CommentItem({
-  comment,
-  isSignedIn,
-  currentUserId,
-  replyTo,
-  setReplyTo,
-  onDelete,
-  isReply = false,
-}: {
-  comment: CommentData;
-  isSignedIn: boolean;
-  currentUserId?: string;
-  replyTo: string | null;
-  setReplyTo: (id: string | null) => void;
-  onDelete: (id: string) => void;
-  isReply?: boolean;
-}) {
-  const isOwner = currentUserId === comment.user_id;
-
-  return (
-    <div className="border-b border-black/4 pb-6 last:border-0 last:pb-0">
-      <div className="flex items-start gap-3">
-        <div className="w-8 h-8 bg-muted rounded-full flex items-center justify-center shrink-0">
-          <span className="text-[12px]">{comment.user_name.charAt(0).toUpperCase()}</span>
-        </div>
-        <div className="flex-1">
-          <div className="flex items-center gap-2 mb-2">
-            <span className="font-semibold text-sm">{comment.user_name}</span>
-            <span className="text-xs text-gray-500">
-              {premierDuMois(new Date(comment.created_at).toLocaleDateString('fr-FR', {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-              }))}
-            </span>
-          </div>
-          <p className="text-sm text-gray-700 mb-3">{comment.content}</p>
-          <div className="flex items-center gap-3">
-            {!isReply && isSignedIn && (
+        ) : repondre || peutSupprimer(c) ? (
+          <div className="mt-2 flex items-center gap-5">
+            {repondre ? (
               <button
-                onClick={() => setReplyTo(replyTo === comment.id ? null : comment.id)}
-                className="flex items-center gap-1.5 text-xs text-gray-500 hover:text-gray-700 transition-colors"
+                type="button"
+                onClick={() => {
+                  setReponseA(reponseA === c.id ? null : c.id);
+                  setTexteReponse('');
+                }}
+                aria-expanded={reponseA === c.id}
+                className={action}
               >
-                <CornerDownRight className="w-3.5 h-3.5" />
                 Répondre
               </button>
-            )}
-            {isOwner && (
-              <button
-                onClick={() => onDelete(comment.id)}
-                className="flex items-center gap-1 text-xs text-gray-500 hover:text-red-600 transition-colors"
-              >
-                <Trash2 className="w-3.5 h-3.5" />
+            ) : null}
+            {peutSupprimer(c) ? (
+              <button type="button" onClick={() => setAConfirmer(c.id)} className={action}>
                 Supprimer
               </button>
-            )}
+            ) : null}
           </div>
-        </div>
+        ) : null}
+      </>
+    );
+  };
+
+  return (
+    <section
+      id="discussion"
+      aria-labelledby="titre-discussion"
+      className="mt-10 scroll-mt-[calc(var(--header-height)+1rem)] border-t border-black/8 pt-8"
+    >
+      <div className="flex items-baseline justify-between gap-4">
+        <h2 id="titre-discussion" className="text-[20px] font-semibold text-gray-900">
+          Discussion
+        </h2>
+        {visibles > 0 ? <span className="text-[14px] text-gray-500">{nombreDeCommentaires(visibles)}</span> : null}
       </div>
-    </div>
+
+      {erreur ? (
+        <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-[14px] text-red-700">
+          {erreur}
+        </p>
+      ) : null}
+
+      {isLoading ? null : isSignedIn ? (
+        <form onSubmit={envoyer} className="mt-4">
+          <textarea
+            id="champ-commentaire"
+            value={texte}
+            onChange={(e) => setTexte(e.target.value)}
+            rows={3}
+            maxLength={LONGUEUR_MAX}
+            aria-label="Votre commentaire"
+            placeholder="Votre commentaire…"
+            className="w-full resize-none rounded-lg border border-black/12 p-3.5 text-[16px] placeholder:text-gray-500 focus:border-black/30 focus:outline-hidden"
+          />
+          <div className="mt-3 flex justify-end">
+            <button type="submit" disabled={envoi} className={bouton}>
+              {envoi && !reponseA ? 'Publication…' : 'Publier'}
+            </button>
+          </div>
+        </form>
+      ) : (
+        <div className="mt-4 flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
+          <p className="text-[15px] text-gray-600">{typographieFr('Connectez-vous pour commenter cet article.')}</p>
+          <Link
+            href={connexion}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-black/12 px-5 text-[14px] font-medium text-gray-900 transition-colors hover:bg-gray-50"
+          >
+            Se connecter
+          </Link>
+        </div>
+      )}
+
+      {chargement ? (
+        <p className="mt-6 text-center text-[15px] text-gray-500 sm:text-left">Chargement des commentaires…</p>
+      ) : racines.length === 0 ? (
+        <p className="mt-6 text-center text-[15px] text-gray-500 sm:text-left">Aucun commentaire pour l’instant.</p>
+      ) : (
+        <ul className="mt-4">
+          {racines.map((c) => (
+            <li key={c.id} className="border-t border-black/6 py-5 first:border-t-0">
+              {element(c, false)}
+              {reponseA === c.id ? (
+                <form onSubmit={(e) => envoyerReponse(e, c.id)} className="mt-3">
+                  <textarea
+                    id={`reponse-${c.id}`}
+                    value={texteReponse}
+                    onChange={(e) => setTexteReponse(e.target.value)}
+                    rows={2}
+                    maxLength={LONGUEUR_MAX}
+                    aria-label={`Votre réponse à ${c.user_name || 'ce lecteur'}`}
+                    placeholder="Votre réponse…"
+                    className="w-full resize-none rounded-lg border border-black/12 p-3 text-[16px] placeholder:text-gray-500 focus:border-black/30 focus:outline-hidden"
+                  />
+                  <div className="mt-2 flex justify-end gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReponseA(null);
+                        setTexteReponse('');
+                      }}
+                      className="inline-flex min-h-[44px] items-center rounded-lg px-4 text-[14px] text-gray-600 transition-colors hover:bg-gray-50"
+                    >
+                      Annuler
+                    </button>
+                    <button type="submit" disabled={envoi} className={bouton}>
+                      {envoi ? 'Publication…' : 'Répondre'}
+                    </button>
+                  </div>
+                </form>
+              ) : null}
+              {reponsesDe(c.id).map((r) => (
+                <div key={r.id} className="mt-4 border-l-2 border-black/8 pl-3 sm:ml-4 sm:pl-5">
+                  {element(r, true)}
+                </div>
+              ))}
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {aEncore ? (
+        <div className="mt-2 flex justify-center">
+          <button
+            type="button"
+            onClick={voirPlus}
+            disabled={suiteEnCours}
+            className="inline-flex min-h-[44px] items-center rounded-full border border-black/12 px-5 text-[14px] font-medium text-gray-800 transition-colors hover:bg-gray-50 disabled:opacity-60"
+          >
+            {suiteEnCours ? 'Chargement…' : 'Voir plus de commentaires'}
+          </button>
+        </div>
+      ) : null}
+    </section>
   );
 }

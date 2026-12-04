@@ -100,7 +100,9 @@ describe('deleteUserCompletely et la corbeille', () => {
     await deleteUserCompletely(client, LECTRICE, 'lectrice@exemple.test', 'Lectrice', ADMIN);
 
     const rang = (operation: string) => ordre.indexOf(operation);
-    expect(rang('delete:comments.user_id')).toBeGreaterThanOrEqual(0);
+    // Les commentaires se lisent puis partent un par un (lib/commentaires) :
+    // effacés en bloc, ils emportaient les réponses des autres lecteurs.
+    expect(rang('select:comments.user_id')).toBeGreaterThanOrEqual(0);
     // L'abonnement à la newsletter, AVANT le profil et le compte : la base
     // viderait sinon son user_id. D'abord celui rattaché au compte, puis celui
     // d'avant le compte, par l'adresse lue dans auth.users.
@@ -113,7 +115,7 @@ describe('deleteUserCompletely et la corbeille', () => {
     expect(valeurs['newsletter_subscribers.email']).toEqual(['lectrice@exemple.test']);
     expect(rang('rpc:corbeille_retirer_lecteur')).toBeGreaterThan(rang('auth.deleteUser'));
     // Second passage sur les commentaires et les j'aime, sans clé étrangère vers le compte.
-    expect(ordre.slice(rang('rpc:corbeille_retirer_lecteur') + 1)).toEqual(['delete:comments.user_id', 'delete:article_likes.user_id']);
+    expect(ordre.slice(rang('rpc:corbeille_retirer_lecteur') + 1)).toEqual(['select:comments.user_id', 'delete:article_likes.user_id']);
     expect(rpc).toHaveBeenCalledWith('corbeille_retirer_lecteur', { p_user: LECTRICE });
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
   });

@@ -4,7 +4,7 @@ import { Clock, Calendar, User } from 'lucide-react';
 import type { Article } from '@/types';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { formatDate } from '@/lib/utils';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import { etiquettesDeRubriques } from '@/lib/sections';
 import { getContentTypeFromArticle } from '@/lib/access-control';
 
@@ -89,13 +89,17 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
             />
           </div>
           {(article.mainImage?.caption || article.mainImage?.source) && (
-            <figcaption className="flex items-start justify-between mt-2 px-5 sm:px-8 md:px-12">
+            // La légende à gauche, « Source : … » à droite : l'affichage gardé par
+            // Raouf le 04/12/2026 pour toutes les photos. Quand les deux ne
+            // tiennent pas sur une ligne, le crédit passe dessous, à droite ; un
+            // crédit long passe à la ligne au lieu d'être coupé par le bord.
+            <figcaption className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mt-2 px-5 sm:px-8 md:px-12">
               {article.mainImage?.caption && (
-                <span className="text-[12px] text-gray-500">{article.mainImage.caption}</span>
+                <span className="min-w-0 flex-auto text-[12px] text-gray-500 [text-wrap:balance]">{typographieFr(article.mainImage.caption)}</span>
               )}
               {article.mainImage?.source && (
-                <span className="text-[11px] text-gray-500 ml-auto whitespace-nowrap">
-                  Source : {article.mainImage.source}
+                <span className="ml-auto text-right text-[11px] text-gray-500 [text-wrap:balance]">
+                  Source&nbsp;: {typographieFr(article.mainImage.source)}
                 </span>
               )}
             </figcaption>

@@ -1,70 +1,81 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { nombreFr } from '@/lib/typographie-fr';
 
 interface ArticleLikesProps {
   articleId: string;
+  /** La connexion, qui ramène ensuite le lecteur à cet endroit de l'article. */
+  connexion: string;
 }
 
-export function ArticleLikes({ articleId }: ArticleLikesProps) {
-  const { isSignedIn } = useAuth();
-  const [count, setCount] = useState(0);
-  const [isLiked, setIsLiked] = useState(false);
-  const [loading, setLoading] = useState(false);
+interface EtatJaime {
+  count: number;
+  isLiked: boolean;
+}
+
+/**
+ * « J'aime » en bas d'un article (version C choisie par Raouf le 04/12/2026).
+ * Un lecteur pas connecté qui le touche part se connecter, puis revient ici :
+ * le bouton ne reste plus muet.
+ */
+export function ArticleLikes({ articleId, connexion }: ArticleLikesProps) {
+  const { isSignedIn, isLoading } = useAuth();
+  const router = useRouter();
+  const [etat, setEtat] = useState<EtatJaime>({ count: 0, isLiked: false });
+  const [envoi, setEnvoi] = useState(false);
 
   useEffect(() => {
+    let annule = false;
     fetch(`/api/likes?article_id=${encodeURIComponent(articleId)}`)
       .then((res) => res.json())
       .then((data) => {
-        setCount(data.count || 0);
-        setIsLiked(data.isLiked || false);
+        if (!annule) setEtat({ count: data.count || 0, isLiked: Boolean(data.isLiked) });
       })
       .catch(() => {});
+    return () => {
+      annule = true;
+    };
   }, [articleId]);
 
-  const handleToggle = async () => {
-    if (!isSignedIn || loading) return;
-    setLoading(true);
-
-    // Optimistic update using functional setState to avoid stale closures
-    const wasLiked = isLiked;
-    const prevCount = count;
-    setIsLiked(prev => !prev);
-    setCount(prev => wasLiked ? prev - 1 : prev + 1);
-
+  const basculer = async () => {
+    if (isLoading || envoi) return;
+    if (!isSignedIn) {
+      router.push(connexion);
+      return;
+    }
+    setEnvoi(true);
+    const avant = etat;
+    setEtat({ isLiked: !avant.isLiked, count: avant.isLiked ? Math.max(0, avant.count - 1) : avant.count + 1 });
     try {
       const res = await fetch('/api/likes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ article_id: articleId }),
       });
-      if (!res.ok) {
-        // Revert
-        setIsLiked(wasLiked);
-        setCount(prevCount);
-      }
+      if (!res.ok) throw new Error(String(res.status));
     } catch {
-      setIsLiked(wasLiked);
-      setCount(prevCount);
+      setEtat(avant);
     }
-    setLoading(false);
+    setEnvoi(false);
   };
 
+  const { count, isLiked } = etat;
   return (
     <button
-      onClick={handleToggle}
-      disabled={!isSignedIn}
-      className={`flex items-center gap-2 px-4 py-2 rounded-lg text-[13px] transition-all duration-200 ${
-        isLiked
-          ? 'bg-red-50 text-red-600 border border-red-200 hover:bg-red-100'
-          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 border border-transparent'
-      } ${!isSignedIn ? 'opacity-60 cursor-not-allowed' : 'active:scale-95'}`}
-      aria-label={isLiked ? `Retirer le j'aime (${count})` : `J'aime (${count})`}
+      type="button"
+      onClick={basculer}
+      aria-pressed={isLiked}
+      aria-label={count > 0 ? `J’aime, ${count}` : 'J’aime'}
+      className={`inline-flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-full border px-3 text-[14px] font-medium transition-colors min-[360px]:gap-2 min-[360px]:px-4 ${
+        isLiked ? 'border-[#111] bg-[#111] text-white' : 'border-black/12 text-gray-800 hover:bg-gray-50'
+      }`}
     >
-      <Heart className={`w-4 h-4 transition-transform duration-200 ${isLiked ? 'scale-110' : ''}`} fill={isLiked ? 'currentColor' : 'none'} />
-      <span className="tabular-nums">{count}</span>
+      <Heart className="h-4 w-4" fill={isLiked ? 'currentColor' : 'none'} aria-hidden="true" />
+      {count > 0 ? <span className="tabular-nums">{nombreFr(count)}</span> : 'J’aime'}
     </button>
   );
 }

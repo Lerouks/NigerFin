@@ -4,7 +4,6 @@ import { useEditor, EditorContent, Node, mergeAttributes } from '@tiptap/react';
 import StarterKit from '@tiptap/starter-kit';
 import Underline from '@tiptap/extension-underline';
 import Link from '@tiptap/extension-link';
-import Image from '@tiptap/extension-image';
 import { Table } from '@tiptap/extension-table';
 import { TableRow } from '@tiptap/extension-table-row';
 import { TableCell } from '@tiptap/extension-table-cell';
@@ -93,25 +92,47 @@ const Callout = Node.create({
   },
 });
 
-// Image with caption
+// Image with caption and credit
+// Le crédit (« source ») est obligatoire pour publier (voir lib/credits-photos).
+// HTML : <figure data-type="image" data-source="AFP"><img><figcaption>
+// <span class="legende-photo">…</span><span class="credit-photo">AFP</span></figcaption>.
+// Les attributs se relisent depuis ce HTML : avant, rouvrir un article perdait
+// l'adresse, le texte alternatif et la légende de ses photos.
+// Une photo collée seule (<img> copiée d'une page web) devient elle aussi une
+// photo avec légende et crédit : sans ce cadre, elle échappait au crédit.
+const imageDe = (el: HTMLElement) => (el.tagName === 'IMG' ? el : el.querySelector('img'));
+
 const FigureImage = Node.create({
   name: 'figureImage',
   group: 'block',
   atom: true,
   addAttributes() {
     return {
-      src: { default: '' },
-      alt: { default: '' },
-      caption: { default: '' },
+      src: { default: '', parseHTML: (el: HTMLElement) => imageDe(el)?.getAttribute('src') ?? '' },
+      alt: { default: '', parseHTML: (el: HTMLElement) => imageDe(el)?.getAttribute('alt') ?? '' },
+      caption: {
+        default: '',
+        parseHTML: (el: HTMLElement) =>
+          (el.querySelector('.legende-photo') ?? (el.querySelector('.credit-photo') ? null : el.querySelector('figcaption')))?.textContent?.trim() ?? '',
+      },
+      source: {
+        default: '',
+        parseHTML: (el: HTMLElement) => el.getAttribute('data-source') ?? el.querySelector('.credit-photo')?.textContent?.trim() ?? '',
+      },
     };
   },
   parseHTML() {
-    return [{ tag: 'figure[data-type="image"]' }];
+    return [{ tag: 'figure[data-type="image"]' }, { tag: 'img[src]' }];
   },
   renderHTML({ HTMLAttributes }) {
-    return ['figure', mergeAttributes({ 'data-type': 'image' }),
+    const legende = String(HTMLAttributes.caption || '').trim();
+    const source = String(HTMLAttributes.source || '').trim();
+    const textes: [string, Record<string, string>, string][] = [];
+    if (legende) textes.push(['span', { class: 'legende-photo' }, legende]);
+    if (source) textes.push(['span', { class: 'credit-photo' }, source]);
+    return ['figure', mergeAttributes({ 'data-type': 'image' }, source ? { 'data-source': source } : {}),
       ['img', { src: HTMLAttributes.src, alt: HTMLAttributes.alt || '' }],
-      ['figcaption', {}, HTMLAttributes.caption || ''],
+      ...(textes.length ? [['figcaption', {}, ...textes]] : []),
     ];
   },
   addNodeView() {
@@ -125,20 +146,76 @@ const FigureImage = Node.create({
       img.alt = node.attrs.alt || '';
 
       const caption = document.createElement('figcaption');
-      caption.textContent = node.attrs.caption || 'Légende...';
+      caption.textContent = node.attrs.caption || '';
       caption.contentEditable = 'true';
-      caption.addEventListener('blur', () => {
-        if (typeof getPos === 'function') {
-          editor.chain().focus().command(({ tr }) => {
-            tr.setNodeMarkup(getPos()!, undefined, { ...node.attrs, caption: caption.textContent || '' });
-            return true;
-          }).run();
+      caption.dataset.placeholder = 'Légende de la photo (facultative)';
+
+      const credit = document.createElement('input');
+      credit.type = 'text';
+      credit.value = node.attrs.source || '';
+      credit.placeholder = 'Crédit de la photo, obligatoire pour publier (ex. Reuters, AFP, DR)';
+      credit.setAttribute('aria-label', 'Crédit de la photo');
+      credit.className = 'credit-photo-saisie';
+
+      // La légende et le crédit s'écrivent dans l'article à chaque frappe, sans
+      // rendre la main à l'éditeur. Avant, quitter la légende y remettait le
+      // curseur, la photo sélectionnée : le crédit tapé ensuite la remplaçait.
+      const enregistrer = (champs: { caption?: string; source?: string }) => {
+        const pos = typeof getPos === 'function' ? getPos() : undefined;
+        if (typeof pos !== 'number') return;
+        const actuel = editor.state.doc.nodeAt(pos);
+        if (!actuel || actuel.type.name !== 'figureImage') return;
+        if (Object.entries(champs).every(([cle, valeur]) => actuel.attrs[cle] === valeur)) return;
+        editor.view.dispatch(editor.state.tr.setNodeMarkup(pos, undefined, { ...actuel.attrs, ...champs }));
+      };
+      const lireLegende = () => enregistrer({ caption: (caption.textContent ?? '').trim() });
+      const lireCredit = () => enregistrer({ source: credit.value.trim() });
+      caption.addEventListener('input', lireLegende);
+      caption.addEventListener('blur', lireLegende);
+      caption.addEventListener('keydown', (event) => {
+        // Une légende tient sur une ligne : Entrée ne la coupe pas.
+        if (event.key === 'Enter') event.preventDefault();
+        // Tout sélectionner reste dans la légende : Safari prenait tout
+        // l'article, et la frappe suivante l'effaçait.
+        if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'a') {
+          event.preventDefault();
+          const plage = document.createRange();
+          plage.selectNodeContents(caption);
+          const selection = window.getSelection();
+          selection?.removeAllRanges();
+          selection?.addRange(plage);
         }
+      });
+      credit.addEventListener('input', lireCredit);
+      credit.addEventListener('change', lireCredit);
+      // Entrée dans le crédit ne fait rien d'autre que valider ce qui est tapé.
+      credit.addEventListener('keydown', (event) => {
+        if (event.key === 'Enter') event.preventDefault();
       });
 
       dom.appendChild(img);
       dom.appendChild(caption);
-      return { dom };
+      dom.appendChild(credit);
+      return {
+        dom,
+        // La légende et le crédit se tapent au clavier : l'éditeur les laisse faire.
+        stopEvent: (event: Event) => {
+          const cible = event.target as HTMLElement | null;
+          return !!cible && (cible === credit || caption.contains(cible));
+        },
+        ignoreMutation: () => true,
+        // Le même cadre reste en place quand la légende ou le crédit changent :
+        // recréé, il perdait le champ où l'on venait de cliquer. Un champ en
+        // cours de frappe n'est jamais réécrit.
+        update: (suivant) => {
+          if (suivant.type !== node.type) return false;
+          if (img.getAttribute('src') !== suivant.attrs.src) img.src = suivant.attrs.src;
+          img.alt = suivant.attrs.alt || '';
+          if (document.activeElement !== caption) caption.textContent = suivant.attrs.caption || '';
+          if (document.activeElement !== credit) credit.value = suivant.attrs.source || '';
+          return true;
+        },
+      };
     };
   },
 });
@@ -194,7 +271,6 @@ export function RichTextEditor({ content, onChange, onImageUpload }: RichTextEdi
         openOnClick: false,
         HTMLAttributes: { rel: 'noopener noreferrer', target: '_blank' },
       }),
-      Image,
       FigureImage,
       Table.configure({ resizable: false }),
       TableRow,

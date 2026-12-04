@@ -254,6 +254,36 @@ describe('la suppression d’un compte, sur la vraie base', () => {
     expect(await compter('select count(*) as n from public.comments where user_id = $1', [LECTEUR])).toBe(0);
   });
 
+  it('garde les réponses des autres lecteurs : son commentaire qui en a est vidé, sans nom ni texte', async () => {
+    const QUESTION = uuid(212);
+    const REPONSE = uuid(213);
+    await db.exec(`insert into public.comments (id, article_id, user_id, user_name, content, parent_comment_id) values
+      ('${QUESTION}', '${ARTICLE}', '${LECTRICE}', 'Lectrice', 'Une question', null),
+      ('${REPONSE}', '${ARTICLE}', '${LECTEUR}', 'Lecteur', 'Une réponse', '${QUESTION}');`);
+
+    await deleteUserCompletely(clientDeSuppression(db), LECTRICE, COURRIEL, 'Lectrice', ADMIN);
+
+    // Effacée, la question emportait la réponse du lecteur (ON DELETE CASCADE).
+    const question = await db.query('select user_id, user_name, content from public.comments where id = $1', [QUESTION]);
+    expect(question.rows).toEqual([{ user_id: 'supprime', user_name: '', content: '' }]);
+    expect(await compter('select count(*) as n from public.comments where id = $1', [REPONSE])).toBe(1);
+    expect(await compter('select count(*) as n from public.comments where user_id = $1', [LECTRICE])).toBe(0);
+    expect(Sentry.captureException).not.toHaveBeenCalled();
+  });
+
+  it('efface aussi le commentaire vidé dont il portait la dernière réponse', async () => {
+    const QUESTION = uuid(214);
+    const REPONSE = uuid(215);
+    await db.exec(`insert into public.comments (id, article_id, user_id, user_name, content, parent_comment_id) values
+      ('${QUESTION}', '${ARTICLE}', 'supprime', '', '', null),
+      ('${REPONSE}', '${ARTICLE}', '${LECTEUR}', 'Lecteur', 'Une réponse', '${QUESTION}');`);
+
+    await deleteUserCompletely(clientDeSuppression(db), LECTEUR, 'lecteur@exemple.test', 'Lecteur', LECTEUR);
+
+    expect(await compter('select count(*) as n from public.comments where id in ($1, $2)', [QUESTION, REPONSE])).toBe(0);
+    expect(await compter('select count(*) as n from public.comments where user_id = $1', [LECTRICE])).toBe(1);
+  });
+
   it('des factures que la base attache encore au compte : refus, et le compte reste entier', async () => {
     await db.exec(`insert into public.invoices (user_id, invoice_number) values ('${LECTEUR}', 'FAC-2026-0001');`);
 

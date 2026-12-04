@@ -5,6 +5,7 @@ import { MessageSquare, Trash2, Loader2, ChevronLeft, ChevronRight, Reply, User,
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { marquerCommentairesVus } from '@/app/admin/lib/commentaires-vus';
 
 interface AdminComment {
   id: string;
@@ -35,6 +36,11 @@ export function CommentsManager() {
   const [totalPages, setTotalPages] = useState(1);
   const [deleting, setDeleting] = useState<string | null>(null);
   const [deleteConfirm, setDeleteConfirm] = useState<string | null>(null);
+
+  // Ouvrir cette page, c'est avoir vu les nouveaux commentaires : la cloche du cockpit se tait.
+  useEffect(() => {
+    marquerCommentairesVus();
+  }, []);
 
   const fetchComments = useCallback(async () => {
     setLoading(true);

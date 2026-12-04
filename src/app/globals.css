@@ -532,6 +532,12 @@
   outline: none;
   padding: 0.25rem;
 }
+/* La légende vide montre une indication, qui n'est jamais enregistrée (avant,
+   le texte « Légende... » était le contenu du champ et partait avec l'article). */
+.rich-editor-wrapper .figure-image-node figcaption:empty::before {
+  content: attr(data-placeholder);
+  color: #aaa;
+}
 
 /* ═══════════════════════════════════════════════════════════════════════════════
    ARTICLE CONTENT : Professional editorial rendering (Bloomberg / FT style)
@@ -680,6 +686,39 @@
   padding: 0 2rem;
 }
 
+/* Photo dans le texte : la légende à gauche, « Source : … » à droite, comme
+   sous la photo du haut (choix de Raouf du 04/12/2026, pour toutes les photos).
+   L'éditeur écrit <span class="legende-photo"> et <span class="credit-photo">.
+   Quand les deux ne tiennent pas sur une ligne, le crédit passe dessous, à
+   droite, au lieu d'écraser la légende ; un crédit long passe à la ligne au
+   lieu d'être coupé. */
+.article-content figure[data-type="image"] figcaption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.25rem 1rem;
+  text-align: left;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #6b7280;
+  font-style: normal;
+}
+.article-content figure[data-type="image"] .legende-photo {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-wrap: balance;
+}
+.article-content figure[data-type="image"] .credit-photo {
+  margin-left: auto;
+  font-size: 11px;
+  text-align: right;
+  text-wrap: balance;
+}
+.article-content figure[data-type="image"] .credit-photo::before {
+  content: "Source\00a0: ";
+}
+
 /* ─── Table ────────────────────────────────────────────────────── */
 .article-content table {
   width: 100%;
@@ -788,6 +827,11 @@
 
   .article-content figure[data-type="image"] {
     margin: 1.5rem -1rem;
+  }
+
+  /* La légende reste alignée sur le texte de l'article. */
+  .article-content figure[data-type="image"] figcaption {
+    padding: 0 1rem;
   }
 
   .article-content div[data-type="key-figure"] {
@@ -949,4 +993,18 @@ body.cookie-banner-visible [data-flottant="remonter"] {
 }
 body.cookie-banner-visible [data-flottant="civilite"] {
   bottom: calc(var(--hauteur-bandeau-cookies, 0px) + 1rem);
+}
+
+/* Crédit d'une photo du texte, dans l'éditeur du cockpit (04/12/2026). */
+.rich-editor-wrapper .figure-image-node .credit-photo-saisie {
+  display: block;
+  width: 100%;
+  margin-top: 0.25rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid rgb(0 0 0 / 0.1);
+  border-radius: 6px;
+  background: #fff;
+  font-size: 0.8rem;
+  color: #333;
+  text-align: center;
 }

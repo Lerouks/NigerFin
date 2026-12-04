@@ -10,6 +10,7 @@ import Image from 'next/image';
 import { EDITORIAL_ENTRIES, rubriqueDuMenu } from '@/lib/navigation';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { creditManquant } from '@/lib/credits-photos';
 
 const RichTextEditor = dynamic(
   () => import('@/components/RichTextEditor').then(m => ({ default: m.RichTextEditor })),
@@ -223,6 +224,11 @@ export function ArticlesManager() {
 
   const handleSave = async (publishNow = false) => {
     if (!form.title.trim()) { setError('Le titre est requis'); return; }
+    // Chaque photo d'un article publié porte son crédit ; un brouillon s'enregistre toujours.
+    if (publishNow || form.status === 'published') {
+      const manque = creditManquant(form);
+      if (manque) { setError(manque); return; }
+    }
     setSaving(true);
     setError('');
     setSuccess('');
@@ -412,7 +418,7 @@ export function ArticlesManager() {
               <input type="text" value={form.main_image_source}
                 onChange={(e) => setForm((f) => ({ ...f, main_image_source: e.target.value }))}
                 className="w-full px-3 py-2 border border-black/8 rounded-lg text-[12px] focus:outline-hidden bg-white mt-2"
-                placeholder="Source de l'image (ex: Reuters, AFP, DR)"
+                placeholder="Crédit de la photo, obligatoire pour publier (ex. Reuters, AFP, DR)"
               />
             </div>
 

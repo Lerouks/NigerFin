@@ -128,7 +128,6 @@ export const RATE_LIMITS = {
   tracking: { limit: 60, windowMs: 60 * 1000 },               // 60/min
   likes: { limit: 30, windowMs: 60 * 1000 },                  // 30/min
   comments: { limit: 10, windowMs: 60 * 1000 },               // 10/min
-  discussions: { limit: 5, windowMs: 10 * 60 * 1000 },        // 5/10min
   paymentSubmit: { limit: 5, windowMs: 60 * 60 * 1000 },      // 5/hour
   paymentCallback: { limit: 20, windowMs: 60 * 1000 },        // 20/min per IP (webhook iPayMoney)
   auth: { limit: 10, windowMs: 15 * 60 * 1000 },              // 10/15min

@@ -61,6 +61,14 @@ describe('sanitizeHtml, côté serveur', () => {
     expect(out).toContain('data-value="18,8"');
   });
 
+  it('conserve la légende et le crédit d’une photo du texte, tels que l’éditeur les écrit', () => {
+    const photo = '<figure data-type="image" data-source="Protocol Department - Dubai"><img src="https://x.test/p.jpg" alt=""><figcaption><span class="legende-photo">Le président reçu à Abou Dhabi.</span><span class="credit-photo">Protocol Department - Dubai</span></figcaption></figure>';
+    const out = sanitizeHtml(photo);
+    expect(out).toContain('data-source="Protocol Department - Dubai"');
+    expect(out).toContain('<span class="legende-photo">Le président reçu à Abou Dhabi.</span>');
+    expect(out).toContain('<span class="credit-photo">Protocol Department - Dubai</span>');
+  });
+
   it('conserve un alignement mais jette une propriété de style non prévue', () => {
     const out = sanitizeHtml('<p style="text-align:center;position:fixed">texte</p>');
     expect(out).toContain('text-align:center');

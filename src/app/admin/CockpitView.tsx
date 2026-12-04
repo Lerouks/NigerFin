@@ -21,6 +21,7 @@ import { useAdminApiPolling } from './hooks/useAdminApi';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { NotificationsManager } from './NotificationsManager';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { EVENEMENT_VUS, lireDerniereVisite, marquerCommentairesVus } from '@/app/admin/lib/commentaires-vus';
 
 interface OverviewData {
   mrr: number;
@@ -188,14 +189,46 @@ function CockpitHeader({ greeting, today }: { greeting: ProfileGreeting; today: 
           <p className="text-[12px] text-foreground/45 mt-1">{today}</p>
         </div>
       </div>
-      <button
-        type="button"
-        aria-label="Notifications"
-        className="relative w-10 h-10 rounded-full bg-black/4 flex items-center justify-center hover:bg-black/6 transition"
-      >
-        <Bell className="w-[18px] h-[18px]" />
-      </button>
+      <ClocheCommentaires />
     </header>
+  );
+}
+
+/**
+ * La cloche : le nombre de commentaires de lecteurs arrivés depuis la dernière
+ * visite de la page Commentaires (voir lib/commentaires-vus). Un toucher y mène.
+ */
+function ClocheCommentaires() {
+  const [depuis, setDepuis] = useState<string | null>(null);
+  useEffect(() => {
+    const relire = () => setDepuis(lireDerniereVisite());
+    relire();
+    window.addEventListener(EVENEMENT_VUS, relire);
+    return () => window.removeEventListener(EVENEMENT_VUS, relire);
+  }, []);
+  const { data } = useAdminApiPolling<{ total: number }>(
+    depuis ? `comments?count_only=true&depuis=${encodeURIComponent(depuis)}` : null,
+    60000
+  );
+  const nouveaux = data?.total ?? 0;
+  return (
+    <Link
+      href="/admin/contenu/commentaires"
+      onClick={marquerCommentairesVus}
+      aria-label={
+        nouveaux === 0
+          ? 'Aucun nouveau commentaire'
+          : `${nouveaux} nouveau${nouveaux > 1 ? 'x' : ''} commentaire${nouveaux > 1 ? 's' : ''}`
+      }
+      className="relative w-11 h-11 rounded-full bg-black/4 flex items-center justify-center hover:bg-black/6 transition"
+    >
+      <Bell className="w-[18px] h-[18px]" />
+      {nouveaux > 0 ? (
+        <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold leading-[18px] text-center tabular-nums">
+          {nouveaux > 99 ? '99+' : nouveaux}
+        </span>
+      ) : null}
+    </Link>
   );
 }
 

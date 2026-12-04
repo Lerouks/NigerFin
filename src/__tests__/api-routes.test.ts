@@ -31,7 +31,6 @@ vi.mock('@/lib/rate-limit', () => ({
     tracking: { limit: 60, windowMs: 60000 },
     likes: { limit: 30, windowMs: 60000 },
     comments: { limit: 10, windowMs: 60000 },
-    discussions: { limit: 5, windowMs: 600000 },
     paymentSubmit: { limit: 5, windowMs: 3600000 },
     auth: { limit: 10, windowMs: 900000 },
   },
@@ -106,14 +105,14 @@ describe('GET /api/comments', () => {
           }),
         };
       }
-      // data query
+      // data query, triée par date puis par id
+      const tri: { order: ReturnType<typeof vi.fn>; range: ReturnType<typeof vi.fn> } = {
+        order: vi.fn(() => tri),
+        range: vi.fn().mockResolvedValue({ data: mockData, error: null }),
+      };
       return {
         select: vi.fn().mockReturnValue({
-          eq: vi.fn().mockReturnValue({
-            order: vi.fn().mockReturnValue({
-              range: vi.fn().mockResolvedValue({ data: mockData, error: null }),
-            }),
-          }),
+          eq: vi.fn().mockReturnValue(tri),
         }),
       };
     });
@@ -281,93 +280,3 @@ describe('POST /api/newsletter', () => {
   });
 });
 
-// ─── Discussions route tests ───────────────────────────────────────────────
-
-describe('POST /api/discussions', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('rejects unauthenticated users', async () => {
-    mockGetUser.mockResolvedValue({ data: { user: null } });
-
-    const { POST } = await import('@/app/api/discussions/route');
-    const req = jsonRequest('http://localhost/api/discussions', {
-      title: 'Test',
-      content: 'Content',
-    });
-    const res = await POST(req);
-
-    expect(res.status).toBe(401);
-  });
-
-  it('rejects empty title', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'user-123', user_metadata: {}, email: 'test@test.com' } },
-    });
-
-    const { POST } = await import('@/app/api/discussions/route');
-    const req = jsonRequest('http://localhost/api/discussions', {
-      title: '',
-      content: 'Content',
-    });
-    const res = await POST(req);
-
-    expect(res.status).toBe(400);
-  });
-
-  it('rejects oversized title (>200 chars)', async () => {
-    mockGetUser.mockResolvedValue({
-      data: { user: { id: 'user-123', user_metadata: {}, email: 'test@test.com' } },
-    });
-
-    const { POST } = await import('@/app/api/discussions/route');
-    const req = jsonRequest('http://localhost/api/discussions', {
-      title: 'x'.repeat(201),
-      content: 'Content',
-    });
-    const res = await POST(req);
-
-    expect(res.status).toBe(400);
-  });
-});
-
-// ─── Discussions GET pagination test ────────────────────────────────────────
-
-describe('GET /api/discussions', () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-  });
-
-  it('returns paginated response structure', async () => {
-    let callCount = 0;
-    mockSupabaseFrom.mockImplementation(() => {
-      callCount++;
-      if (callCount === 1) {
-        return {
-          select: vi.fn().mockResolvedValue({ count: 0, error: null }),
-        };
-      }
-      return {
-        select: vi.fn().mockReturnValue({
-          order: vi.fn().mockReturnValue({
-            range: vi.fn().mockReturnValue({
-              eq: vi.fn().mockResolvedValue({ data: [], error: null }),
-            }),
-          }),
-        }),
-      };
-    });
-
-    const { GET } = await import('@/app/api/discussions/route');
-    const req = getRequest('http://localhost/api/discussions?page=1&limit=10');
-    const res = await GET(req);
-    const json = await res.json();
-
-    expect(res.status).toBe(200);
-    expect(json).toHaveProperty('pagination');
-    expect(json.pagination).toHaveProperty('page');
-    expect(json.pagination).toHaveProperty('total');
-    expect(json.pagination).toHaveProperty('hasMore');
-  });
-});

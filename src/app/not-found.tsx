@@ -21,8 +21,9 @@ function metaArticle(a: Article): string {
 
 /**
  * Page 404, maquette A « Pour continuer à lire », choisie par Raouf le
- * 02/12/2026 : alignée à gauche comme les rubriques, sans grand « 404 » en
- * filigrane, puis les trois derniers articles. Le lecteur arrivé par un vieux
+ * 02/12/2026 : sans grand « 404 » en filigrane, puis les trois derniers
+ * articles. En-tête centré comme les pages Société depuis le 04/12/2026 (son
+ * choix : « Centrée »), la liste restant comme dans les rubriques. Le lecteur arrivé par un vieux
  * lien partagé repart avec un article. Si la base ne répond pas, la liste
  * disparaît et la page reste propre.
  */
@@ -35,7 +36,7 @@ export default async function NotFound() {
   }
   return (
     <div className="min-h-[70vh] bg-background">
-      <EnTetePage code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
+      <EnTetePage centre code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
         <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline">
           Retour à l’accueil <span aria-hidden="true">→</span>
         </Link>

@@ -7,6 +7,7 @@ import { ListeRubriques } from './ListeRubriques';
 
 /**
  * Page d'erreur (maquette A, 02/12/2026) : « Réessayer », puis les rubriques.
+ * En-tête centré comme la 404 depuis le 04/12/2026 (choix de Raouf).
  * Elle ne lit rien en base, pour s'afficher même quand la base ne répond pas.
  * Plus de « 500 » ni de promesse (« notre équipe travaille à résoudre le
  * problème ») : Sentry n'est prévenu que si le lecteur a accepté les cookies.
@@ -14,8 +15,8 @@ import { ListeRubriques } from './ListeRubriques';
 export function PageErreur({ reset }: { reset: () => void }) {
   return (
     <div className="min-h-[70vh] bg-background">
-      <EnTetePage titre="Page indisponible" phrase={['Elle n\'a pas pu s\'afficher.', 'Réessayez dans un instant.']}>
-        <div className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <EnTetePage centre titre="Page indisponible" phrase={['Elle n\'a pas pu s\'afficher.', 'Réessayez dans un instant.']}>
+        <div className="mt-6 flex flex-wrap items-center justify-center gap-x-6 gap-y-3">
           <button
             type="button"
             onClick={() => reset()}

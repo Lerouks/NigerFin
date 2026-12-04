@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
-import { Menu, Search, X, ChevronRight, ChevronDown, LogOut, UserRound } from 'lucide-react';
+import { Menu, Search, X, ChevronRight, ChevronDown, UserRound } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { SearchOverlay } from './SearchOverlay';
@@ -29,29 +29,67 @@ function estSousMenu(cle: string): cle is CleSousMenu {
   return cle === 'outils';
 }
 
+/**
+ * Le menu qui s'ouvre au clic sur « Mon compte » reprend le style des fiches
+ * de la page Mon compte (04/12/2026) : bord gris fin, coins de 6 px, texte
+ * noir #111 et gris #5f636b, lignes de 44 px à toucher. Il remplace un modèle
+ * tout fait (gris génériques, grosse ombre, zoom, nom en 12 px et adresse en
+ * 11 px, « Se déconnecter » en rouge). C'est une simple liste de liens qui
+ * s'ouvre et se ferme, pas un menu d'application : Tab la parcourt, Échap la
+ * ferme et rend la main au bouton.
+ */
+const ID_MENU_COMPTE = 'menu-du-compte';
+const LIGNE_MENU_COMPTE =
+  'flex min-h-[44px] w-full items-center px-4 text-left text-[15px] transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:min-h-[40px]';
+
 export function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sousMenuMobile, setSousMenuMobile] = useState<CleSousMenu | null>(null);
-  const { isSignedIn, isLoading: isAuthLoading, user, userRole, signOut } = useAuth();
+  const { isSignedIn, isLoading: isAuthLoading, user, profile, userRole, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   const userMenuRef = useRef<HTMLDivElement>(null);
+  const userMenuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // Le nom du profil d'abord : c'est celui que le lecteur modifie dans Mon
+  // compte. Celui de l'inscription (ou de Google) ne change jamais ensuite.
+  const nomDuCompte =
+    profile?.full_name?.trim() ||
+    (typeof user?.user_metadata?.full_name === 'string' ? user.user_metadata.full_name.trim() : '') ||
+    user?.email?.split('@')[0] ||
+    '';
 
   useEffect(() => {
-    const handleClickOutside = (e: MouseEvent) => {
+    // pointerdown plutôt que mousedown : le toucher d'un iPhone sur un simple
+    // texte ou sur le fond de la page n'émet pas toujours de mousedown.
+    const handleClickOutside = (e: PointerEvent) => {
       if (userMenuRef.current && !userMenuRef.current.contains(e.target as Node)) {
         setUserMenuOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    document.addEventListener('pointerdown', handleClickOutside);
+    return () => document.removeEventListener('pointerdown', handleClickOutside);
   }, []);
 
-  // Une nouvelle page replie la liste du menu du téléphone.
+  // Échap ferme le menu du compte et rend la main à son bouton.
+  useEffect(() => {
+    if (!userMenuOpen) return;
+    const fermerAvecEchap = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      setUserMenuOpen(false);
+      userMenuButtonRef.current?.focus();
+    };
+    document.addEventListener('keydown', fermerAvecEchap);
+    return () => document.removeEventListener('keydown', fermerAvecEchap);
+  }, [userMenuOpen]);
+
+  // Une nouvelle page replie la liste du menu du téléphone et le menu du
+  // compte (retour arrière du navigateur alors qu'il était ouvert).
   useEffect(() => {
     setSousMenuMobile(null);
+    setUserMenuOpen(false);
   }, [pathname]);
 
   const handleSignOut = async () => {
@@ -105,11 +143,13 @@ export function Header() {
                   <span className="inline-block w-20 h-5" />
                 ) : isSignedIn ? (
                   <button
+                    ref={userMenuButtonRef}
+                    type="button"
                     onClick={() => setUserMenuOpen(!userMenuOpen)}
                     className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] min-[360px]:min-w-0 text-[14px] text-[#111] hover:text-black/60 transition-colors whitespace-nowrap"
                     aria-label="Mon compte"
-                    aria-haspopup="menu"
                     aria-expanded={userMenuOpen}
+                    aria-controls={ID_MENU_COMPTE}
                   >
                     {/* Sous 360 px, le texte touchait le logo : une icône le remplace. */}
                     <UserRound className="w-5 h-5 min-[360px]:hidden" aria-hidden="true" />
@@ -124,35 +164,35 @@ export function Header() {
                   </Link>
                 )}
                 {userMenuOpen && isSignedIn && (
-                  <div className="absolute right-0 top-full mt-2 w-48 bg-white rounded-lg shadow-lg border border-black/6 py-1 z-50 animate-scale-in origin-top-right" role="menu">
-                    <div className="px-4 py-2 border-b border-black/4">
-                      <p className="text-[12px] font-medium truncate">{user?.user_metadata?.full_name || user?.email?.split('@')[0]}</p>
-                      <p className="text-[11px] text-gray-500 truncate">{user?.email}</p>
+                  <div
+                    id={ID_MENU_COMPTE}
+                    className="absolute right-0 top-full z-50 mt-2 w-[248px] max-w-[calc(100vw-2rem)] overflow-hidden rounded-md border border-[#e4e4e7] bg-white shadow-[0_18px_40px_rgba(0,0,0,0.08)] animate-[fadeIn_120ms_ease-out] motion-reduce:animate-none"
+                  >
+                    <div className="border-b border-[#ececee] px-4 py-3">
+                      <p className="truncate text-[15px] font-medium text-[#111]">{nomDuCompte}</p>
+                      <p className="mt-0.5 truncate text-[13px] text-[#5f636b]">{user?.email}</p>
                     </div>
                     <Link
                       href="/compte"
-                      className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                      className={`${LIGNE_MENU_COMPTE} text-[#111]`}
                       onClick={() => setUserMenuOpen(false)}
-                      role="menuitem"
                     >
                       Mon compte
                     </Link>
                     {userRole === 'admin' && (
                       <Link
                         href="/admin"
-                        className="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
+                        className={`${LIGNE_MENU_COMPTE} text-[#111]`}
                         onClick={() => setUserMenuOpen(false)}
-                        role="menuitem"
                       >
-                        Administration
+                        Cockpit
                       </Link>
                     )}
                     <button
+                      type="button"
                       onClick={handleSignOut}
-                      className="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50 flex items-center gap-2 transition-colors"
-                      role="menuitem"
+                      className={`${LIGNE_MENU_COMPTE} border-t border-[#ececee] text-[#5f636b] hover:text-[#111]`}
                     >
-                      <LogOut className="w-3.5 h-3.5" />
                       Se déconnecter
                     </button>
                   </div>

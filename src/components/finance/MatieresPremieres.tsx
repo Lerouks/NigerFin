@@ -1,6 +1,8 @@
 import { auJourFr } from '@/lib/bourse';
 import { dateLongueFr, getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
 import { Carte } from './Carte';
+import { sourcesDesCours } from './CoursDuJour';
+import { SourcesDesCours } from './SourcesDesCours';
 import { TableauDesCours, type LigneDeTableau } from './TableauDesCours';
 
 /**
@@ -47,7 +49,13 @@ export async function MatieresPremieres({ aujourdhui = new Date(), className }: 
     .at(-1);
 
   return (
-    <Carte id="matieres-premieres" className={className} titre="Matières premières" date={dateCarte ? `cours du ${dateLongueFr(dateCarte)}` : null}>
+    <Carte
+      id="matieres-premieres"
+      className={className}
+      titre="Matières premières"
+      date={dateCarte ? `cours du ${dateLongueFr(dateCarte)}` : null}
+      droite={<SourcesDesCours sources={sourcesDesCours(PRODUITS.flatMap((p) => cours.filter((x) => x.cle === p.cle)))} />}
+    >
       <TableauDesCours
         legende="L’or en francs CFA le gramme et le Brent en dollars le baril : leur cours, leur variation sur un jour et leur courbe sur un mois"
         colonnes={['Produit', 'Cours']}

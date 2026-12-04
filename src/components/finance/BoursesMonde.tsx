@@ -3,6 +3,7 @@ import { lireBoursesMonde } from '@/lib/bourses-monde';
 import { dateLongueFr } from '@/lib/cours-du-jour';
 import { typographieFr } from '@/lib/typographie-fr';
 import { Carte } from './Carte';
+import { SourcesDesCours } from './SourcesDesCours';
 import { TableauDesCours } from './TableauDesCours';
 
 /**
@@ -21,7 +22,18 @@ export async function BoursesMonde({ aujourdhui = new Date(), className }: { auj
   const plusRecente = lignes.map((l) => l.date).sort().at(-1)!;
 
   return (
-    <Carte id="bourses-monde" className={className} titre="Bourses du monde" date={`cours du ${dateLongueFr(plusRecente)}`}>
+    <Carte
+      id="bourses-monde"
+      className={className}
+      titre="Bourses du monde"
+      date={`cours du ${dateLongueFr(plusRecente)}`}
+      droite={
+        <SourcesDesCours
+          sources={[]}
+          mention={typographieFr('Cours de clôture de chaque Bourse, ou dernier cours connu si la séance est en cours.')}
+        />
+      }
+    >
       <TableauDesCours
         legende="Les grands indices boursiers du monde, en points, leur variation sur un jour et leur courbe sur un mois"
         colonnes={['Indice', 'En points']}
@@ -38,9 +50,6 @@ export async function BoursesMonde({ aujourdhui = new Date(), className }: { auj
               : undefined,
         }))}
       />
-      <p className="mt-3.5 text-balance text-[13px] text-gray-500">
-        {typographieFr('Cours de clôture de chaque Bourse, ou dernier cours connu si la séance est en cours.')}
-      </p>
     </Carte>
   );
 }

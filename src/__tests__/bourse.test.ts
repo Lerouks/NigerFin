@@ -6,6 +6,7 @@ import {
   amplitudeCommune,
   dateCourteFr,
   decimalesDesGraduations,
+  ecrireMontantFcfa,
   ecrireNombre,
   graduations,
   jourMoisFr,
@@ -134,5 +135,14 @@ describe('Ce que le graphique et les courbes ne doivent pas faire croire (audit 
   it('écrit le jour et le mois en entier pour la description lue à voix haute', () => {
     expect(jourMoisFr('2026-09-02')).toBe('2\u00a0septembre');
     expect(jourMoisFr('2026-12-01')).toBe('1er\u00a0décembre');
+  });
+});
+
+describe('Le convertisseur dans les deux sens (04/12/2026)', () => {
+  it('écrit une somme en francs CFA sans centimes à partir de mille francs', () => {
+    expect(ecrireMontantFcfa(100 * 655.957)).toBe(ecrireNombre(65596, 0));
+    expect(ecrireMontantFcfa(655.957)).toBe('655,96');
+    expect(ecrireMontantFcfa(100 * 0.4393)).toBe('43,93');
+    expect(ecrireMontantFcfa(0)).toBe('0,00');
   });
 });

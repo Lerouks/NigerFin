@@ -2,6 +2,7 @@ import { societeBrvm } from '@/data/societes-brvm';
 import { lireSeanceComplete, SYMBOLE_BOA_NIGER, type ActionBrvm, type SeanceComplete } from '@/lib/brvm-seances';
 import { ageEnJours, dateLongueFr, getCoursDuJour, getHistoriqueBrvm, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
 import { Carte } from './Carte';
+import { SourcesDesCours } from './SourcesDesCours';
 import { GraphiqueBrvm } from './GraphiqueBrvm';
 
 /**
@@ -133,14 +134,6 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
         <ListeActions titre="Plus fortes hausses" actions={hausses} />
         <ListeActions titre="Plus fortes baisses" actions={baisses} />
       </div>
-
-      <p className="text-[13px] text-gray-500">
-        Cours de clôture publiés par la{' '}
-        <a href="https://www.brvm.org/fr/cours-actions/0" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-          BRVM
-        </a>
-        .
-      </p>
     </div>
   );
 }
@@ -164,7 +157,26 @@ export async function SeanceBrvm({ aujourdhui = new Date(), className }: { aujou
   const date = composite?.date ?? seanceRecente?.date ?? null;
 
   return (
-    <Carte id="seance-brvm" className={className} titre="La BRVM" date={date ? `séance du ${dateLongueFr(date)}` : null}>
+    <Carte
+      id="seance-brvm"
+      className={className}
+      titre="La BRVM"
+      date={date ? `séance du ${dateLongueFr(date)}` : null}
+      droite={
+        <SourcesDesCours
+          sources={[]}
+          mention={
+            <>
+              Cours de clôture publiés par la{' '}
+              <a href="https://www.brvm.org/fr/cours-actions/0" target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+                BRVM
+              </a>
+              .
+            </>
+          }
+        />
+      }
+    >
       {composite && historique.length > 1 ? (
         <GraphiqueBrvm serie={historique} valeur={composite.valeur} variationSeance={composite.variation} />
       ) : null}

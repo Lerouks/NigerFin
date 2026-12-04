@@ -6,6 +6,14 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
  * et le convertisseur du franc CFA. Fonctions pures, testées.
  */
 
+/**
+ * Le vert et le rouge des courbes (version « C · en couleur », choisie par
+ * Raouf le 04/12/2026) : les mêmes que les variations du site (emerald-700 et
+ * red-700 de Tailwind). La couleur dit seulement le sens, jamais un fond.
+ */
+export const COULEUR_HAUSSE = '#007a55';
+export const COULEUR_BAISSE = '#c10007';
+
 /** Les périodes du graphique de la BRVM Composite, dans l'ordre des boutons. */
 export const PERIODES = [
   { cle: 'mois', libelle: '1 mois', texte: 'sur un mois', jours: 31 },
@@ -154,6 +162,15 @@ export function ecrireNombre(valeur: number, decimales: number): string {
   const groupes = entier!.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
   const negatif = valeur < 0 && Number(Math.abs(valeur).toFixed(decimales)) !== 0;
   return `${negatif ? '−' : ''}${groupes}${decimal ? `,${decimal}` : ''}`;
+}
+
+/**
+ * Une somme en francs CFA : sans centimes à partir de mille francs, comme on
+ * les compte (100 euros font 65 596 FCFA) ; avec, en dessous, où ils pèsent
+ * (1 euro fait 655,96 FCFA, 100 nairas 43,93 FCFA).
+ */
+export function ecrireMontantFcfa(valeur: number): string {
+  return ecrireNombre(valeur, Math.abs(valeur) < 1000 ? 2 : 0);
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

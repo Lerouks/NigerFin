@@ -45,7 +45,7 @@ function separation(index: number, nombre: number): string {
 }
 
 /** Les sources des cours affichés, dans l'ordre des tuiles : chaque cours dit d'où il vient. */
-function sourcesDesCours(cours: Cours[]): SourceDeCours[] {
+export function sourcesDesCours(cours: Cours[]): SourceDeCours[] {
   return cours.map((c) => ({ cours: c.libelle, source: paragrapheFr(c.source, 24) }));
 }
 
@@ -59,14 +59,16 @@ export async function CoursDuJour() {
 
   return (
     <section id="cours-du-jour" aria-labelledby="cours-du-jour-titre" className="scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:p-6">
-      <header className="relative flex items-start justify-between gap-3">
-        <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
-          <h2 id="cours-du-jour-titre" className="text-[18px] sm:text-[19px] font-bold tracking-tight text-[#111]">
+      <header className="relative">
+        <div className="flex items-center justify-between gap-3">
+          <h2 id="cours-du-jour-titre" className="min-w-0 text-[16px] font-semibold leading-snug text-[#111]">
             Les cours du jour
           </h2>
-          <p className="text-[13px] text-gray-500">{dateLongue(plusRecente)}</p>
+          <div className="-my-1 shrink-0">
+            <SourcesDesCours sources={sourcesDesCours(cours)} mention={<MentionCours />} />
+          </div>
         </div>
-        <SourcesDesCours sources={sourcesDesCours(cours)} mention={<MentionCours />} />
+        <p className="mt-0.5 text-[13px] text-gray-500">{dateLongue(plusRecente)}</p>
       </header>
 
       <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8">

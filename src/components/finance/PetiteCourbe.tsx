@@ -1,3 +1,4 @@
+import { COULEUR_BAISSE, COULEUR_HAUSSE } from '@/lib/bourse';
 import type { PointDeCours } from '@/lib/cours-du-jour';
 
 const L = 40;
@@ -5,9 +6,10 @@ const H = 26;
 const MARGE = { gauche: 2, droite: 5, haut: 5, bas: 5 };
 
 /**
- * La courbe d'un mois d'un cours, dans la dernière colonne des tableaux de la
- * page Bourse : à l'échelle du temps, le dernier point marqué. Rien sans deux
- * points (l'euro, à parité fixe, n'en a pas).
+ * La courbe d'un mois d'un cours, dans la colonne « 1 mois » des tableaux de la
+ * page Bourse : à l'échelle du temps, le dernier point marqué, verte si le mois
+ * monte, rouge s'il baisse (version « C · en couleur », choisie par Raouf le
+ * 04/12/2026). Rien sans deux points (l'euro, à parité fixe, n'en a pas).
  *
  * `amplitude` est l'écart relatif le plus grand du tableau (0,07 pour 7 %) :
  * toutes les courbes d'un tableau partagent cette échelle, centrées sur leur
@@ -37,10 +39,13 @@ export function PetiteCourbe({ serie, description, amplitude }: { serie: PointDe
         : (1 - (v - min) / (max - min)) * hauteur);
   const trace = serie.map((p, i) => `${i ? 'L' : 'M'}${x(p.date).toFixed(1)} ${y(p.valeur).toFixed(1)}`).join(' ');
   const dernier = serie.at(-1)!;
+  // Verte si le mois monte, rouge s'il baisse, grise sous 0,1 % : la livre, presque immobile, reste grise.
+  const ecart = (dernier.valeur - serie[0]!.valeur) / (serie[0]!.valeur || 1);
+  const couleur = Math.abs(ecart) < 0.001 ? '#6b7280' : ecart > 0 ? COULEUR_HAUSSE : COULEUR_BAISSE;
   return (
     <svg width={L} height={H} viewBox={`0 0 ${L} ${H}`} role="img" aria-label={description} className="block overflow-visible">
-      <path d={trace} fill="none" stroke="#6b7280" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={x(dernier.date).toFixed(1)} cy={y(dernier.valeur).toFixed(1)} r="3" fill="#111" stroke="#fff" strokeWidth="2" />
+      <path d={trace} fill="none" stroke={couleur} strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
+      <circle cx={x(dernier.date).toFixed(1)} cy={y(dernier.valeur).toFixed(1)} r="3" fill={couleur} stroke="#fff" strokeWidth="2" />
     </svg>
   );
 }

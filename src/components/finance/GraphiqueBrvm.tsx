@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import { VariationDuJour } from '@/components/data/VariationDuJour';
 import {
+  COULEUR_BAISSE,
+  COULEUR_HAUSSE,
   PERIODES,
   dateCourteFr,
   decimalesDesGraduations,
@@ -28,6 +30,11 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
  * Un relevé manquant de plus de cinq jours se dessine en pointillé, sans aplat :
  * le graphique ne prétend pas savoir ce qui s'est passé entre deux relevés.
  *
+ * Version « C · en couleur », choisie par Raouf le 04/12/2026 : la courbe est
+ * verte quand la période monte et rouge quand elle baisse, et la dernière
+ * valeur se lit au bout de la courbe, sur l'axe, au lieu du grand chiffre qui
+ * répétait la tuile du bandeau.
+ *
  * Le tracé s'étire à la largeur de la carte, mais les textes (graduations,
  * dates) et le point final restent en HTML : ils gardent leur taille sur tous
  * les écrans, et le serveur dessine la même chose que le navigateur.
@@ -36,19 +43,24 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
 /** Hauteur du graphique, dates comprises. */
 const HAUTEUR = 260;
 
-/** La place des graduations à droite : juste ce qu'il faut pour la plus longue. */
-const margeDroite = (etiquettes: string[]) => Math.ceil(16 + 7.2 * Math.max(...etiquettes.map((e) => e.length)));
+/** La place des graduations à droite : juste ce qu'il faut pour la plus longue, ou pour l'étiquette de la dernière valeur. */
+const margeDroite = (etiquettes: string[], derniere: string) =>
+  Math.max(Math.ceil(16 + 7.2 * Math.max(...etiquettes.map((e) => e.length))), Math.ceil(22 + 7.4 * derniere.length));
+
+/** La hauteur du tracé en pixels (le graphique moins sa marge du haut et la ligne des dates). */
+const HAUTEUR_TRACE = 226;
 
 const X = (n: number) => (n * 10).toFixed(1);
 
-function Graphique({ points, description }: { points: PointDeCours[]; description: string }) {
+function Graphique({ points, description, couleur }: { points: PointDeCours[]; description: string; couleur: string }) {
   if (points.length < 2) return null;
   const valeurs = points.map((p) => p.valeur);
   const echelle = graduations(Math.min(...valeurs), Math.max(...valeurs));
   const bas = echelle[0]!;
   const haut = echelle.at(-1)!;
   const etiquettes = echelle.map((v) => ecrireNombre(v, decimalesDesGraduations(echelle)));
-  const MARGE_DROITE = margeDroite(etiquettes);
+  const derniere = ecrireNombre(points.at(-1)!.valeur, 2);
+  const MARGE_DROITE = margeDroite(etiquettes, derniere);
   const t0 = Date.parse(points[0]!.date);
   const t1 = Date.parse(points.at(-1)!.date);
   // En pour cent de la zone du tracé.
@@ -98,7 +110,7 @@ function Graphique({ points, description }: { points: PointDeCours[]; descriptio
             <path
               d={trace}
               fill="none"
-              stroke="#111"
+              stroke={couleur}
               strokeWidth="2"
               strokeLinejoin="round"
               strokeLinecap="round"
@@ -109,7 +121,10 @@ function Graphique({ points, description }: { points: PointDeCours[]; descriptio
             <span
               key={v}
               aria-hidden="true"
-              className="absolute left-full ml-2.5 -translate-y-1/2 whitespace-nowrap text-[12px] leading-none tabular-nums text-gray-500"
+              // Une graduation trop près de l'étiquette de la dernière valeur s'efface derrière elle.
+              className={`absolute left-full ml-2.5 -translate-y-1/2 whitespace-nowrap text-[12px] leading-none tabular-nums text-gray-500 ${
+                Math.abs(y(v) - y(dernier.valeur)) * (HAUTEUR_TRACE / 100) < 15 ? 'invisible' : ''
+              }`}
               style={{ top: `${y(v)}%` }}
             >
               {etiquettes[i]}
@@ -117,9 +132,17 @@ function Graphique({ points, description }: { points: PointDeCours[]; descriptio
           ))}
           <span
             aria-hidden="true"
-            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#111] ring-2 ring-white"
-            style={{ left: '100%', top: `${y(dernier.valeur)}%` }}
+            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full ring-2 ring-white"
+            style={{ left: '100%', top: `${y(dernier.valeur)}%`, backgroundColor: couleur }}
           />
+          {/* La dernière valeur au bout de la courbe, sur l'axe : le grand chiffre en tête de carte répétait la tuile du bandeau. */}
+          <span
+            aria-hidden="true"
+            className="absolute left-full ml-2 -translate-y-1/2 whitespace-nowrap rounded bg-[#111] px-1.5 py-[3px] text-[12px] font-semibold leading-none tabular-nums text-white"
+            style={{ top: `${y(dernier.valeur)}%` }}
+          >
+            {derniere}
+          </span>
         </div>
         {/* Cinq dates sur ordinateur, trois sur téléphone. */}
         <div aria-hidden="true" className="absolute bottom-0 left-0 h-[14px] text-[12px] leading-none text-gray-500" style={{ right: MARGE_DROITE }}>
@@ -170,12 +193,6 @@ export function GraphiqueBrvm({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-[#111]">BRVM Composite</p>
-          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
-            <span className="text-[30px] sm:text-[34px] font-bold leading-[1.1] tracking-[-0.02em] tabular-nums text-[#111]">
-              {ecrireNombre(valeur, 2)}
-            </span>
-            <span className="text-[15px] text-gray-500">points</span>
-          </p>
           <p className="mt-1 text-[14px]">
             <span className="whitespace-nowrap">
               <VariationDuJour variation={variationSeance} />
@@ -215,7 +232,11 @@ export function GraphiqueBrvm({
           </div>
         ) : null}
       </div>
-      <Graphique points={points} description={description} />
+      <Graphique
+        points={points}
+        description={description}
+        couleur={variation === null || variation === 0 ? '#111' : variation > 0 ? COULEUR_HAUSSE : COULEUR_BAISSE}
+      />
     </div>
   );
 }

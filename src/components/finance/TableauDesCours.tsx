@@ -48,9 +48,10 @@ export function TableauDesCours({
         <tr className="border-b border-[#e6e6e6] text-[12px] text-gray-500">
           <th scope="col" className="pb-1.5 pr-2 text-left font-normal">{colonnes[0]}</th>
           <th scope="col" className="whitespace-nowrap pb-1.5 text-right font-normal">{colonnes[1]}</th>
-          <th scope="col" className="whitespace-nowrap pb-1.5 pl-2 text-right font-normal">Sur un jour</th>
-          <th scope="col" className="hidden w-[46px] pb-1.5 @min-[286px]:table-cell">
-            <span className="sr-only">Sur un mois</span>
+          <th scope="col" className="whitespace-nowrap pb-1.5 pl-2 text-right font-normal">1 jour</th>
+          {/* « 1 mois » visible : une courbe sans titre ne disait pas sur quelle durée elle portait. */}
+          <th scope="col" className="hidden w-[46px] whitespace-nowrap pb-1.5 pl-1.5 text-right font-normal @min-[286px]:table-cell">
+            1 mois
           </th>
         </tr>
       </thead>

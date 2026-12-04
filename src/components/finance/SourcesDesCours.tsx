@@ -60,6 +60,7 @@ export function SourcesDesCours({ sources, mention }: { sources: SourceDeCours[]
           id={idPanneau}
           className="absolute right-0 top-full z-20 mt-2 w-[min(20rem,calc(100vw-3rem))] rounded-lg border border-black/10 bg-white p-4 shadow-[0_12px_32px_rgba(0,0,0,0.12)]"
         >
+          {sources.length > 0 ? (
           <dl className="space-y-3 text-[13px] leading-snug">
             {sources.map((s) => (
               <div key={s.cours}>
@@ -68,8 +69,17 @@ export function SourcesDesCours({ sources, mention }: { sources: SourceDeCours[]
               </div>
             ))}
           </dl>
+          ) : null}
           {mention ? (
-            <p className="mt-4 border-t border-black/10 pt-3 text-[12px] leading-snug text-gray-500">{mention}</p>
+            <p
+              className={
+                sources.length > 0
+                  ? 'mt-4 border-t border-black/10 pt-3 text-[12px] leading-snug text-gray-500'
+                  : 'text-balance text-[13px] leading-snug text-gray-600'
+              }
+            >
+              {mention}
+            </p>
           ) : null}
         </div>
       ) : null}

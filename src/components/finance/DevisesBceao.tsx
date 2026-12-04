@@ -15,6 +15,7 @@ import {
 import { auJourFr } from '@/lib/bourse';
 import { typographieFr } from '@/lib/typographie-fr';
 import { Carte } from './Carte';
+import { SourcesDesCours } from './SourcesDesCours';
 import { TableauDesCours } from './TableauDesCours';
 
 /**
@@ -127,43 +128,48 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
             : undefined,
         }))}
       />
-      {/* Lignes équilibrées : à 360 px, « fixe ; le naira, » restait seul sur une ligne à moitié vide (03/12/2026). */}
-      <p className="mt-3.5 text-balance text-[13px] text-gray-500">
-        {source === 'bce' ? (
-          <>
-            {typographieFr('Cours de référence de la')}
-            {NB}
-            <a href={PAGE_COURS_BCE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-              Banque centrale européenne
-            </a>
-            {typographieFr(', convertis en FCFA par la parité fixe')}
-          </>
-        ) : (
-          <>
-            {typographieFr('Cours de référence publiés par la')}
-            {NB}
-            <a href={PAGE_COURS_BCEAO} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-              BCEAO
-            </a>
-          </>
-        )}
-        {avecNaira ? (
-          <>
-            {'\u00a0'}; {typographieFr('le naira, par la')}
-            {/* « la » reste avec le nom de la banque, qui ne se coupe pas : sinon « par la » ou « Nigeria. » finissent seuls en bout de ligne. */}
-            {NB}
-            <a href={PAGE_CBN} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
-              {`Banque${NB}centrale${NB}du${NB}Nigeria`}
-            </a>
-          </>
-        ) : null}
-        .
-      </p>
     </div>
   );
 }
 
 /** La carte « Le franc CFA » de la page Bourse ; ancre #devises-bceao. */
+/** D'où viennent les cours du tableau, dans le bouton « Sources » de la carte. */
+function NoteDevises({ avecNaira, source }: { avecNaira: boolean; source: SourceDevises }) {
+  return (
+    <>
+    {source === 'bce' ? (
+      <>
+        {typographieFr('Cours de référence de la')}
+        {NB}
+        <a href={PAGE_COURS_BCE} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+          Banque centrale européenne
+        </a>
+        {typographieFr(', convertis en FCFA par la parité fixe')}
+      </>
+    ) : (
+      <>
+        {typographieFr('Cours de référence publiés par la')}
+        {NB}
+        <a href={PAGE_COURS_BCEAO} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+          BCEAO
+        </a>
+      </>
+    )}
+    {avecNaira ? (
+      <>
+        {'\u00a0'}; {typographieFr('le naira, par la')}
+        {/* « la » reste avec le nom de la banque, qui ne se coupe pas : sinon « par la » ou « Nigeria. » finissent seuls en bout de ligne. */}
+        {NB}
+        <a href={PAGE_CBN} target="_blank" rel="noopener noreferrer" className="underline underline-offset-2 hover:text-[#111]">
+          {`Banque${NB}centrale${NB}du${NB}Nigeria`}
+        </a>
+      </>
+    ) : null}
+    .
+    </>
+  );
+}
+
 export async function DevisesBceao({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   // Les mêmes lectures que la tuile du dollar, pour que la page ne montre
   // jamais deux dollars différents (04/12/2026).
@@ -175,7 +181,13 @@ export async function DevisesBceao({ aujourdhui = new Date(), className }: { auj
   const dernier = devises?.jours.at(-1);
   if (!devises || !dernier || ageEnJours(dernier.date, aujourdhui) > 10) return null;
   return (
-    <Carte id="devises-bceao" className={className} titre="Le franc CFA" date={`cours du ${dateLongueFr(dernier.date)}`}>
+    <Carte
+      id="devises-bceao"
+      className={className}
+      titre="Le franc CFA"
+      date={`cours du ${dateLongueFr(dernier.date)}`}
+      droite={<SourcesDesCours sources={[]} mention={<NoteDevises avecNaira={naira !== null} source={devises.source} />} />}
+    >
       <CorpsDevises lignes={lignesDevises(devises.jours, naira)} avecNaira={naira !== null} source={devises.source} />
     </Carte>
   );

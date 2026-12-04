@@ -50,7 +50,7 @@ export function SourcesDesCours({ sources, mention }: { sources: SourceDeCours[]
         aria-expanded={ouvert}
         aria-controls={idPanneau}
         onClick={() => setOuvert((o) => !o)}
-        className="-mr-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] text-gray-500 transition-colors hover:bg-black/[0.04] hover:text-[#111] aria-expanded:bg-black/[0.04] aria-expanded:text-[#111]"
+        className="relative -mr-2 inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-[13px] text-gray-500 transition-colors after:absolute after:inset-x-0 after:-inset-y-2.5 hover:bg-black/[0.04] hover:text-[#111] aria-expanded:bg-black/[0.04] aria-expanded:text-[#111]"
       >
         Sources
         <Info className="h-3.5 w-3.5" aria-hidden="true" />

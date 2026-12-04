@@ -12,19 +12,21 @@ export function Carte({
   titre,
   date,
   droite,
+  className = '',
   children,
 }: {
   id: string;
   titre: string;
   date?: string | null;
   droite?: ReactNode;
+  className?: string;
   children: ReactNode;
 }) {
   return (
     <section
       id={id}
       aria-labelledby={`${id}-titre`}
-      className="@container min-w-0 scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:p-6"
+      className={`@container min-w-0 scroll-mt-20 lg:scroll-mt-32 rounded-xl border border-black/10 bg-white px-4 py-5 sm:p-6 ${className}`}
     >
       <header className="relative flex items-start justify-between gap-3">
         <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">

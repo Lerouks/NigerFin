@@ -180,11 +180,12 @@ export function seulementLEuro(cours: CoursBceao): boolean {
 function coursDuJourBceao(date: string, recent: boolean): Promise<CoursBceao | null> {
   return unstable_cache(
     async () => {
-      const cours = analyserCoursBceao(await lirePage(`${URL_COURS_DU_JOUR}?dateJour=${date}`));
-      // Une erreur, et non un jour vide : rien n'est gardé en cache, la table
-      // complète sera lue dès qu'elle paraîtra.
-      if (cours && seulementLEuro(cours)) throw new Error(`BCEAO : cours du ${date} pas encore publiés`);
-      return cours;
+      // Une page réduite à l'euro est gardée comme les autres jours récents
+      // (une heure) et écartée à la lecture : levée en erreur, elle n'était
+      // jamais gardée, et chaque visite rappelait le site de la BCEAO, avec
+      // jusqu'à 8 s d'attente quand il est lent (audit du 04/12/2026). La table
+      // complète est lue dans l'heure qui suit sa parution.
+      return analyserCoursBceao(await lirePage(`${URL_COURS_DU_JOUR}?dateJour=${date}`));
     },
     ['bceao-cours-jour-v1', date],
     { revalidate: recent ? 3600 : 7 * 86_400, tags: ['cours-du-jour'] },

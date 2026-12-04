@@ -9,6 +9,7 @@ import { MatieresPremieres } from '@/components/finance/MatieresPremieres';
 import { SeanceBrvm } from '@/components/finance/SeanceBrvm';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getArticlesByCategory, getArticleViewRanking } from '@/lib/articles';
+import { PHRASE_BOURSE } from './textes';
 
 export const revalidate = 3600;
 export const metadata: Metadata = {
@@ -26,10 +27,14 @@ export const metadata: Metadata = {
  * matières premières et les Bourses du monde, chacun avec sa courbe du mois.
  * Puis les articles de la rubrique (clé « marches » en base).
  *
- * Deux colonnes à partir de 1 280 px, comme Finance l'avait : à 1 024 px, la
- * colonne de droite serrait les tableaux au point de couper les noms des
- * devises en deux lignes. Entre 768 et 1 279 px, les quatre petites cartes vont
- * deux par deux sous la BRVM ; sur téléphone, tout se suit.
+ * Sur téléphone, tout se suit dans l'ordre de la maquette : la BRVM, le franc
+ * CFA, le convertisseur, les matières premières, les Bourses du monde. Dès
+ * 768 px, deux colonnes : la BRVM et les matières premières à gauche, le reste
+ * à droite (deux tiers et un tiers dès 1 280 px). Le bloc des quatre indices
+ * retiré de la BRVM (04/12/2026), la colonne de gauche s'arrêtait 450 px plus
+ * haut que celle de droite sur ordinateur : les matières premières y comblent
+ * ce vide. Sur téléphone, les colonnes s'effacent (contents) et chaque carte
+ * prend sa place dans la file par son ordre.
  */
 export default async function BoursePage() {
   const [{ articles, total }, viewRanking] = await Promise.all([
@@ -40,22 +45,20 @@ export default async function BoursePage() {
     <div className="min-h-screen bg-background">
       <CategoryHero
         title="Bourse"
-        description={'Les marchés : BRVM, devises, matières premières, Bourses du monde.'}
+        description={PHRASE_BOURSE}
       />
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 pb-14 md:pb-20">
         <div className="mb-12 md:mb-16 space-y-3">
           <CoursDuJour />
-          <div className="grid gap-3 xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:items-start">
-            <SeanceBrvm />
-            <div className="grid gap-3 md:grid-cols-2 md:items-start xl:grid-cols-1">
-              <div className="min-w-0 space-y-3">
-                <DevisesBceao />
-                <Convertir />
-              </div>
-              <div className="min-w-0 space-y-3">
-                <MatieresPremieres />
-                <BoursesMonde />
-              </div>
+          <div className="grid gap-3 md:grid-cols-2 md:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+            <div className="contents md:block md:min-w-0 md:space-y-3">
+              <SeanceBrvm className="order-1" />
+              <MatieresPremieres className="order-4" />
+            </div>
+            <div className="contents md:block md:min-w-0 md:space-y-3">
+              <DevisesBceao className="order-2" />
+              <Convertir className="order-3" />
+              <BoursesMonde className="order-5" />
             </div>
           </div>
         </div>

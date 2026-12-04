@@ -5,8 +5,11 @@ import { VariationDuJour } from '@/components/data/VariationDuJour';
 import {
   PERIODES,
   dateCourteFr,
+  decimalesDesGraduations,
   ecrireNombre,
   graduations,
+  jourMoisFr,
+  morceauxSansTrou,
   periodeCouverte,
   pointsDeLaPeriode,
   variationSurLaPeriode,
@@ -20,17 +23,23 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
  * valeur, sa variation sur la séance et sur la période choisie, et le grand
  * graphique. Le graphique se dessine avec les séances que le site relève chaque
  * soir depuis le 26 août 2026 (la BRVM ne publie pas d'historique) : un bouton
- * reste grisé tant que l'historique ne couvre pas sa période, « 1 an » jusqu'à
- * la fin d'août 2027.
+ * n'apparaît que lorsque l'historique couvre sa période (« 1 an » vers la fin
+ * d'août 2027) ; grisé, il restait des mois sans réagir (audit du 04/12/2026).
+ * Un relevé manquant de plus de cinq jours se dessine en pointillé, sans aplat :
+ * le graphique ne prétend pas savoir ce qui s'est passé entre deux relevés.
  *
  * Le tracé s'étire à la largeur de la carte, mais les textes (graduations,
  * dates) et le point final restent en HTML : ils gardent leur taille sur tous
  * les écrans, et le serveur dessine la même chose que le navigateur.
  */
 
-/** Hauteur du graphique, dates comprises ; place des graduations à droite. */
+/** Hauteur du graphique, dates comprises. */
 const HAUTEUR = 260;
-const MARGE_DROITE = 58;
+
+/** La place des graduations à droite : juste ce qu'il faut pour la plus longue. */
+const margeDroite = (etiquettes: string[]) => Math.ceil(16 + 7.2 * Math.max(...etiquettes.map((e) => e.length)));
+
+const X = (n: number) => (n * 10).toFixed(1);
 
 function Graphique({ points, description }: { points: PointDeCours[]; description: string }) {
   if (points.length < 2) return null;
@@ -38,13 +47,31 @@ function Graphique({ points, description }: { points: PointDeCours[]; descriptio
   const echelle = graduations(Math.min(...valeurs), Math.max(...valeurs));
   const bas = echelle[0]!;
   const haut = echelle.at(-1)!;
-  const decimales = echelle.length > 1 && echelle[1]! - bas < 1 ? 2 : 0;
+  const etiquettes = echelle.map((v) => ecrireNombre(v, decimalesDesGraduations(echelle)));
+  const MARGE_DROITE = margeDroite(etiquettes);
   const t0 = Date.parse(points[0]!.date);
   const t1 = Date.parse(points.at(-1)!.date);
   // En pour cent de la zone du tracé.
   const x = (date: string) => ((Date.parse(date) - t0) / (t1 - t0 || 1)) * 100;
   const y = (v: number) => (haut === bas ? 50 : (1 - (v - bas) / (haut - bas)) * 100);
-  const trace = points.map((p, i) => `${i ? 'L' : 'M'}${(x(p.date) * 10).toFixed(1)} ${(y(p.valeur) * 10).toFixed(1)}`).join(' ');
+  // Chaque morceau sans trou a son trait, sans aplat (découpé par les trous, il
+  // dessinait des colonnes grises) ; un point seul entre deux trous se marque
+  // d'un trait minuscule, que l'extrémité ronde rend en point.
+  const morceaux = morceauxSansTrou(points);
+  const trace = morceaux
+    .map((m) =>
+      m.length === 1
+        ? `M${X(x(m[0]!.date))} ${X(y(m[0]!.valeur))} l0.01 0`
+        : m.map((p, i) => `${i ? 'L' : 'M'}${X(x(p.date))} ${X(y(p.valeur))}`).join(' '),
+    )
+    .join(' ');
+  const trous = morceaux
+    .slice(1)
+    .map((m, i) => {
+      const avant = morceaux[i]!.at(-1)!;
+      return `M${X(x(avant.date))} ${X(y(avant.valeur))} L${X(x(m[0]!.date))} ${X(y(m[0]!.valeur))}`;
+    })
+    .join(' ');
   const dates = [0, 1, 2, 3, 4].map((i) => new Date(t0 + ((t1 - t0) * i) / 4).toISOString().slice(0, 10));
   const dernier = points.at(-1)!;
 
@@ -65,25 +92,27 @@ function Graphique({ points, description }: { points: PointDeCours[]; descriptio
                 vectorEffect="non-scaling-stroke"
               />
             ))}
-            <path d={`${trace} L1000 1000 L0 1000 Z`} fill="rgba(17,17,17,0.04)" />
+            {trous ? (
+              <path d={trous} fill="none" stroke="#9ca3af" strokeWidth="1.5" strokeDasharray="2 4" strokeLinecap="round" vectorEffect="non-scaling-stroke" />
+            ) : null}
             <path
               d={trace}
               fill="none"
               stroke="#111"
-              strokeWidth="1.75"
+              strokeWidth="2"
               strokeLinejoin="round"
               strokeLinecap="round"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
-          {echelle.map((v) => (
+          {echelle.map((v, i) => (
             <span
               key={v}
               aria-hidden="true"
               className="absolute left-full ml-2.5 -translate-y-1/2 whitespace-nowrap text-[12px] leading-none tabular-nums text-gray-500"
               style={{ top: `${y(v)}%` }}
             >
-              {ecrireNombre(v, decimales)}
+              {etiquettes[i]}
             </span>
           ))}
           <span
@@ -133,7 +162,7 @@ export function GraphiqueBrvm({
   const premier = points[0];
   const description =
     premier && points.length > 1
-      ? `BRVM Composite ${periode ? periode.texte : 'depuis le début du relevé'} : de ${ecrireNombre(premier.valeur, 2)} points le ${dateCourteFr(premier.date)} à ${ecrireNombre(valeur, 2)} points le ${dateCourteFr(points.at(-1)!.date)}`
+      ? `BRVM Composite ${periode ? periode.texte : 'depuis le début du relevé'} : de ${ecrireNombre(premier.valeur, 2)} points le ${jourMoisFr(premier.date)} à ${ecrireNombre(valeur, 2)} points le ${jourMoisFr(points.at(-1)!.date)}`
       : 'BRVM Composite';
 
   return (
@@ -163,31 +192,28 @@ export function GraphiqueBrvm({
             ) : null}
           </p>
         </div>
-        <div role="group" aria-label="Période du graphique" className="inline-flex gap-1 rounded-lg bg-black/[0.045] p-[3px]">
-          {PERIODES.map((p) => {
-            const possible = couvertes.includes(p.cle);
-            const actif = p.cle === choix;
-            return (
-              <button
-                key={p.cle}
-                type="button"
-                disabled={!possible}
-                aria-pressed={actif}
-                onClick={() => setChoix(p.cle)}
-                // La zone à toucher dépasse de 6 px en haut et en bas : 44 px sous le doigt, 32 px à l'œil.
-                className={`relative inline-flex min-h-[32px] items-center rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 ${
-                  actif
-                    ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
-                    : possible
-                      ? 'text-gray-600 hover:text-[#111]'
-                      : 'cursor-default text-[#b0b4ba]'
-                }`}
-              >
-                {p.libelle}
-              </button>
-            );
-          })}
-        </div>
+        {couvertes.length > 1 ? (
+          <div role="group" aria-label="Période du graphique" className="inline-flex gap-1 rounded-lg bg-black/[0.045] p-[3px]">
+            {PERIODES.filter((p) => couvertes.includes(p.cle)).map((p) => {
+              const actif = p.cle === choix;
+              return (
+                <button
+                  key={p.cle}
+                  type="button"
+                  aria-pressed={actif}
+                  onClick={() => setChoix(p.cle)}
+                  // La zone à toucher dépasse de 6 px en haut et en bas : 44 px sous le doigt, 32 px à l'œil.
+                  // La période choisie en noir plein : blanc sur gris clair, elle se distinguait à peine (1,1:1).
+                  className={`relative inline-flex min-h-[32px] items-center rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 ${
+                    actif ? 'bg-[#111] text-white' : 'text-gray-600 hover:text-[#111]'
+                  }`}
+                >
+                  {p.libelle}
+                </button>
+              );
+            })}
+          </div>
+        ) : null}
       </div>
       <Graphique points={points} description={description} />
     </div>

@@ -135,7 +135,8 @@ describe('Entreprises hors de la barre, Niger dedans (24/11/2026), Bourse après
     const config = readFileSync(join(racine, 'next.config.js'), 'utf8');
     expect(config).toMatch(/source: '\/marches',\s*destination: '\/bourse',\s*permanent: true/);
     const bourse = readFileSync(join(racine, 'src', 'app', 'bourse', 'page.tsx'), 'utf8');
-    for (const bloc of ['<CoursDuJour />', '<SeanceBrvm />', '<DevisesBceao />', '<Convertir />', '<MatieresPremieres />', '<BoursesMonde />']) {
+    // Les cartes portent leur ordre sur téléphone (className) depuis le 04/12/2026 : on cherche la balise ouvrante.
+    for (const bloc of ['<CoursDuJour />', '<SeanceBrvm', '<DevisesBceao', '<Convertir', '<MatieresPremieres', '<BoursesMonde']) {
       expect(bourse).toContain(bloc);
     }
     // Les cours d'abord, les articles ensuite, sur tous les écrans.

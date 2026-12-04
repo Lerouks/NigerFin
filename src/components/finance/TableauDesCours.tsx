@@ -1,4 +1,5 @@
 import { VariationDuJour } from '@/components/data/VariationDuJour';
+import { amplitudeCommune } from '@/lib/bourse';
 import type { PointDeCours } from '@/lib/cours-du-jour';
 import { PetiteCourbe } from './PetiteCourbe';
 
@@ -20,8 +21,9 @@ export interface LigneDeTableau {
 /**
  * Les tableaux de la colonne de droite de la page Bourse (le franc CFA, les
  * matières premières, les Bourses du monde) : le cours, sa variation sur un
- * jour, et la courbe de son dernier mois. La courbe s'efface quand la carte est
- * trop étroite pour elle (téléphones de 360 px) plutôt que de serrer les noms.
+ * jour, et la courbe de son dernier mois, sur une échelle commune au tableau.
+ * La courbe s'efface quand la carte est trop étroite pour elle plutôt que de
+ * serrer les noms.
  */
 export function TableauDesCours({
   legende,
@@ -32,19 +34,22 @@ export function TableauDesCours({
   colonnes: readonly [string, string];
   lignes: LigneDeTableau[];
 }) {
+  const amplitude = amplitudeCommune(lignes.map((l) => l.serie ?? []));
   return (
     // Filets opaques : Safari peint deux fois le filet de l'en-tête sous la
     // première colonne, et un gris transparent y apparaissait plus foncé.
-    // Les courbes n'apparaissent qu'à partir de 330 px de carte (l'iPhone 17) :
-    // en dessous, elles coupaient « Livre sterling » ou « Euro Stoxx 50 » en deux.
+    // Les courbes apparaissent dès 286 px de carte (les Android de 360 px) :
+    // 40 px de courbe dans une colonne de 46 px, et 8 px seulement avant la
+    // variation, pour que « Livre sterling », « Euro Stoxx 50 » et « le
+    // gramme » tiennent sur une ligne.
     <table className="mt-3 w-full border-collapse text-[14px]">
       <caption className="sr-only">{legende}</caption>
       <thead>
         <tr className="border-b border-[#e6e6e6] text-[12px] text-gray-500">
           <th scope="col" className="pb-1.5 pr-2 text-left font-normal">{colonnes[0]}</th>
           <th scope="col" className="whitespace-nowrap pb-1.5 text-right font-normal">{colonnes[1]}</th>
-          <th scope="col" className="whitespace-nowrap pb-1.5 pl-3 text-right font-normal">Sur un jour</th>
-          <th scope="col" className="hidden w-[76px] pb-1.5 @min-[330px]:table-cell">
+          <th scope="col" className="whitespace-nowrap pb-1.5 pl-2 text-right font-normal">Sur un jour</th>
+          <th scope="col" className="hidden w-[46px] pb-1.5 @min-[286px]:table-cell">
             <span className="sr-only">Sur un mois</span>
           </th>
         </tr>
@@ -53,15 +58,18 @@ export function TableauDesCours({
         {lignes.map((l) => (
           <tr key={l.libelle}>
             <th scope="row" className="py-[9px] pr-2 text-left align-middle font-normal text-[#111]">
-              {l.libelle}
+              {/* Le nom ne se coupe jamais (« Euro » seul puis « Stoxx 50 » à 360 px) ; la précision peut aller à la ligne. */}
+              <span className="whitespace-nowrap">{l.libelle}</span>
               {l.precision ? <span className="block text-[12px] text-gray-500">{l.precision}</span> : null}
             </th>
             <td className="whitespace-nowrap py-[9px] text-right align-middle tabular-nums text-[#111]">{l.valeur}</td>
-            <td className="whitespace-nowrap py-[9px] pl-3 text-right align-middle text-[13px]">
+            <td className="whitespace-nowrap py-[9px] pl-2 text-right align-middle text-[13px]">
               <VariationDuJour variation={l.variation} mention={l.mention} />
             </td>
-            <td className="hidden w-[76px] py-[9px] pl-2.5 align-middle @min-[330px]:table-cell">
-              {l.serie && l.serie.length > 1 ? <PetiteCourbe serie={l.serie} description={l.descriptionCourbe ?? l.libelle} /> : null}
+            <td className="hidden w-[46px] py-[9px] pl-1.5 align-middle @min-[286px]:table-cell">
+              {l.serie && l.serie.length > 1 ? (
+                <PetiteCourbe serie={l.serie} description={l.descriptionCourbe ?? l.libelle} amplitude={amplitude} />
+              ) : null}
             </td>
           </tr>
         ))}

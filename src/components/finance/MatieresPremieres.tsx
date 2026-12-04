@@ -1,5 +1,5 @@
 import { auJourFr } from '@/lib/bourse';
-import { getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
+import { dateLongueFr, getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
 import { Carte } from './Carte';
 import { TableauDesCours, type LigneDeTableau } from './TableauDesCours';
 
@@ -21,7 +21,7 @@ const PRODUITS: { cle: Cours['cle']; libelle: string; precision: string }[] = [
   { cle: 'brent', libelle: 'Brent', precision: 'le baril' },
 ];
 
-export async function MatieresPremieres({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+export async function MatieresPremieres({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   const cours = await getCoursDuJour(aujourdhui).catch(() => [] as Cours[]);
   // Le même repère que le bandeau : un cours plus ancien que le plus récent de la page porte sa date.
   const plusRecente = cours.map((c) => c.date).filter((d): d is string => Boolean(d)).sort().at(-1);
@@ -39,9 +39,15 @@ export async function MatieresPremieres({ aujourdhui = new Date() }: { aujourdhu
     });
   }
   if (lignes.length === 0) return null;
+  // La date des cours de la carte, comme les autres cartes : sans elle, un
+  // pétrole à −5 % ne disait pas de quel jour il était.
+  const dateCarte = PRODUITS.map((p) => cours.find((x) => x.cle === p.cle)?.date)
+    .filter((d): d is string => Boolean(d))
+    .sort()
+    .at(-1);
 
   return (
-    <Carte id="matieres-premieres" titre="Matières premières">
+    <Carte id="matieres-premieres" className={className} titre="Matières premières" date={dateCarte ? `cours du ${dateLongueFr(dateCarte)}` : null}>
       <TableauDesCours
         legende="L’or en francs CFA le gramme et le Brent en dollars le baril : leur cours, leur variation sur un jour et leur courbe sur un mois"
         colonnes={['Produit', 'Cours']}

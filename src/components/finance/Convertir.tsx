@@ -1,3 +1,4 @@
+import { auJourFr } from '@/lib/bourse';
 import { PARITE_EURO_FCFA, ageEnJours, dateLongueFr, getCoursDuJour, getDevisesDuJour, type Cours } from '@/lib/cours-du-jour';
 import { Carte } from './Carte';
 import { ConvertisseurFcfa, type MonnaieConvertie } from './ConvertisseurFcfa';
@@ -8,7 +9,7 @@ import { ConvertisseurFcfa, type MonnaieConvertie } from './ConvertisseurFcfa';
  * sources que la carte du franc CFA ; une monnaie sans cours récent n'y est
  * pas, et la carte disparaît sans cours du tout.
  */
-export async function Convertir({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+export async function Convertir({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   const [devises, cours] = await Promise.all([
     getDevisesDuJour(aujourdhui).catch(() => null),
     getCoursDuJour(aujourdhui).catch(() => [] as Cours[]),
@@ -24,8 +25,14 @@ export async function Convertir({ aujourdhui = new Date() }: { aujourdhui?: Date
   ];
   const monnaies = candidates.filter((m): m is MonnaieConvertie => typeof m.fcfaParUnite === 'number' && m.fcfaParUnite > 0);
   return (
-    <Carte id="convertir" titre="Convertir">
-      <ConvertisseurFcfa monnaies={monnaies} mention={`Aux cours de référence du ${dateLongueFr(dernier.date)}.`} />
+    <Carte id="convertir" className={className} titre="Convertir">
+      <ConvertisseurFcfa
+        monnaies={monnaies}
+        // Le naira vient de la Banque centrale du Nigeria, avec sa propre date : la phrase la dit quand elle diffère.
+        mention={`Aux cours de référence du ${dateLongueFr(dernier.date)}${
+          naira?.date && naira.date !== dernier.date && monnaies.some((m) => m.libelle === 'Nairas') ? ` (naira ${auJourFr(naira.date)})` : ''
+        }.`}
+      />
     </Carte>
   );
 }

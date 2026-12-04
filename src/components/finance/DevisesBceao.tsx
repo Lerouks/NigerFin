@@ -164,7 +164,7 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
 }
 
 /** La carte « Le franc CFA » de la page Bourse ; ancre #devises-bceao. */
-export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+export async function DevisesBceao({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   // Les mêmes lectures que la tuile du dollar, pour que la page ne montre
   // jamais deux dollars différents (04/12/2026).
   const [devises, cours] = await Promise.all([
@@ -175,7 +175,7 @@ export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: D
   const dernier = devises?.jours.at(-1);
   if (!devises || !dernier || ageEnJours(dernier.date, aujourdhui) > 10) return null;
   return (
-    <Carte id="devises-bceao" titre="Le franc CFA" date={`cours du ${dateLongueFr(dernier.date)}`}>
+    <Carte id="devises-bceao" className={className} titre="Le franc CFA" date={`cours du ${dateLongueFr(dernier.date)}`}>
       <CorpsDevises lignes={lignesDevises(devises.jours, naira)} avecNaira={naira !== null} source={devises.source} />
     </Carte>
   );

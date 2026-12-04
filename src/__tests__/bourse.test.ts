@@ -3,10 +3,14 @@ import {
   PERIODES,
   convertirFcfa,
   auJourFr,
+  amplitudeCommune,
   dateCourteFr,
+  decimalesDesGraduations,
   ecrireNombre,
   graduations,
+  jourMoisFr,
   lireMontant,
+  morceauxSansTrou,
   pasRond,
   periodeCouverte,
   pointsDeLaPeriode,
@@ -53,8 +57,13 @@ describe('Le graphique de la BRVM Composite (page Bourse, 04/12/2026)', () => {
     expect(pasRond(25.64)).toBe(50);
     expect(pasRond(15)).toBe(20);
     expect(pasRond(0.3)).toBeCloseTo(0.5, 10);
-    expect(graduations(453.34, 555.9)).toEqual([450, 500, 550, 600]);
-    expect(graduations(453.34, 520.4)).toEqual([440, 460, 480, 500, 520, 540]);
+    // Le pas qui laisse le moins de vide, en trois à cinq intervalles (audit du 04/12/2026 : l'axe montait à 600 pour 556).
+    expect(graduations(453.34, 555.9)).toEqual([450, 475, 500, 525, 550, 575]);
+    expect(graduations(453.34, 520.4)).toEqual([450, 475, 500, 525]);
+    expect(graduations(0.42, 1.9)).toEqual([0, 0.5, 1, 1.5, 2]);
+    expect(decimalesDesGraduations([0, 0.5, 1])).toBe(1);
+    expect(decimalesDesGraduations([450, 475])).toBe(0);
+    expect(decimalesDesGraduations([1.25, 1.5])).toBe(2);
     expect(graduations(100, 100)).toEqual([100]);
   });
 });
@@ -98,5 +107,32 @@ describe('Les nombres et les dates, les mêmes sur le serveur et dans le navigat
     expect(auJourFr('2026-12-03')).toBe('au\u00a03\u00a0décembre');
     expect(auJourFr('2026-12-01')).toBe('au\u00a01er\u00a0décembre');
     expect(auJourFr('2027-02-14')).toBe('au\u00a014\u00a0février');
+  });
+});
+
+describe('Ce que le graphique et les courbes ne doivent pas faire croire (audit du 04/12/2026)', () => {
+  const p = (date: string, valeur: number) => ({ date, valeur });
+
+  it('coupe le tracé là où le relevé manque plus de cinq jours, jamais sur un week-end', () => {
+    const serie = [p('2026-09-11', 540), p('2026-09-14', 538), p('2026-09-15', 536), p('2026-10-20', 470), p('2026-10-21', 472), p('2026-11-02', 480)];
+    expect(morceauxSansTrou(serie).map((m) => m.map((x) => x.date))).toEqual([
+      ['2026-09-11', '2026-09-14', '2026-09-15'],
+      ['2026-10-20', '2026-10-21'],
+      ['2026-11-02'],
+    ]);
+    expect(morceauxSansTrou([])).toEqual([]);
+  });
+
+  it('donne aux petites courbes d’un tableau une échelle commune, d’au moins 1 %', () => {
+    const livre = [p('2026-11-04', 786.92), p('2026-12-04', 786.4)];
+    const brent = [p('2026-11-04', 94.62), p('2026-12-04', 87.85)];
+    expect(amplitudeCommune([livre, brent])).toBeCloseTo((94.62 - 87.85) / ((94.62 + 87.85) / 2), 6);
+    expect(amplitudeCommune([livre])).toBe(0.01);
+    expect(amplitudeCommune([[], [p('2026-12-04', 1)]])).toBe(0.01);
+  });
+
+  it('écrit le jour et le mois en entier pour la description lue à voix haute', () => {
+    expect(jourMoisFr('2026-09-02')).toBe('2\u00a0septembre');
+    expect(jourMoisFr('2026-12-01')).toBe('1er\u00a0décembre');
   });
 });

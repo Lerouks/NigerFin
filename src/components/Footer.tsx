@@ -38,8 +38,9 @@ export function Footer() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-10 mb-10">
           <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center justify-center gap-2.5 mb-1 lg:justify-start">
+              {/* Copie de 72 × 52 px (trois fois la taille affichée) : l'original de 597 × 428 px pesait 18 Ko pour 24 px de large. */}
               <Image
-                src="/logo-about.png"
+                src="/logo-pied.png"
                 alt="NFI Report"
                 width={24}
                 height={17}
@@ -49,14 +50,14 @@ export function Footer() {
               <h3 className="font-[family-name:var(--font-playfair)] text-[20px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</h3>
             </div>
             {/* Lignes équilibrées : jamais « de l’Ouest. » seul en dernière ligne. */}
-            <p className="text-white/40 text-[13px] leading-relaxed text-balance">
+            <p className="text-white/55 text-[13px] leading-relaxed text-balance">
               Votre source d’informations économiques et financières pour le Niger et
               l’Afrique&nbsp;de&nbsp;l’Ouest.
             </p>
           </div>
 
           <div>
-            <h4 className="text-[11px] tracking-[0.15em] uppercase text-white/30 mb-5">
+            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
               Rubriques
             </h4>
             {/*
@@ -70,7 +71,7 @@ export function Footer() {
                 <li key={entry.path}>
                   <Link
                     href={entry.path}
-                    className="text-white/45 hover:text-white/80 transition-colors"
+                    className="text-white/60 hover:text-white transition-colors"
                   >
                     {entry.label}
                   </Link>
@@ -80,27 +81,27 @@ export function Footer() {
           </div>
 
           <div>
-            <h4 className="text-[11px] tracking-[0.15em] uppercase text-white/30 mb-5">
+            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
               Société
             </h4>
             <ul className="space-y-2.5 text-[13px]">
               <li>
-                <Link href="/about" className="text-white/45 hover:text-white/80 transition-colors">
+                <Link href="/about" className="text-white/60 hover:text-white transition-colors">
                   Qui sommes-nous
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="text-white/45 hover:text-white/80 transition-colors">
+                <Link href="/contact" className="text-white/60 hover:text-white transition-colors">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link href="/publicite" className="text-white/45 hover:text-white/80 transition-colors">
+                <Link href="/publicite" className="text-white/60 hover:text-white transition-colors">
                   Publicité
                 </Link>
               </li>
               <li>
-                <Link href="/mentions-legales" className="text-white/45 hover:text-white/80 transition-colors">
+                <Link href="/mentions-legales" className="text-white/60 hover:text-white transition-colors">
                   Mentions légales
                 </Link>
               </li>
@@ -108,7 +109,7 @@ export function Footer() {
           </div>
 
           <div className="col-span-2 lg:col-span-1">
-            <h4 className="text-[11px] tracking-[0.15em] uppercase text-white/30 mb-5">
+            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
               Suivez-nous
             </h4>
             <div className="flex justify-center gap-3 mb-5 lg:justify-start">
@@ -130,19 +131,19 @@ export function Footer() {
             <div className="space-y-2.5">
               <a
                 href={`mailto:${contactEmail}`}
-                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
+                className="text-white/55 hover:text-white/85 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
               >
                 <Mail className="w-4 h-4 shrink-0" />
                 {contactEmail}
               </a>
               <a
                 href="tel:+22791707194"
-                className="text-white/40 hover:text-white/70 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
+                className="text-white/55 hover:text-white/85 transition-colors text-[13px] flex items-center justify-center gap-2 lg:justify-start"
               >
                 <Phone className="w-4 h-4 shrink-0" />
                 +227&nbsp;91&nbsp;70&nbsp;71&nbsp;94
               </a>
-              <p className="text-white/40 text-[13px] flex items-start justify-center gap-2 lg:justify-start">
+              <p className="text-white/55 text-[13px] flex items-start justify-center gap-2 lg:justify-start">
                 <MapPin className="w-4 h-4 shrink-0 mt-0.5" />
                 {/* Deux lignes en bloc, jamais un <br> dans un élément flexible : Safari
                     réduisait alors le bloc à sa largeur minimale et coupait l'adresse sur
@@ -158,7 +159,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-white/6 pt-8">
-          <div className="flex flex-col items-center gap-4 text-[12px] text-white/25 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex flex-col items-center gap-4 text-[12px] text-white/55 lg:flex-row lg:items-center lg:justify-between">
             <p>&copy; {new Date().getFullYear()} NFI&nbsp;REPORT. Tous droits réservés.</p>
             {/* Pleine largeur sur téléphone : sans cela, Safari calcule la largeur de
                 la rangée sans ses espacements et renvoie « Plan du site » à la ligne. */}
@@ -167,19 +168,19 @@ export function Footer() {
                   puis par deux, au lieu de laisser « Plan du site » seul sur sa ligne.
                   « Choix des cookies » rouvre le bandeau pour changer d'avis. */}
               <span className="flex gap-x-6">
-                <Link href="/confidentialite" className="hover:text-white/50 transition-colors">
+                <Link href="/confidentialite" className="hover:text-white/85 transition-colors">
                   Confidentialité
                 </Link>
-                <Link href="/cookies" className="hover:text-white/50 transition-colors">
+                <Link href="/cookies" className="hover:text-white/85 transition-colors">
                   Cookies
                 </Link>
-                <BoutonChoixCookies className="cursor-pointer whitespace-nowrap hover:text-white/50 transition-colors" />
+                <BoutonChoixCookies className="cursor-pointer whitespace-nowrap hover:text-white/85 transition-colors" />
               </span>
               <span className="flex gap-x-6">
-                <Link href="/cgu" className="hover:text-white/50 transition-colors">
+                <Link href="/cgu" className="hover:text-white/85 transition-colors">
                   CGU
                 </Link>
-                <Link href="/plan-du-site" className="hover:text-white/50 transition-colors">
+                <Link href="/plan-du-site" className="hover:text-white/85 transition-colors">
                   Plan du site
                 </Link>
               </span>

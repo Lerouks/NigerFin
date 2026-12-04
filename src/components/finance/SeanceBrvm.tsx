@@ -7,8 +7,10 @@ import { GraphiqueBrvm } from './GraphiqueBrvm';
 /**
  * La carte « La BRVM » de la page Bourse (maquette « S1 · Tableau de bord »,
  * choisie par Raouf le 04/12/2026) : la BRVM Composite et son graphique, puis
- * la séance telle que la BRVM la publie après la clôture, les quatre grands
- * indices, la capitalisation, BOA Niger et les plus fortes hausses et baisses.
+ * la séance telle que la BRVM la publie après la clôture : la capitalisation,
+ * BOA Niger et les plus fortes hausses et baisses. Le bloc des quatre indices
+ * (Composite, BRVM 30, Prestige, Principal) en est retiré le 04/12/2026 (Raouf,
+ * en le montrant : « nn ca enleve ») ; la Composite reste en tête du graphique.
  * La séance, faite pour la page Marchés le 25/11/2026, était repliée sous les
  * cours de Finance du 02/12 au 04/12/2026. La liste des 48 actions cotées en a
  * été retirée le 03/12/2026 (Raouf : « supprime completment Les 48 actions
@@ -18,14 +20,6 @@ import { GraphiqueBrvm } from './GraphiqueBrvm';
 
 const NB = ' ';
 const MOINS = '−';
-
-/** Les indices montrés, dans cet ordre, sous un nom lisible. */
-const INDICES: { nom: RegExp; libelle: string }[] = [
-  { nom: /^BRVM\s*-\s*COMPOSITE$/i, libelle: 'BRVM Composite' },
-  { nom: /^BRVM-30$/i, libelle: 'BRVM 30' },
-  { nom: /^BRVM\s*-\s*PRESTIGE$/i, libelle: 'BRVM Prestige' },
-  { nom: /^BRVM\s*-\s*PRINCIPAL$/i, libelle: 'BRVM Principal' },
-];
 
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
@@ -100,43 +94,13 @@ function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[]
 
 /** Le détail de la séance, sans titre : le titre est porté par le bloc qui le contient. */
 function CorpsSeance({ seance }: { seance: SeanceComplete }) {
-  const indices = INDICES.map((i) => ({ ...i, valeur: seance.indices.find((x) => i.nom.test(x.nom)) }))
-    .filter((i) => i.valeur)
-    .map((i) => ({ libelle: i.libelle, ...i.valeur! }));
   const { hausses, baisses } = palmares(seance.actions);
   const boan = seance.actions.find((a) => a.symbole === SYMBOLE_BOA_NIGER);
 
   return (
     <div className="space-y-6">
-      {indices.length > 0 ? (
-        <div className="grid grid-cols-2 gap-y-5 @min-[880px]:grid-cols-4">
-          {indices.map((i, index) => (
-            <div
-              key={i.libelle}
-              className={`min-w-0 border-black/8 pr-2 ${index % 2 === 0 ? 'pl-0' : 'border-l pl-3'} ${
-                index % 4 === 0 ? '@min-[880px]:border-l-0 @min-[880px]:pl-0' : '@min-[880px]:border-l @min-[880px]:pl-4'
-              }`}
-            >
-              <p className="whitespace-nowrap text-[13px] text-gray-500">{i.libelle}</p>
-              <p className="mt-1 text-[19px] min-[360px]:text-[21px] font-bold leading-tight tracking-tight tabular-nums text-[#111]">
-                {nombre(i.cloture, 2)}
-              </p>
-              <p className="mt-0.5 text-[13px]">
-                <Variation valeur={i.variation} />
-              </p>
-              {i.variationAnnee !== null ? (
-                <p className="text-[12px] text-gray-500">
-                  <span className="whitespace-nowrap">{`${i.variationAnnee >= 0 ? '+' : MOINS}${nombre(Math.abs(i.variationAnnee), 2)}${NB}%`}</span>{' '}
-                  <span className="whitespace-nowrap">depuis janvier</span>
-                </p>
-              ) : null}
-            </div>
-          ))}
-        </div>
-      ) : null}
-
       {seance.capitalisationActions || seance.valeurTransactions ? (
-        <dl className="grid grid-cols-1 gap-3 border-t border-black/8 pt-4 text-[14px] @min-[520px]:grid-cols-2">
+        <dl className="grid grid-cols-1 gap-3 text-[14px] @min-[520px]:grid-cols-2">
           {seance.capitalisationActions ? (
             <div>
               <dt className="text-[13px] text-gray-500">Capitalisation des actions</dt>
@@ -182,20 +146,25 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
 }
 
 /** La carte « La BRVM » de la page Bourse ; ancre #seance-brvm. */
-export async function SeanceBrvm({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+export async function SeanceBrvm({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   const [seance, historique, cours] = await Promise.all([
     lireSeanceComplete().catch(() => null),
     getHistoriqueBrvm(aujourdhui).catch(() => [] as PointDeCours[]),
     getCoursDuJour(aujourdhui).catch(() => [] as Cours[]),
   ]);
-  const seanceRecente = seance && ageEnJours(seance.date, aujourdhui) <= 10 ? seance : null;
   // La tuile des cours du jour : la dernière clôture, si elle a moins de dix jours.
   const composite = cours.find((c) => c.cle === 'brvm') ?? null;
+  // Le détail de la séance ne s'affiche que s'il est de la même séance que le
+  // grand chiffre : le relevé garde le Composite même quand la page des actions
+  // de la BRVM ne répond pas, et la carte aurait alors daté d'une séance le
+  // chiffre d'une autre (audit du 04/12/2026).
+  const seanceRecente =
+    seance && ageEnJours(seance.date, aujourdhui) <= 10 && (!composite?.date || seance.date === composite.date) ? seance : null;
   if (!seanceRecente && !composite) return null;
-  const date = seanceRecente?.date ?? composite?.date ?? null;
+  const date = composite?.date ?? seanceRecente?.date ?? null;
 
   return (
-    <Carte id="seance-brvm" titre="La BRVM" date={date ? `séance du ${dateLongueFr(date)}` : null}>
+    <Carte id="seance-brvm" className={className} titre="La BRVM" date={date ? `séance du ${dateLongueFr(date)}` : null}>
       {composite && historique.length > 1 ? (
         <GraphiqueBrvm serie={historique} valeur={composite.valeur} variationSeance={composite.variation} />
       ) : null}

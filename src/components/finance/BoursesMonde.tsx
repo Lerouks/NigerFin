@@ -15,13 +15,13 @@ import { TableauDesCours } from './TableauDesCours';
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
 
-export async function BoursesMonde({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+export async function BoursesMonde({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
   const lignes = await lireBoursesMonde(aujourdhui);
   if (lignes.length === 0) return null;
   const plusRecente = lignes.map((l) => l.date).sort().at(-1)!;
 
   return (
-    <Carte id="bourses-monde" titre="Bourses du monde" date={`cours du ${dateLongueFr(plusRecente)}`}>
+    <Carte id="bourses-monde" className={className} titre="Bourses du monde" date={`cours du ${dateLongueFr(plusRecente)}`}>
       <TableauDesCours
         legende="Les grands indices boursiers du monde, en points, leur variation sur un jour et leur courbe sur un mois"
         colonnes={['Indice', 'En points']}

@@ -3,7 +3,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import posthog from 'posthog-js';
 import {
   getConsent,
   setConsent,
@@ -11,7 +10,7 @@ import {
   OUVRIR_CHOIX_COOKIES,
   type ConsentValue,
 } from '@/lib/consent';
-import { initPostHog } from '@/lib/posthog';
+import { arreterPostHog, initPostHog } from '@/lib/posthog';
 
 /** Durée de l'arrivée et du départ du bandeau, en millisecondes. */
 const DUREE_ANIMATION = 300;
@@ -135,11 +134,9 @@ export function CookieBanner() {
       if (retraitDAccord(avant, choix)) {
         // PostHog s'arrête tout de suite ; la page se recharge pour que Sentry,
         // lancé au chargement seulement après accord, reparte éteint.
-        if (posthog.__loaded) {
-          posthog.opt_out_capturing();
-          posthog.reset();
-        }
-        window.location.reload();
+        arreterPostHog();
+        // Laisse à PostHog le temps de s'arrêter avant de recharger.
+        window.setTimeout(() => window.location.reload(), 150);
         return;
       }
       if (choix === 'accepted') initPostHog();

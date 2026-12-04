@@ -55,17 +55,77 @@ export function pasRond(brut: number): number {
 }
 
 /**
- * Les graduations de l'axe des valeurs, de la plus basse à la plus haute :
- * environ quatre intervalles ronds qui encadrent tous les points.
+ * Les graduations de l'axe des valeurs, de la plus basse à la plus haute : le
+ * pas rond (1, 2, 2,5 ou 5 fois une puissance de dix) qui encadre tous les
+ * points en trois à cinq intervalles avec le moins de vide possible. Avec un
+ * pas choisi pour quatre intervalles « environ », l'axe montait à 600 pour des
+ * clôtures plafonnant à 556 : près d'un tiers du graphique restait vide
+ * (audit du 04/12/2026).
  */
 export function graduations(min: number, max: number): number[] {
   if (!(max > min)) return [min];
-  const pas = pasRond((max - min) / 4);
-  const bas = Math.floor(min / pas) * pas;
-  const haut = Math.ceil(max / pas) * pas;
+  const etendue = max - min;
+  const base = 10 ** Math.floor(Math.log10(etendue));
+  let choix: { pas: number; bas: number; haut: number; perte: number } | null = null;
+  for (const m of [0.1, 0.2, 0.25, 0.5, 1, 2, 2.5, 5, 10]) {
+    const pas = Number((m * base).toPrecision(6));
+    const bas = Math.floor(min / pas) * pas;
+    const haut = Math.ceil(max / pas) * pas;
+    const intervalles = Math.round((haut - bas) / pas);
+    if (intervalles < 3 || intervalles > 5) continue;
+    const perte = (haut - bas) / etendue;
+    if (!choix || perte < choix.perte - 1e-9) choix = { pas, bas, haut, perte };
+  }
+  const pas = choix?.pas ?? pasRond(etendue / 4);
+  const bas = choix?.bas ?? Math.floor(min / pas) * pas;
+  const haut = choix?.haut ?? Math.ceil(max / pas) * pas;
   const valeurs: number[] = [];
   for (let v = bas; v <= haut + pas / 2; v += pas) valeurs.push(Number(v.toFixed(10)));
   return valeurs;
+}
+
+/** Les décimales qu'il faut pour écrire les graduations : 0 pour un pas de 25, 1 pour 2,5, 2 pour 0,25. */
+export function decimalesDesGraduations(echelle: number[]): number {
+  if (echelle.length < 2) return 0;
+  const pas = Number((echelle[1]! - echelle[0]!).toFixed(10));
+  const texte = String(pas);
+  return texte.includes('.') ? texte.length - texte.indexOf('.') - 1 : 0;
+}
+
+/**
+ * Les morceaux d'une série séparés par un trou de plus de `ecartMaxJours`
+ * jours. Un week-end ou un jour férié n'est pas un trou ; un relevé manquant
+ * l'est (du 15 septembre au 20 octobre 2026, la BRVM n'a pas été relevée) : le
+ * graphique ne trace pas une ligne droite à travers ce qu'il n'a pas vu.
+ */
+export function morceauxSansTrou(serie: PointDeCours[], ecartMaxJours = 5): PointDeCours[][] {
+  const morceaux: PointDeCours[][] = [];
+  for (const point of serie) {
+    const courant = morceaux.at(-1);
+    const precedent = courant?.at(-1);
+    if (courant && precedent && (Date.parse(point.date) - Date.parse(precedent.date)) / JOUR_MS <= ecartMaxJours) courant.push(point);
+    else morceaux.push([point]);
+  }
+  return morceaux;
+}
+
+/**
+ * L'écart relatif le plus grand d'un groupe de séries (0,07 pour 7 %), au
+ * moins `plancher` : les petites courbes d'un même tableau se tracent sur
+ * cette échelle commune, pour qu'une livre presque immobile ne paraisse pas
+ * bouger autant que le pétrole.
+ */
+export function amplitudeCommune(series: PointDeCours[][], plancher = 0.01): number {
+  let amplitude = 0;
+  for (const serie of series) {
+    if (serie.length < 2) continue;
+    const valeurs = serie.map((p) => p.valeur);
+    const min = Math.min(...valeurs);
+    const max = Math.max(...valeurs);
+    const centre = (min + max) / 2;
+    if (centre > 0) amplitude = Math.max(amplitude, (max - min) / centre);
+  }
+  return Math.max(amplitude, plancher);
 }
 
 /** Un montant saisi (« 100 000 », « 2500,5 ») ; null si ce n'est pas un montant positif. */
@@ -98,14 +158,19 @@ export function ecrireNombre(valeur: number, decimales: number): string {
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
 
+/** « 3 décembre », « 1er décembre » : le jour et le mois, insécables. */
+export function jourMoisFr(iso: string): string {
+  const [, mois, jour] = iso.split('-').map(Number);
+  return `${jour === 1 ? '1er' : jour}\u00a0${MOIS[mois! - 1]}`;
+}
+
 /**
  * « au 3 décembre » : la date d'un cours plus ancien que ceux de sa carte,
  * insécable. Avec l'année, « au » restait seul en fin de ligne sur téléphone
  * (« 100 nairas, au » puis « 3 décembre 2026 », 04/12/2026).
  */
 export function auJourFr(iso: string): string {
-  const [, mois, jour] = iso.split('-').map(Number);
-  return `au\u00a0${jour === 1 ? '1er' : jour}\u00a0${MOIS[mois! - 1]}`;
+  return `au\u00a0${jourMoisFr(iso)}`;
 }
 
 const MOIS_COURTS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];

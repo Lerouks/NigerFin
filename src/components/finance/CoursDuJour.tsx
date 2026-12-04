@@ -72,13 +72,13 @@ export async function CoursDuJour() {
       <div className="mt-3.5 grid grid-cols-2 sm:grid-cols-4 xl:grid-cols-8">
         {cours.map((c, index) => (
           <div key={c.cle} className={`min-w-0 border-t border-black/8 py-3 xl:border-t-0 xl:py-1 ${separation(index, cours.length)}`}>
-            <p className="truncate text-[13px] text-gray-500">{c.libelle}</p>
+            <p className="text-[13px] leading-snug text-gray-500">{c.libelle}</p>
             <p className="mt-0.5 whitespace-nowrap">
               <span className="text-[19px] font-bold leading-tight tracking-tight tabular-nums text-[#111]">{nombre(c.valeur, c.decimales)}</span>
               <span className="ml-[3px] text-[12px] text-gray-500">{c.unite}</span>
             </p>
             <VariationDuJour variation={c.variation} mention={c.mention} className="mt-px block text-[13px]" />
-            {c.date && c.date < plusRecente ? <p className="text-[12px] text-gray-400">au {dateCourte(c.date)}</p> : null}
+            {c.date && c.date < plusRecente ? <p className="text-[12px] text-gray-500">au {dateCourte(c.date)}</p> : null}
           </div>
         ))}
       </div>

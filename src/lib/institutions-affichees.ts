@@ -97,7 +97,7 @@ export async function lireInstitutionsAffichees(): Promise<InstitutionAffichee[]
       valeur: c.valeur,
       detail: c.detail ? typographieFr(c.detail) : undefined,
     })),
-    sources: [...(sources[i.id] ?? []), ...(i.sources ?? [])].map(typographieFr),
+    sources: (sources[i.id] ?? []).map(typographieFr),
     site: i.site,
     lienInterne: i.lienInterne,
     ...(i.groupe ? { groupe: i.groupe } : {}),
@@ -121,8 +121,10 @@ export const TEXTES_QUI_FAIT_QUOI = {
   partenaires: typographieFr('Les partenaires internationaux'),
   aide: typographieFr('Choisissez une institution pour ouvrir sa fiche.'),
   mention: [
-    'Ces informations sont données à titre indicatif, à jour en novembre 2026.',
+    // Deux phrases et non trois depuis le 04/12/2026 : sans sa date, la première
+    // était trop courte et finissait à 320 px sur « indicatif. » seul, comme la
+    // troisième sur « d’investissement. » ; plus longues, leurs fins de ligne se règlent.
+    'Ces informations sont données à titre indicatif et ne constituent pas un conseil d’investissement.',
     'Elles peuvent évoluer : vérifiez-les auprès de l’institution avant toute démarche.',
-    'Elles ne constituent pas un conseil d’investissement.',
   ].map(typographieFr),
 };

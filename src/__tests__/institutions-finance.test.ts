@@ -31,13 +31,14 @@ describe('Qui fait quoi dans la finance', () => {
     expect(INSTITUTIONS_FINANCE.slice(9).every((i) => i.groupe === 'partenaires')).toBe(true);
   });
 
-  it('les chiffres des partenaires sont sourcés, et aucun n’est antérieur à 2025', () => {
-    for (const i of INSTITUTIONS_FINANCE.filter((x) => x.groupe === 'partenaires')) {
-      expect(i.sources?.length, i.id).toBeGreaterThan(0);
-      for (const annee of (i.sources ?? []).join(' ').match(/\b(19|20)\d{2}\b/g) ?? []) {
-        expect(Number(annee), `${i.id} : ${annee}`).toBeGreaterThanOrEqual(2025);
-      }
+  it('aucune fiche ne porte d’info datée qu’il faudrait tenir à jour (règle de Raouf, 04/12/2026)', () => {
+    const date = /\b(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(19|20)\d{2}\b/i;
+    for (const i of INSTITUTIONS_FINANCE) {
+      const texte = [i.nomComplet, i.role, ...i.presentation, ...i.pourVous].join(' ');
+      expect(texte, i.id).not.toMatch(date);
     }
+    const affichees = readFileSync(join(process.cwd(), 'src', 'lib', 'institutions-affichees.ts'), 'utf8');
+    expect(affichees).not.toMatch(/à jour en/);
   });
 
   it('chaque rôle tient sur une ligne de la grille (pas plus long que « La banque centrale des huit pays »)', () => {

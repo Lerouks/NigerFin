@@ -15,10 +15,11 @@
  * (BCEAO, relevé de la BRVM) ou les prend à l'INS, et ne montre rien d'incertain
  * ni d'antérieur à 2025 (règle de Raouf, 26/11/2026).
  *
- * Les partenaires portent des chiffres fixes, tous datés de 2025 ou après et
- * sourcés (sources), lus le 03/12/2026 sur les pages de l'institution :
- * communiqués du FMI du 29/07 et du 08/10/2026, page Niger de la Banque
- * mondiale (chiffres de septembre 2026), communiqué de la BAD du 19/11/2025.
+ * Aucune fiche ne porte de chiffre ni de fait daté, rien qu'il faudrait tenir
+ * à jour (règle de Raouf, 04/12/2026) : les chiffres de 2025 et 2026 du FMI,
+ * de la Banque mondiale et de la BAD, ajoutés le 03/12/2026, ont été retirés.
+ * Une fiche garde ce qui reste vrai ; un chiffre n'y entre que lu
+ * automatiquement à sa source.
  *
  * Logos : fichiers des sites officiels, dans public/logos/institutions/,
  * `<id>.png` (couleurs d'origine, fond transparent). Les versions « sur noir »
@@ -43,8 +44,6 @@ export interface InstitutionFinance {
   lienInterne?: { libelle: string; href: string };
   /** « partenaires » : sous le titre « Les partenaires internationaux », après les neuf institutions. */
   groupe?: 'partenaires';
-  /** D'où viennent les chiffres fixes de la fiche, une phrase par source. */
-  sources?: string[];
 }
 
 export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
@@ -187,18 +186,10 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
     logo: { largeur: 360, hauteur: 360 },
     presentation: [
       'Le Fonds monétaire international, basé à Washington, prête à ses pays membres pour les aider à garder des finances solides, en échange de réformes vérifiées lors de revues régulières.',
-      // Sans « depuis décembre 2021 » : aucune année antérieure à 2025 dans la carte (règle de Raouf, 26/11/2026).
-      // « dont la fin a été repoussée » plutôt que « prolongé jusqu’en » : à 320 px, « jusqu’en décembre 2026. » finissait seul (03/12/2026).
-      'Le Niger suit avec lui un programme appelé facilité élargie de crédit, dont la fin a été repoussée à décembre\u00a02026.',
     ],
-    pourVous: [
-      'Au 29\u00a0juillet\u00a02026, ce programme avait apporté au Niger environ 342 millions de dollars de prêts.',
-      'En octobre\u00a02026, ses équipes et le Niger se sont entendus sur un nouveau programme de 38 mois, d’environ 203 millions de dollars, pour renforcer les finances publiques et soutenir la croissance tirée par le secteur privé.',
-      'Ses prévisions servent de repère : en octobre\u00a02026, il attendait 7 % de croissance au Niger pour 2026.',
-    ],
+    pourVous: [],
     site: { libelle: 'Le site du FMI', url: 'https://www.imf.org/fr/Home' },
     groupe: 'partenaires',
-    sources: ['Chiffres : communiqués du FMI du 29\u00a0juillet et du 8\u00a0octobre\u00a02026.'],
   },
   {
     id: 'banque-mondiale',
@@ -207,19 +198,13 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
     role: 'Le financement du développement',
     logo: { largeur: 360, hauteur: 360 },
     presentation: [
-      'La Banque mondiale, basée à Washington, finance par des dons et des prêts à long terme des projets de développement : routes, énergie, eau, santé, agriculture.',
+      // « à long terme » soudé : la locution se coupait après « long » à 320, 393 et 768 px (04/12/2026).
+      'La Banque mondiale, basée à Washington, finance par des dons et des prêts à long\u00a0terme des projets de développement : routes, énergie, eau, santé, agriculture.',
       'Sa filiale IFC, la Société financière internationale, finance des entreprises privées.',
     ],
-    pourVous: [
-      // Insécables : « 23 opérations », « BOA Niger » et « 1 000 kilomètres » ne se coupent jamais en fin de ligne. Ordre des secteurs
-      // choisi pour la dernière ligne : « et l’agriculture. » finissait seul de 320 à 375 px (03/12/2026).
-      'En septembre\u00a02026, elle finançait 23\u00a0opérations au Niger, pour 4,6 milliards de dollars de dons et de prêts, surtout dans l’eau, l’énergie, les transports et l’agriculture.',
-      'Elle finance notamment le barrage de Kandadji, qui vise à fournir de l’électricité à plus de 4,5 millions de personnes.',
-      'En septembre\u00a02026, IFC avait 56,8 millions de dollars investis au Niger, dont un financement de BOA\u00a0Niger pour aider les petites entreprises à obtenir des prêts.',
-    ],
+    pourVous: [],
     site: { libelle: 'Le site de la Banque mondiale', url: 'https://www.banquemondiale.org/ext/fr/country/niger' },
     groupe: 'partenaires',
-    sources: ['Chiffres : page de la Banque mondiale sur le Niger, septembre\u00a02026.'],
   },
   {
     id: 'bad',
@@ -231,12 +216,8 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
       'La Banque africaine de développement, installée à Abidjan, finance des projets dans les pays africains.',
       'Elle prête aussi par le Fonds africain de développement, son guichet de prêts à conditions très favorables.',
     ],
-    pourVous: [
-      'Le 31\u00a0octobre\u00a02025, ses projets en cours au Niger dépassaient 663 milliards de francs\u00a0CFA, dans l’énergie, les transports, l’eau, l’agriculture et le numérique.',
-      'En novembre\u00a02025, le Niger a réceptionné plus de 1 000\u00a0kilomètres de fibre optique qu’elle a financés, pour un internet haut débit.',
-    ],
+    pourVous: [],
     site: { libelle: 'Le site de la BAD', url: 'https://www.afdb.org/fr' },
     groupe: 'partenaires',
-    sources: ['Chiffres : communiqué de la BAD du 19\u00a0novembre\u00a02025.'],
   },
 ];

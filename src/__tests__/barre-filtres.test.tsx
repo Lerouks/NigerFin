@@ -175,9 +175,9 @@ describe('la barre sur la page', () => {
     expect(bouton).toContain('h-11');
   });
 
-  it('Finance écrit “Marchés et BRVM”, jamais “&”', () => {
+  it('Finance n’a plus de thème « Marchés et BRVM » : ses articles ont leur rubrique, Bourse (04/12/2026) ; jamais “&”', () => {
     const source = readFileSync('src/app/finance/page.tsx', 'utf8');
-    expect(source).toContain("label: 'Marchés et BRVM'");
+    expect(source).not.toContain('facets=');
     expect(source).not.toContain('Marchés & BRVM');
   });
 });

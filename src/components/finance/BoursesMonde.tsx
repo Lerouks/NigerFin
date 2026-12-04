@@ -1,14 +1,15 @@
+import { auJourFr } from '@/lib/bourse';
 import { lireBoursesMonde } from '@/lib/bourses-monde';
 import { dateLongueFr } from '@/lib/cours-du-jour';
 import { typographieFr } from '@/lib/typographie-fr';
-import { Variation } from './DevisesBceao';
-import { Repli } from './Repli';
+import { Carte } from './Carte';
+import { TableauDesCours } from './TableauDesCours';
 
 /**
- * « Les Bourses du monde » (03/12/2026, choix de Raouf : « F3 · Deux colonnes »,
- * où ce volet suit ceux de la séance de la BRVM et des devises). Un tableau
- * comme celui des devises : l'indice et sa place, sa valeur en points, sa
- * variation sur un jour. Fermé à l'arrivée ; ancre #bourses-monde.
+ * « Bourses du monde » (03/12/2026, les cinq indices choisis par Raouf), carte
+ * de la page Bourse depuis le 04/12/2026 (maquette « S1 · Tableau de bord ») :
+ * l'indice et sa place, sa valeur en points, sa variation sur un jour et la
+ * courbe de son dernier mois. Ancre #bourses-monde.
  */
 
 const nombre = (valeur: number, decimales: number) =>
@@ -20,34 +21,26 @@ export async function BoursesMonde({ aujourdhui = new Date() }: { aujourdhui?: D
   const plusRecente = lignes.map((l) => l.date).sort().at(-1)!;
 
   return (
-    <Repli id="bourses-monde" titre="Les Bourses du monde" date={`cours du ${dateLongueFr(plusRecente)}`}>
-      <table className="w-full text-[14px]">
-        <caption className="sr-only">Les grands indices boursiers du monde, en points, et leur variation sur un jour</caption>
-        <thead>
-          <tr className="border-b border-black/10 text-left text-[12px] text-gray-500">
-            <th scope="col" className="py-2 pr-3 font-medium">Indice</th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">En points</th>
-            <th scope="col" className="py-2 text-right font-medium">Sur un jour</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-black/6">
-          {lignes.map((l) => (
-            <tr key={l.libelle}>
-              <th scope="row" className="py-2.5 pr-3 text-left font-medium text-[#111]">
-                {l.libelle}
-                <span className="block text-[12px] font-normal text-gray-500">
-                  {l.date < plusRecente ? `${l.lieu}, au ${dateLongueFr(l.date)}` : l.lieu}
-                </span>
-              </th>
-              <td className="whitespace-nowrap py-2.5 pr-3 text-right tabular-nums text-[#111]">{nombre(l.valeur, 2)}</td>
-              <td className="py-2.5 text-right text-[13px] tabular-nums">{l.variation === null ? null : <Variation valeur={l.variation} />}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <p className="mt-4 text-balance text-[13px] text-gray-500">
+    <Carte id="bourses-monde" titre="Bourses du monde" date={`cours du ${dateLongueFr(plusRecente)}`}>
+      <TableauDesCours
+        legende="Les grands indices boursiers du monde, en points, leur variation sur un jour et leur courbe sur un mois"
+        colonnes={['Indice', 'En points']}
+        lignes={lignes.map((l) => ({
+          // Le nombre reste avec son nom : jamais « Euro Stoxx » puis « 50 » seul à la ligne.
+          libelle: l.libelle.replace(/ (?=\d+$)/, '\u00a0'),
+          precision: l.date < plusRecente ? `${l.lieu}, ${auJourFr(l.date)}` : l.lieu,
+          valeur: nombre(l.valeur, 2),
+          variation: l.variation,
+          serie: l.serie,
+          descriptionCourbe:
+            l.serie.length > 1
+              ? `${l.libelle} sur un mois : de ${nombre(l.serie[0]!.valeur, 2)} à ${nombre(l.serie.at(-1)!.valeur, 2)} points`
+              : undefined,
+        }))}
+      />
+      <p className="mt-3.5 text-balance text-[13px] text-gray-500">
         {typographieFr('Cours de clôture de chaque Bourse, ou dernier cours connu si la séance est en cours.')}
       </p>
-    </Repli>
+    </Carte>
   );
 }

@@ -1,5 +1,5 @@
 import { unstable_cache } from 'next/cache';
-import { ageEnJours, pointsYahoo, variationPourcent, type PointDeCours } from '@/lib/cours-du-jour';
+import { ageEnJours, dernierMois, pointsYahoo, variationPourcent, type PointDeCours } from '@/lib/cours-du-jour';
 
 /**
  * « Les Bourses du monde », volet replié de la page Finance (03/12/2026). Les
@@ -74,6 +74,8 @@ export interface LigneIndice {
   /** Variation en % depuis la séance précédente. */
   variation: number | null;
   date: string;
+  /** Le dernier mois de l'indice, pour sa petite courbe (page Bourse, 04/12/2026). */
+  serie: PointDeCours[];
 }
 
 /** Les lignes du volet, dans l'ordre choisi ; une série absente ou trop ancienne retire sa ligne. */
@@ -89,6 +91,7 @@ export function lignesBourses(series: ReadonlyArray<PointDeCours[] | null>, aujo
       valeur: dernier.valeur,
       variation: variationPourcent(serie),
       date: dernier.date,
+      serie: dernierMois(serie),
     });
   });
   return lignes;

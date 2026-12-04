@@ -116,10 +116,8 @@ const rubriqueDeRedaction = (cle: string) => (cle === 'entreprises' ? rubriqueDu
  * Sections assignables a un article, DERIVEES de la source unique navigation.ts
  * (drapeau isEditorial).
  *
- * « Marches » ne fait plus partie des choix de redaction : la rubrique sort de la
- * barre de navigation et ses articles remontent dans Finance, en facette
- * « Marches & BRVM ». La cle reste reconnue en base et en affichage pour ne
- * casser aucun article deja publie, mais on n'en cree plus de nouveaux.
+ * « Marches » redevient un choix de redaction le 04/12/2026, sous le libelle
+ * Bourse : la rubrique a sa page, /bourse, et la meme cle en base.
  */
 const SECTIONS = EDITORIAL_ENTRIES.map((entry) => ({
   value: entry.key,
@@ -203,7 +201,7 @@ export function ArticlesManager() {
       // Un ancien article Entreprises s'ouvre classé Niger, où ses articles sont
       // rangés depuis le 01/12/2026 : la case Niger est cochée et décochable, au
       // lieu d'une rubrique cachée qu'on ne pouvait plus retirer. « marches »
-      // reste tel quel : il porte le thème « Marchés et BRVM » de Finance.
+      // reste tel quel : c'est la clé de la rubrique Bourse (04/12/2026).
       category: rubriqueDeRedaction(full.category || 'economie'),
       sections: [...new Set((full.sections || [full.category || 'economie']).map(rubriqueDeRedaction))],
       content_type: full.content_type || 'free',

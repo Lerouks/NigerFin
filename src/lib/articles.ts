@@ -207,7 +207,9 @@ export const getArticlesByCategory = unstable_cache(
   getArticlesByCategoryUncached,
   // Clé changée le 01/12/2026 : une rubrique lit désormais aussi les clés
   // qu'elle accueille ; l'ancienne entrée du cache ne doit pas resservir.
-  ['articles-by-category-2026-12-01'],
+  // Changée encore le 04/12/2026 : Finance ne lit plus les articles Marchés,
+  // qui ont leur rubrique, Bourse.
+  ['articles-by-category-2026-12-04'],
   { tags: [ARTICLE_CACHE_TAG], revalidate: 3600 },
 );
 

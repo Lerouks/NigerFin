@@ -12,19 +12,13 @@ export const SECTION_META: Record<string, { label: string; path: string }> =
   );
 
 /**
- * Les deux anciennes rubriques d'articles mènent à la rubrique du menu qui les
- * accueille (choix de Raouf, 01/12/2026), jamais à une page qui n'est plus une
- * rubrique :
- * - « marches » garde son libellé, Marchés, et ouvre Finance avec le thème
- *   Marchés déjà choisi dans « Trier et filtrer ». La page /marches, elle, est
- *   supprimée le 02/12/2026 et renvoie vers /finance (next.config.js).
- * - « entreprises » s'affiche Niger et ouvre la page Niger : les articles sur
- *   les entreprises y sont rangés, à côté du mur des logos.
+ * L'ancienne rubrique Entreprises mène à la rubrique du menu qui l'accueille
+ * (choix de Raouf, 01/12/2026), jamais à une page qui n'est plus une rubrique :
+ * « entreprises » s'affiche Niger et ouvre la page Niger, où les articles sur
+ * les entreprises sont rangés, à côté du mur des logos. « marches » est depuis
+ * le 04/12/2026 la clé de la rubrique Bourse : son étiquette dit « Bourse » et
+ * ouvre /bourse, comme toute rubrique du menu.
  */
-SECTION_META.marches = {
-  label: 'Marchés',
-  path: `${getNavigationEntry('finance')!.path}?sujet=marches`,
-};
 SECTION_META.entreprises = {
   label: getNavigationEntry('niger')!.label,
   path: getNavigationEntry('niger')!.path,

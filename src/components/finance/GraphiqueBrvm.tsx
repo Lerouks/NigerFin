@@ -1,0 +1,195 @@
+'use client';
+
+import { useState } from 'react';
+import { VariationDuJour } from '@/components/data/VariationDuJour';
+import {
+  PERIODES,
+  dateCourteFr,
+  ecrireNombre,
+  graduations,
+  periodeCouverte,
+  pointsDeLaPeriode,
+  variationSurLaPeriode,
+  type ClePeriode,
+} from '@/lib/bourse';
+import type { PointDeCours } from '@/lib/cours-du-jour';
+
+/**
+ * La BRVM Composite en tête de la carte « La BRVM » de la page Bourse
+ * (maquette « S1 · Tableau de bord », choisie par Raouf le 04/12/2026) : sa
+ * valeur, sa variation sur la séance et sur la période choisie, et le grand
+ * graphique. Le graphique se dessine avec les séances que le site relève chaque
+ * soir depuis le 26 août 2026 (la BRVM ne publie pas d'historique) : un bouton
+ * reste grisé tant que l'historique ne couvre pas sa période, « 1 an » jusqu'à
+ * la fin d'août 2027.
+ *
+ * Le tracé s'étire à la largeur de la carte, mais les textes (graduations,
+ * dates) et le point final restent en HTML : ils gardent leur taille sur tous
+ * les écrans, et le serveur dessine la même chose que le navigateur.
+ */
+
+/** Hauteur du graphique, dates comprises ; place des graduations à droite. */
+const HAUTEUR = 260;
+const MARGE_DROITE = 58;
+
+function Graphique({ points, description }: { points: PointDeCours[]; description: string }) {
+  if (points.length < 2) return null;
+  const valeurs = points.map((p) => p.valeur);
+  const echelle = graduations(Math.min(...valeurs), Math.max(...valeurs));
+  const bas = echelle[0]!;
+  const haut = echelle.at(-1)!;
+  const decimales = echelle.length > 1 && echelle[1]! - bas < 1 ? 2 : 0;
+  const t0 = Date.parse(points[0]!.date);
+  const t1 = Date.parse(points.at(-1)!.date);
+  // En pour cent de la zone du tracé.
+  const x = (date: string) => ((Date.parse(date) - t0) / (t1 - t0 || 1)) * 100;
+  const y = (v: number) => (haut === bas ? 50 : (1 - (v - bas) / (haut - bas)) * 100);
+  const trace = points.map((p, i) => `${i ? 'L' : 'M'}${(x(p.date) * 10).toFixed(1)} ${(y(p.valeur) * 10).toFixed(1)}`).join(' ');
+  const dates = [0, 1, 2, 3, 4].map((i) => new Date(t0 + ((t1 - t0) * i) / 4).toISOString().slice(0, 10));
+  const dernier = points.at(-1)!;
+
+  return (
+    <div className="@container mt-3.5" role="img" aria-label={description}>
+      <div className="relative" style={{ height: HAUTEUR }}>
+        <div className="absolute left-0 top-2 bottom-[26px]" style={{ right: MARGE_DROITE }}>
+          <svg viewBox="0 0 1000 1000" preserveAspectRatio="none" aria-hidden="true" className="absolute inset-0 h-full w-full overflow-visible">
+            {echelle.map((v, i) => (
+              <line
+                key={v}
+                x1="0"
+                x2="1000"
+                y1={(y(v) * 10).toFixed(1)}
+                y2={(y(v) * 10).toFixed(1)}
+                stroke={i === 0 ? 'rgba(0,0,0,0.14)' : 'rgba(0,0,0,0.07)'}
+                strokeWidth="1"
+                vectorEffect="non-scaling-stroke"
+              />
+            ))}
+            <path d={`${trace} L1000 1000 L0 1000 Z`} fill="rgba(17,17,17,0.04)" />
+            <path
+              d={trace}
+              fill="none"
+              stroke="#111"
+              strokeWidth="1.75"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
+          {echelle.map((v) => (
+            <span
+              key={v}
+              aria-hidden="true"
+              className="absolute left-full ml-2.5 -translate-y-1/2 whitespace-nowrap text-[12px] leading-none tabular-nums text-gray-500"
+              style={{ top: `${y(v)}%` }}
+            >
+              {ecrireNombre(v, decimales)}
+            </span>
+          ))}
+          <span
+            aria-hidden="true"
+            className="absolute h-2 w-2 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#111] ring-2 ring-white"
+            style={{ left: '100%', top: `${y(dernier.valeur)}%` }}
+          />
+        </div>
+        {/* Cinq dates sur ordinateur, trois sur téléphone. */}
+        <div aria-hidden="true" className="absolute bottom-0 left-0 h-[14px] text-[12px] leading-none text-gray-500" style={{ right: MARGE_DROITE }}>
+          {dates.map((d, i) => (
+            <span
+              key={i}
+              className={`absolute bottom-0 whitespace-nowrap ${i === 0 ? '' : i === 4 ? '-translate-x-full' : '-translate-x-1/2'} ${
+                i % 2 === 1 ? 'hidden @min-[500px]:block' : ''
+              }`}
+              style={{ left: `${i * 25}%` }}
+            >
+              {dateCourteFr(d)}
+            </span>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+export function GraphiqueBrvm({
+  serie,
+  valeur,
+  variationSeance,
+}: {
+  /** Toutes les séances relevées, de la plus ancienne à la plus récente. */
+  serie: PointDeCours[];
+  /** La clôture de la dernière séance. */
+  valeur: number;
+  /** La variation de la dernière séance, telle que la BRVM la publie. */
+  variationSeance: number | null;
+}) {
+  const couvertes = PERIODES.filter((p) => periodeCouverte(serie, p.jours)).map((p) => p.cle);
+  const [choix, setChoix] = useState<ClePeriode | null>(
+    couvertes.includes('trimestre') ? 'trimestre' : (couvertes.at(-1) ?? null),
+  );
+  const periode = PERIODES.find((p) => p.cle === choix) ?? null;
+  const points = periode ? pointsDeLaPeriode(serie, periode.jours) : serie;
+  const variation = periode ? variationSurLaPeriode(points) : null;
+  const premier = points[0];
+  const description =
+    premier && points.length > 1
+      ? `BRVM Composite ${periode ? periode.texte : 'depuis le début du relevé'} : de ${ecrireNombre(premier.valeur, 2)} points le ${dateCourteFr(premier.date)} à ${ecrireNombre(valeur, 2)} points le ${dateCourteFr(points.at(-1)!.date)}`
+      : 'BRVM Composite';
+
+  return (
+    <div className="mt-4">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[15px] font-semibold text-[#111]">BRVM Composite</p>
+          <p className="mt-1 flex flex-wrap items-baseline gap-x-1.5">
+            <span className="text-[30px] sm:text-[34px] font-bold leading-[1.1] tracking-[-0.02em] tabular-nums text-[#111]">
+              {ecrireNombre(valeur, 2)}
+            </span>
+            <span className="text-[15px] text-gray-500">points</span>
+          </p>
+          <p className="mt-1 text-[14px]">
+            <span className="whitespace-nowrap">
+              <VariationDuJour variation={variationSeance} />
+              <span className="text-[13px] text-gray-500">{` sur la séance${variation !== null ? ',' : ''}`}</span>
+            </span>
+            {variation !== null && periode ? (
+              <>
+                {' '}
+                <span className="whitespace-nowrap">
+                  <VariationDuJour variation={variation} />
+                  <span className="text-[13px] text-gray-500">{` ${periode.texte}`}</span>
+                </span>
+              </>
+            ) : null}
+          </p>
+        </div>
+        <div role="group" aria-label="Période du graphique" className="inline-flex gap-1 rounded-lg bg-black/[0.045] p-[3px]">
+          {PERIODES.map((p) => {
+            const possible = couvertes.includes(p.cle);
+            const actif = p.cle === choix;
+            return (
+              <button
+                key={p.cle}
+                type="button"
+                disabled={!possible}
+                aria-pressed={actif}
+                onClick={() => setChoix(p.cle)}
+                // La zone à toucher dépasse de 6 px en haut et en bas : 44 px sous le doigt, 32 px à l'œil.
+                className={`relative inline-flex min-h-[32px] items-center rounded-md px-3 py-1.5 text-[13px] font-semibold transition-colors after:absolute after:inset-x-0 after:-inset-y-1.5 ${
+                  actif
+                    ? 'bg-white text-[#111] shadow-[0_1px_2px_rgba(0,0,0,0.08)]'
+                    : possible
+                      ? 'text-gray-600 hover:text-[#111]'
+                      : 'cursor-default text-[#b0b4ba]'
+                }`}
+              >
+                {p.libelle}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+      <Graphique points={points} description={description} />
+    </div>
+  );
+}

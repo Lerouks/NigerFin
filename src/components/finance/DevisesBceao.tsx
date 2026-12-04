@@ -1,41 +1,53 @@
 import { PAGE_COURS_BCE, type SourceDevises } from '@/lib/bce';
-import { PAGE_COURS_BCEAO, type CoursBceao } from '@/lib/bceao';
 import { PAGE_CBN } from '@/lib/cbn';
-import { PARITE_EURO_FCFA, dateLongueFr, getCoursDuJour, getDevisesDuJour, type Cours } from '@/lib/cours-du-jour';
+import { PAGE_COURS_BCEAO, type CoursBceao } from '@/lib/bceao';
+import {
+  PARITE_EURO_FCFA,
+  ageEnJours,
+  dateLongueFr,
+  dernierMois,
+  getCoursDuJour,
+  getDevisesDuJour,
+  serieDevise,
+  type Cours,
+  type PointDeCours,
+} from '@/lib/cours-du-jour';
+import { auJourFr } from '@/lib/bourse';
 import { typographieFr } from '@/lib/typographie-fr';
-import { Repli } from './Repli';
+import { Carte } from './Carte';
+import { TableauDesCours } from './TableauDesCours';
 
 /**
- * « Le franc CFA face aux devises » : les cours de référence des cinq grandes
- * monnaies du monde, chaque jour ouvré. Fait pour la page Marchés le
- * 25/11/2026, replié sous les cours du jour de la page Finance depuis la
- * suppression de Marchés (02/12/2026). Depuis le 03/12/2026, le plus récent des
- * cours de la BCEAO et de ceux de la Banque centrale européenne convertis par
- * la parité fixe (les mêmes chiffres, que la BCEAO publie environ deux jours
- * plus tard) ; la phrase sous le tableau nomme celui qui est affiché. La
- * variation se compare au jour publié précédent. Sans cours de moins de dix
- * jours, le bloc disparaît.
+ * « Le franc CFA » : les cours de référence des grandes monnaies du monde en
+ * FCFA, chaque jour ouvré, avec leur courbe du dernier mois (carte de la page
+ * Bourse, maquette « S1 · Tableau de bord » choisie par Raouf le 04/12/2026).
+ * Fait pour la page Marchés le 25/11/2026 (« Le franc CFA face aux devises »),
+ * replié sous les cours de Finance du 02/12 au 04/12/2026. Depuis le
+ * 03/12/2026, le plus récent des cours de la BCEAO et de ceux de la Banque
+ * centrale européenne convertis par la parité fixe (les mêmes chiffres, que la
+ * BCEAO publie environ deux jours plus tard) ; la phrase sous le tableau nomme
+ * celui qui est affiché. La variation se compare au jour publié précédent. Sans
+ * cours de moins de dix jours, la carte disparaît.
  */
 
-const NB = ' ';
-const MOINS = '−';
-const JOUR_MS = 86_400_000;
+const NB = '\u00a0';
 
 /**
- * Nom de la devise chez la BCEAO, nom affiché, et nombre d'unités par ligne.
- * Après l'euro, les quatre autres grandes monnaies du monde, celles du panier
- * du FMI (choix de Raouf, 02/12/2026 : « que dollar eur chinoi c deja bon […]
- * un peu les 5 plus fortes c bon »). Il voulait aussi le rouble « si y'a » :
- * la BCEAO ne le publie pas (vérifié le 02/12/2026 sur ses 27 devises), donc
- * il n'y est pas. Le naira (« naira et tt c important ») suit le dollar : la
- * BCEAO ne le publie pas non plus, il vient de la Banque centrale du Nigeria,
- * avec le chiffre exact de la tuile « 100 nairas » des cours du jour.
+ * Nom de la devise chez la BCEAO, nom affiché (court, comme dans le bandeau des
+ * cours du jour), et nombre d'unités par ligne. Après l'euro, les quatre autres
+ * grandes monnaies du monde, celles du panier du FMI (choix de Raouf,
+ * 02/12/2026 : « que dollar eur chinoi c deja bon […] un peu les 5 plus fortes
+ * c bon »). Il voulait aussi le rouble « si y'a » : la BCEAO ne le publie pas
+ * (vérifié le 02/12/2026 sur ses 27 devises), donc il n'y est pas. Le naira
+ * (« naira et tt c important ») suit le dollar : la BCEAO ne le publie pas non
+ * plus, il vient de la Banque centrale du Nigeria, avec le chiffre exact de la
+ * tuile « 100 nairas » des cours du jour.
  */
 const DEVISES: { nom: string; libelle: string; unites: number }[] = [
-  { nom: 'Dollar us', libelle: 'Dollar américain', unites: 1 },
-  { nom: 'Yuan chinois', libelle: 'Yuan chinois', unites: 1 },
+  { nom: 'Dollar us', libelle: 'Dollar', unites: 1 },
+  { nom: 'Yuan chinois', libelle: 'Yuan', unites: 1 },
   { nom: 'Livre sterling', libelle: 'Livre sterling', unites: 1 },
-  { nom: 'Yen japonais', libelle: `100${NB}yens japonais`, unites: 100 },
+  { nom: 'Yen japonais', libelle: `100${NB}yens`, unites: 100 },
 ];
 
 const nombre = (valeur: number, decimales: number) =>
@@ -48,6 +60,8 @@ export interface LigneDevise {
   variation: number | null;
   /** Date du cours quand elle diffère de celle du tableau (le naira, publié par la Banque centrale du Nigeria). */
   date?: string;
+  /** Le dernier mois, pour la ligne entière (cent yens) ; absent pour l'euro, à parité fixe. */
+  serie?: PointDeCours[];
 }
 
 /**
@@ -56,7 +70,7 @@ export interface LigneDevise {
  */
 export function lignesDevises(
   jours: CoursBceao[],
-  naira: Pick<Cours, 'valeur' | 'variation' | 'date'> | null = null,
+  naira: (Pick<Cours, 'valeur' | 'variation' | 'date'> & { serie?: PointDeCours[] }) | null = null,
 ): LigneDevise[] {
   const dernier = jours.at(-1);
   const precedent = jours.at(-2);
@@ -66,10 +80,12 @@ export function lignesDevises(
     const valeur = dernier.devises[d.nom];
     if (valeur === undefined) continue;
     const avant = precedent?.devises[d.nom];
+    const serie = dernierMois(serieDevise(jours, d.nom)).map((p) => ({ date: p.date, valeur: p.valeur * d.unites }));
     lignes.push({
       libelle: d.libelle,
       valeur: valeur * d.unites,
       variation: avant ? ((valeur - avant) / avant) * 100 : null,
+      ...(serie.length > 1 ? { serie } : {}),
     });
     if (d.nom === 'Dollar us' && naira) {
       lignes.push({
@@ -77,27 +93,14 @@ export function lignesDevises(
         valeur: naira.valeur,
         variation: naira.variation,
         ...(naira.date && naira.date !== dernier.date ? { date: naira.date } : {}),
+        ...(naira.serie && naira.serie.length > 1 ? { serie: naira.serie } : {}),
       });
     }
   }
   return lignes;
 }
 
-/** Variation sur un jour, en vert ou en rouge (aussi dans « Les Bourses du monde »). */
-export function Variation({ valeur }: { valeur: number | null }) {
-  if (valeur === null) return <span className="text-gray-500">parité fixe</span>;
-  if (Math.abs(valeur) < 0.005) return <span className="text-gray-500">inchangé</span>;
-  const hausse = valeur > 0;
-  return (
-    <span className={`whitespace-nowrap font-semibold ${hausse ? 'text-emerald-700' : 'text-red-700'}`}>
-      <span aria-hidden="true">{hausse ? '▲' : '▼'} </span>
-      <span className="sr-only">{hausse ? 'En hausse de' : 'En baisse de'} </span>
-      {`${hausse ? '+' : MOINS}${nombre(Math.abs(valeur), 2)}${NB}%`}
-    </span>
-  );
-}
-
-/** Le tableau des devises et sa source, sans titre : le titre est porté par le bloc qui le contient. */
+/** Le tableau des devises et sa source, sous le titre de la carte. */
 function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; avecNaira: boolean; source: SourceDevises }) {
   const origine =
     source === 'bce'
@@ -105,36 +108,27 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
       : 'cours de référence de la BCEAO';
   return (
     <div>
-      <table className="w-full text-[14px]">
-        <caption className="sr-only">
-          {avecNaira
-            ? `Valeur en francs CFA de chaque devise : ${origine}, et de la Banque centrale du Nigeria pour le naira`
-            : `Valeur en francs CFA de chaque devise : ${origine}`}
-        </caption>
-        <thead>
-          <tr className="border-b border-black/10 text-left text-[12px] text-gray-500">
-            <th scope="col" className="py-2 pr-3 font-medium">Devise</th>
-            <th scope="col" className="py-2 pr-3 text-right font-medium">En FCFA</th>
-            <th scope="col" className="py-2 text-right font-medium">Sur un jour</th>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-black/6">
-          {lignes.map((l) => (
-            <tr key={l.libelle}>
-              <th scope="row" className="py-2.5 pr-3 text-left font-medium text-[#111]">
-                {l.libelle}
-                {l.date ? <span className="block text-[12px] font-normal text-gray-500">au {dateLongueFr(l.date)}</span> : null}
-              </th>
-              <td className="py-2.5 pr-3 text-right tabular-nums text-[#111]">{nombre(l.valeur, l.libelle === 'Euro' ? 3 : 2)}</td>
-              <td className="py-2.5 text-right text-[13px] tabular-nums">
-                <Variation valeur={l.variation} />
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
+      <TableauDesCours
+        legende={
+          avecNaira
+            ? `Valeur en francs CFA de chaque devise : ${origine}, et de la Banque centrale du Nigeria pour le naira ; variation sur un jour et courbe sur un mois`
+            : `Valeur en francs CFA de chaque devise : ${origine} ; variation sur un jour et courbe sur un mois`
+        }
+        colonnes={['Devise', 'En FCFA']}
+        lignes={lignes.map((l) => ({
+          libelle: l.libelle,
+          precision: l.date ? auJourFr(l.date) : null,
+          valeur: nombre(l.valeur, l.libelle === 'Euro' ? 3 : 2),
+          variation: l.variation,
+          mention: l.libelle === 'Euro' ? 'parité fixe' : null,
+          serie: l.serie,
+          descriptionCourbe: l.serie
+            ? `${l.libelle} sur un mois : de ${nombre(l.serie[0]!.valeur, 2)} à ${nombre(l.serie.at(-1)!.valeur, 2)} FCFA`
+            : undefined,
+        }))}
+      />
       {/* Lignes équilibrées : à 360 px, « fixe ; le naira, » restait seul sur une ligne à moitié vide (03/12/2026). */}
-      <p className="mt-4 text-balance text-[13px] text-gray-500">
+      <p className="mt-3.5 text-balance text-[13px] text-gray-500">
         {source === 'bce' ? (
           <>
             {typographieFr('Cours de référence de la')}
@@ -169,7 +163,7 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
   );
 }
 
-/** Le volet « Le franc CFA face aux devises », fermé sous les cours du jour de Finance ; ancre #devises-bceao. */
+/** La carte « Le franc CFA » de la page Bourse ; ancre #devises-bceao. */
 export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
   // Les mêmes lectures que la tuile du dollar, pour que la page ne montre
   // jamais deux dollars différents (04/12/2026).
@@ -179,12 +173,10 @@ export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: D
   ]);
   const naira = cours.find((c) => c.cle === 'naira') ?? null;
   const dernier = devises?.jours.at(-1);
-  if (!devises || !dernier || Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(dernier.date) > 10 * JOUR_MS) {
-    return null;
-  }
+  if (!devises || !dernier || ageEnJours(dernier.date, aujourdhui) > 10) return null;
   return (
-    <Repli id="devises-bceao" titre="Le franc CFA face aux devises" date={`cours du ${dateLongueFr(dernier.date)}`}>
+    <Carte id="devises-bceao" titre="Le franc CFA" date={`cours du ${dateLongueFr(dernier.date)}`}>
       <CorpsDevises lignes={lignesDevises(devises.jours, naira)} avecNaira={naira !== null} source={devises.source} />
-    </Repli>
+    </Carte>
   );
 }

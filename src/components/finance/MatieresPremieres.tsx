@@ -1,0 +1,52 @@
+import { auJourFr } from '@/lib/bourse';
+import { getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
+import { Carte } from './Carte';
+import { TableauDesCours, type LigneDeTableau } from './TableauDesCours';
+
+/**
+ * « Matières premières », carte de la page Bourse (maquette « S1 · Tableau de
+ * bord », choisie par Raouf le 04/12/2026) : l'or en FCFA le gramme et le
+ * Brent en dollars le baril, les cours mêmes du bandeau des cours du jour, avec
+ * la courbe de leur dernier mois. Un cours dont la source est en panne
+ * disparaît ; la carte aussi s'il n'en reste aucun.
+ */
+
+const NB = ' ';
+
+const nombre = (valeur: number, decimales: number) =>
+  new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
+
+const PRODUITS: { cle: Cours['cle']; libelle: string; precision: string }[] = [
+  { cle: 'or', libelle: 'Or', precision: 'le gramme' },
+  { cle: 'brent', libelle: 'Brent', precision: 'le baril' },
+];
+
+export async function MatieresPremieres({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
+  const cours = await getCoursDuJour(aujourdhui).catch(() => [] as Cours[]);
+  // Le même repère que le bandeau : un cours plus ancien que le plus récent de la page porte sa date.
+  const plusRecente = cours.map((c) => c.date).filter((d): d is string => Boolean(d)).sort().at(-1);
+  const lignes: LigneDeTableau[] = [];
+  for (const produit of PRODUITS) {
+    const c = cours.find((x) => x.cle === produit.cle);
+    if (!c) continue;
+    lignes.push({
+      libelle: produit.libelle,
+      precision: c.date && plusRecente && c.date < plusRecente ? `${produit.precision}, ${auJourFr(c.date)}` : produit.precision,
+      valeur: `${nombre(c.valeur, c.decimales)}${NB}${c.unite}`,
+      variation: c.variation,
+      serie: c.serie,
+      descriptionCourbe: c.descriptionCourbe,
+    });
+  }
+  if (lignes.length === 0) return null;
+
+  return (
+    <Carte id="matieres-premieres" titre="Matières premières">
+      <TableauDesCours
+        legende="L’or en francs CFA le gramme et le Brent en dollars le baril : leur cours, leur variation sur un jour et leur courbe sur un mois"
+        colonnes={['Produit', 'Cours']}
+        lignes={lignes}
+      />
+    </Carte>
+  );
+}

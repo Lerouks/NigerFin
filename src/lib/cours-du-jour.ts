@@ -300,6 +300,16 @@ export async function getDevisesDuJour(aujourdhui = new Date()): Promise<{ jours
   return coursLesPlusRecents(joursBceao ?? [], joursBce ?? []);
 }
 
+/**
+ * Toutes les séances relevées de la BRVM Composite, de la plus ancienne à la
+ * plus récente (relevé du site depuis le 26/08/2026) : le graphique de la page
+ * Bourse. Vide si l'historique est illisible.
+ */
+export async function getHistoriqueBrvm(aujourdhui = new Date()): Promise<PointDeCours[]> {
+  const { brvm } = await lireSources(jourDe(aujourdhui));
+  return brvm ? seancesEnPoints(brvm) : [];
+}
+
 export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> {
   const { naira, brvm, boan, orUsd, brent, encadre } = await lireSources(jourDe(aujourdhui));
   const devises = await getDevisesDuJour(aujourdhui);

@@ -35,12 +35,15 @@ describe('Regle d\'or : on renomme des LIBELLES, jamais des CHEMINS', () => {
   // Deuxième exception, le même jour et pour la même raison : « Simulateurs »
   // prend /simulateurs, et chaque simulateur une adresse courte
   // (/simulateurs/salaire…) ; /outils et /outil/* renvoient vers les nouvelles.
+  // Troisième exception, le 04/12/2026, site toujours fermé au public : la clé
+  // « marches », dont la page avait été supprimée le 02/12/2026, devient la
+  // rubrique Bourse à /bourse (choix de Raouf) ; /marches y renvoie.
   const CHEMINS_FIGES = [
     '/apprendre',
+    '/bourse',
     '/economie',
     '/entreprises',
     '/finance',
-    '/marches',
     '/niger',
     '/simulateurs',
   ];
@@ -53,7 +56,7 @@ describe('Regle d\'or : on renomme des LIBELLES, jamais des CHEMINS', () => {
     const attendu: Record<string, string> = {
       economie: '/economie',
       finance: '/finance',
-      marches: '/marches',
+      marches: '/bourse',
       entreprises: '/entreprises',
       niger: '/niger',
       education: '/apprendre',
@@ -65,11 +68,12 @@ describe('Regle d\'or : on renomme des LIBELLES, jamais des CHEMINS', () => {
   });
 });
 
-describe('Barre de navigation cible : cinq entrees, deux registres', () => {
-  it('expose exactement les cinq rubriques voulues, dans l\'ordre', () => {
+describe('Barre de navigation cible : six entrees, deux registres', () => {
+  it('expose exactement les six rubriques voulues, dans l\'ordre', () => {
     expect(NAV_ENTRIES.map((e) => e.label)).toEqual([
       'Économie',
       'Finance',
+      'Bourse',
       'Niger',
       'Apprendre',
       'Simulateurs',
@@ -84,6 +88,8 @@ describe('Barre de navigation cible : cinq entrees, deux registres', () => {
   it('les sous-titres choisis par Raouf le 24/11/2026 disent ce que contient chaque rubrique', () => {
     expect(NAVIGATION.find((e) => e.key === 'economie')?.subtitle).toBe('Les enjeux');
     expect(NAVIGATION.find((e) => e.key === 'finance')?.subtitle).toBe('Votre argent');
+    // Bourse le 04/12/2026 : « Les marchés ».
+    expect(NAVIGATION.find((e) => e.key === 'marches')?.subtitle).toBe('Les marchés');
     // Niger, Apprendre et Simulateurs tiennent sur une ligne, sans sous-titre.
     expect(NAVIGATION.find((e) => e.key === 'niger')?.subtitle).toBeUndefined();
   });
@@ -96,7 +102,7 @@ describe('Barre de navigation cible : cinq entrees, deux registres', () => {
 
   it('les entrees se repartissent en deux registres, separes par un filet', () => {
     expect(NAV_GROUPS).toHaveLength(2);
-    expect(NAV_GROUPS[0]!.entries.map((e) => e.key)).toEqual(['economie', 'finance']);
+    expect(NAV_GROUPS[0]!.entries.map((e) => e.key)).toEqual(['economie', 'finance', 'marches']);
     expect(NAV_GROUPS[1]!.entries.map((e) => e.key)).toEqual([
       'niger',
       'education',
@@ -105,58 +111,60 @@ describe('Barre de navigation cible : cinq entrees, deux registres', () => {
   });
 });
 
-describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', () => {
-  it('Marchés et Entreprises ne figurent pas dans la barre principale, Niger si', () => {
-    expect(NAV_ENTRIES.map((e) => e.key)).not.toContain('marches');
+describe('Entreprises hors de la barre, Niger dedans (24/11/2026), Bourse après Finance (04/12/2026)', () => {
+  it('Entreprises ne figure pas dans la barre principale, Niger et Bourse si', () => {
     expect(NAV_ENTRIES.map((e) => e.key)).not.toContain('entreprises');
     expect(NAV_ENTRIES.map((e) => e.key)).toContain('niger');
+    expect(NAV_ENTRIES.map((e) => e.key)).toContain('marches');
   });
 
-  it('Niger reste dans le pied de page ; Marchés en sort avec sa page (02/12/2026)', () => {
-    expect(FOOTER_ENTRIES.map((e) => e.key)).not.toContain('marches');
-    expect(FOOTER_ENTRIES.map((e) => e.key)).toContain('niger');
+  it('Niger et Bourse sont dans le pied de page, Bourse juste après Finance', () => {
+    expect(FOOTER_ENTRIES.map((e) => e.key)).toEqual(['economie', 'finance', 'marches', 'niger', 'education', 'outils']);
   });
 
-  it('Niger reste indexé dans le sitemap et le plan du site ; /marches n\'y est plus', () => {
+  it('Niger et Bourse sont indexés dans le sitemap et le plan du site ; /marches n\'y est plus', () => {
     expect(SITEMAP_ENTRIES.map((e) => e.path)).not.toContain('/marches');
     expect(SITEMAP_ENTRIES.map((e) => e.path)).toContain('/niger');
+    expect(SITEMAP_ENTRIES.map((e) => e.path)).toContain('/bourse');
   });
 
-  it('la page Marchés est supprimée (02/12/2026) : /marches renvoie vers Finance, qui garde la séance de la BRVM et les devises', () => {
-    // Choix de Raouf : « supprime totalement la page marché », puis « 8 cours +
-    // détail replié » et « B · Deux volets ».
+  it('la page Marchés reste supprimée : /marches renvoie vers Bourse, qui a les cours, la séance de la BRVM, le franc CFA et les Bourses du monde', () => {
+    // Choix de Raouf le 04/12/2026 : « Bourse », puis « S1 · Tableau de bord ».
     const racine = process.cwd();
     expect(existsSync(join(racine, 'src', 'app', 'marches', 'page.tsx'))).toBe(false);
     const config = readFileSync(join(racine, 'next.config.js'), 'utf8');
-    expect(config).toMatch(/source: '\/marches',\s*destination: '\/finance',\s*permanent: true/);
-    const finance = readFileSync(join(racine, 'src', 'app', 'finance', 'page.tsx'), 'utf8');
-    expect(finance).toContain('<SeanceBrvm />');
-    expect(finance).toContain('<DevisesBceao />');
-    expect(finance).toContain('<BoursesMonde />');
+    expect(config).toMatch(/source: '\/marches',\s*destination: '\/bourse',\s*permanent: true/);
+    const bourse = readFileSync(join(racine, 'src', 'app', 'bourse', 'page.tsx'), 'utf8');
+    for (const bloc of ['<CoursDuJour />', '<SeanceBrvm />', '<DevisesBceao />', '<Convertir />', '<MatieresPremieres />', '<BoursesMonde />']) {
+      expect(bourse).toContain(bloc);
+    }
+    // Les cours d'abord, les articles ensuite, sur tous les écrans.
+    expect(bourse.indexOf('<CoursDuJour />')).toBeLessThan(bourse.indexOf('<SectionArticlesFiltered'));
+    expect(bourse).toContain("getArticlesByCategory('marches'");
+    // Son « Comprendre cette rubrique », validé par Raouf le 04/12/2026, après les articles.
+    expect(bourse.indexOf('<HubFooter')).toBeGreaterThan(bourse.indexOf('<SectionArticlesFiltered'));
   });
 
-  it('Finance en deux colonnes à partir de 1 280 px, les cours avant les articles dans la page (choix de Raouf, 03/12/2026 : « F3 · Deux colonnes »)', () => {
+  it('Finance n\'a plus que ses articles, sur trois colonnes comme Économie (choix de Raouf, 04/12/2026 : « F1 · Articles seulement »)', () => {
     const finance = readFileSync(join(process.cwd(), 'src', 'app', 'finance', 'page.tsx'), 'utf8');
-    expect(finance).toContain('xl:grid xl:grid-cols-[minmax(0,1fr)_380px]');
-    // Sur téléphone, les cours passent en premier ; sur ordinateur, ils vont à droite.
-    expect(finance.indexOf('<CoursDuJour />')).toBeLessThan(finance.indexOf('<SectionArticlesFiltered'));
-    expect(finance).toContain('xl:col-start-2 xl:row-start-1');
-    expect(finance).not.toMatch(/sticky/);
+    expect(finance).not.toMatch(/CoursDuJour|SeanceBrvm|DevisesBceao|BoursesMonde/);
+    expect(finance).not.toContain('colonneEtroite');
+    expect(finance).not.toContain('facets=');
   });
 
-  it('les liens vers les cours de Finance visent des ancres qui existent', () => {
+  it('les liens vers les cours visent des ancres de Bourse qui existent', () => {
     const lire = (...chemin: string[]) => readFileSync(join(process.cwd(), 'src', ...chemin), 'utf8');
     expect(lire('components', 'finance', 'CoursDuJour.tsx')).toContain('id="cours-du-jour"');
     expect(lire('components', 'finance', 'SeanceBrvm.tsx')).toContain('id="seance-brvm"');
     expect(lire('components', 'finance', 'DevisesBceao.tsx')).toContain('id="devises-bceao"');
     expect(lire('components', 'finance', 'BoursesMonde.tsx')).toContain('id="bourses-monde"');
-    expect(lire('components', 'MarketDataWidget.tsx')).toContain('href="/finance#cours-du-jour"');
+    expect(lire('components', 'MarketDataWidget.tsx')).toContain('href="/bourse#cours-du-jour"');
     const institutions = lire('data', 'institutions-finance.ts');
-    expect(institutions).toContain("href: '/finance#cours-du-jour'");
-    expect(institutions).toContain("href: '/finance#seance-brvm'");
+    expect(institutions).toContain("href: '/bourse#cours-du-jour'");
+    expect(institutions).toContain("href: '/bourse#seance-brvm'");
   });
 
-  it('plus aucun lien du site ne mène à /marches', () => {
+  it('plus aucun lien du site ne mène à /marches, ni aux anciens cours de Finance', () => {
     const src = join(process.cwd(), 'src');
     const fichiers = (readdirSync(src, { recursive: true }) as string[]).filter(
       (f) => /\.(tsx?|mdx?)$/.test(f) && !f.includes('__tests__'),
@@ -164,6 +172,7 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     for (const f of fichiers) {
       const texte = readFileSync(join(src, f), 'utf8');
       expect(texte, f).not.toMatch(/href[=:]\s*\{?\s*["'`]\/marches(?:["'`?#/])/);
+      expect(texte, f).not.toMatch(/["'`]\/finance#(?:cours-du-jour|seance-brvm|devises-bceao|bourses-monde)/);
       // Ni rafraîchissement d'une page qui n'existe plus.
       expect(texte, f).not.toMatch(/revalidatePath\(\s*["'`]\/marches["'`]/);
     }
@@ -177,21 +186,19 @@ describe('Marchés et Entreprises hors de la barre, Niger dedans (24/11/2026)', 
     expect(config).toMatch(/source: '\/entreprises',\s*destination: '\/niger#entreprises',\s*permanent: true/);
   });
 
-  it('« marches » reste une cle connue ; son etiquette ouvre Finance, theme Marchés deja choisi (01/12/2026)', () => {
+  it('« marches » est la clé de Bourse : son étiquette dit « Bourse » et ouvre /bourse (04/12/2026)', () => {
     // Retirer la cle aurait casse les liens de tag des articles deja publies.
-    expect(SECTION_META.marches).toBeDefined();
-    expect(SECTION_META.marches!.path).toBe('/finance?sujet=marches');
-    expect(SECTION_META.marches!.label).toBe('Marchés');
+    expect(SECTION_META.marches).toEqual({ label: 'Bourse', path: '/bourse' });
   });
 
-  it('n\'est plus proposee a la redaction d\'un nouvel article', () => {
-    expect(EDITORIAL_ENTRIES.map((e) => e.key)).not.toContain('marches');
+  it('Bourse est proposée à la rédaction d\'un nouvel article', () => {
+    expect(EDITORIAL_ENTRIES.map((e) => e.key)).toContain('marches');
   });
 });
 
-describe('Les articles Entreprises sont rangés dans Niger, les articles Marchés dans Finance (01/12/2026)', () => {
+describe('Les articles Entreprises sont rangés dans Niger (01/12/2026) ; les articles Marchés ont leur rubrique, Bourse (04/12/2026)', () => {
   it('chaque ancienne rubrique a une rubrique du menu pour l\'accueillir', () => {
-    expect(RUBRIQUE_DE_RANGEMENT).toEqual({ entreprises: 'niger', marches: 'finance' });
+    expect(RUBRIQUE_DE_RANGEMENT).toEqual({ entreprises: 'niger' });
     for (const accueil of Object.values(RUBRIQUE_DE_RANGEMENT)) {
       expect(NAV_ENTRIES.map((e) => e.key)).toContain(accueil);
     }
@@ -199,9 +206,11 @@ describe('Les articles Entreprises sont rangés dans Niger, les articles Marché
 
   it('une rubrique du menu lit aussi les clés qu\'elle accueille', () => {
     expect(clesDeLaRubrique('niger')).toEqual(['niger', 'entreprises']);
-    expect(clesDeLaRubrique('finance')).toEqual(['finance', 'marches']);
+    expect(clesDeLaRubrique('finance')).toEqual(['finance']);
+    expect(clesDeLaRubrique('marches')).toEqual(['marches']);
     expect(clesDeLaRubrique('economie')).toEqual(['economie']);
     expect(rubriqueDuMenu('entreprises')).toBe('niger');
+    expect(rubriqueDuMenu('marches')).toBe('marches');
     expect(rubriqueDuMenu('economie')).toBe('economie');
   });
 
@@ -215,7 +224,7 @@ describe('Les articles Entreprises sont rangés dans Niger, les articles Marché
 
   it('un article Entreprises et Niger ne montre qu\'une étiquette « Niger »', () => {
     expect(etiquettesDeRubriques(['entreprises', 'niger']).map((e) => e.label)).toEqual(['Niger']);
-    expect(etiquettesDeRubriques(['marches', 'economie', 'finance']).map((e) => e.label)).toEqual(['Marchés', 'Économie', 'Finance']);
+    expect(etiquettesDeRubriques(['marches', 'economie', 'finance']).map((e) => e.label)).toEqual(['Bourse', 'Économie', 'Finance']);
   });
 
   it('aucune étiquette ne mène à une page qui redirige', () => {

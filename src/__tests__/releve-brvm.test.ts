@@ -62,7 +62,7 @@ describe('Relevé BRVM', () => {
     expect(await reponse.json()).toMatchObject({ seance: '2026-11-24', cloture: 472.04, enregistree: true, seances: 2 });
     expect(base.enregistrees[0]).toHaveLength(2);
     expect(cache.revalidateTag).toHaveBeenCalledWith('brvm-seances', { expire: 0 });
-    expect(cache.revalidatePath).toHaveBeenCalledWith('/finance');
+    expect(cache.revalidatePath).toHaveBeenCalledWith('/bourse');
   });
 
   it("n'écrit rien quand la séance est déjà enregistrée", async () => {

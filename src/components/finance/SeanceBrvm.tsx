@@ -1,22 +1,23 @@
 import { societeBrvm } from '@/data/societes-brvm';
 import { lireSeanceComplete, SYMBOLE_BOA_NIGER, type ActionBrvm, type SeanceComplete } from '@/lib/brvm-seances';
-import { dateLongueFr } from '@/lib/cours-du-jour';
-import { Repli } from './Repli';
+import { ageEnJours, dateLongueFr, getCoursDuJour, getHistoriqueBrvm, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
+import { Carte } from './Carte';
+import { GraphiqueBrvm } from './GraphiqueBrvm';
 
 /**
- * « La séance de la BRVM » : les quatre grands indices, la capitalisation, BOA
- * Niger et les plus fortes hausses et baisses, tels que la BRVM les publie
- * après la clôture. Faite pour la page Marchés le 25/11/2026, repliée sous les
- * cours du jour de la page Finance depuis la suppression de Marchés
- * (02/12/2026). La liste des 48 actions cotées en a été retirée le 03/12/2026
- * (Raouf : « supprime completment Les 48 actions cotées »). La séance est
- * relevée chaque soir de séance par /api/cron/releve-brvm ; plus vieille que
- * dix jours, elle n'est plus affichée.
+ * La carte « La BRVM » de la page Bourse (maquette « S1 · Tableau de bord »,
+ * choisie par Raouf le 04/12/2026) : la BRVM Composite et son graphique, puis
+ * la séance telle que la BRVM la publie après la clôture, les quatre grands
+ * indices, la capitalisation, BOA Niger et les plus fortes hausses et baisses.
+ * La séance, faite pour la page Marchés le 25/11/2026, était repliée sous les
+ * cours de Finance du 02/12 au 04/12/2026. La liste des 48 actions cotées en a
+ * été retirée le 03/12/2026 (Raouf : « supprime completment Les 48 actions
+ * cotées »). La séance est relevée chaque soir de séance par
+ * /api/cron/releve-brvm ; plus vieille que dix jours, elle n'est plus affichée.
  */
 
 const NB = ' ';
 const MOINS = '−';
-const JOUR_MS = 86_400_000;
 
 /** Les indices montrés, dans cet ordre, sous un nom lisible. */
 const INDICES: { nom: RegExp; libelle: string }[] = [
@@ -180,14 +181,29 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
   );
 }
 
-/** Le volet « La séance de la BRVM », fermé sous les cours du jour de Finance ; ancre #seance-brvm. */
+/** La carte « La BRVM » de la page Bourse ; ancre #seance-brvm. */
 export async function SeanceBrvm({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
-  const seance = await lireSeanceComplete().catch(() => null);
-  if (!seance) return null;
-  if (Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(seance.date) > 10 * JOUR_MS) return null;
+  const [seance, historique, cours] = await Promise.all([
+    lireSeanceComplete().catch(() => null),
+    getHistoriqueBrvm(aujourdhui).catch(() => [] as PointDeCours[]),
+    getCoursDuJour(aujourdhui).catch(() => [] as Cours[]),
+  ]);
+  const seanceRecente = seance && ageEnJours(seance.date, aujourdhui) <= 10 ? seance : null;
+  // La tuile des cours du jour : la dernière clôture, si elle a moins de dix jours.
+  const composite = cours.find((c) => c.cle === 'brvm') ?? null;
+  if (!seanceRecente && !composite) return null;
+  const date = seanceRecente?.date ?? composite?.date ?? null;
+
   return (
-    <Repli id="seance-brvm" titre="La séance de la BRVM" date={`séance du ${dateLongueFr(seance.date)}`}>
-      <CorpsSeance seance={seance} />
-    </Repli>
+    <Carte id="seance-brvm" titre="La BRVM" date={date ? `séance du ${dateLongueFr(date)}` : null}>
+      {composite && historique.length > 1 ? (
+        <GraphiqueBrvm serie={historique} valeur={composite.valeur} variationSeance={composite.variation} />
+      ) : null}
+      {seanceRecente ? (
+        <div className="@container mt-[22px] border-t border-black/8 pt-5">
+          <CorpsSeance seance={seanceRecente} />
+        </div>
+      ) : null}
+    </Carte>
   );
 }

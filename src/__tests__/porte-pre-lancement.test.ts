@@ -9,7 +9,7 @@ function visiteur(chemin: string, session = false): DecisionPorte {
 describe('porte du pré-lancement, visiteur non admin', () => {
   it('ferme toutes les pages du site, accueil compris', () => {
     for (const chemin of [
-      '/', '/articles', '/articles/banques-nigeriennes-sous-pression', '/economie', '/finance',
+      '/', '/articles', '/articles/banques-nigeriennes-sous-pression', '/economie', '/finance', '/bourse',
       '/entreprises', '/entreprises/somair', '/marches', '/niger', '/outils', '/outil/simulateur-emprunt', '/simulateurs', '/simulateurs/emprunt',
       '/education', '/apprendre', '/apprendre/bases-finance', '/apprendre/bases-finance/qu-est-ce-que-la-finance', '/premium', '/pricing', '/paiement', '/newsletter', '/contact', '/about',
       '/publicite', '/plan-du-site', '/inscription', '/inscription/completer-profil', '/inscription/bienvenue', '/compte',

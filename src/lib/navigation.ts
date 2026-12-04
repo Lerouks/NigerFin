@@ -13,8 +13,9 @@
  * Exceptions datées, décidées par Raouf avant l'ouverture du site au public :
  * /apprendre (ex-/education) et /simulateurs (ex-/outils et /outil/*) le
  * 25/11/2026 ; /entreprises fondue dans /niger le 24/11/2026 ; /marches
- * supprimée et renvoyée vers /finance le 02/12/2026. Les anciennes adresses
- * renvoient vers les nouvelles (next.config.js).
+ * supprimée et renvoyée vers /finance le 02/12/2026, puis rubrique Bourse à
+ * /bourse le 04/12/2026. Les anciennes adresses renvoient vers les nouvelles
+ * (next.config.js).
  * Aucune URL existante ne doit changer, aucune redirection n'est a ecrire. Les
  * `path` ci-dessous sont figes ; seuls les `label` sont du ressort editorial.
  */
@@ -81,6 +82,25 @@ export const NAVIGATION: NavigationEntry[] = [
     inSitemap: true,
     isEditorial: true,
   },
+  {
+    // Bourse, après Finance (choix de Raouf, 04/12/2026 : « Bourse », sous-titre
+    // « Les marchés », adresse /bourse). Les cours du jour, la séance de la BRVM,
+    // le franc CFA, les matières premières et les Bourses du monde y sont tous
+    // ouverts (maquette « S1 · Tableau de bord ») ; Finance garde ses articles.
+    // La clé reste « marches » : c'est celle des articles déjà enregistrés en
+    // base, que la rubrique rassemble. L'ancienne /marches, qui renvoyait vers
+    // /finance depuis le 02/12/2026, renvoie vers /bourse (next.config.js).
+    key: 'marches',
+    label: 'Bourse',
+    subtitle: 'Les marchés',
+    path: '/bourse',
+    order: 3,
+    register: 'comprendre',
+    inNav: true,
+    inFooter: true,
+    inSitemap: true,
+    isEditorial: true,
+  },
 
   // --- Registre « agir » : les ressources, ce qu'on en fait ---
   {
@@ -109,7 +129,7 @@ export const NAVIGATION: NavigationEntry[] = [
     key: 'education',
     label: 'Apprendre',
     path: '/apprendre',
-    order: 4,
+    order: 5,
     register: 'agir',
     inNav: true,
     inFooter: true,
@@ -126,7 +146,7 @@ export const NAVIGATION: NavigationEntry[] = [
     key: 'outils',
     label: 'Simulateurs',
     path: '/simulateurs',
-    order: 5,
+    order: 6,
     register: 'agir',
     inNav: true,
     inFooter: true,
@@ -134,26 +154,6 @@ export const NAVIGATION: NavigationEntry[] = [
     isEditorial: false,
   },
 
-  // --- Hors barre de navigation, mais toujours vivants ---
-  {
-    // Marchés sort de la barre le 24/11/2026, puis la PAGE est supprimée le
-    // 02/12/2026 (choix de Raouf : « supprime totalement la page marché […] quand
-    // on va faire un truc marché ça sera un truc finance ») : /marches renvoie
-    // (308, next.config.js) vers /finance, où la séance de la BRVM et les devises
-    // se replient sous les cours du jour. Elle quitte donc le pied de page, le
-    // sitemap et le plan du site. La clé reste : c'est la rubrique d'articles en
-    // base, rangée dans Finance via la facette « Marchés et BRVM » (SECTION_META
-    // dans sections.ts, RUBRIQUE_DE_RANGEMENT ci-dessous).
-    key: 'marches',
-    label: 'Marchés',
-    path: '/marches',
-    order: 6,
-    register: 'comprendre',
-    inNav: false,
-    inFooter: false,
-    inSitemap: false,
-    isEditorial: false,
-  },
   {
     // Niger revient dans la barre le 24/11/2026 (décision de Raouf), à la place
     // d'Entreprises : une page de référence, les chiffres du pays et ses
@@ -164,7 +164,7 @@ export const NAVIGATION: NavigationEntry[] = [
     label: 'Niger',
     path: '/niger',
     actifSur: ['/entreprises'],
-    order: 3,
+    order: 4,
     register: 'agir',
     inNav: true,
     inFooter: true,
@@ -175,13 +175,13 @@ export const NAVIGATION: NavigationEntry[] = [
 
 /**
  * Anciennes rubriques d'articles, rangées dans une rubrique du menu (choix de
- * Raouf, 01/12/2026) : un article classé Entreprises est un article Niger, un
- * article classé Marchés est un article Finance. Les clés restent en base ; le
- * site les lit avec la rubrique qui les accueille.
+ * Raouf, 01/12/2026) : un article classé Entreprises est un article Niger. La
+ * clé reste en base ; le site la lit avec la rubrique qui l'accueille. Les
+ * articles Marchés, rangés dans Finance du 01/12 au 04/12/2026, ont depuis leur
+ * propre rubrique, Bourse.
  */
 export const RUBRIQUE_DE_RANGEMENT: Readonly<Record<string, string>> = {
   entreprises: 'niger',
-  marches: 'finance',
 };
 
 /** La rubrique du menu qui accueille une clé d'article (elle-même si elle en est une). */

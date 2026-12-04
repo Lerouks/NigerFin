@@ -99,7 +99,7 @@ export async function releverBrvm(): Promise<BilanReleveBrvm> {
   if (change || boaNiger?.enregistree || seanceComplete?.enregistree) {
     // Le cache des séances d'abord, puis les pages qui les affichent.
     revalidateTag('brvm-seances', { expire: 0 });
-    revalidatePath('/finance');
+    revalidatePath('/bourse');
   }
 
   return {

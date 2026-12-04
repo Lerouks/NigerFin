@@ -193,6 +193,9 @@ export function GraphiqueBrvm({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-[#111]">BRVM Composite</p>
+          {/* Ce qu'est l'indice, en une ligne (validé par Raouf le 04/12/2026). Sur un téléphone de 320 px, elle passe
+              sur deux lignes : « de la BRVM » et « en un chiffre » restent soudés, jamais « de » en bout de ligne. */}
+          <p className="text-balance text-[13px] text-gray-500">{'toutes les actions de\u00a0la\u00a0BRVM en\u00a0un\u00a0chiffre'}</p>
           <p className="mt-1 text-[14px]">
             <span className="whitespace-nowrap">
               <VariationDuJour variation={variationSeance} />

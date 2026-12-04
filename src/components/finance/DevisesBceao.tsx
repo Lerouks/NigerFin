@@ -115,7 +115,8 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
             ? `Valeur en francs CFA de chaque devise : ${origine}, et de la Banque centrale du Nigeria pour le naira ; variation sur un jour et courbe sur un mois`
             : `Valeur en francs CFA de chaque devise : ${origine} ; variation sur un jour et courbe sur un mois`
         }
-        colonnes={['Devise', 'En FCFA']}
+        // « Prix en FCFA » : une flèche verte dit que la devise coûte plus cher, pas une bonne nouvelle (validé le 04/12/2026).
+        colonnes={['Devise', 'Prix en FCFA']}
         lignes={lignes.map((l) => ({
           libelle: l.libelle,
           precision: l.date ? auJourFr(l.date) : null,

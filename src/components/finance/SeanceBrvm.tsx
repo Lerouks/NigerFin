@@ -71,7 +71,8 @@ function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[]
               <span className="font-semibold text-[#111]">{a.symbole}</span>
               <span className="text-right tabular-nums text-[#111]">
                 {nombre(a.cloture, 0)}
-                <span className="sr-only">{`${NB}FCFA`}</span>
+                {/* L'unité visible, comme dans le bandeau (validé par Raouf le 04/12/2026). */}
+                <span className="text-[12px] text-gray-500">{`${NB}FCFA`}</span>
               </span>
               <span className="text-right text-[13px]">
                 <Variation valeur={a.variation} />
@@ -104,7 +105,7 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
         <dl className="grid grid-cols-1 gap-3 text-[14px] @min-[520px]:grid-cols-2">
           {seance.capitalisationActions ? (
             <div>
-              <dt className="text-[13px] text-gray-500">Capitalisation des actions</dt>
+              <dt className="text-[13px] text-gray-500">Valeur en Bourse des sociétés cotées</dt>
               <dd className="font-semibold tabular-nums text-[#111]">{milliards(seance.capitalisationActions)}</dd>
             </div>
           ) : null}

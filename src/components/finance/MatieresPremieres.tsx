@@ -19,8 +19,9 @@ const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
 
 const PRODUITS: { cle: Cours['cle']; libelle: string; precision: string }[] = [
-  { cle: 'or', libelle: 'Or', precision: 'le gramme' },
-  { cle: 'brent', libelle: 'Brent', precision: 'le baril' },
+  { cle: 'or', libelle: 'Or', precision: 'le\u00a0gramme' },
+  // « Pétrole » d'abord, le nom du cours ensuite (validé par Raouf le 04/12/2026).
+  { cle: 'brent', libelle: 'Pétrole', precision: 'Brent, le\u00a0baril' },
 ];
 
 export async function MatieresPremieres({ aujourdhui = new Date(), className }: { aujourdhui?: Date; className?: string }) {
@@ -57,7 +58,7 @@ export async function MatieresPremieres({ aujourdhui = new Date(), className }: 
       droite={<SourcesDesCours sources={sourcesDesCours(PRODUITS.flatMap((p) => cours.filter((x) => x.cle === p.cle)))} />}
     >
       <TableauDesCours
-        legende="L’or en francs CFA le gramme et le Brent en dollars le baril : leur cours, leur variation sur un jour et leur courbe sur un mois"
+        legende="L’or en francs CFA le gramme et le pétrole Brent en dollars le baril : leur cours, leur variation sur un jour et leur courbe sur un mois"
         colonnes={['Produit', 'Cours']}
         lignes={lignes}
       />

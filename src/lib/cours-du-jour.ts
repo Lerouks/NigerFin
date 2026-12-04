@@ -316,6 +316,10 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
   const dollar = devises ? serieDevise(devises.jours, 'Dollar us') : null;
   const taux = encadre?.taux ?? null;
 
+  // Trois libellés en mots de tous les jours, validés par Raouf le 04/12/2026
+  // (« ok ») après l'audit : « Pétrole, le baril » (le mot « Brent » ne parlait
+  // qu'aux spécialistes ; la liste « Sources » garde « Cours du Brent »),
+  // « BOA Niger, l’action » et « Taux directeur ».
   const tuiles: Array<Cours | null> = [
     tuile(
       {
@@ -338,7 +342,7 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
       brvm?.at(-1)?.variation ?? null,
     ),
     tuile(
-      { cle: 'boan', libelle: 'BOA Niger', unite: 'FCFA', decimales: 0, source: SOURCES.boan },
+      { cle: 'boan', libelle: 'BOA Niger, l’action', unite: 'FCFA', decimales: 0, source: SOURCES.boan },
       boan ? seancesEnPoints(boan) : null,
       aujourdhui,
       boan?.at(-1)?.variation ?? null,
@@ -348,7 +352,7 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
       orUsd && dollar ? orEnFcfaLeGramme(orUsd, dollar) : null,
       aujourdhui,
     ),
-    tuile({ cle: 'brent', libelle: 'Brent, le baril', unite: 'dollars', decimales: 2, source: SOURCES.brent }, brent, aujourdhui),
+    tuile({ cle: 'brent', libelle: 'Pétrole, le baril', unite: 'dollars', decimales: 2, source: SOURCES.brent }, brent, aujourdhui),
     // L'euro et le taux directeur ferment la rangée : ils ne bougent pas chaque
     // jour, ils n'ont ni courbe ni variation.
     {
@@ -366,7 +370,7 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
     taux
       ? {
           cle: 'taux',
-          libelle: 'Taux BCEAO',
+          libelle: 'Taux directeur',
           valeur: taux.principal,
           unite: '%',
           decimales: 2,

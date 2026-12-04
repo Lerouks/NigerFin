@@ -274,7 +274,7 @@ describe('Tableau des marchés de la newsletter', () => {
     const lignes = lignesNewsletter([
       cours('dollar', { libelle: 'Dollar', valeur: 599.87, decimales: 0, serie: [{ date: '2026-11-24', valeur: 598.34 }, { date: '2026-11-25', valeur: 599.87 }] }),
       cours('euro', { libelle: 'Euro', valeur: 655.957, decimales: 3, variation: null, date: null }),
-      cours('taux', { libelle: 'Taux BCEAO', valeur: 3, unite: '%', variation: null, date: null }),
+      cours('taux', { libelle: 'Taux directeur', valeur: 3, unite: '%', variation: null, date: null }),
     ]);
     expect(lignes.map((l) => l.label)).toEqual(['Dollar', 'Euro']);
     expect(lignes[0]).toMatchObject({ value: '600', changePercent: 0.5, spark: [598.34, 599.87] });

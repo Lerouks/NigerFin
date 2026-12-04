@@ -38,10 +38,11 @@ export function TableauDesCours({
   return (
     // Filets opaques : Safari peint deux fois le filet de l'en-tête sous la
     // première colonne, et un gris transparent y apparaissait plus foncé.
-    // Les courbes apparaissent dès 286 px de carte (les Android de 360 px) :
-    // 40 px de courbe dans une colonne de 46 px, et 8 px seulement avant la
-    // variation, pour que « Livre sterling », « Euro Stoxx 50 » et « le
-    // gramme » tiennent sur une ligne.
+    // Les courbes apparaissent dès 293 px de carte (les Android de 360 px en
+    // ont 294) : 40 px de courbe dans une colonne de 46 px, et 8 px seulement
+    // avant la variation, pour que « Livre sterling », « Euro Stoxx 50 » et
+    // « Brent, le baril » tiennent sur une ligne. En dessous, la courbe
+    // s'efface plutôt que de couper « baril » seul sur sa ligne (04/12/2026).
     <table className="mt-3 w-full border-collapse text-[14px]">
       <caption className="sr-only">{legende}</caption>
       <thead>
@@ -50,7 +51,7 @@ export function TableauDesCours({
           <th scope="col" className="whitespace-nowrap pb-1.5 text-right font-normal">{colonnes[1]}</th>
           <th scope="col" className="whitespace-nowrap pb-1.5 pl-2 text-right font-normal">1 jour</th>
           {/* « 1 mois » visible : une courbe sans titre ne disait pas sur quelle durée elle portait. */}
-          <th scope="col" className="hidden w-[46px] whitespace-nowrap pb-1.5 pl-1.5 text-right font-normal @min-[286px]:table-cell">
+          <th scope="col" className="hidden w-[46px] whitespace-nowrap pb-1.5 pl-1.5 text-right font-normal @min-[293px]:table-cell">
             1 mois
           </th>
         </tr>
@@ -58,7 +59,8 @@ export function TableauDesCours({
       <tbody className="divide-y divide-[#f0f0f0]">
         {lignes.map((l) => (
           <tr key={l.libelle}>
-            <th scope="row" className="py-[9px] pr-2 text-left align-middle font-normal text-[#111]">
+            {/* 4 px avant le cours (et non 8) : à 360 px, « Brent, le baril » tient alors sur sa ligne (04/12/2026). */}
+            <th scope="row" className="py-[9px] pr-1 text-left align-middle font-normal text-[#111]">
               {/* Le nom ne se coupe jamais (« Euro » seul puis « Stoxx 50 » à 360 px) ; la précision peut aller à la ligne. */}
               <span className="whitespace-nowrap">{l.libelle}</span>
               {l.precision ? <span className="block text-[12px] text-gray-500">{l.precision}</span> : null}
@@ -67,7 +69,7 @@ export function TableauDesCours({
             <td className="whitespace-nowrap py-[9px] pl-2 text-right align-middle text-[13px]">
               <VariationDuJour variation={l.variation} mention={l.mention} />
             </td>
-            <td className="hidden w-[46px] py-[9px] pl-1.5 align-middle @min-[286px]:table-cell">
+            <td className="hidden w-[46px] py-[9px] pl-1.5 align-middle @min-[293px]:table-cell">
               {l.serie && l.serie.length > 1 ? (
                 <PetiteCourbe serie={l.serie} description={l.descriptionCourbe ?? l.libelle} amplitude={amplitude} />
               ) : null}

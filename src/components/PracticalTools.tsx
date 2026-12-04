@@ -161,9 +161,6 @@ export function PracticalTools({ avecEnTete = true }: { avecEnTete?: boolean } =
             cet en-tête de section n'y est pas répété (24/11/2026). */}
         {avecEnTete ? (
           <div className="max-w-xl mb-14">
-            <span className="text-[11px] tracking-[0.15em] uppercase text-gray-500 block mb-3">
-              Simulateurs
-            </span>
             {/* Sur téléphone, la taille suit la largeur de l'écran pour que le titre
                 tienne sur une ligne : en 30 px, il mesure 402 px et finissait sur
                 « simulez, anticipez » ou « anticipez » seul jusqu'à 440 px (02/12/2026). */}

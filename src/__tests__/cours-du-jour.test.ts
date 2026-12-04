@@ -20,6 +20,7 @@ import {
   ageEnJours,
   dernierMois,
   getCoursDuJour,
+  getDevisesDuJour,
   orEnFcfaLeGramme,
   pointA,
   pointsYahoo,
@@ -300,6 +301,41 @@ describe('Assemblage des tuiles', () => {
     expect(cours[0]!.source).toContain('Banque centrale européenne');
   });
 
+
+  it('donne au volet des devises le cours de la tuile du dollar, pour qu’une page n’en montre jamais deux (04/12/2026)', async () => {
+    repondre({
+      get_all_reference_by_date: 'panne',
+      'bceao.int/fr': 'panne',
+      'cbn.gov.ng': naira,
+      'api.frankfurter.dev': { rates: { '2026-11-23': { USD: 1.1 }, '2026-11-24': { USD: 1.0963 } } },
+      'GC%3DF': yahoo([3600, 3590, 3582.8]),
+      'BZ%3DF': yahoo([88, 87.6, 87.12]),
+    });
+    const [cours, devises] = await Promise.all([getCoursDuJour(AUJOURDHUI), getDevisesDuJour(AUJOURDHUI)]);
+    expect(devises?.source).toBe('bce');
+    expect(devises?.jours.at(-1)?.date).toBe(cours[0]!.date);
+    expect(devises?.jours.at(-1)?.devises['Dollar us']).toBeCloseTo(cours[0]!.valeur, 6);
+  });
+
+  it('laisse de côté une page de la BCEAO réduite à l’euro, mise en ligne avant sa table (04/12/2026)', async () => {
+    repondre({
+      get_all_reference_by_date: (url: string) =>
+        url.includes('2026-11-24')
+          ? '<h2>Cours des devises du jour 24 novembre 2026</h2><table><tr><td>Euro</td><td>655,9570</td></tr></table>'
+          : coursBceao(url),
+      'bceao.int/fr': accueilBceao,
+      'cbn.gov.ng': naira,
+      'api.frankfurter.dev': { rates: { '2026-11-23': { USD: 1.1 }, '2026-11-24': { USD: 1.0963 } } },
+      'GC%3DF': yahoo([3600, 3590, 3582.8]),
+      'BZ%3DF': yahoo([88, 87.6, 87.12]),
+    });
+    const [cours, devises] = await Promise.all([getCoursDuJour(AUJOURDHUI), getDevisesDuJour(AUJOURDHUI)]);
+    // Le 24, seule la BCE a publié le dollar : la tuile et le volet le prennent tous deux chez elle.
+    expect(cours[0]).toMatchObject({ date: '2026-11-24' });
+    expect(cours[0]!.valeur).toBeCloseTo(PARITE_EURO_FCFA / 1.0963, 6);
+    expect(devises).toMatchObject({ source: 'bce' });
+    expect(devises?.jours.at(-1)?.date).toBe('2026-11-24');
+  });
   it('prend la BCE, et le dit, quand elle a un jour d’avance sur la BCEAO (03/12/2026)', async () => {
     repondre({
       // La BCEAO n'a encore publié que le 23 ; la BCE a déjà le 24.

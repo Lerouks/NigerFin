@@ -1,5 +1,6 @@
 import { unstable_cache } from 'next/cache';
-import { PARITE_EURO_FCFA, coursBce, coursLesPlusRecents } from '@/lib/bce';
+import { cache } from 'react';
+import { PARITE_EURO_FCFA, coursBce, coursLesPlusRecents, type SourceDevises } from '@/lib/bce';
 import { coursBceaoSurPeriode, encadreBceao, type CoursBceao } from '@/lib/bceao';
 import { lireSeancesBrvm, type SeanceBrvm } from '@/lib/brvm-seances';
 import { serieNairaCbn } from '@/lib/cbn';
@@ -264,7 +265,17 @@ function tuile(
   };
 }
 
-export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> {
+/**
+ * Toutes les sources, lues une seule fois par affichage de page : la tuile du
+ * dollar et le volet « Le franc CFA face aux devises » de Finance lisaient la
+ * BCE chacun de leur côté, et une lecture qui dépassait le délai les faisait
+ * diverger sur la même page (le 04/12/2026 en local : 601 FCFA « au 1er
+ * décembre » dans la tuile, 605,85 FCFA du 3 décembre dans le volet). `cache`
+ * de React partage le même résultat entre les composants d'une page, puis
+ * l'oublie ; hors d'une page (route d'API, tests), chaque appel relit.
+ */
+const lireSources = cache(async (jour: string) => {
+  const aujourdhui = new Date(`${jour}T00:00:00.000Z`);
   const [joursBceao, joursBce, naira, brvm, boan, orUsd, brent, encadre] = await Promise.all([
     essayer(() => coursBceaoSurPeriode(aujourdhui, PROFONDEUR_JOURS + 3)),
     essayer(coursBce),
@@ -275,9 +286,23 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
     essayer(serieBrent),
     essayer(encadreBceao),
   ]);
+  return { joursBceao, joursBce, naira, brvm, boan, orUsd, brent, encadre };
+});
 
-  // Le cours le plus récent des deux banques centrales, la BCEAO à date égale.
-  const devises = coursLesPlusRecents(joursBceao ?? [], joursBce ?? []);
+const jourDe = (date: Date) => date.toISOString().slice(0, 10);
+
+/**
+ * Le cours le plus récent des deux banques centrales (la BCEAO à date égale) :
+ * celui de la tuile du dollar, que le volet des devises de Finance reprend.
+ */
+export async function getDevisesDuJour(aujourdhui = new Date()): Promise<{ jours: CoursBceao[]; source: SourceDevises } | null> {
+  const { joursBceao, joursBce } = await lireSources(jourDe(aujourdhui));
+  return coursLesPlusRecents(joursBceao ?? [], joursBce ?? []);
+}
+
+export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> {
+  const { naira, brvm, boan, orUsd, brent, encadre } = await lireSources(jourDe(aujourdhui));
+  const devises = await getDevisesDuJour(aujourdhui);
   const dollar = devises ? serieDevise(devises.jours, 'Dollar us') : null;
   const taux = encadre?.taux ?? null;
 

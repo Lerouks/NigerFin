@@ -167,9 +167,25 @@ async function lirePage(url: string): Promise<string> {
 }
 
 /** Cours d'un jour, gardé une heure s'il est récent, une semaine sinon. */
+/**
+ * Vrai quand la page ne donne que la parité fixe de l'euro : la BCEAO met un
+ * jour en ligne avant sa table (le 04/12/2026, les pages du 2 et du 3 décembre
+ * n'avaient que l'euro). Pris pour le plus récent, ce jour sans dollar
+ * renvoyait la tuile du dollar au 1er décembre.
+ */
+export function seulementLEuro(cours: CoursBceao): boolean {
+  return Object.keys(cours.devises).every((nom) => nom === 'Euro');
+}
+
 function coursDuJourBceao(date: string, recent: boolean): Promise<CoursBceao | null> {
   return unstable_cache(
-    async () => analyserCoursBceao(await lirePage(`${URL_COURS_DU_JOUR}?dateJour=${date}`)),
+    async () => {
+      const cours = analyserCoursBceao(await lirePage(`${URL_COURS_DU_JOUR}?dateJour=${date}`));
+      // Une erreur, et non un jour vide : rien n'est gardé en cache, la table
+      // complète sera lue dès qu'elle paraîtra.
+      if (cours && seulementLEuro(cours)) throw new Error(`BCEAO : cours du ${date} pas encore publiés`);
+      return cours;
+    },
     ['bceao-cours-jour-v1', date],
     { revalidate: recent ? 3600 : 7 * 86_400, tags: ['cours-du-jour'] },
   )();
@@ -192,7 +208,8 @@ export async function coursBceaoSurPeriode(aujourdhui: Date, jours: number): Pro
     const lot = dates.slice(i, i + 8);
     const lectures = await Promise.allSettled(lot.map((d) => coursDuJourBceao(d, d >= limiteRecente)));
     for (const l of lectures) {
-      if (l.status === 'fulfilled' && l.value) parDate.set(l.value.date, l.value);
+      // Une page réduite à l'euro peut déjà dormir dans le cache : on l'écarte aussi à la lecture.
+      if (l.status === 'fulfilled' && l.value && !seulementLEuro(l.value)) parDate.set(l.value.date, l.value);
     }
   }
   return [...parDate.values()].sort((a, b) => a.date.localeCompare(b.date));

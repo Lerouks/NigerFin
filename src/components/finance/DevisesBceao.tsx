@@ -1,7 +1,7 @@
-import { PAGE_COURS_BCE, coursBce, coursLesPlusRecents, type SourceDevises } from '@/lib/bce';
-import { PAGE_COURS_BCEAO, coursBceaoSurPeriode, type CoursBceao } from '@/lib/bceao';
+import { PAGE_COURS_BCE, type SourceDevises } from '@/lib/bce';
+import { PAGE_COURS_BCEAO, type CoursBceao } from '@/lib/bceao';
 import { PAGE_CBN } from '@/lib/cbn';
-import { PARITE_EURO_FCFA, dateLongueFr, getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
+import { PARITE_EURO_FCFA, dateLongueFr, getCoursDuJour, getDevisesDuJour, type Cours } from '@/lib/cours-du-jour';
 import { typographieFr } from '@/lib/typographie-fr';
 import { Repli } from './Repli';
 
@@ -171,13 +171,13 @@ function CorpsDevises({ lignes, avecNaira, source }: { lignes: LigneDevise[]; av
 
 /** Le volet « Le franc CFA face aux devises », fermé sous les cours du jour de Finance ; ancre #devises-bceao. */
 export async function DevisesBceao({ aujourdhui = new Date() }: { aujourdhui?: Date }) {
-  const [joursBceao, joursBce, cours] = await Promise.all([
-    coursBceaoSurPeriode(aujourdhui, 14).catch(() => [] as CoursBceao[]),
-    coursBce().catch(() => [] as CoursBceao[]),
-    getCoursDuJour().catch(() => [] as Cours[]),
+  // Les mêmes lectures que la tuile du dollar, pour que la page ne montre
+  // jamais deux dollars différents (04/12/2026).
+  const [devises, cours] = await Promise.all([
+    getDevisesDuJour(aujourdhui).catch(() => null),
+    getCoursDuJour(aujourdhui).catch(() => [] as Cours[]),
   ]);
   const naira = cours.find((c) => c.cle === 'naira') ?? null;
-  const devises = coursLesPlusRecents(joursBceao, joursBce);
   const dernier = devises?.jours.at(-1);
   if (!devises || !dernier || Date.parse(aujourdhui.toISOString().slice(0, 10)) - Date.parse(dernier.date) > 10 * JOUR_MS) {
     return null;

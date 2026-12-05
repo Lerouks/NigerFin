@@ -32,8 +32,11 @@ export function CategoryHero({ title, description, descriptionSerree = false }: 
         <h1 className="text-3xl sm:text-4xl md:text-5xl font-bold tracking-tight leading-tight text-[#111] wrap-break-word">
           {title}
         </h1>
+        {/* La phrase tient sur une ligne sur ordinateur : à 672 px (max-w-2xl),
+            celle d'Apprendre passait à la ligne. Raouf, 05/12/2026 : « non meme
+            ligne pq tu sautes une ligne ». */}
         <p
-          className={`text-gray-600 ${descriptionSerree ? 'text-[14px] min-[340px]:text-[15px]' : 'text-[15px]'} md:text-[16px] mt-3 max-w-2xl leading-relaxed`}
+          className={`text-gray-600 ${descriptionSerree ? 'text-[14px] min-[340px]:text-[15px]' : 'text-[15px]'} md:text-[16px] mt-3 max-w-4xl leading-relaxed`}
         >
           {paragrapheFr(description)}
         </p>

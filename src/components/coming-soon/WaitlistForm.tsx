@@ -12,7 +12,8 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export function WaitlistForm() {
   const [email, setEmail] = useState('');
   const [status, setStatus] = useState<Status>('idle');
-  // Une phrase par case : une ligne ne se coupe qu'entre deux phrases.
+  // Une phrase par case : une ligne ne se coupe qu'entre deux phrases, reliées
+  // par une virgule, pour qu'aucune ligne ne finisse par un point (05/12/2026).
   const [message, setMessage] = useState<string[]>([]);
   // L'adresse était déjà sur la liste : rien n'a été envoyé, on le dit.
   const [dejaInscrite, setDejaInscrite] = useState(false);
@@ -27,7 +28,7 @@ export function WaitlistForm() {
     const value = email.trim();
     if (!EMAIL_RE.test(value)) {
       setStatus('error');
-      setMessage(['Entrez une adresse e-mail valide.']);
+      setMessage(['Entrez une adresse e-mail valide']);
       return;
     }
 
@@ -48,17 +49,17 @@ export function WaitlistForm() {
         setStatus('success');
       } else if (res.status === 429) {
         setStatus('error');
-        setMessage(['Trop de tentatives.', 'Réessayez dans un moment.']);
+        setMessage(['Trop de tentatives,', 'réessayez dans un moment']);
       } else if (res.status === 400 && ((await res.json().catch(() => null)) as { code?: unknown } | null)?.code === 'captcha') {
         setStatus('error');
-        setMessage(['La vérification anti-robots a échoué.', 'Rechargez la page, puis réessayez.']);
+        setMessage(['La vérification anti-robots a échoué,', 'rechargez la page, puis réessayez']);
       } else {
         setStatus('error');
-        setMessage(['Un souci est survenu.', 'Réessayez dans un instant.']);
+        setMessage(['Un souci est survenu,', 'réessayez dans un instant']);
       }
     } catch {
       setStatus('error');
-      setMessage(['Vérifiez votre connexion et réessayez.']);
+      setMessage(['Vérifiez votre connexion et réessayez']);
     }
   }
 
@@ -67,9 +68,9 @@ export function WaitlistForm() {
     return (
       <p className={styles.merci} role="status" aria-live="polite">
         <span className={styles.phrase}>
-          {dejaInscrite ? 'Cette adresse est déjà inscrite.' : 'C’est noté.'}
+          {dejaInscrite ? 'Cette adresse est déjà inscrite,' : 'C’est noté,'}
         </span>{' '}
-        <span className={styles.phrase}>On vous préviendra de l’ouverture.</span>
+        <span className={styles.phrase}>on vous préviendra de l’ouverture</span>
       </p>
     );
   }

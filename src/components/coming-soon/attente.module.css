@@ -1,22 +1,31 @@
-/* Page d'attente « le fleuve », maquette A choisie par Raouf le 05/12/2026.
-   Une affiche : le fleuve Niger à Niamey au coucher du soleil (photo de
-   Barke11, CC BY-SA 4.0, passée en noir et blanc, crédit dans la politique de
-   confidentialité), le nom dans le ciel, la phrase sur l'eau, l'inscription
-   dessous. Noir, gris et blanc seulement, tout centré.
-   La photo est toujours montrée entière, à son format 4:3 : toute la largeur
-   du téléphone, ou toute la hauteur que laisse l'inscription. --nfi-reserve
-   est la hauteur de tout ce qui n'est pas la photo, mesurée par
-   ReglageAffiche ; la page ne défile jamais. */
+/* Page d'attente « le fleuve » (maquette A choisie par Raouf le 05/12/2026),
+   reprise le même jour en « diptyque » : NFI REPORT et son slogan au-dessus
+   de la photo, l'écran du téléphone rempli de haut en bas, la mention en bas
+   de page, les réseaux à leurs couleurs au survol, et sur un écran large le
+   texte à gauche, la photo à droite.
+
+   Le fleuve Niger à Niamey au coucher du soleil (photo de Barke11, CC BY-SA
+   4.0, passée en noir et blanc, crédit dans la politique de confidentialité).
+   Noir, gris et blanc seulement, tout centré ; seuls les logos des réseaux
+   prennent leurs couleurs, au survol.
+
+   Une seule page, sans défiler, de l'iPhone SE à l'écran 2560, et une photo
+   toujours entière, à son format 4:3. Tout se règle ici, sans script : la page
+   fait la hauteur de l'écran, la zone de la photo vaut au plus la photo en
+   pleine largeur et rétrécit seule quand la place manque (contrôle
+   anti-robots, message d'erreur, petit écran) ; la photo y prend la plus
+   grande taille qui tient, sans être recadrée. La place qui reste entoure
+   l'inscription, la mention reste en bas. */
 
 .page {
-  min-height: 100svh;
+  height: 100vh;
+  height: 100svh;
   width: 100%;
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
   text-align: center;
-  padding: max(12px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+  padding: max(14px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
   background: #0a0a0a;
   color: #ffffff;
   -webkit-font-smoothing: antialiased;
@@ -25,17 +34,63 @@
   text-rendering: optimizeLegibility;
 }
 
-.scene {
-  width: 100%;
+/* Sur un écran haut (grand téléphone, tablette debout), un tiers de la place
+   libre va au-dessus du nom, les deux autres autour de l'inscription : la page
+   reste composée au lieu de flotter. */
+.page::before {
+  content: '';
+  flex: 0.5 1 0;
+}
+
+/* NFI REPORT en grand en haut de la page, le slogan dessous, comme le nom et
+   la devise d'un journal. */
+.entete {
+  flex: none;
   display: flex;
   flex-direction: column;
   align-items: center;
+  margin: min(2.4vw, 1.4svh) 0 clamp(14px, 2.6svh, 30px);
+}
+
+.tete {
+  margin: 0;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: min(13.6vw, 9.4svh);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #ffffff;
+  text-box: trim-both cap alphabetic;
+}
+
+.slogan {
+  margin: min(3vw, 1.9svh) 0 0;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: max(13px, min(4.25vw, 2.95svh));
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+  color: #aeb2b8;
+}
+
+/* La zone de la photo : au plus la photo en pleine largeur, moins quand la
+   place manque. Ses dimensions servent de mesure à la photo (cqw, cqh). */
+.zone {
+  flex: 0 1 calc(min(100vw, 1800px) * 0.75);
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  container-type: size;
 }
 
 .affiche {
   position: relative;
+  flex: none;
   margin: 0;
-  width: min(100vw, 1800px, (100svh - var(--nfi-reserve, 270px)) * 4 / 3);
+  width: min(100%, (100svh - 360px) * 4 / 3);
+  width: min(100cqw, 100cqh * 4 / 3, 1800px);
   aspect-ratio: 4 / 3;
   overflow: hidden;
   container-type: inline-size;
@@ -50,33 +105,22 @@
   display: block;
 }
 
-/* Un voile seulement là où il y a du texte : le haut du ciel, le bas de l'eau. */
+/* Un voile seulement là où il y a du texte : le bas de l'eau, sous la phrase. */
 .affiche::after {
   content: '';
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background:
-    linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.2) 24%, rgba(0, 0, 0, 0) 40%),
-    linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0) 40%);
+  background: linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0) 40%);
 }
 
-.marque {
-  position: absolute;
-  z-index: 1;
-  left: 0;
-  right: 0;
-  top: 7cqw;
-  margin: 0;
-  font-family: var(--font-playfair), Georgia, serif;
-  font-size: 13.2cqw;
-  font-weight: 800;
-  line-height: 1;
-  letter-spacing: 0.01em;
-  white-space: nowrap;
-  color: #ffffff;
-}
-
+/* La phrase, en deux lignes insécables sur téléphone : « On vous explique
+   l'économie » (13,7 fois la taille du texte), puis « et la finance du
+   Niger » ; sur une seule ligne quand la photo est large. Quand la photo
+   rétrécit (case anti-robots et message d'erreur sur un petit écran), la
+   phrase rétrécit avec elle, au plus 6,4 % de sa largeur : chaque ligne tient
+   dans la photo, et les marges de 5 % absorbent l'arrondi des petites
+   tailles. Rien n'est coupé, aucun mot ne reste seul. */
 .lede {
   position: absolute;
   z-index: 1;
@@ -84,22 +128,28 @@
   right: 5cqw;
   bottom: 5.4cqw;
   margin: 0;
-  font-size: clamp(15px, 4cqw, 34px);
+  font-size: 15px;
+  font-size: min(max(15px, 4cqw), 6.4cqw, 34px);
   line-height: 1.38;
   font-weight: 500;
   color: #eef0f2;
   hyphens: manual;
 }
 
-/* L'inscription, sous la photo. */
-.bas {
+/* L'inscription, au milieu de la place qui reste sous la photo. */
+.milieu {
+  flex: 1 0 auto;
   width: 100%;
-  max-width: 480px;
-  padding: 0 20px;
-  margin-top: 18px;
   display: flex;
   flex-direction: column;
   align-items: center;
+  justify-content: center;
+  padding: clamp(16px, 2.6svh, 30px) 20px;
+}
+
+.bas {
+  width: 100%;
+  max-width: 480px;
 }
 
 .annonce {
@@ -110,7 +160,7 @@
 }
 
 .inscription {
-  margin-top: 12px;
+  margin-top: 14px;
   width: 100%;
 }
 
@@ -158,7 +208,7 @@
   justify-content: center;
   gap: 8px;
   border: 0;
-  border-radius: 4px;
+  border-radius: 3px;
   padding: 0 16px;
   font: inherit;
   font-size: 15.5px;
@@ -208,14 +258,14 @@
 /* Une phrase par bloc : chacune reste entière, côte à côte s'il y a la place,
    sinon l'une sous l'autre. */
 .merci {
-  margin: 12px 0 0;
+  margin: 14px 0 0;
   width: 100%;
   min-height: 52px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 0 0.35em;
+  gap: 0 0.26em;
   border: 1px solid rgba(255, 255, 255, 0.55);
   border-radius: 6px;
   padding: 8px 14px;
@@ -228,23 +278,41 @@
   white-space: nowrap;
 }
 
-.mention {
-  margin: 10px 0 0;
+/* Le bas de la page : les réseaux, puis la mention et son lien. */
+.pied {
+  flex: none;
+  width: 100%;
+  padding: 0 20px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.legal {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: baseline;
+  column-gap: 14px;
   font-size: 13px;
   line-height: 1.5;
+}
+
+.mention {
+  margin: 0;
   color: #a9adb3;
 }
 
-/* Lien vers la politique de confidentialité (exigé par Google pour la connexion). */
+/* Lien vers la politique de confidentialité (exigé par Google pour la
+   connexion), 24 px de haut à toucher. */
 .confid {
   display: inline-block;
-  margin-top: 2px;
-  font-size: 13px;
-  line-height: 1.5;
+  padding: 3px 2px;
   color: #d3d6da;
   text-decoration: underline;
   text-underline-offset: 3px;
   text-decoration-thickness: 1px;
+  white-space: nowrap;
 }
 
 .confid:hover {
@@ -256,42 +324,71 @@
   outline-offset: 2px;
 }
 
-/* Réseaux, en gris clair, 44 px à toucher. */
+/* Réseaux : gris au repos, à leurs couleurs au survol, au toucher et au
+   clavier (logos de tiers, en couleurs d'origine). 44 px à toucher. */
 .reseaux {
-  margin-top: 4px;
   display: flex;
   justify-content: center;
-  gap: 6px;
+  gap: 8px;
 }
 
-.reseaux a {
+.definitions {
+  position: absolute;
+  width: 0;
+  height: 0;
+  overflow: hidden;
+}
+
+.reseau {
   width: 44px;
   height: 44px;
   display: grid;
   place-items: center;
   border-radius: 50%;
   color: #d3d6da;
-  transition: color 0.2s ease;
 }
 
-.reseaux a:hover {
-  color: #ffffff;
+.reseau svg {
+  grid-area: 1 / 1;
+  width: 20px;
+  height: 20px;
+  transition: opacity 0.2s ease;
 }
 
-.reseaux a:focus-visible {
+.reseau .couleur {
+  opacity: 0;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reseau:hover .couleur {
+    opacity: 1;
+  }
+
+  .reseau:hover .gris {
+    opacity: 0;
+  }
+}
+
+.reseau:active .couleur,
+.reseau:focus-visible .couleur {
+  opacity: 1;
+}
+
+.reseau:active .gris,
+.reseau:focus-visible .gris {
+  opacity: 0;
+}
+
+.reseau:focus-visible {
   outline: 2px solid #ffffff;
   outline-offset: 0;
 }
 
-.reseaux svg {
-  width: 19px;
-  height: 19px;
-  fill: currentColor;
-}
-
-@media (max-width: 350px) {
-  .bas {
-    padding: 0 16px;
+@media (max-width: 359px) {
+  .milieu,
+  .pied {
+    padding-left: 16px;
+    padding-right: 16px;
   }
 
   .champ input {
@@ -316,12 +413,17 @@
 
 @media (min-width: 768px) {
   .page {
-    padding: 3vh 0 14px;
+    padding-top: max(3vh, env(safe-area-inset-top));
+    padding-bottom: 12px;
+  }
+
+  .milieu {
+    padding-top: clamp(18px, 3svh, 40px);
+    padding-bottom: clamp(18px, 3svh, 40px);
   }
 
   .bas {
     max-width: 520px;
-    margin-top: 2.6vh;
   }
 
   .annonce {
@@ -332,8 +434,7 @@
     margin-top: 2vh;
   }
 
-  .mention,
-  .confid {
+  .legal {
     font-size: 14px;
   }
 }
@@ -361,15 +462,84 @@
     padding: 0 22px;
   }
 
-  .mention {
+  .legal {
     font-size: 15px;
+  }
+}
+
+/* « Le diptyque » : sur un écran large (ordinateur, Mac), le texte passe à
+   gauche, centré dans sa colonne, et la photo à droite, aussi grande que
+   l'écran le permet. Le nom et l'inscription forment un bloc posé un peu
+   au-dessus du milieu de la photo, la mention s'aligne sur son bas. Sur
+   téléphone et tablette, même couchée (un écran 4:3 laisserait la photo
+   petite entre deux bandes noires), la page reste en colonne. */
+@media (min-width: 1024px) and (min-aspect-ratio: 3 / 2) {
+  .page {
+    --marge: clamp(32px, 4vw, 120px);
+    --photo-l: min((100svh - 2 * clamp(24px, 6svh, 96px)) * 4 / 3, 100vw - 3 * var(--marge) - 340px, 60vw);
+    display: grid;
+    grid-template-columns: minmax(0, 760px) var(--photo-l);
+    grid-template-rows: 0.8fr auto auto 1.2fr auto;
+    justify-content: center;
+    align-items: center;
+    column-gap: var(--marge);
+    padding: calc((100svh - var(--photo-l) * 3 / 4) / 2) var(--marge);
+  }
+
+  .page::before {
+    display: none;
+  }
+
+  .entete {
+    grid-column: 1;
+    grid-row: 2;
+    width: 100%;
+    margin: 0;
+    container-type: inline-size;
+  }
+
+  .tete {
+    font-size: 14cqw;
+  }
+
+  .slogan {
+    margin-top: 3.4cqw;
+    font-size: max(13px, 4.2cqw);
+  }
+
+  .zone {
+    grid-column: 2;
+    grid-row: 1 / 6;
+    width: var(--photo-l);
+    container-type: normal;
+  }
+
+  .affiche {
+    width: 100%;
+  }
+
+  /* La phrase sur une ligne, en bas de l'eau, comme une légende. */
+  .lede {
+    font-size: clamp(16px, 3.2cqw, 34px);
+  }
+
+  .milieu {
+    grid-column: 1;
+    grid-row: 3;
+    padding: clamp(28px, 6.5svh, 88px) 0 16px;
+  }
+
+  .pied {
+    grid-column: 1;
+    grid-row: 5;
+    padding: 0;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .champ,
   .champ button,
-  .reseaux a {
+  .reseau svg {
     transition: none;
   }
 }

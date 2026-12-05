@@ -15,7 +15,10 @@ import { ageEnJours, dernierMois, pointsYahoo, variationPourcent, type PointDeCo
  */
 export const INDICES_MONDE = [
   { symbole: '^GSPC', libelle: 'S&P 500', lieu: 'New York' },
-  { symbole: '^IXIC', libelle: 'Nasdaq', lieu: 'New York' },
+  // Sous « Nasdaq », ce qui le distingue du S&P 500, déjà à New York : la
+  // technologie (« ok » de Raouf, 05/12/2026). « New York, technologie » ne
+  // tient pas sur une ligne à 360 px.
+  { symbole: '^IXIC', libelle: 'Nasdaq', lieu: 'technologie' },
   { symbole: '^STOXX50E', libelle: 'Euro Stoxx 50', lieu: 'zone euro' },
   { symbole: '000001.SS', libelle: 'Shanghai', lieu: 'Chine' },
   { symbole: '^N225', libelle: 'Nikkei 225', lieu: 'Tokyo' },

@@ -1,5 +1,5 @@
 /**
- * Les chiffres de la page Niger, « Cent francs » (choisie par Raouf le 05/12/2026).
+ * Les chiffres de la page Niger, « Chiffres et entreprises » (24/11/2026).
  *
  * Règle de Raouf : rien ne s'affiche qu'on ne puisse sourcer et dater. Tous
  * ces chiffres viennent de l'Institut national de la statistique (INS) :
@@ -7,27 +7,36 @@
  * conjoncture du 4e trimestre 2025 (mars 2026). Le plafond de dette est le
  * critère de convergence de l'UEMOA.
  *
- * Chaque chiffre n'est écrit qu'une fois, en nombre : la page en tire ses
- * phrases et ses grilles. Fichier distinct de ins-indicators.ts, qui sert aussi
- * au simulateur « Indices économiques » (à ne jamais toucher). À relire à
- * chaque nouvelle publication de l'INS : changer les valeurs, ANNEES, les
- * SOURCES_CHIFFRES, puis NIGER_CHIFFRES_MIS_A_JOUR.
+ * Fichier distinct de ins-indicators.ts, qui sert aussi au simulateur
+ * « Indices économiques » (à ne jamais toucher). À relire à chaque nouvelle
+ * publication de l'INS, puis changer NIGER_CHIFFRES_MIS_A_JOUR.
  */
 
 /** Date de la dernière vérification des chiffres de ce fichier. */
 export const NIGER_CHIFFRES_MIS_A_JOUR = '2026-11-24';
 
-const NB = ' ';
+const NB = '\u00a0';
+const FINE = '\u202f';
+const MOINS = '\u2212';
 
-/** Les deux années que la page compare : la dernière connue et celle d'avant. */
-export const ANNEES = { avant: 2024, apres: 2025 } as const;
+export interface ChiffreCle {
+  libelle: string;
+  valeur: string;
+  /** Ce que compte la valeur, ou la valeur de l'année précédente. */
+  complement: string;
+  source: string;
+}
 
-/** Produit intérieur brut de l'année ANNEES.apres, en milliards de francs CFA (INS, avril 2026). */
-export const PIB_MILLIARDS = 12354;
+export const CHIFFRES_CLES: ChiffreCle[] = [
+  { libelle: 'PIB 2025', valeur: `12${FINE}354`, complement: 'milliards de FCFA', source: `INS, avril${NB}2026` },
+  { libelle: 'Croissance 2025', valeur: `+6,9${NB}%`, complement: `8,3${NB}% en 2024`, source: `INS, avril${NB}2026` },
+  { libelle: 'Inflation 2025', valeur: `${MOINS}4,7${NB}%`, complement: `+9,1${NB}% en 2024`, source: 'moyenne annuelle, INS' },
+  { libelle: 'Pétrole brut', valeur: `89${NB}%`, complement: 'des exportations', source: `INS, fin${NB}2025` },
+];
 
 export interface PartDuPib {
   libelle: string;
-  /** En pourcentage du PIB. */
+  /** En pourcentage du PIB 2025. */
   part: number;
 }
 
@@ -38,11 +47,8 @@ export const SECTEURS_PIB: PartDuPib[] = [
   { libelle: 'Mines, industrie, BTP', part: 19.0 },
 ];
 
-/** Dette publique en pourcentage du PIB (INS 2025) et plafond de l'UEMOA. */
+/** Dette publique 2025 en pourcentage du PIB (INS) et plafond de l'UEMOA. */
 export const DETTE_PUBLIQUE = { exterieure: 25.7, interieure: 22.2, totale: 47.9, plafondUemoa: 70 };
-
-/** Part du pétrole brut dans les exportations, fin 2025 (INS, note de conjoncture). */
-export const PETROLE_EXPORTATIONS = 89;
 
 /**
  * La leçon d'Apprendre qui explique un chiffre. Le « i » à côté du chiffre y
@@ -58,57 +64,48 @@ export interface LeconLiee {
   sujet: string;
 }
 
-export type CleEvolution = 'croissance' | 'inflation' | 'deficit' | 'couverture';
-
 export interface Evolution {
-  cle: CleEvolution;
-  /** En pourcentage, l'année ANNEES.avant puis l'année ANNEES.apres. */
-  valeurAvant: number;
-  valeur: number;
+  libelle: string;
+  avant: string;
+  apres: string;
+  verdict: string;
+  precision?: string;
   lecon: LeconLiee;
 }
 
-/**
- * De ANNEES.avant à ANNEES.apres (INS). Le déficit est en part du PIB, dons
- * compris ; le taux de couverture rapporte les exportations aux importations.
- */
+/** De 2024 à 2025 (INS). */
 export const EN_UN_AN: Evolution[] = [
   {
-    cle: 'croissance',
-    valeurAvant: 8.3,
-    valeur: 6.9,
+    libelle: 'Croissance',
+    avant: `8,3${NB}%`,
+    apres: `6,9${NB}%`,
+    verdict: 'Elle ralentit',
     lecon: { cours: 'economie-monnaie', lecon: 'pib-croissance-et-recession', sujet: 'la croissance' },
   },
   {
-    cle: 'inflation',
-    valeurAvant: 9.1,
-    valeur: -4.7,
+    libelle: 'Inflation',
+    avant: `+9,1${NB}%`,
+    apres: `${MOINS}4,7${NB}%`,
+    verdict: 'Les prix baissent',
     lecon: { cours: 'bases-finance', lecon: 'comprendre-l-inflation-et-ses-effets', sujet: 'l’inflation' },
   },
   {
-    cle: 'deficit',
-    valeurAvant: 4.3,
-    valeur: 2.5,
+    libelle: 'Déficit de l’État',
+    avant: `4,3${NB}%`,
+    apres: `2,5${NB}%`,
+    verdict: 'Il se réduit',
+    precision: `en part du PIB, dons${NB}compris`,
     lecon: { cours: 'economie-monnaie', lecon: 'le-deficit-de-l-etat', sujet: 'le déficit de l’État' },
   },
   {
-    cle: 'couverture',
-    valeurAvant: 58.5,
-    valeur: 81.5,
+    libelle: 'Taux de couverture',
+    avant: `58,5${NB}%`,
+    apres: `81,5${NB}%`,
+    verdict: 'Il s’améliore',
+    precision: `exportations rapportées aux${NB}importations`,
     lecon: { cours: 'economie-monnaie', lecon: 'le-commerce-exterieur-et-le-taux-de-couverture', sujet: 'le taux de couverture' },
   },
 ];
-
-/** L'évolution d'un indicateur, par sa clé. */
-export function evolution(cle: CleEvolution): Evolution {
-  const e = EN_UN_AN.find((x) => x.cle === cle);
-  if (!e) throw new Error(`Évolution inconnue : ${cle}`);
-  return e;
-}
-
-/** La note des sources, en bas des chiffres. */
-export const SOURCES_CHIFFRES =
-  'Chiffres de l’Institut national de la statistique du Niger (INS) : comptes économiques rapides 2025, publiés en avril 2026, et note de conjoncture du 4e trimestre 2025, publiée en mars 2026. Le plafond de dette de 70 % est un critère de convergence de l’UEMOA.';
 
 /** Pourcentage écrit à la française : 47,4 % (virgule, espace insécable). */
 export function pourcentFr(valeur: number): string {

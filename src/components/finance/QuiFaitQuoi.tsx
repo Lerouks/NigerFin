@@ -157,7 +157,10 @@ function Fiche({
           {institution.role}.
         </p>
 
-        <div className={avecChiffres ? 'mt-3.5 grid gap-0 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14' : 'mt-3.5 max-w-[780px]'}>
+        {/* Sans chiffres, le texte prend toute la largeur de la fiche : limité à 780 px, la
+            phrase de la BAD se coupait en deux sur ordinateur avec toute la place à droite
+            (« pq tu mets pas tt sur la meme ligne », Raouf, 05/12/2026). */}
+        <div className={avecChiffres ? 'mt-3.5 grid gap-0 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14' : 'mt-3.5'}>
           <div>
             {institution.presentation.map((phrase, index) => (
               <p key={phrase} className={`${index === 0 ? '' : 'mt-2'} text-[16px] leading-relaxed text-gray-800`}>

@@ -12,7 +12,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { ChevronDown, TrendingUp } from 'lucide-react';
-import { ChampUnite } from './ChampNombre';
+import { ChampMolette } from './molette/ChampMolette';
+import { CAPITAL, DUREE_ANS, MONTANT_MENSUEL, TAUX } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
 import { lettreInteretsComposes } from '@/components/pdf/lettre';
@@ -36,11 +37,14 @@ const CONTRIB_FREQUENCIES = [
 ];
 
 export function InteretCompose() {
-  const [capital, setCapital] = useState<string>('');
-  const [rate, setRate] = useState<string>('');
-  const [years, setYears] = useState<string>('');
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
+  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  const [capital, setCapital] = useState<string>('1000000');
+  const [rate, setRate] = useState<string>('7');
+  const [years, setYears] = useState<string>('5');
   const [compoundsPerYear, setCompoundsPerYear] = useState(12);
-  const [contribAmount, setContribAmount] = useState<string>('');
+  // Versement à zéro au départ, avec « Aucun versement » comme avant : il reste optionnel.
+  const [contribAmount, setContribAmount] = useState<string>('0');
   const [contribFrequency, setContribFrequency] = useState<number>(0);
 
   const numCapital = Number(capital) || 0;
@@ -163,12 +167,10 @@ export function InteretCompose() {
           <h2 className="text-[15px] font-semibold text-[#111] mb-5">
             Paramètres du placement
           </h2>
-          <div className="space-y-5">
-            <ChampUnite id="ic-capital" libelle="Capital initial" unite="FCFA" valeur={capital} surChange={setCapital} placeholder="Ex: 1 000 000" milliers />
-            <div className="grid grid-cols-2 gap-4">
-              <ChampUnite id="ic-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 7" decimales />
-              <ChampUnite id="ic-duree" libelle="Durée" unite="ans" valeur={years} surChange={setYears} placeholder="Ex: 5" decimales />
-            </div>
+          <div className="space-y-7">
+            <ChampMolette id="ic-capital" libelle="Capital initial" echelle={CAPITAL} valeur={capital} surChange={setCapital} placeholder="1 000 000" />
+            <ChampMolette id="ic-taux" libelle="Taux annuel" echelle={TAUX} valeur={rate} surChange={setRate} placeholder="7" />
+            <ChampMolette id="ic-duree" libelle="Durée" echelle={DUREE_ANS} valeur={years} surChange={setYears} placeholder="5" />
             <div>
               <label htmlFor="ic-capitalisation" className="block text-[13px] font-medium text-gray-700 mb-2">Capitalisation</label>
               <div className="relative">
@@ -184,8 +186,8 @@ export function InteretCompose() {
             <h3 className="text-[15px] font-semibold text-[#111] mb-5">
               Versements périodiques (optionnel)
             </h3>
-            <div className="space-y-5">
-              <ChampUnite id="ic-contrib-amount" libelle="Montant du versement" unite="FCFA" valeur={contribAmount} surChange={setContribAmount} placeholder="Ex: 50 000" milliers />
+            <div className="space-y-7">
+              <ChampMolette id="ic-contrib-amount" libelle="Montant du versement" echelle={MONTANT_MENSUEL} valeur={contribAmount} surChange={setContribAmount} placeholder="50 000" />
               <div>
                 <label htmlFor="ic-contrib-freq" className="block text-[13px] font-medium text-gray-700 mb-2">Fréquence</label>
                 <div className="relative">
@@ -205,6 +207,7 @@ export function InteretCompose() {
         </div>
       }
       vide={<EmptyState icon={TrendingUp} message="Renseignez le capital, le taux et la durée pour calculer les intérêts composés." />}
+      barre={calc ? { libelle: 'Intérêts générés', valeur: <Montant valeur={fmt(calc.interest)} /> } : null}
       resultat={
         calc ? (
           <BlocResultat

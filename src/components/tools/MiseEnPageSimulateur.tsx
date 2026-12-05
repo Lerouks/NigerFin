@@ -1,7 +1,8 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
 import { pourcentFr } from './format';
+import { BarreResultat } from './molette/BarreResultat';
 
 /**
  * Présentation « Côte à côte » des simulateurs, choisie par Raouf le
@@ -24,6 +25,7 @@ export function MiseEnPageSimulateur({
   vide,
   suite,
   long = false,
+  barre,
 }: {
   formulaire: ReactNode;
   /** Le bloc noir, ou null tant que rien n'est saisi. */
@@ -34,16 +36,23 @@ export function MiseEnPageSimulateur({
   suite?: ReactNode;
   /** Formulaire long : le résultat suit le défilement sur ordinateur. */
   long?: boolean;
+  /**
+   * Le chiffre principal rappelé en bas de l'écran sur téléphone tant que le
+   * bloc noir est plus bas (molette du 05/12/2026) ; null tant que rien n'est calculé.
+   */
+  barre?: { libelle: string; valeur: ReactNode } | null;
 }) {
+  const bloc = useRef<HTMLDivElement>(null);
   return (
     <div className="space-y-6 lg:space-y-8">
       <div
         className={`grid gap-6 lg:gap-8 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] ${long ? 'items-start' : ''}`}
       >
         <div className="min-w-0 space-y-6">{formulaire}</div>
-        <div className={`min-w-0 ${long ? 'lg:sticky lg:top-[136px]' : ''}`}>{resultat ?? vide}</div>
+        <div ref={bloc} className={`min-w-0 ${long ? 'lg:sticky lg:top-[136px]' : ''}`}>{resultat ?? vide}</div>
       </div>
       {resultat && suite ? <div className="space-y-6">{suite}</div> : null}
+      {barre !== undefined ? <BarreResultat cible={bloc} libelle={barre?.libelle ?? ''} valeur={resultat && barre ? barre.valeur : null} /> : null}
     </div>
   );
 }

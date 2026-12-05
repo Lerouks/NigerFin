@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { Banknote, ChevronDown } from 'lucide-react';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { ChampNombre, ChampUnite } from './ChampNombre';
+import { ChampMolette } from './molette/ChampMolette';
+import { SALAIRE_BRUT, TAUX_CNSS } from './molette/echelles';
 import { EmptyState } from './EmptyState';
 import { pourcentFr, tauxSaisiFr } from './format';
 import { paragrapheFr } from '@/lib/typographie-fr';
@@ -48,7 +49,6 @@ const INAM_PAT_RATE = 0.075;
    sous-estimé pour 300 000 FCFA brut. Corrigé avec l'accord de Raouf. */
 const ABATTEMENT_RATE = 0.13;
 const MAX_BRUT = 3000000;
-const SHORTCUTS = [50000, 100000, 200000, 300000, 500000, 750000, 1000000, 2000000];
 
 /* ─── Abattement charges de famille (LF 2026, Ord. N°2025-44) ─── */
 const CHARGES_FAMILLE: { label: string; rate: number }[] = [
@@ -64,12 +64,6 @@ const CHARGES_FAMILLE: { label: string; rate: number }[] = [
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
-}
-
-/** Raccourcis à la française : « 50 000 », « 1 million », jamais « 50k » ni « 1M ». */
-function shortLabel(n: number): string {
-  if (n >= 1000000) return `${n / 1000000} million${n >= 2000000 ? 's' : ''}`;
-  return fmt(n);
 }
 
 /** Retenue au franc près : un bulletin de paie porte des francs entiers. */
@@ -199,10 +193,6 @@ const S = {
     background: active ? '#111' : 'transparent',
     color: active ? '#fff' : '#6b7280',
   } as React.CSSProperties),
-  slider: {
-    width: '100%', height: 6, borderRadius: 3, appearance: 'none' as const, background: '#e5e5e5',
-    outline: 'none', cursor: 'pointer', WebkitAppearance: 'none' as const,
-  } as React.CSSProperties,
   shortcut: {
     minHeight: 44, display: 'inline-flex', alignItems: 'center', justifyContent: 'center',
     padding: '0 14px', borderRadius: 6, border: '1px solid rgba(0,0,0,0.08)', background: '#fafaf9',
@@ -283,8 +273,10 @@ function lireTaux(brute: string, defaut: number): number {
 
 /* ─── Main component ─── */
 export default function SimulateurSalaireNiger() {
-  const [brut, setBrut] = useState(0);
-  const [inputVal, setInputVal] = useState('');
+  // Salaire d'exemple au départ, le résultat s'affiche tout de suite (choix de Raouf
+  // du 05/12/2026 : « Rempli d'un exemple ») ; c'est l'exemple d'avant.
+  const [brut, setBrut] = useState(300000);
+  const [inputVal, setInputVal] = useState('300000');
   const [mode, setMode] = useState<'salarie' | 'employeur'>('salarie');
   const [itsOpen, setItsOpen] = useState(false);
   const [charges, setCharges] = useState(0);
@@ -309,56 +301,21 @@ export default function SimulateurSalaireNiger() {
       long
       formulaire={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* ─── Input section ─── */}
+      {/* ─── Salaire brut : la molette (choix de Raouf du 05/12/2026, « B · Molette ») ─── */}
       <div style={S.card}>
         <div style={S.sectionTitle}>Salaire brut mensuel</div>
-        {/* L'unité dans la case, comme les autres simulateurs (présentation B, 30/11/2026). */}
-        <div style={{ position: 'relative', marginBottom: 16 }}>
-          <ChampNombre
-            id="salaire-brut"
-            valeur={inputVal}
-            surChange={(raw) => {
-              setInputVal(raw);
-              setGross(Number(raw) || 0);
-            }}
-            placeholder="Ex : 300 000"
-            milliers
-            aria-label="Salaire brut mensuel"
-            className="tabular-nums"
-            style={{
-              width: '100%', border: '1px solid rgba(0,0,0,0.08)', padding: '14px 64px 14px 16px', borderRadius: 10,
-              fontSize: 16, background: '#fafaf9', outline: 'none', fontWeight: 500,
-            }}
-          />
-          <span style={{ position: 'absolute', right: 16, top: '50%', transform: 'translateY(-50%)', fontSize: 14, color: '#6b7280', whiteSpace: 'nowrap', pointerEvents: 'none' }}>FCFA</span>
-        </div>
-        <input
-          type="range" min={0} max={MAX_BRUT} step={5000} value={brut}
-          onChange={(e) => setGross(Number(e.target.value))}
-          aria-label="Salaire brut mensuel"
-          aria-valuemin={0}
-          aria-valuemax={MAX_BRUT}
-          aria-valuenow={brut}
-          aria-valuetext={`${fmt(brut)} FCFA`}
-          style={S.slider}
+        <ChampMolette
+          id="salaire-brut"
+          libelle="Salaire brut mensuel"
+          libelleCache
+          echelle={SALAIRE_BRUT}
+          valeur={inputVal}
+          surChange={(raw) => {
+            setInputVal(raw);
+            setGross(Number(raw) || 0);
+          }}
+          placeholder="300 000"
         />
-        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 12, color: '#6b7280', marginTop: 6 }}>
-          <span>0</span><span>{fmt(MAX_BRUT)} FCFA</span>
-        </div>
-        {/* Grille à colonnes égales, réglée sur la place du bloc (01/12/2026) :
-            2 colonnes sur iPhone SE, 3 sur les autres téléphones, 4 sur ordinateur,
-            8 sur iPad en portrait. En flex, les rangées finissaient à des bords
-            droits différents. */}
-        <div className="@container" style={{ marginTop: 16 }}>
-          <div className="grid grid-cols-2 gap-2 @xs:grid-cols-3 @sm:grid-cols-4 @2xl:grid-cols-8">
-            {SHORTCUTS.map((v) => (
-              <button key={v} onClick={() => setGross(v)}
-                style={{ ...S.shortcut, ...(brut === v ? S.shortcutActive : {}), padding: '0 6px', whiteSpace: 'nowrap' }}>
-                {shortLabel(v)}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
       {/* ─── Charges de famille ─── */}
@@ -403,9 +360,12 @@ export default function SimulateurSalaireNiger() {
             {paragrapheFr('Les taux sont réglés d’office à 5,25\u00a0% pour le salarié et à 16,40\u00a0% pour l’employeur. Modifiez-les si la CNSS vous applique un autre taux.')}
           </p>
         </ReglageLignes>
-        <div className="grid grid-cols-2 gap-4">
-          <ChampUnite id="salaire-cnss-salarie" libelle="Salarié" unite="%" valeur={tauxSal} surChange={setTauxSal} placeholder="5,25" decimales />
-          <ChampUnite id="salaire-cnss-employeur" libelle="Employeur" unite="%" valeur={tauxPat} surChange={setTauxPat} placeholder="16,40" decimales />
+        {/* Deux molettes côte à côte quand la carte est large (iPad en hauteur), l'une sous l'autre sinon. */}
+        <div className="@container">
+          <div className="grid grid-cols-1 gap-7 @[38rem]:grid-cols-2 @[38rem]:gap-x-6">
+            <ChampMolette id="salaire-cnss-salarie" libelle="Salarié" echelle={TAUX_CNSS} valeur={tauxSal} surChange={setTauxSal} placeholder="5,25" />
+            <ChampMolette id="salaire-cnss-employeur" libelle="Employeur" echelle={TAUX_CNSS} valeur={tauxPat} surChange={setTauxPat} placeholder="16,40" />
+          </div>
         </div>
       </div>
 
@@ -421,6 +381,13 @@ export default function SimulateurSalaireNiger() {
         </div>
       }
       vide={<EmptyState icon={Banknote} message="Saisissez un salaire brut pour lancer la simulation." />}
+      barre={
+        c
+          ? mode === 'salarie'
+            ? { libelle: 'Salaire NET perçu', valeur: <Montant valeur={fmt(c.salaireNet)} /> }
+            : { libelle: 'Coût total employeur', valeur: <Montant valeur={fmt(c.coutTotal)} /> }
+          : null
+      }
       resultat={
         c ? (
           mode === 'salarie' ? (

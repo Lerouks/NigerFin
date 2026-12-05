@@ -6,7 +6,8 @@ import { Wallet } from 'lucide-react';
 import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
-import { ChampUnite } from './ChampNombre';
+import { ChampMolette } from './molette/ChampMolette';
+import { MONTANT_MENSUEL, PERSONNES } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { ESPACE_FINE, pourcentFr } from './format';
 import { lettreBudget } from '@/components/pdf/lettre';
@@ -43,15 +44,17 @@ const EXPENSE_CATEGORIES: { key: Exclude<Category, 'epargne'>; label: string; pl
 ];
 
 export function BudgetFamilial() {
-  const [revenus, setRevenus] = useState<string>('');
-  const [foyerSize, setFoyerSize] = useState<string>('');
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
+  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  const [revenus, setRevenus] = useState<string>('250000');
+  const [foyerSize, setFoyerSize] = useState<string>('5');
   const [expenses, setExpenses] = useState<Record<Exclude<Category, 'epargne'>, string>>({
-    alimentation: '',
-    logement: '',
-    transport: '',
-    scolarite: '',
-    sante: '',
-    autres: '',
+    alimentation: '80000',
+    logement: '50000',
+    transport: '25000',
+    scolarite: '30000',
+    sante: '15000',
+    autres: '20000',
   });
 
   const numRevenus = Number(revenus) || 0;
@@ -206,38 +209,39 @@ export function BudgetFamilial() {
       long
       formulaire={
         <>
-          <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+          {/* Deux molettes par rangée quand la carte est large (iPad en hauteur), une sinon. */}
+          <div className="@container bg-white border border-black/6 rounded-xl p-5 sm:p-6">
             <h2 className="text-[15px] font-semibold text-[#111] mb-5">
               Revenus du foyer
             </h2>
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
-              <ChampUnite id="bf-revenus" libelle="Revenu mensuel net" unite="FCFA" aide="Cumulé si plusieurs revenus dans le foyer." valeur={revenus} surChange={setRevenus} placeholder="Ex: 250 000" milliers />
-              <ChampUnite id="bf-foyer" libelle="Taille du foyer" unite="pers." aide="Adultes et enfants à charge." valeur={foyerSize} surChange={setFoyerSize} placeholder="Ex: 5" />
+            <div className="grid grid-cols-1 gap-7 @[38rem]:grid-cols-2 @[38rem]:gap-x-6">
+              <ChampMolette id="bf-revenus" libelle="Revenu mensuel net" aide="Cumulé si plusieurs revenus dans le foyer." echelle={MONTANT_MENSUEL} valeur={revenus} surChange={setRevenus} placeholder="250 000" />
+              <ChampMolette id="bf-foyer" libelle="Taille du foyer" aide="Adultes et enfants à charge." echelle={PERSONNES} valeur={foyerSize} surChange={setFoyerSize} placeholder="5" />
             </div>
           </div>
 
-          <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
+          <div className="@container bg-white border border-black/6 rounded-xl p-5 sm:p-6">
             <h3 className="text-[15px] font-semibold text-[#111] mb-5">
               Dépenses mensuelles par poste
             </h3>
-            <div className="grid grid-cols-1 min-[420px]:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-7 @[38rem]:grid-cols-2 @[38rem]:gap-x-6">
               {EXPENSE_CATEGORIES.map((cat) => (
-                <ChampUnite
+                <ChampMolette
                   key={cat.key}
                   id={`bf-${cat.key}`}
                   libelle={cat.label}
-                  unite="FCFA"
                   aide={cat.hint}
+                  echelle={MONTANT_MENSUEL}
                   valeur={expenses[cat.key]}
                   surChange={(brute) => setExpenses((prev) => ({ ...prev, [cat.key]: brute }))}
-                  placeholder={cat.placeholder}
-                  milliers
+                  placeholder={cat.placeholder.replace(/^Ex\s*:\s*/, '')}
                 />
               ))}
             </div>
           </div>
         </>
       }
+      barre={calc ? { libelle: 'Total dépenses', valeur: <Montant valeur={fmt(calc.totalDepenses)} /> } : null}
       vide={
         <EmptyState
           icon={Wallet}

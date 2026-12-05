@@ -13,7 +13,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { Calculator } from 'lucide-react';
-import { ChampUnite } from './ChampNombre';
+import { ChampMolette } from './molette/ChampMolette';
+import { DUREE_MOIS, MONTANT_EMPRUNT, TAUX } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
 import { lettreEmprunt } from '@/components/pdf/lettre';
@@ -23,9 +24,11 @@ function fmt(n: number): string {
 }
 
 export function SimulateurEmprunt() {
-  const [amount, setAmount] = useState<string>('');
-  const [rate, setRate] = useState<string>('');
-  const [duration, setDuration] = useState<string>('');
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
+  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  const [amount, setAmount] = useState<string>('5000000');
+  const [rate, setRate] = useState<string>('8');
+  const [duration, setDuration] = useState<string>('24');
 
   const numAmount = Number(amount) || 0;
   const numRate = Number(rate) || 0;
@@ -114,23 +117,21 @@ export function SimulateurEmprunt() {
 
   return (
     <MiseEnPageSimulateur
+      long
       formulaire={
         <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
           <h2 className="text-[15px] font-semibold text-[#111] mb-5">
             Paramètres de l&apos;emprunt
           </h2>
-          <div className="space-y-5">
-            <ChampUnite id="emprunt-montant" libelle="Montant" unite="FCFA" valeur={amount} surChange={setAmount} placeholder="Ex: 5 000 000" milliers />
-            {/* Taux et durée côte à côte, même sur téléphone : le résultat remonte. */}
-            {/* Sous 360 px (iPhone SE), la durée prend un peu plus de place : « Ex: 24 » y était rogné par « mois ». */}
-            <div className="grid grid-cols-2 max-[360px]:grid-cols-[5fr_6fr] gap-4">
-              <ChampUnite id="emprunt-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 8" decimales />
-              <ChampUnite id="emprunt-duree" libelle="Durée" unite="mois" valeur={duration} surChange={setDuration} placeholder="Ex: 24" />
-            </div>
+          <div className="space-y-7">
+            <ChampMolette id="emprunt-montant" libelle="Montant" echelle={MONTANT_EMPRUNT} valeur={amount} surChange={setAmount} placeholder="5 000 000" />
+            <ChampMolette id="emprunt-taux" libelle="Taux annuel" echelle={TAUX} valeur={rate} surChange={setRate} placeholder="8" />
+            <ChampMolette id="emprunt-duree" libelle="Durée" echelle={DUREE_MOIS} valeur={duration} surChange={setDuration} placeholder="24" />
           </div>
         </div>
       }
       vide={<EmptyState icon={Calculator} />}
+      barre={calc ? { libelle: 'Mensualité', valeur: <Montant valeur={fmt(calc.monthly)} /> } : null}
       resultat={
         calc ? (
           <BlocResultat

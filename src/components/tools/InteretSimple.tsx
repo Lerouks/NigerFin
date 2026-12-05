@@ -12,7 +12,8 @@ import { AutoAnalysis } from './AutoAnalysis';
 import { EmptyState } from './EmptyState';
 import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { Percent } from 'lucide-react';
-import { ChampUnite } from './ChampNombre';
+import { ChampMolette } from './molette/ChampMolette';
+import { CAPITAL, DUREE_ANS, TAUX } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
 import { lettreInteretsSimples } from '@/components/pdf/lettre';
@@ -22,9 +23,11 @@ function fmt(n: number): string {
 }
 
 export function InteretSimple() {
-  const [capital, setCapital] = useState<string>('');
-  const [rate, setRate] = useState<string>('');
-  const [years, setYears] = useState<string>('');
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
+  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  const [capital, setCapital] = useState<string>('1000000');
+  const [rate, setRate] = useState<string>('5');
+  const [years, setYears] = useState<string>('3');
 
   const numCapital = Number(capital) || 0;
   const numRate = Number(rate) || 0;
@@ -79,21 +82,21 @@ export function InteretSimple() {
 
   return (
     <MiseEnPageSimulateur
+      long
       formulaire={
         <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
           <h2 className="text-[15px] font-semibold text-[#111] mb-5">
             Paramètres du placement
           </h2>
-          <div className="space-y-5">
-            <ChampUnite id="is-capital" libelle="Capital" unite="FCFA" valeur={capital} surChange={setCapital} placeholder="Ex: 1 000 000" milliers />
-            <div className="grid grid-cols-2 gap-4">
-              <ChampUnite id="is-taux" libelle="Taux annuel" unite="%" valeur={rate} surChange={setRate} placeholder="Ex: 5" decimales />
-              <ChampUnite id="is-duree" libelle="Durée" unite="ans" valeur={years} surChange={setYears} placeholder="Ex: 3" decimales />
-            </div>
+          <div className="space-y-7">
+            <ChampMolette id="is-capital" libelle="Capital" echelle={CAPITAL} valeur={capital} surChange={setCapital} placeholder="1 000 000" />
+            <ChampMolette id="is-taux" libelle="Taux annuel" echelle={TAUX} valeur={rate} surChange={setRate} placeholder="5" />
+            <ChampMolette id="is-duree" libelle="Durée" echelle={DUREE_ANS} valeur={years} surChange={setYears} placeholder="3" />
           </div>
         </div>
       }
       vide={<EmptyState icon={Percent} message="Saisissez le capital, le taux et la durée pour voir les résultats." />}
+      barre={calc ? { libelle: 'Intérêts gagnés', valeur: <Montant valeur={fmt(calc.interest)} /> } : null}
       resultat={
         calc ? (
           <BlocResultat

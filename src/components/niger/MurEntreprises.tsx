@@ -14,33 +14,36 @@ export interface EntrepriseDuMur {
 
 /**
  * Classes de la dernière carte quand elle reste seule sur sa ligne (7
- * entreprises : 2 colonnes sur téléphone, 3 sur tablette). Elle prend alors
+ * entreprises : 2 colonnes de 640 à 767 px, 3 sur tablette). Elle prend alors
  * toute la ligne et passe en largeur : le logo à gauche, exactement de la
  * largeur d'une colonne du dessus, le texte à droite, aligné sur le texte de
- * la colonne voisine. Le mur ne finit plus sur une case vide.
+ * la colonne voisine. Le mur ne finit plus sur une case vide. Sur téléphone,
+ * une seule colonne : elle reste en hauteur, comme les autres.
  *
  * Largeur du logo = une colonne, moins un pixel de bordure :
  * (largeur de la carte - (colonnes - 1) × écart) / colonnes - 1 px, la carte
- * mesurant 100 % + ses deux bordures. Écarts : 10 px sur téléphone, 14 px
- * au-delà. Retrait du texte = écart + bordure + marge habituelle (14 ou
- * 18 px). Les noms de classes sont écrits en entier pour que Tailwind les voie.
+ * mesurant 100 % + ses deux bordures. Écart : 14 px dès 640 px. Retrait du
+ * texte = écart + bordure + marge habituelle (18 px). Les noms de classes
+ * sont écrits en entier pour que Tailwind les voie.
  */
 function classesDerniereCarte(nombre: number) {
-  const seule = { telephone: nombre % 2 === 1, tablette: nombre % 3 === 1, ordinateur: nombre % 4 === 1 };
+  const seule = { deuxColonnes: nombre % 2 === 1, tablette: nombre % 3 === 1, ordinateur: nombre % 4 === 1 };
   const ligne = [
-    seule.telephone ? 'col-span-2' : '',
+    seule.deuxColonnes ? 'sm:col-span-2' : '',
     seule.tablette ? 'md:col-span-3' : 'md:col-span-1',
     seule.ordinateur ? 'lg:col-span-4' : 'lg:col-span-1',
   ];
   const carte = [
-    seule.telephone ? 'flex-row' : 'flex-col',
+    'flex-col',
+    seule.deuxColonnes ? 'sm:flex-row' : '',
     seule.tablette ? 'md:flex-row' : 'md:flex-col',
     seule.ordinateur ? 'lg:flex-row' : 'lg:flex-col',
   ];
   const logo = [
-    seule.telephone
-      ? 'min-h-[104px] w-[calc(50%_-_5px)] shrink-0 border-r sm:min-h-[150px] sm:w-[calc(50%_-_7px)]'
-      : 'h-[104px] border-b sm:h-[150px]',
+    'h-[104px] border-b',
+    seule.deuxColonnes
+      ? 'sm:h-auto sm:min-h-[150px] sm:w-[calc(50%_-_7px)] sm:shrink-0 sm:border-b-0 sm:border-r'
+      : 'sm:h-[150px]',
     seule.tablette
       ? 'md:h-auto md:min-h-[150px] md:w-[calc((100%_-_26px)/3_-_1px)] md:shrink-0 md:border-b-0 md:border-r'
       : 'md:h-[150px] md:w-auto md:border-b md:border-r-0',
@@ -49,7 +52,8 @@ function classesDerniereCarte(nombre: number) {
       : 'lg:h-[150px] lg:w-auto lg:border-b lg:border-r-0',
   ];
   const texte = [
-    seule.telephone ? 'pl-[25px] sm:pl-[33px]' : 'pl-3.5 sm:pl-[18px]',
+    'pl-3.5',
+    seule.deuxColonnes ? 'sm:pl-[33px]' : 'sm:pl-[18px]',
     seule.tablette ? 'md:pl-[33px]' : 'md:pl-[18px]',
     seule.ordinateur ? 'lg:pl-[33px]' : 'lg:pl-[18px]',
   ];
@@ -66,13 +70,18 @@ const CARTE_EN_HAUTEUR = {
 /**
  * Le mur de logos de la page Niger (maquette B, 24/11/2026) : un grand logo,
  * ce que fait l'entreprise en une ligne, son secteur, sa ville et son année.
- * Chaque carte mène à la fiche. Deux colonnes sur téléphone, trois sur
- * tablette, quatre sur ordinateur.
+ * Chaque carte mène à la fiche. Une colonne sur téléphone, deux de 640 à
+ * 767 px, trois sur tablette, quatre sur ordinateur.
+ *
+ * Une seule colonne sous 640 px depuis le 05/12/2026 (« oui » de Raouf sur la
+ * planche avant et après) : à deux colonnes, les phrases des cartes se
+ * coupaient (« L'électricité » puis « du pays », « Électricité · » puis
+ * « Niamey ») et la date passait sous la ville.
  */
 export function MurEntreprises({ entreprises }: { entreprises: EntrepriseDuMur[] }) {
   const derniere = classesDerniereCarte(entreprises.length);
   return (
-    <ul className="mt-7 grid grid-cols-2 gap-2.5 sm:gap-3.5 md:grid-cols-3 lg:grid-cols-4">
+    <ul className="mt-7 grid grid-cols-1 gap-2.5 sm:grid-cols-2 sm:gap-3.5 md:grid-cols-3 lg:grid-cols-4">
       {entreprises.map((e, i) => {
         const forme = i === entreprises.length - 1 ? derniere : CARTE_EN_HAUTEUR;
         return (
@@ -90,7 +99,7 @@ export function MurEntreprises({ entreprises }: { entreprises: EntrepriseDuMur[]
                       src={e.logo}
                       alt={`Logo ${e.nom}`}
                       fill
-                      sizes="(max-width: 640px) 40vw, 260px"
+                      sizes="(max-width: 639px) 70vw, 260px"
                       className="object-contain"
                     />
                   </span>
@@ -111,7 +120,7 @@ export function MurEntreprises({ entreprises }: { entreprises: EntrepriseDuMur[]
                     {typographieFr(e.ligne)}
                   </span>
                 ) : null}
-                <span className="mt-auto flex flex-col gap-0.5 pt-3 text-[12px] text-gray-500 sm:flex-row sm:justify-between sm:text-[12.5px]">
+                <span className="mt-auto flex justify-between gap-0.5 pt-3 text-[12px] text-gray-500 sm:text-[12.5px]">
                   <span>
                     {/* Le point reste collé au secteur : une ligne ne commence jamais par « · ». */}
                     <span className="whitespace-nowrap">

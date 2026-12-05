@@ -48,9 +48,28 @@ describe('défauts repérés', () => {
   });
 
   it('pronom sujet ou mot de la liste de Raouf en fin de ligne', () => {
-    for (const mot of ['il', 'peut', 'donc']) {
+    for (const mot of ['il', 'peut', 'donc', 'vous', 'votre', 'chaque', 'contre']) {
       const p = paragraphe(['a1', 'b2', 'c3', mot, 'e5', 'f6', 'g7', 'h8']);
       expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);
+    }
+  });
+
+  // Une phrase courte (moins de huit mots) qui passe sur deux lignes : « tableaux. »
+  // seul sous « Le business plan finit par trois », iPhone SE, 05/12/2026.
+  it('phrase courte : un mot seul en dernière ligne', () => {
+    const p = paragraphe(['a1', 'b2', 'c3', 'd4', 'e5']);
+    expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);
+  });
+
+  it('phrase courte : dernière ligne plus courte que la moitié de la première', () => {
+    const p = paragraphe(['a1', 'b2', 'c3', 'd4', 'e5', 'f6']);
+    expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);
+  });
+
+  it('phrase courte bien coupée ou tenant sur une ligne : rien à redire', () => {
+    for (const textes of [['a1', 'b2', 'c3', 'd4', 'e5', 'f6', 'g7'], ['a1', 'b2', 'c3']]) {
+      const p = paragraphe(textes);
+      expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(0);
     }
   });
 });
@@ -71,6 +90,25 @@ describe('recherche des soudures', () => {
     const mise = disposer(p, colles);
     expect(noter(p.mots, mise, LARGEUR, colles.length).durs).toBe(0);
     expect(mise.ligneDe[3]).toBe(1);
+  });
+
+  it('fait descendre un mot de plus sous une phrase courte', () => {
+    const p = paragraphe(['a1', 'b2', 'c3', 'd4', 'e5']);
+    const [colles = []] = chercher(p.mots, p.espaces, LARGEUR, 0.3, 10);
+    const mise = disposer(p, colles);
+    expect(noter(p.mots, mise, LARGEUR, colles.length).durs).toBe(0);
+    expect(mise.ligneDe).toEqual([0, 0, 0, 1, 1]);
+  });
+
+  // « Un fonds de placement / collectif » : la seule coupure juste laisse une
+  // première ligne courte (« Un fonds / de placement collectif »), permise dans un bloc court.
+  it('phrase courte : accepte une première ligne courte pour ne pas laisser un mot seul', () => {
+    const p = paragraphe(['a1', 'b2', 'c3', 'd4', 'e5'], [1, 3]);
+    expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);
+    const [colles = []] = chercher(p.mots, p.espaces, LARGEUR, 0.3, 10);
+    const mise = disposer(p, colles);
+    expect(noter(p.mots, mise, LARGEUR, colles.length).durs).toBe(0);
+    expect(mise.ligneDe).toEqual([0, 0, 1, 1, 1]);
   });
 
   it('ne touche à rien quand le paragraphe est déjà juste', () => {

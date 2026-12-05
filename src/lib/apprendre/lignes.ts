@@ -24,7 +24,20 @@ const OUTILS = new Set(MOTS_OUTILS);
  * (des blocs trop longs) : les pronoms sujets, séparés de leur verbe, et la
  * liste de Raouf (« moins, dans, pour, avec, entre, aussi, donc, bien, doit, peut »).
  */
-const FIN_INTERDITE = new Set(['il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut']);
+const FIN_INTERDITE = new Set([
+  'il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut',
+  // Ajoutés le 05/12/2026, vus en fin de ligne sur iPhone (« si vous / décédez »,
+  // « mettent votre / argent », « vaut chaque / jeton », « taux contre / une somme ») :
+  // les autres pronoms, déterminants, prépositions, liens et adverbes de degré.
+  // Ici seulement : la liste soudée partout (typographie-fr) sert aussi aux simulateurs.
+  'je', 'tu', 'nous', 'vous',
+  'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'notre', 'votre',
+  'chaque', 'plusieurs', 'quelques', 'aucun', 'aucune', 'certains', 'certaines', 'quel', 'quelle', 'quels', 'quelles',
+  'après', 'avant', 'contre', 'depuis', 'pendant', 'parmi', 'durant', 'malgré', 'dès', 'envers', 'hors', 'via',
+  'jusqu’à', 'jusqu’au', "jusqu'à", "jusqu'au",
+  'car', 'comme', 'dont', 'où', 'quand', 'lorsque', 'puisque',
+  'plus', 'très', 'trop', 'assez',
+]);
 
 /** Un mot tel qu'il se coupe, avec sa position horizontale à l'écran. */
 export interface MotMesure {
@@ -107,19 +120,38 @@ export function noter(
     note += 100000;
     durs += 1;
   }
+  const reels = mots.filter((_, j) => vrai(j)).length;
+  const enDerniere = n >= 2 ? parLigne[n - 1]!.filter(vrai).length : 0;
   // Dernière ligne de un à trois mots, dans un bloc d'au moins huit mots (ou la
   // dernière phrase d'un paragraphe qui en compte huit : sa fin est celle du paragraphe).
-  if (n >= 2 && (finDeParagraphe || mots.filter((_, j) => vrai(j)).length >= 8) && parLigne[n - 1]!.filter(vrai).length <= 3) {
+  if (n >= 2 && (finDeParagraphe || reels >= 8) && enDerniere <= 3) {
     note += 1000;
     durs += 1;
+  } else if (n >= 2 && reels < 8) {
+    // Bloc court (phrase en gras, réponse de quiz) coupé en deux sur un écran
+    // étroit : jamais un mot seul dessous, et une dernière ligne d'au moins la
+    // moitié de la plus longue. Vu le 05/12/2026 sur iPhone SE : « tableaux. »
+    // seul sous « Le business plan finit par trois ».
+    if (enDerniere <= 1 || mise.largeurs[n - 1]! < Math.max(...mise.largeurs) / 2) {
+      note += 1000;
+      durs += 1;
+    }
   }
   for (let i = 0; i < n - 1; i += 1) {
-    // Ligne creuse : moins de la moitié de la colonne est un trou.
     const part = Math.min(mise.largeurs[i]! / largeur, 1);
-    if (part < 0.35) note += 1200;
-    else if (part < 0.5) note += 400;
-    else if (part < 0.62) note += 40;
-    if (part < 0.5) durs += 1;
+    if (reels < 8) {
+      // Bloc court : une première ligne courte n'y creuse pas de trou, c'est
+      // souvent la seule coupure juste (« Un fonds / de placement collectif »).
+      // Elle coûte seulement, pour préférer des lignes égales quand c'est possible.
+      if (part < 0.5) note += 150;
+      if (parLigne[i]!.filter(vrai).length <= 1) note += 300;
+    } else {
+      // Ligne creuse : moins de la moitié de la colonne est un trou.
+      if (part < 0.35) note += 1200;
+      else if (part < 0.5) note += 400;
+      else if (part < 0.62) note += 40;
+      if (part < 0.5) durs += 1;
+    }
     note += 20 * (1 - part) ** 2;
     // Début de phrase : un à trois mots laissés en bout de ligne, la phrase continuant dessous.
     const idx = parLigne[i]!;

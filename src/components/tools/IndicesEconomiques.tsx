@@ -7,6 +7,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { useNigerMacro } from '@/hooks/useNigerMacro';
 import { MacroIndicatorsBlock } from '@/components/MacroIndicatorsBlock';
 import { NIGER_MACRO_INDICATORS, INS_LAST_UPDATE } from '@/data/ins-indicators';
+import { pibAvecChiffreIns } from '@/lib/pib-niger-ins';
 import { ESPACE_FINE, graduationFr, nombreFr, pourcentFr, variationFr } from './format';
 
 /**
@@ -79,10 +80,12 @@ export function IndicesEconomiques() {
     const imf = macroData.imf;
     const list: Indicator[] = [];
 
-    // ── PIB en francs CFA, publié tel quel par la Banque mondiale ──
+    // ── PIB en francs CFA : la série de la Banque mondiale, sauf 2025, où le
+    // chiffre de l'INS fait foi (12 354 milliards, choix de Raouf du
+    // 05/12/2026 ; la Banque mondiale estimait 12 597 milliards).
     // Avant le 30/11/2026 : dollars × 655,957 (parité de l'euro, pas du
-    // dollar), soit 14 199 milliards pour 2025 au lieu de 12 597.
-    const gdpFcfa = wb.gdpFcfa ?? [];
+    // dollar), soit 14 199 milliards pour 2025.
+    const gdpFcfa = pibAvecChiffreIns(wb.gdpFcfa ?? []);
     const latestGDP = latestValue(gdpFcfa);
     if (latestGDP && latestGDP.value !== null) {
       const gdpBillionFCFA = Math.round(latestGDP.value / 1e9);
@@ -330,7 +333,11 @@ export function IndicesEconomiques() {
 
       <div className="flex items-center justify-between flex-wrap gap-2">
         <p className="text-[12px] text-gray-600">
-          Sources : Banque mondiale, FMI. PIB en francs CFA courants, tel que publié par la Banque mondiale.
+          {/* Des groupes qui ne se coupent pas : aucune ligne ne finit sur deux ou trois mots. */}
+          <span className="whitespace-nowrap">Sources : Banque mondiale et FMI,</span>{' '}
+          <span className="whitespace-nowrap">sauf le PIB de 2025,</span>{' '}
+          <span className="whitespace-nowrap">publié par l’INS en avril 2026.</span>{' '}
+          <span className="whitespace-nowrap">PIB en francs CFA courants.</span>
         </p>
         {lastUpdated && (
           <p className="text-[12px] text-gray-600">

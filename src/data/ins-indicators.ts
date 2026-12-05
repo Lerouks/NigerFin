@@ -199,5 +199,21 @@ export const FOOD_PRICES_2025: MacroIndicator[] = [
   },
 ];
 
+/**
+ * PIB nominal du Niger publié par l'INS, en francs CFA : 12 354 116 millions
+ * pour 2025 (Comptes économiques de la Nation rapides 2025, avril 2026,
+ * tableau « PIB nominal »). La page Niger affiche le même chiffre
+ * (src/data/niger-chiffres.ts).
+ *
+ * Indices économiques le met à la place de l'estimation de la Banque mondiale
+ * pour la même année (12 597 milliards), choix de Raouf du 05/12/2026. Les
+ * années précédentes sont identiques dans les deux sources : 11 963 063
+ * millions pour 2024.
+ */
+export const INS_PIB_NOMINAL = {
+  annee: 2025,
+  fcfa: 12_354_116 * 1_000_000,
+} as const;
+
 export const INS_LAST_UPDATE = 'Avril 2026';
 export const INS_SOURCE_LINK = 'https://www.stat-niger.org';

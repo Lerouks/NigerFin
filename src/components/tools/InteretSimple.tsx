@@ -16,7 +16,7 @@ import { ChampMolette } from './molette/ChampMolette';
 import { CAPITAL, DUREE_ANS, TAUX } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
-import { lettreInteretsSimples } from '@/components/pdf/lettre';
+import { lettreInteretsSimples, tableauInteretsSimples } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -127,7 +127,7 @@ export function InteretSimple() {
               <AutoAnalysis paragraphs={analysis} />
               <PdfDownloadButton
                 hasResults={!!calc}
-                options={{
+                options={() => ({
                   title: 'Intérêt Simple',
                   lettre: lettreInteretsSimples({ capital: numCapital, taux: numRate, annees: numYears }),
                   params: [
@@ -140,11 +140,8 @@ export function InteretSimple() {
                     { label: 'Montant total', value: `${fmt(calc.total)} FCFA` },
                     { label: 'Intérêt annuel', value: `${fmt(calc.annualInterest)} FCFA` },
                   ],
-                  table: {
-                    head: ['Année', 'Capital', 'Intérêts cumulés'],
-                    body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
-                  },
-                }}
+                  table: tableauInteretsSimples(numCapital, numRate, numYears),
+                })}
               />
             </div>
           </div>

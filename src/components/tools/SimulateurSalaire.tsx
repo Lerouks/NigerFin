@@ -10,7 +10,7 @@ import { pourcentFr, tauxSaisiFr } from './format';
 import { paragrapheFr } from '@/lib/typographie-fr';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
-import { lettreSalaire } from '@/components/pdf/lettre';
+import { brutsVoisins, lettreSalaire } from '@/components/pdf/lettre';
 
 /* ─── ITS brackets (Art. 150 nouveau, Ord. N°2025-44) ─── */
 const ITS_BRACKETS = [
@@ -653,9 +653,13 @@ export default function SimulateurSalaireNiger() {
       {(
         <PdfDownloadButton
           hasResults={!!c}
-          options={{
+          options={() => ({
             title: 'Simulateur Salaire Niger',
-            lettre: lettreSalaire(c, mode, compute(c.brut, 1, taux).its),
+            lettre: lettreSalaire(c, mode, compute(c.brut, 1, taux).its, {
+              // Le même calcul, inchangé, refait pour chaque nombre de charges et pour d'autres bruts (tableaux de la page 2).
+              parCharges: mode === 'salarie' ? [0, 1, 2, 3, 4, 5, 6, 7].map((n) => compute(c.brut, n, taux)) : undefined,
+              parBrut: mode === 'employeur' ? brutsVoisins(c.brut).map((b) => compute(b, c.charges, taux)) : undefined,
+            }),
             params: [
               { label: 'Salaire brut mensuel', value: `${fmt(c.brut)} FCFA` },
               { label: 'Charges de famille', value: `${c.charges} (abattement ${pourcentFr(c.tauxCharges * 100, 0)})` },
@@ -665,13 +669,13 @@ export default function SimulateurSalaireNiger() {
             ],
             results: mode === 'salarie'
               ? [
-                  { label: 'Salaire NET perçu', value: `${fmt(c.salaireNet)} FCFA` },
+                  { label: 'Salaire net perçu', value: `${fmt(c.salaireNet)} FCFA` },
                   ...(c.charges > 0 ? [{ label: `Abattement charges (${pourcentFr(c.tauxCharges * 100, 0)})`, value: `- ${fmt(c.abattementCharges)} FCFA` }] : []),
                   { label: 'Base imposable ITS', value: `${fmt(c.baseITS)} FCFA` },
                   { label: 'ITS retenu', value: `${fmt(c.its)} FCFA` },
                   { label: 'CNSS salarié', value: `${fmt(c.cnssSal)} FCFA` },
                   { label: 'INAM salarié', value: `${fmt(c.inamSal)} FCFA` },
-                  { label: 'Taux effectif', value: pourcentFr(c.tauxEffectif, 2) },
+                  { label: 'Taux effectif de prélèvement', value: pourcentFr(c.tauxEffectif, 2) },
                   { label: 'Net annuel', value: `${fmt(c.salaireNet * 12)} FCFA` },
                   { label: 'ITS annuel', value: `${fmt(c.its * 12)} FCFA` },
                 ]
@@ -680,7 +684,7 @@ export default function SimulateurSalaireNiger() {
                   { label: 'Charges patronales', value: `${fmt(c.chargesPat)} FCFA` },
                   { label: 'CNSS patronal', value: `${fmt(c.cnssPat)} FCFA` },
                   { label: 'INAM patronal', value: `${fmt(c.inamPat)} FCFA` },
-                  { label: 'Surcoût / brut', value: pourcentFr(c.surcout, 2) },
+                  { label: 'Surcoût par rapport au brut', value: pourcentFr(c.surcout, 2) },
                   { label: 'Coût total annuel', value: `${fmt(c.coutTotal * 12)} FCFA` },
                 ],
             table: mode === 'salarie'
@@ -696,7 +700,7 @@ export default function SimulateurSalaireNiger() {
                     ]),
                 }
               : undefined,
-          }}
+          })}
         />
       )}
 

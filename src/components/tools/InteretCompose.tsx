@@ -16,7 +16,7 @@ import { ChampMolette } from './molette/ChampMolette';
 import { CAPITAL, DUREE_ANS, MONTANT_MENSUEL, TAUX } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { pourcentFr, tauxSaisiFr } from './format';
-import { lettreInteretsComposes } from '@/components/pdf/lettre';
+import { lettreInteretsComposes, tableauInteretsComposes } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
   return Math.round(n).toLocaleString('fr-FR');
@@ -253,7 +253,7 @@ export function InteretCompose() {
               <AutoAnalysis paragraphs={analysis} />
               <PdfDownloadButton
                 hasResults={!!calc}
-                options={{
+                options={() => ({
                   title: 'Intérêt Composé',
                   lettre: lettreInteretsComposes({ capital: numCapital, taux: numRate, annees: numYears, parAn: compoundsPerYear, versement: hasContrib ? numContrib : 0, frequence: hasContrib ? contribFrequency : 0 }),
                   params: [
@@ -277,15 +277,12 @@ export function InteretCompose() {
                           { label: 'Total investi', value: `${fmt(calc.totalInvested)} FCFA` },
                         ]
                       : [
-                          { label: 'Intérêts simples (comparaison)', value: `${fmt(calc.simpleInterest)} FCFA` },
-                          { label: 'Bonus capitalisation', value: `+${fmt(calc.bonus)} FCFA` },
+                          { label: 'Intérêts simples, pour comparer', value: `${fmt(calc.simpleInterest)} FCFA` },
+                          { label: 'Gain sur les intérêts simples', value: `${fmt(calc.bonus)} FCFA` },
                         ]),
                   ],
-                  table: {
-                    head: ['Année', 'Valeur du capital', 'Intérêts cumulés'],
-                    body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
-                  },
-                }}
+                  table: tableauInteretsComposes(numCapital, numRate, numYears, compoundsPerYear, hasContrib ? numContrib : 0, hasContrib ? contribFrequency : 0),
+                })}
               />
             </div>
           </div>

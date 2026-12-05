@@ -157,7 +157,7 @@ export function SimulateurEmprunt() {
               <AutoAnalysis paragraphs={analysis} />
               <PdfDownloadButton
                 hasResults={!!calc}
-                options={{
+                options={() => ({
                   title: "Simulateur d'Emprunt",
                   lettre: lettreEmprunt({ capital: numAmount, taux: numRate, mois: numDuration }),
                   params: [
@@ -166,15 +166,11 @@ export function SimulateurEmprunt() {
                     { label: 'Durée', value: `${numDuration} mois` },
                   ],
                   results: [
-                    { label: 'Mensualité estimée', value: `${fmt(calc.monthly)} FCFA` },
+                    { label: 'Mensualité', value: `${fmt(calc.monthly)} FCFA` },
                     { label: 'Coût total du crédit', value: `${fmt(calc.totalCost)} FCFA` },
                     { label: 'Total des intérêts', value: `${fmt(calc.totalInterest)} FCFA` },
                   ],
-                  table: {
-                    head: ['Mois', 'Capital restant', 'Intérêts cumulés'],
-                    body: calc.schedule.map((row) => [row.label, `${fmt(row.capitalRestant)} FCFA`, `${fmt(row.interetsCumules)} FCFA`]),
-                  },
-                }}
+                })}
               />
             </div>
           </div>

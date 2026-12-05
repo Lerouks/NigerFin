@@ -17,7 +17,11 @@ function extractToolSlug(pathname: string | null): string {
 }
 
 interface PdfDownloadButtonProps {
-  options: PdfExportOptions;
+  /**
+   * Contenu du PDF. Une fonction est appelée au clic seulement : la lettre et
+   * l'échéancier ne sont pas recalculés à chaque mouvement de la molette.
+   */
+  options: PdfExportOptions | (() => PdfExportOptions);
   hasResults: boolean;
 }
 
@@ -39,18 +43,19 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
     setError(null);
 
     try {
+      const o = typeof options === 'function' ? options() : options;
       // Verification Premium + generation reference stable + persistance DB
       const res = await fetch('/api/tools/pdf-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           toolSlug,
-          title: options.title,
-          eyebrow: options.eyebrow,
-          params: options.params,
-          results: options.results,
-          table: options.table,
-          recommendations: options.recommendations,
+          title: o.title,
+          eyebrow: o.eyebrow,
+          params: o.params,
+          results: o.results,
+          table: o.table ? { head: o.table.head, body: o.table.body } : undefined,
+          recommendations: o.recommendations,
         }),
       });
       if (res.status === 401) {
@@ -74,7 +79,7 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
       };
 
       await generate({
-        ...options,
+        ...o,
         slug: toolSlug,
         reference: payload.reference,
         recipientCivility: payload.recipientCivility ?? null,

@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback } from 'react';
-import type { LettrePdf } from '@/components/pdf/lettre';
+import type { LettrePdf, TableauPdf } from '@/components/pdf/lettre';
 import { premierDuMois } from '@/lib/typographie-fr';
 
 /**
@@ -41,7 +41,8 @@ export interface PdfExportOptions {
   eyebrow?: string;
   params: { label: string; value: string }[];
   results: { label: string; value: string }[];
-  table?: { head: string[]; body: (string | number)[][] };
+  /** Tableau de la page 2 ; seuls `head` et `body` partent au serveur avec la demande de référence. */
+  table?: TableauPdf;
   recommendations?: string[];
   /** Phrase, chiffres, graphique et points à retenir de la page 1 (src/components/pdf/lettre.ts). */
   lettre?: LettrePdf;

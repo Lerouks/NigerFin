@@ -333,7 +333,7 @@ export function BudgetFamilial() {
 
           <PdfDownloadButton
             hasResults={!!calc}
-            options={{
+            options={() => ({
               title: 'Simulation de Budget Familial',
               lettre: lettreBudget({ revenus: numRevenus, depenses: calc.totalDepenses, parts: calc.shares, reperes: BENCHMARKS, parPersonneParJour: calc.perPersonDaily }),
               params: [
@@ -349,28 +349,28 @@ export function BudgetFamilial() {
               results: [
                 { label: 'Total des dépenses', value: `${fmt(calc.totalDepenses)} FCFA` },
                 {
-                  label: calc.reste >= 0 ? 'Reste mensuel (épargne potentielle)' : 'Déficit mensuel',
-                  value: `${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)} FCFA`,
+                  label: calc.reste >= 0 ? 'Reste à épargner' : 'Déficit mensuel',
+                  value: `${fmt(Math.abs(calc.reste))} FCFA`,
                 },
-                { label: "Taux d'épargne", value: pourcentFr(calc.tauxEpargne, 1) },
+                { label: 'Taux d’épargne', value: pourcentFr(calc.tauxEpargne, 1) },
                 ...(calc.perPersonDaily !== null
-                  ? [{ label: 'Dépense / personne / jour', value: `${fmt(calc.perPersonDaily)} FCFA` }]
+                  ? [{ label: 'Dépense par personne et par jour', value: `${fmt(calc.perPersonDaily)} FCFA` }]
                   : []),
               ],
               table: {
-                head: ['Poste', 'Montant', '% des revenus', 'Repère sain'],
+                head: ['Poste', 'Montant', 'Part du revenu', 'Fourchette de repère'],
                 body: EXPENSE_CATEGORIES.map((cat) => {
                   const benchmark = BENCHMARKS[cat.key];
                   return [
                     cat.label,
                     `${fmt(numExpenses[cat.key])} FCFA`,
-                    pourcentFr(calc.shares[cat.key], 1),
+                    pourcentFr(calc.shares[cat.key], 0),
                     `${benchmark.min}-${benchmark.max === Infinity ? '∞' : benchmark.max}${ESPACE_FINE}%`,
                   ];
                 }),
               },
               recommendations,
-            }}
+            })}
           />
           </>
         ) : null

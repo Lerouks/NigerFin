@@ -2,20 +2,31 @@ import { describe, expect, it } from 'vitest';
 import { compute } from '@/components/tools/SimulateurSalaire';
 import { decidePorte } from '@/lib/pre-lancement';
 import {
+  amortissement,
+  axeColonnes,
   axeHorizontal,
+  brutsVoisins,
+  echeancierEmprunt,
   lettreBudget,
   lettreEmprunt,
   lettreInteretsComposes,
   lettreInteretsSimples,
   lettreSalaire,
+  montantLisible,
   PROTECTION,
   propre,
+  tableauInteretsComposes,
+  tableauInteretsSimples,
 } from '@/components/pdf/lettre';
 
 /**
  * Phrases du PDF des simulateurs (maquette B « La lettre »), validées par Raouf
  * le 01/12/2026 sur ces exemples exacts. Les nombres s'écrivent avec des fines
- * insécables ; on les compare ici avec des espaces ordinaires.
+ * insécables ; on les compare ici avec des espaces ordinaires. Le 05/12/2026
+ * (« Peaufiner La lettre »), quatre chiffres de la page 1 prennent le nom et
+ * l'écriture de la page du simulateur : « Total investi », « Taux effectif de
+ * prélèvement 19,25 % », « Surcoût par rapport au brut 23,90 % » et « Taux
+ * d'épargne 12,0 % », écrits de même dans les phrases.
  */
 const texte = (s: string) => s.replace(/[\u202f\u00a0]/g, ' ');
 const tout = (l: { phrase: string; chiffres: { label: string; value: string }[]; retenir: string[] }) => ({
@@ -93,7 +104,7 @@ describe('PDF des simulateurs : phrases validées', () => {
       tout(lettreInteretsComposes({ capital: 100_000, taux: 7, annees: 20, parAn: 12, versement: 50_000, frequence: 12 })),
     ).toEqual({
       phrase: 'Avec 100 000 FCFA au départ et 50 000 FCFA par mois, l’épargne atteint 26 450 207 FCFA en 20 ans, à 7 %.',
-      chiffres: ['Montant final : 26 450 207 FCFA', 'Total versé : 12 100 000 FCFA', 'Intérêts générés : 14 350 207 FCFA'],
+      chiffres: ['Montant final : 26 450 207 FCFA', 'Total investi : 12 100 000 FCFA', 'Intérêts générés : 14 350 207 FCFA'],
       retenir: [
         'Les intérêts font 54,3 % de la somme finale.',
         'En 25 ans, la même épargne atteindrait 41 076 126 FCFA.',
@@ -106,7 +117,7 @@ describe('PDF des simulateurs : phrases validées', () => {
     const c = compute(300_000, 0);
     expect(tout(lettreSalaire(c, 'salarie', compute(300_000, 1).its))).toEqual({
       phrase: 'Sur un salaire brut de 300 000 FCFA, il reste 242 250 FCFA nets chaque mois.',
-      chiffres: ['Salaire net perçu : 242 250 FCFA', 'ITS retenu : 34 500 FCFA', 'Taux effectif de retenue : 19,3 %'],
+      chiffres: ['Salaire net perçu : 242 250 FCFA', 'ITS retenu : 34 500 FCFA', 'Taux effectif de prélèvement : 19,25 %'],
       retenir: [
         'L’ITS retient 34 500 FCFA, soit 11,5 % du salaire brut.',
         'Chaque taux ne s’applique qu’à sa tranche : la dernière tranche atteinte ici est taxée à 25 %.',
@@ -115,9 +126,9 @@ describe('PDF des simulateurs : phrases validées', () => {
     });
     expect(tout(lettreSalaire(c, 'employeur', 0))).toEqual({
       phrase: 'Un salaire brut de 300 000 FCFA coûte 371 700 FCFA par mois à l’employeur.',
-      chiffres: ['Coût total employeur : 371 700 FCFA', 'Charges patronales : 71 700 FCFA', 'Surcoût sur le brut : 23,9 %'],
+      chiffres: ['Coût total employeur : 371 700 FCFA', 'Charges patronales : 71 700 FCFA', 'Surcoût par rapport au brut : 23,90 %'],
       retenir: [
-        'Les charges patronales ajoutent 71 700 FCFA au salaire brut, soit 23,9 %.',
+        'Les charges patronales ajoutent 71 700 FCFA au salaire brut, soit 23,90 %.',
         'Sur un an, le poste coûte 4 460 400 FCFA.',
         'Le salarié touche 242 250 FCFA nets par mois.',
       ],
@@ -130,11 +141,11 @@ describe('PDF des simulateurs : phrases validées', () => {
     const parts = { alimentation: 32, logement: 20, transport: 10, scolarite: 12, sante: 6, autres: 8 };
     expect(tout(lettreBudget({ revenus: 250_000, depenses: 220_000, parts, reperes: REPERES, parPersonneParJour: 220_000 / 5 / 30 }))).toEqual({
       phrase: 'Avec 250 000 FCFA de revenu et 220 000 FCFA de dépenses, il reste 30 000 FCFA à épargner chaque mois.',
-      chiffres: ['Reste à épargner : 30 000 FCFA', 'Taux d’épargne : 12 %', 'Dépense par personne et par jour : 1 467 FCFA'],
+      chiffres: ['Reste à épargner : 30 000 FCFA', 'Taux d’épargne : 12,0 %', 'Dépense par personne et par jour : 1 467 FCFA'],
       retenir: [
         'Le premier poste est l’alimentation, avec 32 % du revenu.',
         'L’alimentation reste sous sa fourchette de repère, de 35 à 50 %.',
-        'Le taux d’épargne de 12 % atteint l’objectif de 10 % que vise le simulateur.',
+        'Le taux d’épargne de 12,0 % atteint l’objectif de 10 % que vise le simulateur.',
       ],
     });
     const deficit = lettreBudget({ revenus: 200_000, depenses: 230_000, parts: { ...parts, logement: 30 }, reperes: REPERES, parPersonneParJour: null });
@@ -159,10 +170,95 @@ describe('PDF des simulateurs : phrases validées', () => {
       lettreSalaire(compute(300_000, 0), 'salarie', compute(300_000, 1).its),
       lettreBudget({ revenus: 250_000, depenses: 220_000, parts: { alimentation: 32, logement: 20, transport: 10, scolarite: 12, sante: 6, autres: 8 }, reperes: REPERES, parPersonneParJour: 1467 }),
     ]
-      .flatMap((l) => [l.phrase, ...l.retenir, l.methode, l.sources])
+      .flatMap((l) => [
+        l.phrase,
+        ...l.retenir,
+        l.methode,
+        l.sources,
+        ...(l.grilles ?? []).flatMap((g) => [g.titre, g.note, ...g.entetes]),
+        l.annexe?.titre ?? '',
+        l.annexe?.note ?? '',
+      ])
       .concat(PROTECTION)
       .join(' ');
     expect(toutes).not.toMatch(/\bselon\b|d’après|[\u2014\u2013]|'|\b(tu|toi|ton|ta|tes)\b/i);
+  });
+
+  it('l’échéancier de l’emprunt : chaque mois, et il solde le crédit', () => {
+    const { mensualite, lignes } = amortissement(5_000_000, 8, 24);
+    expect(lignes).toHaveLength(24);
+    expect(lignes.reduce((s, l) => s + l.capital, 0)).toBeCloseTo(5_000_000, 3);
+    expect(lignes.reduce((s, l) => s + l.interets, 0)).toBeCloseTo(mensualite * 24 - 5_000_000, 3);
+    expect(Math.abs(lignes[23]!.restant)).toBeLessThan(0.01);
+
+    const mois = echeancierEmprunt(5_000_000, 8, 24);
+    expect(mois.head).toEqual(['Mois', 'Mensualité', 'Intérêts', 'Capital remboursé', 'Capital restant dû']);
+    expect(mois.body).toHaveLength(24);
+    expect(mois.body[0]!.map((c) => texte(String(c)))).toEqual(['1', '226 136', '33 333', '192 803', '4 807 197']);
+    expect(texte(String(mois.body[23]![4]))).toBe('0');
+    expect(mois.separateur).toBe(12);
+
+    // Trente ans, la fin de la molette : encore mois par mois ; au-delà, une ligne par année.
+    expect(echeancierEmprunt(20_000_000, 9, 360).body).toHaveLength(360);
+    const long = echeancierEmprunt(20_000_000, 9, 400);
+    expect(long.head[0]).toBe('Année');
+    expect(long.body).toHaveLength(34);
+
+    const lettre = lettreEmprunt({ capital: 5_000_000, taux: 8, mois: 24 });
+    expect(lettre.annexe?.body).toHaveLength(24);
+    expect(lettre.graphique?.type).toBe('colonnes');
+  });
+
+  it('les tableaux « pour d’autres réglages » contiennent la simulation du document', () => {
+    const emprunt = lettreEmprunt({ capital: 5_000_000, taux: 8, mois: 24 });
+    const [mensualites, interets] = emprunt.grilles!;
+    expect(mensualites!.entetes.map(texte)).toEqual(['Durée', '6 %', '7 %', '8 %', '9 %', '10 %']);
+    expect(mensualites!.lignes.map((l) => texte(l[0]!))).toEqual(['12 mois', '18 mois', '24 mois', '36 mois', '48 mois']);
+    const { ligne, colonne } = mensualites!.actuelle!;
+    expect(texte(mensualites!.lignes[ligne!]![colonne!]!)).toBe('226 136');
+    expect(texte(interets!.lignes[ligne!]![colonne!]!) + ' FCFA').toBe(texte(emprunt.chiffres[2]!.value));
+
+    const c = compute(300_000, 0);
+    const salarie = lettreSalaire(c, 'salarie', compute(300_000, 1).its, { parCharges: [0, 1, 2, 3, 4, 5, 6, 7].map((n) => compute(300_000, n)) });
+    const g = salarie.grilles![0]!;
+    expect(g.entetes).toEqual(['Charges de famille', '0', '1', '2', '3', '4', '5', '6', '7']);
+    expect(g.actuelle).toEqual({ colonne: 1 });
+    expect(texte(g.lignes[2]![1]!)).toBe('242 250');
+
+    expect(brutsVoisins(300_000)).toEqual([200_000, 250_000, 300_000, 400_000, 500_000]);
+    const employeur = lettreSalaire(c, 'employeur', 0, { parBrut: brutsVoisins(300_000).map((b) => compute(b, 0)) });
+    expect(employeur.grilles![0]!.actuelle).toEqual({ colonne: 3 });
+    expect(texte(employeur.grilles![0]!.lignes[1]![3]!)).toBe('371 700');
+
+    const deficit = lettreBudget({ revenus: 200_000, depenses: 230_000, parts: { alimentation: 40, logement: 30, transport: 10, scolarite: 12, sante: 6, autres: 17 }, reperes: REPERES, parPersonneParJour: null });
+    expect(deficit.grilles![0]!.lignes[0]!.map(texte)).toEqual(['Aujourd’hui, en déficit', '−30 000', '−360 000', '0']);
+    expect(texte(deficit.grilles![0]!.lignes[1]![3]!)).toBe('50 000');
+  });
+
+  it('les tableaux année par année comptent la dernière demi-année', () => {
+    const simples = tableauInteretsSimples(1_000_000, 5, 2.5);
+    expect(simples.body.map((l) => l.map((c) => texte(String(c))))).toEqual([
+      ['1 an', '50 000', '50 000', '1 050 000'],
+      ['2 ans', '50 000', '100 000', '1 100 000'],
+      ['2,5 ans', '25 000', '125 000', '1 125 000'],
+    ]);
+    const composes = tableauInteretsComposes(1_000_000, 7, 2.5, 12, 50_000, 12);
+    const final = lettreInteretsComposes({ capital: 1_000_000, taux: 7, annees: 2.5, parAn: 12, versement: 50_000, frequence: 12 }).chiffres[0]!.value;
+    expect(texte(String(composes.body[2]![3])) + ' FCFA').toBe(texte(final));
+    expect(texte(String(composes.body[2]![1]))).toBe('300 000');
+  });
+
+  it('les montants des graphiques s’écrivent en toutes lettres, jamais « 5 M »', () => {
+    expect([5e6, 1e6, 2.5e6, 1.25e6, 750_000, 1.2e9].map((n) => texte(montantLisible(n)))).toEqual([
+      '5 millions',
+      '1 million',
+      '2,5 millions',
+      '1,25 million',
+      '750 000',
+      '1,2 milliard',
+    ]);
+    expect(axeColonnes(24, 'mois').map((e) => e.texte)).toEqual(['mois 1', 'mois 6', 'mois 12', 'mois 18', 'mois 24']);
+    expect(axeColonnes(20, 'année').map((e) => e.colonne)).toEqual([0, 4, 9, 14, 19]);
   });
 
   it('les polices et QR codes du PDF passent la porte du pré-lancement, pour tout abonné', () => {

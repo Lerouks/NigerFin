@@ -159,9 +159,16 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                   {String(l.numero).padStart(2, '0')}
                 </span>
                 <span className="flex min-w-0 items-baseline gap-2.5">
-                  <span className="text-balance text-[17.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]">
+                  {/* Titre réglé comme le texte des leçons : équilibré par le navigateur, le
+                      régleur n'y soude une espace que si la coupure laisse un mot seul
+                      (« Créer son premier / budget » sur iPhone SE, 05/12/2026). */}
+                  <AjusteurLignes
+                    comme="span"
+                    data-lignes=""
+                    className="text-balance text-[17.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]"
+                  >
                     {typographieFr(l.titre)}
-                  </span>
+                  </AjusteurLignes>
                   {l.premium && (
                     <>
                       <Lock className="h-[15px] w-[15px] shrink-0 translate-y-px text-gray-400" strokeWidth={2} aria-hidden="true" />

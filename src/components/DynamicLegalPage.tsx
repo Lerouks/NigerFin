@@ -17,9 +17,15 @@ interface DynamicLegalPageProps {
   introParagraphs?: string[];
   initialSections?: LegalSection[];
   fallbackSections?: FallbackSection[];
+  /**
+   * Sections fixes, écrites dans le code, affichées après les autres même quand
+   * le texte de la page vient de la base (l'admin ne les édite pas) : par
+   * exemple un crédit photo avec ses liens.
+   */
+  annexe?: React.ReactNode;
 }
 
-export function DynamicLegalPage({ title, introParagraphs, initialSections, fallbackSections }: DynamicLegalPageProps) {
+export function DynamicLegalPage({ title, introParagraphs, initialSections, fallbackSections, annexe }: DynamicLegalPageProps) {
   const sections = initialSections && initialSections.length > 0 ? initialSections : null;
   const useFallback = !sections && fallbackSections && fallbackSections.length > 0;
 
@@ -71,6 +77,8 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
               ) : (
                 <p className="text-gray-500 text-center py-12">Contenu en cours de mise à jour.</p>
               )}
+
+              {annexe && <div className="mt-10 space-y-10 max-w-prose">{annexe}</div>}
 
               {lastUpdated && (
                 <div className="mt-8 text-center">

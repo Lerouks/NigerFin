@@ -1,0 +1,375 @@
+/* Page d'attente « le fleuve », maquette A choisie par Raouf le 05/12/2026.
+   Une affiche : le fleuve Niger à Niamey au coucher du soleil (photo de
+   Barke11, CC BY-SA 4.0, passée en noir et blanc, crédit dans la politique de
+   confidentialité), le nom dans le ciel, la phrase sur l'eau, l'inscription
+   dessous. Noir, gris et blanc seulement, tout centré.
+   La photo est toujours montrée entière, à son format 4:3 : toute la largeur
+   du téléphone, ou toute la hauteur que laisse l'inscription. --nfi-reserve
+   est la hauteur de tout ce qui n'est pas la photo, mesurée par
+   ReglageAffiche ; la page ne défile jamais. */
+
+.page {
+  min-height: 100svh;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: max(12px, env(safe-area-inset-top)) 0 max(10px, env(safe-area-inset-bottom));
+  background: #0a0a0a;
+  color: #ffffff;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-tap-highlight-color: transparent;
+  text-rendering: optimizeLegibility;
+}
+
+.scene {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.affiche {
+  position: relative;
+  margin: 0;
+  width: min(100vw, 1800px, (100svh - var(--nfi-reserve, 270px)) * 4 / 3);
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  container-type: inline-size;
+}
+
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  display: block;
+}
+
+/* Un voile seulement là où il y a du texte : le haut du ciel, le bas de l'eau. */
+.affiche::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background:
+    linear-gradient(180deg, rgba(0, 0, 0, 0.52) 0%, rgba(0, 0, 0, 0.2) 24%, rgba(0, 0, 0, 0) 40%),
+    linear-gradient(0deg, rgba(0, 0, 0, 0.6) 0%, rgba(0, 0, 0, 0.22) 24%, rgba(0, 0, 0, 0) 40%);
+}
+
+.marque {
+  position: absolute;
+  z-index: 1;
+  left: 0;
+  right: 0;
+  top: 7cqw;
+  margin: 0;
+  font-family: var(--font-playfair), Georgia, serif;
+  font-size: 13.2cqw;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  color: #ffffff;
+}
+
+.lede {
+  position: absolute;
+  z-index: 1;
+  left: 5cqw;
+  right: 5cqw;
+  bottom: 5.4cqw;
+  margin: 0;
+  font-size: clamp(15px, 4cqw, 34px);
+  line-height: 1.38;
+  font-weight: 500;
+  color: #eef0f2;
+  hyphens: manual;
+}
+
+/* L'inscription, sous la photo. */
+.bas {
+  width: 100%;
+  max-width: 480px;
+  padding: 0 20px;
+  margin-top: 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.annonce {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.inscription {
+  margin-top: 12px;
+  width: 100%;
+}
+
+.champ {
+  display: flex;
+  height: 52px;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+  padding: 3px;
+  transition: border-color 0.2s ease;
+}
+
+.champ:focus-within {
+  border-color: #ffffff;
+}
+
+.champ input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0 10px 0 12px;
+  font: inherit;
+  font-size: 16px;
+  color: #ffffff;
+  text-align: left;
+}
+
+.champ input::placeholder {
+  color: #b9bdc3;
+  opacity: 1;
+}
+
+.champ input:disabled {
+  opacity: 0.6;
+}
+
+.champ button {
+  flex: none;
+  height: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border: 0;
+  border-radius: 4px;
+  padding: 0 16px;
+  font: inherit;
+  font-size: 15.5px;
+  font-weight: 650;
+  background: #ffffff;
+  color: #0a0a0a;
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+
+.champ button:hover {
+  background: #e4e6e9;
+}
+
+.champ button:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+.champ button:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+/* Vide, la ligne d'erreur ne prend aucune place. */
+.erreur {
+  margin: 8px 0 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: #ffffff;
+}
+
+.erreur:empty {
+  display: none;
+}
+
+/* Le contrôle anti-robots, quand Cloudflare demande une action. */
+.robot {
+  display: flex;
+  justify-content: center;
+}
+
+.robot:has(> div:not(:empty)) {
+  margin-top: 8px;
+}
+
+/* Une phrase par bloc : chacune reste entière, côte à côte s'il y a la place,
+   sinon l'une sous l'autre. */
+.merci {
+  margin: 12px 0 0;
+  width: 100%;
+  min-height: 52px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0 0.35em;
+  border: 1px solid rgba(255, 255, 255, 0.55);
+  border-radius: 6px;
+  padding: 8px 14px;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.phrase,
+.nw {
+  white-space: nowrap;
+}
+
+.mention {
+  margin: 10px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #a9adb3;
+}
+
+/* Lien vers la politique de confidentialité (exigé par Google pour la connexion). */
+.confid {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: #d3d6da;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+}
+
+.confid:hover {
+  color: #ffffff;
+}
+
+.confid:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 2px;
+}
+
+/* Réseaux, en gris clair, 44 px à toucher. */
+.reseaux {
+  margin-top: 4px;
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+}
+
+.reseaux a {
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: #d3d6da;
+  transition: color 0.2s ease;
+}
+
+.reseaux a:hover {
+  color: #ffffff;
+}
+
+.reseaux a:focus-visible {
+  outline: 2px solid #ffffff;
+  outline-offset: 0;
+}
+
+.reseaux svg {
+  width: 19px;
+  height: 19px;
+  fill: currentColor;
+}
+
+@media (max-width: 350px) {
+  .bas {
+    padding: 0 16px;
+  }
+
+  .champ input {
+    padding: 0 6px 0 10px;
+  }
+
+  .champ button {
+    padding: 0 11px;
+    font-size: 15px;
+  }
+}
+
+@media (max-height: 640px) {
+  .annonce {
+    font-size: 20px;
+  }
+
+  .inscription {
+    margin-top: 10px;
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    padding: 3vh 0 14px;
+  }
+
+  .bas {
+    max-width: 520px;
+    margin-top: 2.6vh;
+  }
+
+  .annonce {
+    font-size: 28px;
+  }
+
+  .inscription {
+    margin-top: 2vh;
+  }
+
+  .mention,
+  .confid {
+    font-size: 14px;
+  }
+}
+
+@media (min-width: 1536px) {
+  .bas {
+    max-width: 560px;
+  }
+
+  .annonce {
+    font-size: 34px;
+  }
+
+  .champ {
+    height: 60px;
+  }
+
+  .champ input {
+    font-size: 18px;
+    padding-left: 16px;
+  }
+
+  .champ button {
+    font-size: 17px;
+    padding: 0 22px;
+  }
+
+  .mention {
+    font-size: 15px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .champ,
+  .champ button,
+  .reseaux a {
+    transition: none;
+  }
+}

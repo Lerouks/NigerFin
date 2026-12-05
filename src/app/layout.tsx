@@ -28,9 +28,10 @@ const inter = localFont({
 
 // Serif de marque (charte NFI) : réservée au wordmark et au slogan/citation.
 // Auto-hébergée par next/font au build (aucune requête externe au runtime, compatible CSP).
+// 800 : NFI REPORT en grand sur la photo de la page d'attente (05/12/2026).
 const playfair = Playfair_Display({
   subsets: ['latin'],
-  weight: ['500', '700'],
+  weight: ['500', '700', '800'],
   style: ['normal'],
   variable: '--font-playfair',
   display: 'swap',

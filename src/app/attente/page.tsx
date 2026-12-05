@@ -14,14 +14,14 @@ export const metadata: Metadata = {
 // Barre du navigateur sur téléphone et fond du rebond de défilement : noirs,
 // comme la page, au lieu du blanc du site.
 export const viewport: Viewport = {
-  themeColor: '#09090a',
+  themeColor: '#0a0a0a',
   colorScheme: 'dark',
 };
 
 export default function PageAttente() {
   return (
     <>
-      <style>{'html,body{background:#09090a}'}</style>
+      <style>{'html,body{background:#0a0a0a}'}</style>
       <ComingSoon />
     </>
   );

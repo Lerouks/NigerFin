@@ -29,31 +29,6 @@
   text-wrap: pretty;
 }
 
-/* ─── Page d'attente (mode pré-lancement) ───
-   La page s'affiche d'un coup, sans animation (26/11/2026). Seule la
-   confirmation d'inscription arrive en fondu, avec sa coche qui se trace. */
-@keyframes nfi-fondu { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes nfi-trace { from { stroke-dashoffset: 24; } to { stroke-dashoffset: 0; } }
-.nfi-merci { animation: nfi-fondu .5s ease both; }
-.nfi-coche { stroke-dasharray: 24; animation: nfi-trace .6s cubic-bezier(.65, 0, .35, 1) .15s both; }
-
-/* Réseaux de la page d'attente : argent au repos, couleurs officielles au
-   survol et au clavier (logos de tiers, hors palette NFI par nature). */
-.nfi-reseau { color: #a9adb4; transition: color .2s ease; }
-.nfi-reseau svg { transition: filter .2s ease; }
-.nfi-reseau-fond { opacity: 0; transition: opacity .2s ease; }
-.nfi-reseau:is(:hover, :focus-visible) .nfi-reseau-fond { opacity: 1; }
-.nfi-reseau--facebook:is(:hover, :focus-visible) { color: #1877f2; }
-.nfi-reseau--youtube:is(:hover, :focus-visible) { color: #ff0000; }
-.nfi-reseau--instagram:is(:hover, :focus-visible) svg { fill: url(#nfi-degrade-instagram); }
-.nfi-reseau--tiktok:is(:hover, :focus-visible) { color: #ffffff; }
-.nfi-reseau--tiktok:is(:hover, :focus-visible) svg { filter: drop-shadow(-1.2px -1px 0 #25f4ee) drop-shadow(1.2px 1px 0 #fe2c55); }
-
-@media (prefers-reduced-motion: reduce) {
-  .nfi-reseau, .nfi-reseau svg, .nfi-reseau-fond { transition: none; }
-  .nfi-merci, .nfi-coche { animation: none; }
-}
-
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
   so we've added these compatibility styles to make sure everything still

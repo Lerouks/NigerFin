@@ -7,7 +7,7 @@ import { ChartTooltip } from './ChartTooltip';
 import { useNigerMacro } from '@/hooks/useNigerMacro';
 import { MacroIndicatorsBlock } from '@/components/MacroIndicatorsBlock';
 import { NIGER_MACRO_INDICATORS, INS_LAST_UPDATE } from '@/data/ins-indicators';
-import { pibAvecChiffreIns } from '@/lib/pib-niger-ins';
+import { pibAvecChiffreIns, pibParHabitantAvecChiffreIns } from '@/lib/pib-niger-ins';
 import { ESPACE_FINE, graduationFr, nombreFr, pourcentFr, variationFr } from './format';
 
 /**
@@ -148,21 +148,28 @@ export function IndicesEconomiques() {
       });
     }
 
-    // ── PIB par habitant ──
-    const latestGDPPC = latestValue(wb.gdpPerCapitaFcfa ?? []);
-    const prevGDPPC = prevValue(wb.gdpPerCapitaFcfa ?? []);
+    // ── PIB par habitant : accordé au PIB ci-dessus. En 2025, le PIB de l'INS
+    // divisé par la population de la Banque mondiale, environ 442 500 FCFA
+    // (la Banque mondiale, sur son propre PIB, en donnait 451 200). Choix de
+    // Raouf du 05/12/2026.
+    const gdpPerCapitaFcfa = pibParHabitantAvecChiffreIns(wb.gdpPerCapitaFcfa ?? [], wb.population);
+    const latestGDPPC = latestValue(gdpPerCapitaFcfa);
+    const prevGDPPC = prevValue(gdpPerCapitaFcfa);
     if (latestGDPPC && latestGDPPC.value !== null) {
       const pcFCFA = Math.round(latestGDPPC.value);
       const pctChange = prevGDPPC && prevGDPPC.value
         ? ((latestGDPPC.value - prevGDPPC.value) / prevGDPPC.value) * 100
         : null;
+      // Sous 0,05 % : « = stable », comme les cartes en points, plutôt qu'une
+      // flèche rouge sur « −0,0 % » (cas de 2025 : −0,006 % sur 2024).
+      const stable = pctChange !== null && Math.abs(pctChange) < 0.05;
       list.push({
         key: 'gdpPerCapita',
         name: `PIB / habitant (${latestGDPPC.year})`,
         value: `${fmtFCFA(pcFCFA)} FCFA`,
-        change: pctChange !== null ? variationFr(pctChange, 1) : null,
-        trend: pctChange === null ? 'flat' : pctChange > 0 ? 'up' : 'down',
-        positive: pctChange === null ? null : pctChange >= 0,
+        change: pctChange === null ? null : stable ? '= stable' : variationFr(pctChange, 1),
+        trend: pctChange === null || stable ? 'flat' : pctChange > 0 ? 'up' : 'down',
+        positive: pctChange === null || stable ? null : pctChange > 0,
       });
     }
 
@@ -336,7 +343,8 @@ export function IndicesEconomiques() {
           {/* Des groupes qui ne se coupent pas : aucune ligne ne finit sur deux ou trois mots. */}
           <span className="whitespace-nowrap">Sources : Banque mondiale et FMI,</span>{' '}
           <span className="whitespace-nowrap">sauf le PIB de 2025,</span>{' '}
-          <span className="whitespace-nowrap">publié par l’INS en avril 2026.</span>{' '}
+          <span className="whitespace-nowrap">publié par l’INS en avril 2026,</span>{' '}
+          <span className="whitespace-nowrap">et le PIB par habitant qui en découle.</span>{' '}
           <span className="whitespace-nowrap">PIB en francs CFA courants.</span>
         </p>
         {lastUpdated && (

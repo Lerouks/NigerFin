@@ -1,9 +1,12 @@
 import { describe, it, expect } from 'vitest';
 import {
-  CHIFFRES_CLES,
+  ANNEES,
   DETTE_PUBLIQUE,
   EN_UN_AN,
   NIGER_CHIFFRES_MIS_A_JOUR,
+  PETROLE_EXPORTATIONS,
+  PIB_MILLIARDS,
+  SOURCES_CHIFFRES,
   SECTEURS_PIB,
   pourcentFr,
   secteurFr,
@@ -11,8 +14,15 @@ import {
 } from '@/data/niger-chiffres';
 
 describe('Chiffres de la page Niger : sourcés, datés, cohérents', () => {
-  it('chaque chiffre clé porte une source', () => {
-    for (const c of CHIFFRES_CLES) expect(c.source.length).toBeGreaterThan(2);
+  it('la note des sources cite l’INS et deux années qui se suivent', () => {
+    expect(SOURCES_CHIFFRES).toMatch(/INS/);
+    expect(ANNEES.apres - ANNEES.avant).toBe(1);
+  });
+
+  it('le PIB et la part du pétrole sont plausibles', () => {
+    expect(PIB_MILLIARDS).toBeGreaterThan(1000);
+    expect(PETROLE_EXPORTATIONS).toBeGreaterThan(0);
+    expect(PETROLE_EXPORTATIONS).toBeLessThanOrEqual(100);
   });
 
   it('la date de mise à jour est une vraie date', () => {
@@ -29,11 +39,12 @@ describe('Chiffres de la page Niger : sourcés, datés, cohérents', () => {
     expect(DETTE_PUBLIQUE.totale).toBeLessThan(DETTE_PUBLIQUE.plafondUemoa);
   });
 
-  it('les évolutions donnent une valeur avant et après', () => {
+  it('les évolutions donnent une valeur avant et après, une seule fois chacune', () => {
     for (const e of EN_UN_AN) {
-      expect(e.avant).toMatch(/%$/);
-      expect(e.apres).toMatch(/%$/);
+      expect(Number.isFinite(e.valeurAvant)).toBe(true);
+      expect(Number.isFinite(e.valeur)).toBe(true);
     }
+    expect(new Set(EN_UN_AN.map((e) => e.cle)).size).toBe(EN_UN_AN.length);
   });
 });
 

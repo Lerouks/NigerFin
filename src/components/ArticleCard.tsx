@@ -6,6 +6,7 @@ import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { etiquettesDeRubriques } from '@/lib/sections';
 import { paragrapheFr } from '@/lib/typographie-fr';
+import { souder } from '@/lib/soudure-lignes';
 
 interface ArticleCardProps {
   article: Article;
@@ -127,7 +128,10 @@ export function ArticleCard({ article, featured = false, priority = false }: Art
             {paragrapheFr(article.title, 24)}
           </h3>
           <p className="text-[13px] text-gray-500 mb-4 line-clamp-2 leading-relaxed">
-            {paragrapheFr(article.excerpt, 24)}
+            {/* Le résumé suit toute la liste des mots que le contrôle des fins de
+                ligne refuse en bout de ligne (« chaque », vu le 05/12/2026 sur la
+                page Niger), que la soudure générale du site ne couvre pas. */}
+            {souder(article.excerpt ?? '', 24)}
           </p>
           <div className="flex items-center justify-between text-xs text-gray-500">
             <span>{article.author.name}</span>

@@ -187,7 +187,20 @@ export function InteretCompose() {
               Versements périodiques (optionnel)
             </h3>
             <div className="space-y-7">
-              <ChampMolette id="ic-contrib-amount" libelle="Montant du versement" echelle={MONTANT_MENSUEL} valeur={contribAmount} surChange={setContribAmount} placeholder="50 000" />
+              <ChampMolette
+                id="ic-contrib-amount"
+                libelle="Montant du versement"
+                echelle={MONTANT_MENSUEL}
+                valeur={contribAmount}
+                surChange={(brute) => {
+                  setContribAmount(brute);
+                  // Choix de Raouf du 05/12/2026 : régler un versement alors que la
+                  // fréquence est sur « Aucun versement » la passe à « Mensuel »,
+                  // pour que le résultat bouge tout de suite. Le calcul ne change pas.
+                  if (Number(brute) > 0 && contribFrequency === 0) setContribFrequency(12);
+                }}
+                placeholder="50 000"
+              />
               <div>
                 <label htmlFor="ic-contrib-freq" className="block text-[13px] font-medium text-gray-700 mb-2">Fréquence</label>
                 <div className="relative">

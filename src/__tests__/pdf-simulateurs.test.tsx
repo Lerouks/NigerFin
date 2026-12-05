@@ -4,7 +4,9 @@
  * en page 2 du PDF, et le contenu du PDF n'est calculé qu'au clic (la molette
  * ne recalcule pas l'échéancier à chaque mouvement). Chaque simulateur est
  * rendu avec ses valeurs d'exemple ; le bouton PDF est remplacé par un témoin
- * qui garde ce que le simulateur lui donne.
+ * qui garde ce que le simulateur lui donne. Les deux libellés de la page
+ * alignés sur le PDF (accord de Raouf du 05/12/2026, « ok avec libellé ») sont
+ * vérifiés sur la page elle-même.
  */
 import { describe, expect, it, vi } from 'vitest';
 import type { ReactElement } from 'react';
@@ -29,9 +31,11 @@ const { BudgetFamilial } = await import('@/components/tools/BudgetFamilial');
 
 const texte = (s: string) => s.replace(/[  ]/g, ' ');
 
+let page = '';
+
 function pdfDe(simulateur: ReactElement): PdfExportOptions {
   recu.length = 0;
-  renderToStaticMarkup(simulateur);
+  page = renderToStaticMarkup(simulateur);
   const options = recu[recu.length - 1];
   // Une fonction : rien n'est calculé pour le PDF tant que l'abonné ne clique pas.
   expect(typeof options).toBe('function');
@@ -67,12 +71,18 @@ describe('PDF des simulateurs : mêmes noms en page 1 et en page 2', () => {
     const o = pdfDe(<InteretCompose />);
     memesNoms(o);
     expect(o.results.map((r) => r.label)).toContain('Intérêts simples, pour comparer');
+    // La page dit comme le PDF : « Gain sur les intérêts simples », plus « Bonus vs intérêt simple ».
+    expect(page).toContain('Gain sur les intérêts simples');
+    expect(page).not.toContain('Bonus vs');
   });
 
   it('salaire', () => {
     const o = pdfDe(<SimulateurSalaire />);
     memesNoms(o);
     expect(o.lettre!.grilles![0]!.entetes[0]).toBe('Charges de famille');
+    // La page dit comme le PDF : « Salaire net perçu », plus « Salaire NET perçu ».
+    expect(page).toContain('Salaire net perçu');
+    expect(page).not.toContain('Salaire NET');
   });
 
   it('budget familial', () => {

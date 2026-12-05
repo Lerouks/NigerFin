@@ -231,7 +231,7 @@ export function InteretCompose() {
               { libelle: 'Montant final', valeur: <Montant valeur={fmt(calc.total)} /> },
               hasContrib
                 ? { libelle: 'Total investi', valeur: <Montant valeur={fmt(calc.totalInvested)} /> }
-                : { libelle: 'Bonus vs intérêt simple', valeur: <Montant valeur={`+${fmt(calc.bonus)}`} /> },
+                : { libelle: 'Gain sur les intérêts simples', valeur: <Montant valeur={`+${fmt(calc.bonus)}`} /> },
             ]}
             parts={[
               { libelle: hasContrib ? 'Capital et versements' : 'Capital investi', valeur: calc.totalInvested },

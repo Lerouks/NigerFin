@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import * as Sentry from '@sentry/nextjs';
+import { signalerErreur } from '@/lib/sentry-navigateur';
 import { PageErreur } from '@/components/secours/PageErreur';
 
 export default function Error({
@@ -27,7 +27,7 @@ export default function Error({
       }
     }
 
-    Sentry.captureException(error);
+    signalerErreur(error);
   }, [error]);
 
   // Maquette A, choisie par Raouf le 02/12/2026 (src/components/secours/PageErreur.tsx).

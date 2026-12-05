@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect } from 'react';
-import * as Sentry from '@sentry/nextjs';
+import { signalerErreur } from '@/lib/sentry-navigateur';
 
 /**
  * Erreur dans la mise en page elle-même : la page remplace tout, en-tête et
@@ -18,7 +18,7 @@ export default function GlobalError({
   reset: () => void;
 }) {
   useEffect(() => {
-    Sentry.captureException(error);
+    signalerErreur(error);
   }, [error]);
 
   return (

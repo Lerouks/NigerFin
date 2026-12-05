@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
-import * as Sentry from '@sentry/nextjs';
+import { signalerErreur } from '@/lib/sentry-navigateur';
 import { createBrowserSupabaseClient, isSupabaseConfigured } from '@/lib/supabase-browser';
 import type { User, Session, SupabaseClient } from '@supabase/supabase-js';
 import type { UserRole, UserProfile } from '@/types';
@@ -119,7 +119,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
       setIsLoading(false);
     }).catch((err) => {
-      Sentry.captureException(err, { tags: { context: 'auth-get-session' } });
+      signalerErreur(err, { tags: { context: 'auth-get-session' } });
       setIsLoading(false);
     });
 
@@ -198,7 +198,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           body: JSON.stringify({ type: 'duplicate_signup', email }),
         });
       } catch (err) {
-        Sentry.captureException(err, { tags: { context: 'auth-log-duplicate-signup' } });
+        signalerErreur(err, { tags: { context: 'auth-log-duplicate-signup' } });
       }
     }
 

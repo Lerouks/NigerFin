@@ -9,7 +9,8 @@
  * - jamais un début de phrase de un à trois mots en bout de ligne ;
  * - jamais une ponctuation en tête de ligne ;
  * - jamais une dernière ligne de paragraphe de un à trois mots, ni à moitié
- *   vide quand un autre paragraphe suit.
+ *   vide quand un autre paragraphe suit, ni réduite à la fin d'un mot coupé
+ *   par la césure (« ser- ⏎ vice. »).
  * Chaque soudure se mesure aussitôt : celle qui creuse la ligne au-delà du
  * seuil (des blancs entre les mots) est défaite et le défaut reste. Sur une
  * colonne de téléphone, certaines fins de ligne ne se règlent qu'au prix de
@@ -127,12 +128,20 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     for (let x = a; x <= b; x += 1) if (estUnMot(mots[x]!.texte)) total += 1;
     return total;
   };
+  /** La dernière ligne du paragraphe n'est que la fin du mot coupé qui termine A (« ser- ⏎ vice. »). */
+  const finCoupee = (A: Ligne) => {
+    const k = A.mots[A.mots.length - 1]!;
+    const m = mots[k]!;
+    if (m.rects.length < 2 || !(m.finDeParagraphe || k === mots.length - 1)) return false;
+    return Math.abs(m.rects[m.rects.length - 1]!.top - m.rects[0]!.top) > 4;
+  };
   const defauts = (A: Ligne, B: Ligne | undefined, apresB: boolean): Defaut[] => {
-    if (!B) return [];
+    const coupe: Defaut[] = finCoupee(A) ? [{ type: 'coupe' }] : [];
+    if (!B) return coupe;
     const finA = mots[A.mots[A.mots.length - 1]!]!;
     const finB = mots[B.mots[B.mots.length - 1]!]!;
     const part = (L: Ligne) => (Math.max(...L.mots.map((k) => mots[k]!.rects[0]!.right)) - Math.min(...L.mots.map((k) => mots[k]!.rects[0]!.left))) / colonne;
-    return defautsDeLigne(
+    const trouves = defautsDeLigne(
       A.mots.map((k) => ({
         texte: mots[k]!.texte,
         coupe: mots[k]!.rects.length > 1,
@@ -148,6 +157,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
         suite: apresB,
       },
     );
+    return [...trouves, ...coupe];
   };
 
   const dansUnNowrap = (n: Node) => {
@@ -210,6 +220,52 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     });
     return true;
   };
+  /**
+   * Les mots de debutK à finK d'un seul tenant : ni passage à la ligne entre
+   * eux, ni césure. S'ils sont dans des nœuds différents (une soudure ou une
+   * adresse entre eux), on enveloppe les frères qui les portent.
+   */
+  const bloquer = (debutK: number, finK: number) => {
+    const a = mots[debutK]!;
+    const b = mots[finK]!;
+    if (a.noeud === b.noeud) return !dansUnNowrap(a.noeud) && envelopper(a.noeud, a.debut, b.fin);
+    plage.setStart(a.noeud, a.debut);
+    plage.setEnd(b.noeud, b.fin);
+    const parent = plage.commonAncestorContainer;
+    if (!(parent instanceof Element) || !bloc.contains(parent) || dansUnNowrap(parent.firstChild ?? parent)) return false;
+    const frere = (n: Node) => {
+      let x = n;
+      while (x.parentNode && x.parentNode !== parent) x = x.parentNode;
+      return x;
+    };
+    let premier = frere(a.noeud);
+    const dernier = frere(b.noeud);
+    // Seuls les nœuds de texte posés directement sous le parent sont découpés au bord des mots.
+    const coupeA = premier === a.noeud && a.debut > 0 ? a.noeud.splitText(a.debut) : null;
+    if (coupeA) premier = coupeA;
+    const resteB = dernier === b.noeud && b.fin < b.noeud.data.length ? b.noeud.splitText(b.fin) : null;
+    const span = document.createElement('span');
+    span.setAttribute('data-soudure', '');
+    span.style.cssText = STYLE_SOUDURE;
+    parent.insertBefore(span, premier);
+    for (let x: Node | null = premier; x; ) {
+      const suivant: Node | null = x === dernier ? null : x.nextSibling;
+      span.appendChild(x);
+      x = suivant;
+    }
+    pile.push(() => {
+      span.replaceWith(...span.childNodes);
+      if (resteB) {
+        b.noeud.data += resteB.data;
+        resteB.remove();
+      }
+      if (coupeA) {
+        a.noeud.data += coupeA.data;
+        coupeA.remove();
+      }
+    });
+    return true;
+  };
   /** Le mot k d'un seul tenant (sans césure), sans le souder au suivant. */
   const entier = (k: number) => {
     const m = mots[k]!;
@@ -217,7 +273,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     return envelopper(m.noeud, m.debut, m.fin);
   };
 
-  const candidats = (defaut: Defaut, A: Ligne, B: Ligne): (() => boolean)[][] => {
+  const candidats = (defaut: Defaut, A: Ligne, B: Ligne | undefined): (() => boolean)[][] => {
     const sortie: (() => boolean)[][] = [];
     const souder = (indices: number[]) => indices.map((k) => () => lier(k));
     if (defaut.type === 'outil') {
@@ -230,15 +286,20 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
       }
     }
     if (defaut.type === 'ponct') sortie.push(souder([A.mots[A.mots.length - 1]!]));
-    if (defaut.type === 'debut') {
+    if (defaut.type === 'debut' && B) {
       const groupe = souder(A.mots.slice(defaut.position));
       const premierDeB = B.mots[0]!;
       sortie.push(groupe, [...groupe, () => entier(premierDeB)]);
       if (defaut.position > 0) sortie.push([...souder([A.mots[defaut.position - 1]!]), ...groupe, () => entier(premierDeB)]);
     }
+    const garder = justifie ? 2 : 1;
     if (defaut.type === 'fin') {
-      const garder = justifie ? 2 : 1;
       for (let n = 1; n <= 4 && A.mots.length - n >= garder; n += 1) sortie.push(souder(A.mots.slice(A.mots.length - n)));
+    }
+    if (defaut.type === 'coupe') {
+      // Le mot coupé descend entier, avec jusqu'à trois mots qui le précèdent : quatre mots sur la dernière ligne d'abord.
+      const k = A.mots[A.mots.length - 1]!;
+      for (let n = 3; n >= 0; n -= 1) if (A.mots.length - 1 - n >= garder) sortie.push([() => bloquer(A.mots[A.mots.length - 1 - n]!, k)]);
     }
     return sortie;
   };
@@ -269,8 +330,9 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
   let depuis = 0;
   for (let garde = 0; depuis < mots.length && garde < 600; garde += 1) {
     let lu = lignes(depuis, 3);
-    for (let tentative = 0; tentative < 6 && lu.lignes.length >= 2; tentative += 1) {
-      const [A, B] = lu.lignes as [Ligne, Ligne];
+    for (let tentative = 0; tentative < 6 && lu.lignes.length >= 1; tentative += 1) {
+      const A = lu.lignes[0]!;
+      const B = lu.lignes[1];
       const trouves = defauts(A, B, lu.lignes.length > 2 || lu.suite);
       if (trouves.length === 0) break;
       const blancAvant = blanc(A);
@@ -289,6 +351,8 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
             if (encore.some((d) => d.type === defaut.type)) return false;
             // … sans nouveau défaut en bout de ligne ; une dernière ligne trop courte se règle au tour suivant.
             if (encore.some((d) => d.type !== 'fin' && !trouves.some((t) => t.type === d.type))) return false;
+            // Même plafond pour un bout de mot seul (« vice. ») : vu le 05/12/2026, une ligne à 2 em de blanc
+            // pour l'éviter est plus visible que le bout de mot lui-même.
             return blanc(A2) <= Math.max(blancMax, blancAvant + 0.5);
           });
           if (regle) break;

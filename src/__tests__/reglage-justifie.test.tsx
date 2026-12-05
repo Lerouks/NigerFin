@@ -94,6 +94,13 @@ describe('pages légales : texte justifié et régleur', () => {
     expect(css).toMatch(/\.justifie p\s*\{\s*text-wrap:\s*wrap/);
   });
 
+  it('Safari garde deux lettres avant une coupure et trois après (« OHA- ⏎ DA » interdit)', () => {
+    const css = lire('src/components/TexteJustifie.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/hyphenate-limit-chars:\s*7 3 3/);
+    expect(css).toMatch(/-webkit-hyphenate-limit-before:\s*2/);
+    expect(css).toMatch(/-webkit-hyphenate-limit-after:\s*3/);
+  });
+
   it('chaque bloc justifié est marqué pour le régleur, qui entoure tout le contenu', () => {
     const page = lire('src/components/DynamicLegalPage.tsx');
     expect(page).toContain('<ReglageJustifie key={cleTexte}');
@@ -118,5 +125,11 @@ describe('texte justifié : adresses', () => {
     expect(renderToStaticMarkup(<>{texteJustifie('Le site nfireport.com publie.')}</>)).toContain(
       '<span class="whitespace-nowrap [hyphens:none]">nfireport.com</span>',
     );
+  });
+
+  it('ne laisse jamais « e- » seul en bout de ligne', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { texteJustifie } = await import('@/components/TexteJustifie');
+    expect(renderToStaticMarkup(<>{texteJustifie('Votre adresse e-mail.')}</>)).toBe('Votre adresse e\u2011mail.');
   });
 });

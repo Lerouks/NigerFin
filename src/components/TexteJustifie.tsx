@@ -18,12 +18,14 @@ const ADRESSE = /((?:https?:\/\/)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:https?:\/\/)?(
 /**
  * Texte d'une page légale, justifié sur tous les écrans : ponctuation et
  * guillemets à la française, « n° » collé à son numéro, numéros de texte
- * (« 2017-28 ») insécables, adresses web et courriels sans césure.
+ * (« 2017-28 ») insécables, « e-mail » jamais coupé après « e- » (vu sur
+ * tablette le 06/12/2026), adresses web et courriels sans césure.
  */
 export function texteJustifie(texte: string) {
   const propre = typographier(texte)
     .replace(/\bn°[ \u00a0]*/g, 'n°\u00a0')
-    .replace(/(\d)-(?=\d)/g, '$1\u2011');
+    .replace(/(\d)-(?=\d)/g, '$1\u2011')
+    .replace(/\b([eE])-mail/g, '$1\u2011mail');
   return propre.split(ADRESSE).map((morceau, rang) => {
     if (rang % 2 === 0) return morceau;
     const arobase = morceau.indexOf('@');

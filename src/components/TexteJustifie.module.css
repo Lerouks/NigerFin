@@ -11,6 +11,15 @@
   -webkit-hyphens: auto;
   hyphens: auto;
   hyphenate-limit-chars: 7 3 3;
+  /*
+    Safari (26.4) ne lit pas hyphenate-limit-chars : sans ces deux lignes, il
+    laisse deux lettres en début de ligne (« OHA- ⏎ DA », vu sur iPhone SE le
+    06/12/2026). Deux lettres avant la coupure, trois après, comme en
+    typographie française : avec trois avant, les blancs de Safari grossissaient
+    (43 px à 390).
+  */
+  -webkit-hyphenate-limit-before: 2;
+  -webkit-hyphenate-limit-after: 3;
   text-wrap: wrap;
 }
 

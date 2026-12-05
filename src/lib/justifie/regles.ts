@@ -34,7 +34,9 @@ export type Defaut =
   | { type: 'outil'; position: number }
   | { type: 'debut'; position: number }
   | { type: 'ponct' }
-  | { type: 'fin' };
+  | { type: 'fin' }
+  /** La dernière ligne du paragraphe n'est que la fin d'un mot coupé (« ser- ⏎ vice. ») : vu par le régleur seul. */
+  | { type: 'coupe' };
 
 export interface FinDeParagraphe {
   /** B est la dernière ligne de son paragraphe (ou du bloc). */

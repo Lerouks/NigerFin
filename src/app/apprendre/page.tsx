@@ -39,7 +39,7 @@ export default async function ApprendrePage() {
       <HubFooter
         paragraphs={[
           'Apprendre réunit les cours de NFI REPORT sur l’argent, l’économie et les marchés. Chaque cours suit un ordre : la première leçon pose les bases, et chaque leçon mène à la suivante.',
-          'Les exemples viennent du Niger et de la zone UEMOA : le franc CFA, les banques, la BRVM. Chaque leçon se lit en quelques minutes et se termine par l’essentiel à retenir et une question pour vérifier ce qu’on a compris.',
+          'Les exemples viennent du Niger et de la zone UEMOA : le franc CFA, les banques, la BRVM. Chaque leçon se lit en quelques\u00a0minutes et se termine par l’essentiel à retenir et une question pour vérifier ce qu’on a compris.',
           'Certaines leçons sont réservées aux abonnés Premium, les autres sont en accès libre.',
         ]}
         highlights={[

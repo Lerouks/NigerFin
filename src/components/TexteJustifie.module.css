@@ -1,0 +1,20 @@
+/*
+  Texte justifié des pages légales, sur tous les écrans, téléphone compris,
+  avec la césure française. Safari exige encore le préfixe.
+
+  Jamais « text-wrap: pretty » ici : dans Safari (26.4), il coupe la césure,
+  d'où de grands blancs entre les mots sur iPhone (vu le 05/12/2026). Les fins
+  de ligne sont réglées par ReglageJustifie (src/lib/justifie/regleur.ts).
+*/
+.justifie {
+  text-align: justify;
+  -webkit-hyphens: auto;
+  hyphens: auto;
+  hyphenate-limit-chars: 7 3 3;
+  text-wrap: wrap;
+}
+
+/* La règle de base « p { text-wrap: pretty } » de globals.css vaut aussi pour les paragraphes d'un bloc justifié. */
+.justifie p {
+  text-wrap: wrap;
+}

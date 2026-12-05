@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { DynamicLegalPage } from '@/components/DynamicLegalPage';
 import { fetchLegalSections } from '@/lib/legal-sections';
+import { classeJustifie } from '@/components/TexteJustifie';
 
 export const revalidate = 86400;
 
@@ -44,8 +45,8 @@ export default async function ConfidentialitePage() {
         // voulu ici plutôt que sous la photo (05/12/2026) ; le lien
         // « Politique de confidentialité » de la page d'attente y mène.
         <section>
-          <h2 className="text-xl font-bold mb-3">Crédit photo</h2>
-          <p className="texte-justifie text-gray-600 text-[15px] leading-[1.8]">
+          <h2 className="text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
+          <p className={`${classeJustifie} text-gray-600 text-[15px] leading-[1.8]`} data-justifie="">
             La photo du fleuve Niger à Niamey, en page d’accueil, est de{' '}
             <a
               href="https://commons.wikimedia.org/wiki/File:Coucher_du_soleil_sur_le_fleuve_Niger_(_Djoliba)_%C3%A0_Niamey._Sunset_Niamey_11.jpg"

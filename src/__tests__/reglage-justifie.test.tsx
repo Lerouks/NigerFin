@@ -1,0 +1,122 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { describe, expect, it } from 'vitest';
+import { defautsDeLigne, empreinte, FIN_INTERDITE, titre, type FinDeParagraphe } from '@/lib/justifie/regles';
+
+const mots = (texte: string) => texte.split(' ').map((t) => ({ texte: t, coupe: false }));
+const milieu: FinDeParagraphe = { derniere: false, aFinitParagraphe: false, motsDuParagraphe: 40, partA: 1, partB: 1, suite: true };
+const types = (A: string, B: string, fin: FinDeParagraphe = milieu) => defautsDeLigne(mots(A), mots(B), fin).map((d) => d.type);
+
+describe('fins de ligne d’un texte justifié', () => {
+  it('signale un mot-outil en bout de ligne, sauf un mot coupé par la césure', () => {
+    expect(types('le site est protégé par les', 'lois nigériennes et internationales')).toEqual(['outil']);
+    expect(types('les conditions de vente et', 'les tarifs du service')).toEqual(['outil']);
+    const coupe = [...mots('le site est protégé par'), { texte: 'les', coupe: true }];
+    expect(defautsDeLigne(coupe, mots('lois nigériennes'), milieu)).toEqual([]);
+    expect(types('le site est protégé par la loi.', 'Les contenus publiés')).toEqual([]);
+  });
+
+  it('signale un début de phrase de un à trois mots en bout de ligne, pas de quatre', () => {
+    expect(types('par les autorités ouest-africaines. Les contenus', 'publiés sont fournis')).toEqual(['debut']);
+    expect(types('fin de la phrase. Toute', 'reproduction est interdite')).toEqual(['debut']);
+    expect(types('fin de la phrase. Toute reproduction non autorisée', 'est interdite')).toEqual([]);
+    // « M. » n'est pas une fin de phrase, ni le numéro d'un intertitre.
+    expect(types('le directeur est M. Diallo', 'depuis 2026')).toEqual([]);
+    const numerote = [{ texte: '5.', coupe: false, numero: true }, ...mots('Données de marché')];
+    expect(defautsDeLigne(numerote, mots('et indicateurs financiers'), milieu).map((d) => d.type)).toEqual([]);
+  });
+
+  it('signale une ponctuation en tête de ligne', () => {
+    expect(types('le site nfireport.com', ': une adresse')).toEqual(['ponct']);
+    expect(types('les mots « cookie', '» et « traceur »')).toEqual(['ponct']);
+  });
+
+  it('veut au moins quatre mots sur la dernière ligne d’un paragraphe de huit mots ou plus', () => {
+    const derniere: FinDeParagraphe = { ...milieu, derniere: true, suite: false, partB: 0.2 };
+    expect(types('Les tarifs sont indiqués en francs', 'CFA (XOF).', derniere)).toEqual(['fin']);
+    expect(types('Les tarifs sont indiqués', 'en francs CFA (XOF).', derniere)).toEqual([]);
+    // Moins de huit mots : la règle des titres courts (dernière ligne d’au moins la moitié de la précédente).
+    expect(types('Tarifs en', 'francs CFA.', { ...derniere, motsDuParagraphe: 5, partA: 0.5, partB: 0.4 })).toEqual(['outil']);
+    expect(types('Tarifs en', 'francs CFA.', { ...derniere, motsDuParagraphe: 5, partA: 0.9, partB: 0.4 })).toEqual(['outil', 'fin']);
+    // A finit un paragraphe : B en ouvre un autre, rien à juger entre les deux.
+    expect(types('fin du paragraphe.', 'Suite.', { ...derniere, aFinitParagraphe: true })).toEqual([]);
+  });
+
+  it('ne laisse pas une fin de paragraphe à moitié vide quand un autre paragraphe suit', () => {
+    const fin: FinDeParagraphe = { ...milieu, derniere: true, suite: true, partB: 0.3 };
+    expect(types('ces données sont conservées pendant la durée', 'de votre compte, puis effacées.', fin)).toEqual(['fin']);
+    expect(types('ces données sont conservées pendant la durée', 'de votre compte, puis effacées.', { ...fin, partB: 0.6 })).toEqual([]);
+  });
+
+  it('ne laisse jamais un mot seul sous un titre court', () => {
+    const titreCourt: FinDeParagraphe = { ...milieu, derniere: true, suite: false, motsDuParagraphe: 3, partA: 0.9, partB: 0.5 };
+    expect(types('Conditions générales', 'd’utilisation', titreCourt)).toEqual(['fin']);
+    expect(types('Conditions', 'générales d’utilisation', { ...titreCourt, partA: 0.4, partB: 0.9 })).toEqual([]);
+    expect(types('Politique de', 'confidentialité', titreCourt)).toEqual(['outil', 'fin']);
+  });
+
+  it('suit la liste de l’outil de contrôle des fins de ligne', () => {
+    for (const mot of ['de', 'les', 'pour', 'avec', 'dans', 'entre', 'aussi', 'donc', 'comme', 'plus', 'jusqu’à', 'l’', 'vous', 'chaque']) {
+      expect(FIN_INTERDITE.has(mot)).toBe(true);
+    }
+    expect(FIN_INTERDITE.has('conformément')).toBe(false);
+  });
+});
+
+describe('titres soudés dès le serveur', () => {
+  it('garde le numéro avec son mot et chaque mot-outil avec le suivant', () => {
+    expect(titre('4. Responsabilité éditoriale et absence de conseil en investissement')).toBe(
+      '4.\u00a0Responsabilité éditoriale et\u00a0absence de\u00a0conseil en\u00a0investissement',
+    );
+    expect(titre('10. Droit applicable et juridiction compétente')).toBe('10.\u00a0Droit applicable et\u00a0juridiction compétente');
+  });
+
+  it('soude les deux derniers mots d’un titre de page, jamais ceux d’un titre de deux mots', () => {
+    expect(titre('Conditions générales d’utilisation', { derniers: true })).toBe('Conditions générales\u00a0d’utilisation');
+    expect(titre('Politique de confidentialité', { derniers: true })).toBe('Politique de\u00a0confidentialité');
+    expect(titre('Mentions légales', { derniers: true })).toBe('Mentions légales');
+  });
+
+  it('change d’empreinte dès que le texte change', () => {
+    expect(empreinte('Conditions générales')).toBe(empreinte('Conditions générales'));
+    expect(empreinte('Conditions générales')).not.toBe(empreinte('Conditions générales.'));
+  });
+});
+
+describe('pages légales : texte justifié et régleur', () => {
+  const lire = (chemin: string) => readFileSync(join(process.cwd(), chemin), 'utf8');
+
+  it('la césure n’est jamais coupée par text-wrap: pretty (Safari)', () => {
+    const css = lire('src/components/TexteJustifie.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
+    expect(css).toMatch(/hyphens:\s*auto/);
+    expect(css).toMatch(/-webkit-hyphens:\s*auto/);
+    expect(css).not.toMatch(/text-wrap:\s*pretty/);
+    expect(css).toMatch(/\.justifie p\s*\{\s*text-wrap:\s*wrap/);
+  });
+
+  it('chaque bloc justifié est marqué pour le régleur, qui entoure tout le contenu', () => {
+    const page = lire('src/components/DynamicLegalPage.tsx');
+    expect(page).toContain('<ReglageJustifie key={cleTexte}');
+    expect(page.match(/data-justifie=""/g)).toHaveLength(2);
+    expect(page.match(/data-titre=""/g)).toHaveLength(2);
+    expect(lire('src/components/LegalIntroBlock.tsx')).toContain('data-justifie=""');
+    expect(lire('src/app/confidentialite/page.tsx')).toContain('data-justifie=""');
+    for (const fichier of ['src/components/DynamicLegalPage.tsx', 'src/components/LegalIntroBlock.tsx', 'src/app/confidentialite/page.tsx']) {
+      expect(lire(fichier)).not.toContain('texte-justifie');
+    }
+  });
+});
+
+describe('texte justifié : adresses', () => {
+  it('ne coupe un courriel qu’après « @ », jamais par la césure', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { texteJustifie } = await import('@/components/TexteJustifie');
+    const html = renderToStaticMarkup(<>{texteJustifie('Pour l’exercer, écrivez à contact@nfireport.com.')}</>);
+    expect(html).toContain(
+      '<span class="[hyphens:none]"><span class="whitespace-nowrap">contact@</span><wbr/><span class="whitespace-nowrap">nfireport.com</span></span>.',
+    );
+    expect(renderToStaticMarkup(<>{texteJustifie('Le site nfireport.com publie.')}</>)).toContain(
+      '<span class="whitespace-nowrap [hyphens:none]">nfireport.com</span>',
+    );
+  });
+});

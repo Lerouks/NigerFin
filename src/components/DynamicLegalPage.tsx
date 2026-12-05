@@ -1,9 +1,11 @@
 import type { LegalSection } from '@/lib/legal-sections';
 import { LegalIntroBlock } from '@/components/LegalIntroBlock';
-import { texteJustifie } from '@/components/TexteJustifie';
+import { classeJustifie, texteJustifie } from '@/components/TexteJustifie';
+import { ReglageJustifie } from '@/components/ReglageJustifie';
 // Titres des sections : apostrophe typographique et insécable avant « ? », comme
 // le texte (« Qu'est-ce qu'un cookie ? » s'affichait avec des apostrophes droites).
 import { typographier } from '@/lib/typographie';
+import { empreinte, titre } from '@/lib/justifie/regles';
 import { HabillagePreLancement } from '@/components/coming-soon/HabillagePreLancement';
 import { premierDuMois } from '@/lib/typographie-fr';
 
@@ -29,7 +31,13 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
   const sections = initialSections && initialSections.length > 0 ? initialSections : null;
   const useFallback = !sections && fallbackSections && fallbackSections.length > 0;
 
-  const bodyClass = 'texte-justifie text-gray-600 text-[15px] leading-[1.8] whitespace-pre-line';
+  const bodyClass = `${classeJustifie} text-gray-600 text-[15px] leading-[1.8] whitespace-pre-line`;
+
+  // Tout changement du texte remonte le régleur : React ne retouche jamais des
+  // nœuds de texte que ses soudures ont déplacés.
+  const cleTexte = empreinte(
+    JSON.stringify([introParagraphs, (sections ?? fallbackSections ?? []).map((s) => [s.heading, s.text])]),
+  );
 
   const lastUpdated = sections && sections.length > 0
     ? (() => {
@@ -46,13 +54,16 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
         {/* Fond clair, sans degrade decoratif : le noir est reserve aux chiffres. */}
         <section className="bg-background border-b border-black/8 py-14 md:py-16">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <h1 className="text-3xl md:text-4xl font-bold tracking-tight text-[#111]">{title}</h1>
+            {/* 26 px sous 360 px : « Conditions / générales d’utilisation » y tient en deux lignes, jamais un mot seul dessous. */}
+            <h1 className="text-[26px] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
+              {titre(typographier(title), { derniers: true })}
+            </h1>
           </div>
         </section>
 
         <section className="py-16 md:py-20">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div className="bg-white rounded-xl p-5 sm:p-7 md:p-10 border border-black/6">
+            <ReglageJustifie key={cleTexte} className="bg-white rounded-xl p-5 sm:p-7 md:p-10 border border-black/6">
               {introParagraphs && introParagraphs.length > 0 && (
                 <LegalIntroBlock paragraphs={introParagraphs} />
               )}
@@ -60,8 +71,10 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
                 <div className="space-y-10 max-w-prose">
                   {sections.map((section) => (
                     <div key={section.id}>
-                      <h2 className="text-xl font-bold mb-3">{typographier(section.heading)}</h2>
-                      <div className={bodyClass}>{texteJustifie(section.text)}</div>
+                      <h2 className="text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
+                        {titre(typographier(section.heading))}
+                      </h2>
+                      <div className={bodyClass} data-justifie="">{texteJustifie(section.text)}</div>
                     </div>
                   ))}
                 </div>
@@ -69,8 +82,10 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
                 <div className="space-y-10 max-w-prose">
                   {fallbackSections.map((section, index) => (
                     <div key={index}>
-                      <h2 className="text-xl font-bold mb-3">{typographier(section.heading)}</h2>
-                      <div className={bodyClass}>{texteJustifie(section.text)}</div>
+                      <h2 className="text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
+                        {titre(typographier(section.heading))}
+                      </h2>
+                      <div className={bodyClass} data-justifie="">{texteJustifie(section.text)}</div>
                     </div>
                   ))}
                 </div>
@@ -87,7 +102,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
                   </p>
                 </div>
               )}
-            </div>
+            </ReglageJustifie>
           </div>
         </section>
       </div>

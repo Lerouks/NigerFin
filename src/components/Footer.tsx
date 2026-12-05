@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Mail, Phone, MapPin } from 'lucide-react';
@@ -6,13 +7,36 @@ import { defaultSocialLinks, defaultContactEmail } from '@/lib/site-data';
 import { FOOTER_ENTRIES } from '@/lib/navigation';
 import { BoutonChoixCookies } from '@/components/BoutonChoixCookies';
 
+const TRACE_TIKTOK =
+  'M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 0010.86 4.46V13.2a8.16 8.16 0 005.58 2.18v-3.44a4.85 4.85 0 01-1-.1 4.83 4.83 0 01-3.58-2.72V2.44h3.45a4.83 4.83 0 003.77 4.25v3.44a8.16 8.16 0 01-2.64-.44z';
+
+/** TikTok en vraies couleurs : le tracé blanc, doublé de son bleu et de son rose décalés. */
 function TikTokIcon({ className }: { className?: string }) {
   return (
-    <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
-      <path d="M19.59 6.69a4.83 4.83 0 01-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 01-2.88 2.5 2.89 2.89 0 01-2.89-2.89 2.89 2.89 0 012.89-2.89c.28 0 .54.04.79.1v-3.5a6.37 6.37 0 00-.79-.05A6.34 6.34 0 003.15 15.2a6.34 6.34 0 0010.86 4.46V13.2a8.16 8.16 0 005.58 2.18v-3.44a4.85 4.85 0 01-1-.1 4.83 4.83 0 01-3.58-2.72V2.44h3.45a4.83 4.83 0 003.77 4.25v3.44a8.16 8.16 0 01-2.64-.44z" />
+    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
+      <path d={TRACE_TIKTOK} fill="#25F4EE" transform="translate(-0.9 -0.9)" />
+      <path d={TRACE_TIKTOK} fill="#FE2C55" transform="translate(0.9 0.9)" />
+      <path d={TRACE_TIKTOK} fill="#FFFFFF" />
     </svg>
   );
 }
+
+/**
+ * Les logos des réseaux gardent leurs vraies couleurs : ce sont des logos de
+ * tiers, hors de la palette noir et gris de NFI. Raouf, 05/12/2026 : « arrete
+ * ce n'est pas une regle permanente de mettre tout tout tout en noir et
+ * blanc ». Le blanc du « f » de Facebook, du triangle de YouTube et des
+ * lettres de LinkedIn vient d'une forme blanche glissée sous le logo, comme
+ * sur l'ancienne page d'attente ; Instagram prend son dégradé officiel.
+ */
+const COULEURS_RESEAUX: Record<string, { classe: string; fond?: ReactNode; degrade?: boolean }> = {
+  Facebook: { classe: 'text-[#1877F2]', fond: <circle cx="12" cy="12" r="9.6" /> },
+  Twitter: { classe: 'text-white' },
+  LinkedIn: { classe: 'text-[#0A66C2]', fond: <rect x="3" y="3" width="18" height="18" /> },
+  Instagram: { classe: '', degrade: true },
+  YouTube: { classe: 'text-[#FF0000]', fond: <rect x="9.1" y="8" width="7.4" height="8" /> },
+  TikTok: { classe: '' },
+};
 
 export function Footer() {
   const socialLinks = defaultSocialLinks;
@@ -113,19 +137,42 @@ export function Footer() {
               Suivez-nous
             </h4>
             <div className="flex justify-center gap-3 mb-5 lg:justify-start">
+              {/* Dégradé officiel d'Instagram, pour son logo ci-dessous. */}
+              <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
+                <defs>
+                  <radialGradient id="nfi-pied-degrade-instagram" cx="0.3" cy="1.07" r="1.5">
+                    <stop offset="0" stopColor="#fdf497" />
+                    <stop offset="0.05" stopColor="#fdf497" />
+                    <stop offset="0.45" stopColor="#fd5949" />
+                    <stop offset="0.6" stopColor="#d6249f" />
+                    <stop offset="0.9" stopColor="#285aeb" />
+                  </radialGradient>
+                </defs>
+              </svg>
               {socialItems.length > 0 ? (
-                socialItems.map(({ icon: Icon, label, url }) => (
-                  <a
-                    key={label}
-                    href={url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="w-9 h-9 bg-white/6 rounded-full flex items-center justify-center hover:bg-gold/20 hover:text-gold transition-all duration-200 hover:scale-110"
-                    aria-label={label}
-                  >
-                    <Icon className="w-4 h-4" />
-                  </a>
-                ))
+                socialItems.map(({ icon: Icon, label, url }) => {
+                  const { classe, fond, degrade } = COULEURS_RESEAUX[label] ?? { classe: 'text-white' };
+                  return (
+                    <a
+                      key={label}
+                      href={url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="relative w-9 h-9 bg-white/6 rounded-full flex items-center justify-center hover:bg-white/12 transition-all duration-200 hover:scale-110"
+                      aria-label={label}
+                    >
+                      {fond ? (
+                        <svg viewBox="0 0 24 24" fill="#FFFFFF" className="absolute h-[18px] w-[18px]" aria-hidden="true">
+                          {fond}
+                        </svg>
+                      ) : null}
+                      <Icon
+                        className={`relative h-[18px] w-[18px] ${classe}`}
+                        {...(degrade ? { fill: 'url(#nfi-pied-degrade-instagram)' } : {})}
+                      />
+                    </a>
+                  );
+                })
               ) : null}
             </div>
             <div className="space-y-2.5">

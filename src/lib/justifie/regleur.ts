@@ -199,23 +199,38 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     }
     if (n.data[position] !== ' ' || dansUnNowrap(n)) return false;
     if (n === m.noeud) return envelopper(n, m.debut, position + 1);
-    // Le mot est dans un élément (adresse, lien, mot déjà soudé) : l'élément et l'espace ensemble.
+    // Le mot est dans un élément (adresse, lien, mot déjà soudé) ou au bout de son nœud de texte : il part avec l'espace qui le suit.
     let element: Node | null = m.noeud;
     while (element && element.parentNode !== n.parentNode) element = element.parentNode;
-    if (!element || element === bloc || element.nextSibling !== n) return false;
+    if (!element || element === bloc) return false;
+    // React sépare deux textes voisins par un commentaire vide (« licence{' '}<a> ») : il entre dans la soudure.
+    // Sans cela, le lien « CC BY-SA 4.0. » restait seul sur la dernière ligne (vu le 06/12/2026).
+    const entre: Node[] = [];
+    let x = element.nextSibling;
+    while (x && x !== n && x.nodeType === Node.COMMENT_NODE) {
+      entre.push(x);
+      x = x.nextSibling;
+    }
+    if (x !== n) return false;
+    // Au bout d'un nœud de texte, seul le mot est soudé, jamais tout le texte qui le précède.
+    const coupe = element === m.noeud && m.debut > 0 ? m.noeud.splitText(m.debut) : null;
+    const lie = coupe ?? element;
     const espace = n;
     const reste = espace.data.length > 1 ? espace.splitText(1) : null;
     const span = document.createElement('span');
     span.setAttribute('data-soudure', '');
     span.style.cssText = STYLE_SOUDURE;
-    element.parentNode!.insertBefore(span, element);
-    span.append(element, espace);
-    const lie = element;
+    lie.parentNode!.insertBefore(span, lie);
+    span.append(lie, ...entre, espace);
     pile.push(() => {
-      span.replaceWith(lie, espace);
+      span.replaceWith(...span.childNodes);
       if (reste) {
         espace.data += reste.data;
         reste.remove();
+      }
+      if (coupe) {
+        m.noeud.data += coupe.data;
+        coupe.remove();
       }
     });
     return true;

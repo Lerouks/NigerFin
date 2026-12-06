@@ -132,4 +132,16 @@ describe('texte justifié : adresses', () => {
     const { texteJustifie } = await import('@/components/TexteJustifie');
     expect(renderToStaticMarkup(<>{texteJustifie('Votre adresse e-mail.')}</>)).toBe('Votre adresse e\u2011mail.');
   });
+
+  it('coupe « cookies » seulement en « coo-kies » et jamais la marque', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { texteJustifie } = await import('@/components/TexteJustifie');
+    expect(renderToStaticMarkup(<>{texteJustifie('Les cookies du site.')}</>)).toBe('Les coo\u00adkies du site.');
+    expect(renderToStaticMarkup(<>{texteJustifie('NFI Report publie à Niamey, au Niger.')}</>)).toBe(
+      'NFI <span class="[hyphens:none]">Report</span> publie à Niamey, au Niger.',
+    );
+    expect(renderToStaticMarkup(<>{texteJustifie('(Wikimedia Commons). NFI\u00a0REPORT l’a passée.')}</>)).toContain(
+      '<span class="[hyphens:none]">REPORT</span>',
+    );
+  });
 });

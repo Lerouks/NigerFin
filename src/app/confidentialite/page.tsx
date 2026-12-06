@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { DynamicLegalPage } from '@/components/DynamicLegalPage';
 import { fetchLegalSections } from '@/lib/legal-sections';
-import { classeJustifie } from '@/components/TexteJustifie';
+import { classeJustifie, texteJustifie } from '@/components/TexteJustifie';
 
 export const revalidate = 86400;
 
@@ -47,7 +47,7 @@ export default async function ConfidentialitePage() {
         <section>
           <h2 className="text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
           <p className={`${classeJustifie} text-gray-600 text-[15px] leading-[1.8]`} data-justifie="">
-            La photo du fleuve Niger à Niamey, en page d’accueil, est de{' '}
+            {texteJustifie('La photo du fleuve Niger à Niamey, en page d’accueil, est de')}{' '}
             <a
               href="https://commons.wikimedia.org/wiki/File:Coucher_du_soleil_sur_le_fleuve_Niger_(_Djoliba)_%C3%A0_Niamey._Sunset_Niamey_11.jpg"
               target="_blank"
@@ -56,7 +56,7 @@ export default async function ConfidentialitePage() {
             >
               Barke11
             </a>{' '}
-            (Wikimedia Commons). NFI&nbsp;REPORT l’a passée en noir et blanc, et elle reste sous licence{' '}
+            {texteJustifie('(Wikimedia Commons). NFI\u00a0REPORT l’a passée en noir et blanc, et elle reste sous licence')}{' '}
             <a
               href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr"
               target="_blank"

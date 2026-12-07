@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { EnTetePage } from '@/components/page/EnTetePage';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { regle } from '@/components/page/texte-regle';
+import { phrasesCentrees, regleCentre } from '@/components/page/texte-regle';
 import { typographieFr } from '@/lib/typographie-fr';
 import { PHRASE_NEWSLETTER, TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
@@ -27,7 +27,8 @@ export const metadata: Metadata = {
 };
 
 // Page sobre en une colonne centrée, sans surtitre, carte ni icône (choix de
-// Raouf du 03/12/2026). La partie « Vos données, votre contrôle » est retirée
+// Raouf du 03/12/2026), et tout au centre comme Contact, Publicité et Plan du
+// site, en texte lisible : 16 à 17 px, interligne 1,75 (Raouf, 07/12/2026). La partie « Vos données, votre contrôle » est retirée
 // à sa demande : la désinscription à tout moment figure déjà sous « Gratuite ».
 const POINTS = [
   { titre: 'Des analyses', texte: 'Les sujets qui comptent pour l’économie du Niger, expliqués simplement.' },
@@ -38,8 +39,11 @@ const POINTS = [
   { titre: 'Gratuite', texte: 'L’inscription est gratuite, et vous pouvez vous désinscrire à tout moment.' },
 ];
 
-const POURQUOI =
-  'L’information économique et financière sur le Niger est rare et dispersée. La newsletter de NFI Report rassemble l’essentiel pour comprendre l’économie du pays et de la sous-région.';
+// Deux phrases, chacune à partir d'une nouvelle ligne (texte centré).
+const POURQUOI = [
+  'L’information économique et financière sur le Niger est rare et dispersée.',
+  'La newsletter de NFI Report rassemble l’essentiel pour comprendre l’économie du pays et de la sous-région.',
+] as const;
 const A_QUI =
   'À tous ceux qui veulent suivre l’économie du Niger : professionnels, entrepreneurs, investisseurs, étudiants et membres de la diaspora.';
 
@@ -49,12 +53,15 @@ const LARGEUR_EM = 10.1;
 
 const COLONNE = 'max-w-2xl mx-auto';
 const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
-const P = 'mt-3 text-[15px] md:text-[16px] leading-relaxed text-gray-700';
+const P = 'mt-4 text-[16px] md:text-[17px] leading-[1.75] text-gray-700';
+const COLONNE_TEXTE = 'max-w-[34rem] mx-auto text-center';
 
 export default function NewsletterPage() {
   return (
-    <div className="min-h-screen bg-background">
+    // data-reglage-centre : le texte centré de la page est réglé plus strictement (07/12/2026).
+    <div className="min-h-screen bg-background" data-reglage-centre="">
       <EnTetePage
+        centre
         titre={['La connaissance,', 'votre meilleur capital.']}
         largeurEm={LARGEUR_EM}
         phrase={PHRASE_NEWSLETTER}
@@ -68,7 +75,7 @@ export default function NewsletterPage() {
 
       <div className="border-t border-black/8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
-          <div className={`${COLONNE} space-y-12 md:space-y-16`}>
+          <div className={`${COLONNE_TEXTE} space-y-12 md:space-y-16`}>
             <section>
               <h2 className={H2}>Ce que vous recevez</h2>
               <ul className="mt-4 border-t border-black/10">
@@ -76,7 +83,7 @@ export default function NewsletterPage() {
                   <li key={p.titre} className="border-b border-black/10 py-4">
                     <h3 className="text-[17px] font-semibold text-[#111]">{typographieFr(p.titre)}</h3>
                     <ReglageLignes>
-                      <p className="mt-1 text-[15px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={regle(p.texte)} />
+                      <p className="mt-1 text-[16px] md:text-[17px] leading-[1.75] text-gray-600" dangerouslySetInnerHTML={regleCentre(p.texte)} />
                     </ReglageLignes>
                   </li>
                 ))}
@@ -86,14 +93,14 @@ export default function NewsletterPage() {
             <section>
               <h2 className={H2}>{typographieFr('Pourquoi une newsletter dédiée au Niger et à l’Afrique de l’Ouest ?')}</h2>
               <ReglageLignes>
-                <p className={P} dangerouslySetInnerHTML={regle(POURQUOI)} />
+                <p className={P} dangerouslySetInnerHTML={phrasesCentrees(POURQUOI)} />
               </ReglageLignes>
             </section>
 
             <section>
               <h2 className={H2}>{typographieFr('À qui s’adresse cette newsletter ?')}</h2>
               <ReglageLignes>
-                <p className={P} dangerouslySetInnerHTML={regle(A_QUI)} />
+                <p className={P} dangerouslySetInnerHTML={regleCentre(A_QUI)} />
               </ReglageLignes>
             </section>
           </div>

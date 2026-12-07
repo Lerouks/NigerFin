@@ -3,13 +3,14 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { CONSENT_EVENT, getConsent } from '@/lib/consent';
-import { isNewsletterSubscribed } from '@/lib/newsletter/appareil';
+import { desinscritIci, isNewsletterSubscribed } from '@/lib/newsletter/appareil';
 
 /**
  * Quand proposer la newsletter sur un article (05/12/2026).
  *
  * - Jamais à un abonné Premium, à l'administration, ni à qui est déjà inscrit
- *   (compte ou cet appareil).
+ *   (compte ou cet appareil), ni à qui s'est désabonné depuis cet appareil
+ *   (07/12/2026) : il a choisi de partir, on ne le relance pas.
  * - Jamais tant que le bandeau des cookies attend une réponse : un seul
  *   élément à la fois en bas de l'écran.
  * - Seulement quand le lecteur arrive à la fin du texte, jamais au milieu
@@ -51,11 +52,27 @@ export function usePeutProposer({ ignorerFermeture = false } = {}): boolean {
       userRole === 'premium' ||
       userRole === 'admin' ||
       profile?.newsletter_subscribed === true ||
-      isNewsletterSubscribed();
+      isNewsletterSubscribed() ||
+      desinscritIci();
     setPeut(!dejaLa && (ignorerFermeture || !fermeeRecemment()));
   }, [isLoading, userRole, profile?.newsletter_subscribed, ignorerFermeture]);
 
   return peut;
+}
+
+/**
+ * L'adresse confirmée du lecteur connecté qui ne reçoit pas la newsletter
+ * (07/12/2026) : les formulaires la préremplissent, et un clic sur
+ * « S'inscrire » l'inscrit sans la retaper. Nielsen Norman Group : ne pas
+ * redemander ce qu'on sait déjà, et laisser la personne corriger la donnée
+ * reprise (le champ reste modifiable). Null pour un visiteur, une adresse pas
+ * encore confirmée, un profil illisible ou un compte déjà inscrit.
+ */
+export function useAdresseDuCompte(): string | null {
+  const { isLoading, isSignedIn, user, profile } = useAuth();
+  if (isLoading || !isSignedIn || !user?.email || !user.email_confirmed_at) return null;
+  if (!profile || profile.newsletter_subscribed === true) return null;
+  return user.email;
 }
 
 /** Vrai une fois le choix des cookies fait, et tant que le bandeau n'est pas rouvert. */

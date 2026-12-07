@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
+import { markNewsletterSubscribed, markNewsletterUnsubscribed } from '@/lib/newsletter/appareil';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { getBillingOption } from '@/config/pricing';
 import { dateFr, etatAbonnement, salutation, type ResumeDuCompte } from '@/lib/compte';
@@ -134,6 +135,11 @@ export function AccountDashboard() {
         });
         if (!res.ok) return { ok: false, message: await lireErreur(res, 'Le changement n’a pas pu être enregistré. Réessayez.') };
         const etat = (await res.json()) as { recoit: boolean; bloquee: boolean };
+        // Cet appareil et la session suivent le compte (07/12/2026) : l'accueil
+        // et la fenêtre des articles disent la même chose que l'interrupteur.
+        if (etat.recoit) markNewsletterSubscribed();
+        else markNewsletterUnsubscribed();
+        void refreshProfile();
         return { ok: true, message: '', etat };
       } catch {
         return { ok: false, message: RESEAU };

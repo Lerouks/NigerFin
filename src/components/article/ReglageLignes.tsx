@@ -189,7 +189,10 @@ function regler(bloc: Element) {
     largeurs = [...retraits.map((r) => largeur - r), largeur];
   }
   const genre: GenreBloc = /^H[1-3]$/.test(bloc.tagName) ? 'titre' : bloc.classList.contains('ligne-reglee') ? 'liste' : 'texte';
-  const debuts = meilleuresCoupures(lu.mots, lu.espaces, largeurs, genre);
+  // Texte centré, dans une page qui le demande (data-reglage-centre) : réglé
+  // plus strictement, dernière ligne comprise. Ailleurs, rien ne change.
+  const centre = style.textAlign === 'center' && bloc.closest('[data-reglage-centre]') !== null;
+  const debuts = meilleuresCoupures(lu.mots, lu.espaces, largeurs, genre, centre);
   if (!debuts) {
     souder(bloc);
     bloc.setAttribute('data-reglage', 'soudures');

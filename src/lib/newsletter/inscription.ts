@@ -14,6 +14,7 @@ export type IssueInscription =
   | 'adresse-invalide'
   | 'trop-de-tentatives'
   | 'controle-robot'
+  | 'adresse-bloquee'
   | 'erreur'
   | 'hors-ligne';
 
@@ -24,6 +25,8 @@ export const MESSAGES_ECHEC: Record<EchecInscription, string> = {
   'adresse-invalide': 'Cette adresse e-mail n’est pas valide. Vérifiez-la et réessayez.',
   'trop-de-tentatives': 'Trop de tentatives. Réessayez dans un moment.',
   'controle-robot': 'La vérification anti-robots a échoué. Rechargez la page, puis réessayez.',
+  // Les mots de « Mon compte » pour la même situation (rebond, plainte).
+  'adresse-bloquee': 'L’envoi vers cette adresse ne peut pas être rétabli d’ici. Écrivez-nous à contact@nfireport.com.',
   erreur: 'Un souci est survenu. Réessayez dans un instant.',
   'hors-ligne': 'Vérifiez votre connexion et réessayez.',
 };
@@ -66,4 +69,53 @@ export async function inscrireALaNewsletter(
     | null;
   // Seule une réponse qui dit clairement « rien de nouveau » vaut « déjà inscrite ».
   return corps?.isNew === false && corps?.reactivated === false ? 'deja-inscrit' : 'inscrit';
+}
+
+/** Deux écritures de la même adresse : espaces autour et majuscules ne comptent pas. */
+export function memeAdresse(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
+/**
+ * Le lecteur connecté inscrit l'adresse de son compte (07/12/2026) : la route
+ * de l'interrupteur de « Mon compte », sur l'adresse confirmée à la création
+ * du compte. La session suffit : ni contrôle anti-robots, ni mail de
+ * confirmation. Rend null quand la session n'est plus valable : le formulaire
+ * passe alors par l'inscription publique.
+ */
+export async function inscrireLeCompte(): Promise<IssueInscription | null> {
+  let reponse: Response;
+  try {
+    reponse = await fetch('/api/user/newsletter', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ recevoir: true }),
+    });
+  } catch {
+    return 'hors-ligne';
+  }
+  if (reponse.status === 401 || reponse.status === 403) return null;
+  if (reponse.status === 429) return 'trop-de-tentatives';
+  if (!reponse.ok) return 'erreur';
+  const corps = (await reponse.json().catch(() => null)) as { recoit?: unknown; bloquee?: unknown } | null;
+  if (corps?.bloquee === true) return 'adresse-bloquee';
+  return corps?.recoit === true ? 'inscrit' : 'erreur';
+}
+
+/**
+ * Un seul chemin pour tous les formulaires : l'adresse du compte connecté
+ * passe par le compte, toute autre adresse par l'inscription publique.
+ */
+export async function inscrire(
+  email: string,
+  source: string,
+  captchaToken: string | null,
+  /** L'adresse confirmée du lecteur connecté, préremplie dans le champ (useAdresseDuCompte). */
+  adresseCompte: string | null,
+): Promise<IssueInscription> {
+  if (adresseCompte && memeAdresse(email, adresseCompte)) {
+    const issue = await inscrireLeCompte();
+    if (issue) return issue;
+  }
+  return inscrireALaNewsletter(email, source, captchaToken);
 }

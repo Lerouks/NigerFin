@@ -6,11 +6,12 @@ import { useAuth } from '@/lib/auth-context';
 import { isNewsletterSubscribed, markNewsletterSubscribed } from '@/lib/newsletter/appareil';
 import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
 import { TitreNewsletter } from '@/components/newsletter/TitreNewsletter';
+import { useAdresseDuCompte } from '@/components/newsletter/regles-affichage';
 import { useToast } from '@/components/Toast';
 import { Turnstile } from '@/components/securite/Turnstile';
 import {
   estUnEchec,
-  inscrireALaNewsletter,
+  inscrire,
   MESSAGE_ADRESSE_DEJA_INSCRITE,
   MESSAGE_INSCRIPTION_CONFIRMEE,
   MESSAGES_ECHEC,
@@ -43,6 +44,13 @@ export function NewsletterForm({
   // Un appareil partagé ne doit pas empêcher une deuxième personne de s'inscrire.
   const [autreAdresse, setAutreAdresse] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
+  // Un lecteur connecté pas encore inscrit trouve l'adresse de son compte dans
+  // le champ : un clic sur « S'inscrire » suffit (07/12/2026).
+  const adresseCompte = useAdresseDuCompte();
+
+  useEffect(() => {
+    if (adresseCompte && !autreAdresse) setEmail((actuel) => actuel || adresseCompte);
+  }, [adresseCompte, autreAdresse]);
 
   // Déjà inscrit ici : cet appareil (localStorage) ou le compte connecté, d'après
   // l'abonnement réel (07/12/2026). Un abonné payant qui s'est désabonné voit
@@ -73,7 +81,7 @@ export function NewsletterForm({
 
     setLoading(true);
     setErreur(null);
-    const issue = await inscrireALaNewsletter(email, 'form_home', jeton);
+    const issue = await inscrire(email, 'form_home', jeton, adresseCompte);
     setTour((t) => t + 1);
     setLoading(false);
 
@@ -88,12 +96,12 @@ export function NewsletterForm({
       setEtat('adresse');
     } else {
       setEtat('confirmee');
-      show('Merci, vous êtes inscrit à la newsletter NFI Report.', 'success');
+      show(paragrapheFr('Merci, vous êtes inscrit à la newsletter NFI Report.'), 'success');
     }
   };
 
   const confirmation = (texte: string, autre: boolean) => (
-    <div className="flex items-center gap-3 bg-white/10 rounded-lg px-5 py-4" role="status" aria-live="polite">
+    <div className="flex flex-col items-center gap-2 bg-white/10 rounded-lg px-5 py-4" role="status" aria-live="polite">
       <div className="w-8 h-8 rounded-full bg-emerald-500/20 flex items-center justify-center shrink-0">
         <Check className="w-4 h-4 text-emerald-400" />
       </div>
@@ -103,7 +111,7 @@ export function NewsletterForm({
           <button
             type="button"
             onClick={inscrireUneAutreAdresse}
-            className="-my-2 inline-flex min-h-[44px] items-center text-balance text-left text-[13px] text-white/55 underline underline-offset-2 hover:text-white/80 transition-colors"
+            className="-my-2 inline-flex min-h-[44px] items-center text-balance text-[13px] text-white/55 underline underline-offset-2 hover:text-white/80 transition-colors"
           >
             {paragrapheFr('Inscrire une autre adresse', 18)}
           </button>
@@ -113,7 +121,9 @@ export function NewsletterForm({
   );
 
   return (
-    <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-6 min-[375px]:p-8 md:p-10 scroll-mt-[180px]">
+    // Tout au centre, sur tous les écrans, comme la fenêtre des articles (Raouf,
+    // 07/12/2026 : sur téléphone, plus rien de collé à gauche).
+    <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-6 min-[375px]:p-8 md:p-10 scroll-mt-[180px] text-center">
       {/* La taille suit la largeur du bloc (26 px au plus) : « La finance du Niger
           à Wall Street » tient toujours sur une ligne, le titre sur deux au plus. */}
       <div className="@container mb-2">
@@ -123,7 +133,7 @@ export function NewsletterForm({
       </div>
       {/* La phrase de la page Newsletter et de la fenêtre des articles : une seule promesse (07/12/2026). */}
       {phrase ? (
-        <p className="text-[14px] text-white/45 mb-7 max-w-md">{paragrapheFr(PHRASE_NEWSLETTER, 24)}</p>
+        <p className="text-[14px] text-white/45 mb-7 max-w-md mx-auto">{paragrapheFr(PHRASE_NEWSLETTER, 24)}</p>
       ) : (
         <div className="mb-5" />
       )}
@@ -165,7 +175,7 @@ export function NewsletterForm({
           </div>
           {erreur && (
             <p id="newsletter-erreur" role="alert" className="mt-3 text-[13px] text-red-400 text-balance">
-              {erreur}
+              {paragrapheFr(erreur, 24)}
             </p>
           )}
           <Turnstile onJeton={setJeton} tour={tour} action="newsletter-accueil" />

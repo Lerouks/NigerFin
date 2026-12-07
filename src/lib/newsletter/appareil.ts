@@ -3,23 +3,56 @@
  * navigateur : l'adresse y a été inscrite, la proposition ne revient pas. La
  * clé est celle de l'ancienne fenêtre (NewsletterPopup, retirée le
  * 07/12/2026) : un lecteur déjà inscrit ne se la voit pas reproposer.
+ *
+ * Un désabonnement fait ici (lien d'un mail, « Mon compte ») efface
+ * l'inscription et le note à part : l'accueil repropose le formulaire, mais
+ * la fenêtre des articles ne relance plus quelqu'un qui a choisi de partir.
  */
 const CLE_INSCRIT = 'nfi_newsletter_subscribed';
+const CLE_DESINSCRIT = 'nfi_newsletter_desinscrit';
+
+function stockage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
 
 export function isNewsletterSubscribed(): boolean {
-  if (typeof window === 'undefined') return false;
   try {
-    return window.localStorage.getItem(CLE_INSCRIT) === 'true';
+    return stockage()?.getItem(CLE_INSCRIT) === 'true';
+  } catch {
+    return false;
+  }
+}
+
+/** Vrai si quelqu'un s'est désabonné depuis cet appareil et ne s'est pas réinscrit. */
+export function desinscritIci(): boolean {
+  try {
+    return (stockage()?.getItem(CLE_DESINSCRIT) ?? null) !== null;
   } catch {
     return false;
   }
 }
 
 export function markNewsletterSubscribed(): void {
-  if (typeof window === 'undefined') return;
   try {
-    window.localStorage.setItem(CLE_INSCRIT, 'true');
+    const s = stockage();
+    s?.setItem(CLE_INSCRIT, 'true');
+    s?.removeItem(CLE_DESINSCRIT);
   } catch {
     // Stockage bloqué (navigation privée stricte) : rien de grave, l'adresse est bien inscrite.
+  }
+}
+
+export function markNewsletterUnsubscribed(): void {
+  try {
+    const s = stockage();
+    s?.removeItem(CLE_INSCRIT);
+    s?.setItem(CLE_DESINSCRIT, String(Date.now()));
+  } catch {
+    // Stockage bloqué : le désabonnement, lui, est bien enregistré.
   }
 }

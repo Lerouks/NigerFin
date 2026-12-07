@@ -1,21 +1,24 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Turnstile } from '@/components/securite/Turnstile';
 import { markNewsletterSubscribed } from '@/lib/newsletter/appareil';
 import {
   estUnEchec,
-  inscrireALaNewsletter,
+  inscrire,
   MESSAGE_ADRESSE_DEJA_INSCRITE,
   MESSAGE_INSCRIPTION_CONFIRMEE,
   MESSAGES_ECHEC,
 } from '@/lib/newsletter/inscription';
+import { paragrapheFr } from '@/lib/typographie-fr';
+import { useAdresseDuCompte } from './regles-affichage';
 
 /**
  * Champ d'adresse et bouton, pour les propositions de la newsletter faites sur
  * un article : sur une ligne dès que le bloc fait 300 px, sinon l'un sous
  * l'autre, pour que « Votre adresse email » ne soit jamais coupé. Le champ est
- * en 16 px : l'iPhone ne zoome pas quand on le touche.
+ * en 16 px : l'iPhone ne zoome pas quand on le touche. Un lecteur connecté
+ * y trouve l'adresse de son compte : un clic suffit (07/12/2026).
  */
 export function FormulaireNewsletterCourt({
   source,
@@ -35,13 +38,19 @@ export function FormulaireNewsletterCourt({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [fin, setFin] = useState<string | null>(null);
+  const adresseCompte = useAdresseDuCompte();
+
+  // Préremplit le champ une fois la session lue, sans écraser ce qui a été tapé.
+  useEffect(() => {
+    if (adresseCompte) setEmail((actuel) => actuel || adresseCompte);
+  }, [adresseCompte]);
 
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (envoi || !email.trim()) return;
     setEnvoi(true);
     setErreur(null);
-    const issue = await inscrireALaNewsletter(email, source, jeton);
+    const issue = await inscrire(email, source, jeton, adresseCompte);
     setTour((t) => t + 1);
     setEnvoi(false);
     if (estUnEchec(issue)) {
@@ -89,7 +98,7 @@ export function FormulaireNewsletterCourt({
       </div>
       {erreur && (
         <p role="alert" className="mt-2 text-[13px] text-red-600">
-          {erreur}
+          {paragrapheFr(erreur, 24)}
         </p>
       )}
       <Turnstile onJeton={setJeton} tour={tour} action={action} />

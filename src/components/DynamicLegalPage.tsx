@@ -55,7 +55,8 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
         <section className="bg-background border-b border-black/8 py-14 md:py-16">
           <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* 26 px sous 360 px : « Conditions / générales d’utilisation » y tient en deux lignes, jamais un mot seul dessous. */}
-            <h1 className="text-[26px] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
+            {/* Sur téléphone et iPad en hauteur, titres au centre (Raouf, 07/12/2026) ; le texte reste justifié. */}
+            <h1 className="text-center lg:text-left text-[26px] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
               {titre(typographier(title), { derniers: true })}
             </h1>
           </div>
@@ -71,7 +72,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
                 <div className="space-y-10 max-w-prose">
                   {sections.map((section) => (
                     <div key={section.id}>
-                      <h2 className="text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
+                      <h2 className="text-center lg:text-left text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
                         {titre(typographier(section.heading))}
                       </h2>
                       <div className={bodyClass} data-justifie="">{texteJustifie(section.text)}</div>
@@ -82,7 +83,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
                 <div className="space-y-10 max-w-prose">
                   {fallbackSections.map((section, index) => (
                     <div key={index}>
-                      <h2 className="text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
+                      <h2 className="text-center lg:text-left text-lg min-[360px]:text-xl font-bold mb-3" data-titre="">
                         {titre(typographier(section.heading))}
                       </h2>
                       <div className={bodyClass} data-justifie="">{texteJustifie(section.text)}</div>

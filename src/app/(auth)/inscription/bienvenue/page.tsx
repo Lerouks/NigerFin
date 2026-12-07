@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
+import { TitreNewsletter } from '@/components/newsletter/TitreNewsletter';
 import { useAuth } from '@/lib/auth-context';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { CIVILITES, estCivilite, PROFESSIONS, TRANCHES_AGE, type Civilite } from '@/lib/regles-du-compte';
@@ -178,8 +179,12 @@ function BienvenueContenu() {
                   onChange={(e) => setNewsletter(e.target.checked)}
                   className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
                 />
+                {/* La promesse de la newsletter, la même partout (07/12/2026). La ligne
+                    ne se coupe qu'entre deux groupes : jamais « de » ni « la » en bout de ligne. */}
                 <span className="leading-relaxed text-balance">
-                  Recevoir la newsletter de NFI{' '}Report sur l’économie du Niger <span className="whitespace-nowrap">(désinscription à tout moment).</span>
+                  <span className="inline-block">Recevoir la newsletter</span>{' '}
+                  <span className="inline-block">de NFI{' '}Report{' '}:</span> <TitreNewsletter enPhrase />{' '}
+                  <span className="inline-block">(désinscription à tout moment).</span>
                 </span>
               </label>
             )}

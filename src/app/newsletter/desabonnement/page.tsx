@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { NB, soude, typo } from '@/lib/emails/edition';
 import {
   COOKIE_DESABONNEMENT,
@@ -9,6 +10,7 @@ import {
 } from '@/lib/newsletter/desabonnement';
 import { seDesabonner, seReabonner } from './actions';
 import { BoutonEnvoi } from './BoutonEnvoi';
+import { NoterSurCetAppareil } from './NoterSurCetAppareil';
 
 // Page lue avec le cookie du lien du mail : jamais mise en cache.
 export const dynamic = 'force-dynamic';
@@ -72,21 +74,24 @@ export default async function PageDesabonnement({
   const [debut, fin] = TITRES[etat.etat];
 
   return (
-    <div className="mx-auto w-full max-w-[640px] px-6 pb-16 pt-[9svh] sm:px-10 sm:pt-[13vh]">
+    // Tout au centre, sur tous les écrans (Raouf, 07/12/2026 : sur téléphone, plus rien de collé à gauche).
+    <div className="mx-auto w-full max-w-[640px] px-6 pb-16 pt-[9svh] text-center sm:px-10 sm:pt-[13vh]" data-reglage-centre="">
       <h1 className="text-[clamp(31px,10.2vw,38px)] font-bold leading-[1.06] tracking-[-0.03em] text-[#111] sm:text-[52px] sm:leading-[1.05] sm:tracking-[-0.035em]">
         {debut} <span className="text-[#8a8e95]">{fin}</span>
       </h1>
-      <p className="mt-[22px] max-w-[560px] text-[17px] leading-[1.6] text-[#4b4f56] sm:text-[18px]">{CORPS[etat.etat]}</p>
+      <ReglageLignes>
+        <p className="mx-auto mt-[22px] max-w-[560px] text-[17px] leading-[1.6] text-[#4b4f56] sm:text-[18px]">{CORPS[etat.etat]}</p>
+      </ReglageLignes>
 
       {'adresse' in etat && (
-        <div className="mt-[26px] flex max-w-[560px] items-baseline justify-between gap-4 border-y border-[#e4e5e8] py-[17px]">
+        <div className="mx-auto mt-[26px] flex max-w-[560px] items-baseline justify-between gap-4 border-y border-[#e4e5e8] py-[17px]">
           <span className="text-[14px] text-[#6b6f76]">Adresse</span>
           <span className="min-w-0 text-right text-[16px] font-semibold text-[#111] [overflow-wrap:anywhere]">{etat.adresse}</span>
         </div>
       )}
 
       {etat.etat === 'question' && (
-        <div className="mt-[34px] flex flex-col items-stretch gap-5 text-center sm:flex-row sm:items-center sm:gap-7 sm:text-left">
+        <div className="mt-[34px] flex flex-col items-stretch gap-5 sm:flex-row sm:items-center sm:justify-center sm:gap-7">
           <form action={seDesabonner} className="w-full sm:w-auto">
             <BoutonEnvoi className={BOUTON} enCours="Un instant…">Me désabonner</BoutonEnvoi>
           </form>
@@ -95,7 +100,7 @@ export default async function PageDesabonnement({
       )}
 
       {etat.etat === 'fait' && etat.reabonnable && (
-        <div className="mt-[34px] flex max-w-[560px] flex-col items-stretch gap-3.5 sm:flex-row sm:items-center sm:justify-between sm:gap-5">
+        <div className="mx-auto mt-[34px] flex max-w-[560px] flex-col items-stretch gap-3.5 sm:flex-row sm:items-center sm:justify-center sm:gap-5">
           <p className="text-[16px] text-[#4b4f56]">{typo('Vous changez d’avis ?')}</p>
           <form action={seReabonner} className="w-full sm:w-auto">
             <BoutonEnvoi className={BOUTON_CONTOUR} enCours="Un instant…">Me réabonner</BoutonEnvoi>
@@ -109,6 +114,10 @@ export default async function PageDesabonnement({
             {`Écrire à${NB}${CONTACT}`}
           </a>
         </p>
+      )}
+
+      {(etat.etat === 'fait' || etat.etat === 'reabonne') && !etat.essai && (
+        <NoterSurCetAppareil inscrit={etat.etat === 'reabonne'} />
       )}
 
       {'essai' in etat && etat.essai && (

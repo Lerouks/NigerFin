@@ -28,6 +28,43 @@ describe('choix des fins de ligne', () => {
     expect(debuts).not.toContain(7);
   });
 
+  it('texte centré : la dernière ligne garde au moins la moitié de la largeur', () => {
+    // Colonne de 140 px : dix mots par ligne. Hors texte centré, 10 + 4 (dernière ligne au tiers).
+    const { mots, espaces } = bloc(Array.from({ length: 14 }, (_, i) => `M${i}`));
+    expect(meilleuresCoupures(mots, espaces, 140, 'texte')).toEqual([10]);
+    expect(meilleuresCoupures(mots, espaces, 140, 'texte', true)).toEqual([7]);
+  });
+
+  it('texte centré : deux lignes équilibrées plutôt qu’une pyramide (mesures réelles du 07/12/2026)', () => {
+    // « L’information économique et financière sur le Niger est rare et dispersée. », 17 px, colonne de 544 px.
+    const donnees: [string, number, boolean][] = [
+      ['L’information', 105, false], ['économique', 99, true], ['et', 16, true], ['financière', 80, false], ['sur', 25, true],
+      ['le', 14, false], ['Niger', 44, false], ['est', 24, true], ['rare', 32, false], ['et', 15, false], ['dispersée.', 84, false],
+    ];
+    const mots: MotMesure[] = donnees.map(([texte, largeur]) => ({ texte, largeur }));
+    const espaces: EspaceMesure[] = donnees.map(([, , secable], i) => ({ largeur: i === 0 ? 0 : 4.4, secable: i > 0 && secable }));
+    // Après « financière » : « L’information économique et financière / sur le Niger est rare et dispersée. »
+    expect(meilleuresCoupures(mots, espaces, 544, 'texte', true)).toEqual([4]);
+  });
+
+  it('texte centré : coupe plutôt après une ponctuation (mesures réelles du 07/12/2026)', () => {
+    // « Économie, finances publiques, bourse et entreprises : le Niger d’abord, puis la sous-région. »
+    const donnees: [string, number, boolean][] = [
+      ['Économie,', 84, false], ['finances', 69, true], ['publiques,', 83, true], ['bourse', 56, true], ['et', 15, true],
+      ['entreprises', 91, false], [':', 5, false], ['le', 14, true], ['Niger', 44, false], ['d’abord,', 65, true],
+      ['puis', 34, false], ['la', 14, false], ['sous‑région.', 102, false],
+    ];
+    const mots: MotMesure[] = donnees.map(([texte, largeur]) => ({ texte, largeur }));
+    const espaces: EspaceMesure[] = donnees.map(([, , secable], i) => ({ largeur: i === 0 ? 0 : 4.4, secable: i > 0 && secable }));
+    expect(meilleuresCoupures(mots, espaces, 544, 'texte', true)).toEqual([7]);
+  });
+
+  it('texte centré : jamais « vous » ni « est » en bout de ligne', () => {
+    const { mots, espaces } = bloc(['Aa', 'Bb', 'Cc', 'Dd', 'Ee', 'Ff', 'vous', 'Gg', 'Hh', 'Ii', 'est', 'Jj', 'Kk', 'Ll', 'Mm']);
+    const debuts = meilleuresCoupures(mots, espaces, 100, 'texte', true)!;
+    for (const d of debuts) expect(['vous', 'est']).not.toContain(mots[d - 1]!.texte);
+  });
+
   it('rend null quand un mot ne tient pas seul sur la ligne', () => {
     const mots: MotMesure[] = [{ texte: 'Immense', largeur: 200 }, { texte: 'mot', largeur: 10 }];
     const espaces: EspaceMesure[] = [{ largeur: 0, secable: false }, { largeur: 4, secable: true }];

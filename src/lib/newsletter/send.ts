@@ -6,6 +6,7 @@ import { SITE_URL } from '@/lib/config';
 import type { NewsletterIssueRow } from '@/lib/newsletter/issues';
 import { updateIssue } from '@/lib/newsletter/issues';
 import { recoitLaNewsletter } from '@/lib/newsletter/subscribers';
+import { normalizeEmail } from '@/lib/validation';
 import { ADRESSE_CONTACT, EXPEDITEUR } from '@/lib/emails/expediteur';
 
 const FROM = EXPEDITEUR;
@@ -38,7 +39,7 @@ interface SendResult {
  *  - 'premium' : actifs ET dont le user lié a role 'premium' ou 'admin'
  *  - 'free'    : actifs ET (sans user lié OU role 'reader')
  */
-async function resolveRecipients(
+export async function resolveRecipients(
   audience: 'premium' | 'all' | 'free',
 ): Promise<RecipientSplit> {
   const supabase = createServiceClient();
@@ -53,22 +54,29 @@ async function resolveRecipients(
   // La liste d'attente ne reçoit pas la newsletter (promesse de la page d'attente).
   const subs = data.filter((s) => recoitLaNewsletter(s.source));
 
-  // Charge les rôles pour pouvoir splitter (utile dans tous les modes d'audience)
-  const userIds = subs.map((s) => s.user_id).filter((u): u is string => !!u);
-  const { data: profiles } = userIds.length
-    ? await supabase.from('user_profiles').select('id, role').in('id', userIds)
-    : { data: [] };
-
-  const roleByUser = new Map<string, string>(
-    (profiles ?? []).map((p) => [p.id as string, p.role as string]),
+  // La version complète va aux comptes Premium et admin : la ligne rattachée à
+  // un tel compte, ou l'adresse d'un tel compte (07/12/2026). Avant, seul le
+  // rattachement comptait : un abonné Premium inscrit avec un formulaire avant
+  // d'avoir son compte recevait la version coupée.
+  const { data: profiles } = await supabase
+    .from('user_profiles')
+    .select('id, email')
+    .in('role', ['premium', 'admin']);
+  const idsPremium = new Set((profiles ?? []).map((p) => p.id as string));
+  const adressesPremium = new Set(
+    (profiles ?? [])
+      .map((p) => p.email as string | null)
+      .filter((e): e is string => !!e)
+      .map(normalizeEmail),
   );
 
   const premium: RecipientRow[] = [];
   const free: RecipientRow[] = [];
 
   for (const s of subs) {
-    const role = s.user_id ? roleByUser.get(s.user_id) : undefined;
-    const isPremium = role === 'premium' || role === 'admin';
+    const isPremium =
+      (s.user_id !== null && s.user_id !== undefined && idsPremium.has(s.user_id)) ||
+      adressesPremium.has(normalizeEmail(s.email));
     const row: RecipientRow = {
       id: s.id,
       email: s.email,

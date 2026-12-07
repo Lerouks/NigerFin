@@ -30,6 +30,9 @@ export const MESSAGES_ECHEC: Record<EchecInscription, string> = {
 
 export const MESSAGE_ADRESSE_DEJA_INSCRITE = 'Cette adresse est déjà inscrite à la newsletter.';
 
+/** Le même message de réussite sur tous les formulaires (07/12/2026). */
+export const MESSAGE_INSCRIPTION_CONFIRMEE = 'Inscription confirmée, merci.';
+
 export function estUnEchec(issue: IssueInscription): issue is EchecInscription {
   return issue !== 'inscrit' && issue !== 'deja-inscrit';
 }

@@ -4,7 +4,6 @@ import { newsletterWelcomeEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { isValidEmail, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
-import { createServerSupabaseClient } from '@/lib/supabase';
 import { lienDesinscription, upsertNewsletterSubscriber } from '@/lib/newsletter/subscribers';
 import * as Sentry from '@sentry/nextjs';
 import { jetonTurnstileValable, MESSAGE_TURNSTILE } from '@/lib/turnstile';
@@ -49,38 +48,15 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Email invalide' }, { status: 400 });
     }
 
-    // Resolve auth user if logged in (used to link the subscriber to a profile).
-    let userId: string | undefined;
-    const supabase = await createServerSupabaseClient();
-    if (supabase) {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (user) userId = user.id;
-    }
-
-    // Source of truth: newsletter_subscribers table (idempotent upsert).
+    // Source de vérité : newsletter_subscribers (inscription idempotente). Le
+    // compte rattaché est celui qui porte la même adresse, retrouvé par
+    // upsertNewsletterSubscriber, jamais la session : avant le 07/12/2026, un
+    // lecteur connecté qui inscrivait une autre adresse voyait son propre
+    // compte marqué « inscrit » et l'inscription rattachée à lui.
     const result = await upsertNewsletterSubscriber({
-      email,
+      email: email!,
       source: source ?? 'form',
-      userId,
     });
-
-    // Mirror the flag on user_profiles for connected users (legacy compatibility).
-    if (supabase && userId) {
-      await supabase
-        .from('user_profiles')
-        .update({
-          newsletter_subscribed: true,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', userId)
-        .then(({ error }) => {
-          if (error) {
-            Sentry.captureException(error, {
-              tags: { context: 'newsletter-subscribe-profile-flag' },
-            });
-          }
-        });
-    }
 
     // Send branded welcome email only on first subscription or after reactivation.
     if (result.isNew || result.reactivated) {

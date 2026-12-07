@@ -4,21 +4,23 @@ import { EnTetePage } from '@/components/page/EnTetePage';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { regle } from '@/components/page/texte-regle';
 import { typographieFr } from '@/lib/typographie-fr';
+import { PHRASE_NEWSLETTER, TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
 export const revalidate = 3600;
 
 // Règle éditoriale du 22/11/2026 : aucune promesse au nom de NFI (jour et
 // heure d'envoi, longueur, nombre de mots, lieu d'hébergement, conformité).
-// La newsletter n'est pas encore lancée : la page reste générale.
+// La newsletter n'est pas encore lancée : la page reste générale. L'aperçu du
+// lien (moteurs de recherche, partage) dit la même chose que le site et nos profils.
+const PRESENTATION = `${TITRE_NEWSLETTER.join(' ')}. ${PHRASE_NEWSLETTER}`;
+
 export const metadata: Metadata = {
   title: 'Newsletter',
-  description:
-    'Recevez par e-mail les analyses de NFI Report sur l’économie du Niger et de l’Afrique de l’Ouest.',
+  description: PRESENTATION,
   alternates: { canonical: '/newsletter' },
   openGraph: {
     title: 'Newsletter NFI REPORT',
-    description:
-      'Les analyses de NFI Report sur l’économie du Niger et de l’Afrique de l’Ouest, par e-mail.',
+    description: PRESENTATION,
     type: 'website',
     images: ['/og-image.png'],
   },
@@ -55,12 +57,12 @@ export default function NewsletterPage() {
       <EnTetePage
         titre={['La connaissance,', 'votre meilleur capital.']}
         largeurEm={LARGEUR_EM}
-        phrase="Les analyses de NFI Report sur l’économie du Niger et de l’Afrique de l’Ouest, directement dans votre boîte mail."
+        phrase={PHRASE_NEWSLETTER}
       />
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16">
         <div className={COLONNE}>
-          <NewsletterForm />
+          <NewsletterForm phrase={false} />
         </div>
       </section>
 

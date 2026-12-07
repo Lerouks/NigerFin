@@ -1,7 +1,9 @@
 import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
-import { getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
+import { getAllArticles, getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
+import { apercuDeLArticle, ARTICLES_DU_TELEPHONE } from '@/lib/newsletter/apercu-telephone';
+import type { Article } from '@/types';
 import { SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
 import { ArticleContent } from './ArticleContent';
 import { sanitizeHtml } from '@/lib/sanitize-html';
@@ -89,11 +91,15 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   // texte Premium, chargé après la vérification de l'abonnement.
   const safeHtmlBody = isPremium ? '' : sanitizeHtml(htmlBody);
 
-  const related = await getRelatedArticles(
-    article.slug.current,
-    article.category,
-    article.tags || [],
-  );
+  // Les derniers articles publiés vont sur l'écran du téléphone de la fenêtre
+  // newsletter (07/12/2026). Si leur lecture échoue, l'article lu les remplace.
+  const [related, derniers] = await Promise.all([
+    getRelatedArticles(article.slug.current, article.category, article.tags || []),
+    getAllArticles(1, ARTICLES_DU_TELEPHONE)
+      .then((r) => r.articles)
+      .catch((): Article[] => []),
+  ]);
+  const apercuTelephone = (derniers.length > 0 ? derniers : [article]).map(apercuDeLArticle);
 
   const siteUrl = SITE_URL;
   const articleUrl = `${siteUrl}/articles/${article.slug.current}`;
@@ -165,6 +171,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
         relatedArticles={related}
         header={<ArticleHeader article={article} />}
         encadreCours={<EncadreCoursDuJour />}
+        apercuTelephone={apercuTelephone}
       />
     </>
   );

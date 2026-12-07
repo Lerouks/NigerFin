@@ -10,19 +10,29 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 let existant: Record<string, unknown> | null = null;
 const majs: Record<string, unknown>[] = [];
 
+// Aucune de ces adresses n'a de compte : la recherche du compte de l'adresse
+// (table user_profiles) ne trouve rien et ne doit rien écrire.
 const service = {
-  from: () => ({
-    select: () => ({
-      eq: () => ({ maybeSingle: async () => ({ data: existant, error: null }) }),
-    }),
-    update: (valeurs: Record<string, unknown>) => ({
-      eq: async () => {
-        majs.push(valeurs);
-        return { error: null };
-      },
-    }),
-    insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'nouveau' }, error: null }) }) }),
-  }),
+  from: (table: string) =>
+    table === 'user_profiles'
+      ? {
+          select: () => ({ eq: () => ({ limit: async () => ({ data: [], error: null }) }) }),
+          update: () => {
+            throw new Error('aucun compte ne doit être touché');
+          },
+        }
+      : {
+          select: () => ({
+            eq: () => ({ maybeSingle: async () => ({ data: existant, error: null }) }),
+          }),
+          update: (valeurs: Record<string, unknown>) => ({
+            eq: async () => {
+              majs.push(valeurs);
+              return { error: null };
+            },
+          }),
+          insert: () => ({ select: () => ({ single: async () => ({ data: { id: 'nouveau' }, error: null }) }) }),
+        },
 };
 
 vi.mock('@/lib/supabase', () => ({ createServiceClient: vi.fn(() => service) }));

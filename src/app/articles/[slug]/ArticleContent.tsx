@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useRef, type ReactNode } from 'react';
 import { sanitizeHtmlClient } from '@/lib/sanitize-html.client';
 import { ReadingProgressBar } from '@/components/ReadingProgressBar';
 import { BackToTop } from '@/components/BackToTop';
@@ -8,7 +8,8 @@ import { useAuth } from '@/lib/auth-context';
 import { CommentsSection } from '@/components/CommentsSection';
 import { PremiumPaywall } from '@/components/PremiumPaywall';
 import { ProtectedArticleBody } from '@/components/ProtectedArticleBody';
-import { NewsletterPopup } from '@/components/NewsletterPopup';
+import { FenetreNewsletter } from '@/components/newsletter/FenetreNewsletter';
+import type { ApercuArticle } from '@/lib/newsletter/apercu-telephone';
 import { ArticleCard } from '@/components/ArticleCard';
 import { PartageArticle } from '@/components/article/PartageArticle';
 import { ViewTracker } from '@/components/ViewTracker';
@@ -33,15 +34,19 @@ interface ArticleContentProps {
    * chiffres que l'accueil et la page Finance (02/12/2026).
    */
   encadreCours?: ReactNode;
+  /** Les derniers articles publiés, montrés sur l'écran du téléphone de la fenêtre newsletter. */
+  apercuTelephone?: ApercuArticle[];
 }
 
-export function ArticleContent({ article, htmlBody, relatedArticles = [], header, encadreCours }: ArticleContentProps) {
+export function ArticleContent({ article, htmlBody, relatedArticles = [], header, encadreCours, apercuTelephone = [] }: ArticleContentProps) {
   const { user, isLoading, userRole } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
   // Texte gratuit : déjà nettoyé par le serveur, affiché dès le premier rendu.
   const [resolvedBody, setResolvedBody] = useState<string | null>(htmlBody || null);
   const [bodyError, setBodyError] = useState(false);
   const contentType = getContentTypeFromArticle(article);
+  // Repère posé à la fin du texte : la fenêtre de la newsletter attend que le lecteur y arrive.
+  const finDuTexte = useRef<HTMLDivElement>(null);
 
   // L'adresse publique de l'article, la même sur le serveur et dans le
   // navigateur : on partage l'article, sans paramètres ni ancre.
@@ -174,6 +179,8 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
                   </div>
                 )}
 
+                <div ref={finDuTexte} data-repere="fin-du-texte" aria-hidden="true" />
+
                 {article.tags.length > 0 && (
                   <div className="mt-10 pt-6 border-t border-black/6">
                     <div className="flex flex-wrap gap-2">
@@ -218,7 +225,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
         </div>
       </div>
 
-      <NewsletterPopup />
+      <FenetreNewsletter repere={finDuTexte} apercu={apercuTelephone} />
     </div>
   );
 }

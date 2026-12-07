@@ -37,11 +37,35 @@ export async function lienDesinscription(id: string): Promise<string | undefined
   return jeton ? `${SITE_URL}/api/newsletter/unsubscribe?token=${jeton}` : undefined;
 }
 
+type ClientService = NonNullable<ReturnType<typeof createServiceClient>>;
+
+/**
+ * Le compte NFI qui porte cette adresse, s'il existe. L'adresse d'un compte
+ * est confirmée par un code et suit ses changements (déclencheur
+ * suivre_changement_email, migration 00036) : c'est elle qui dit à quel compte
+ * une inscription appartient, jamais la session de la personne qui remplit le
+ * formulaire (07/12/2026). Une erreur de lecture vaut « aucun compte » :
+ * l'inscription passe quand même, sans rattachement.
+ */
+async function compteDeLAdresse(supabase: ClientService, email: string): Promise<string | null> {
+  const { data, error } = await supabase.from('user_profiles').select('id').eq('email', email).limit(1);
+  if (error) {
+    console.error('[newsletter] lookup account by email failed', { error: error.message });
+    return null;
+  }
+  return ((data ?? [])[0] as { id?: string } | undefined)?.id ?? null;
+}
+
 export interface UpsertSubscriberInput {
   email: string;
   /** Where the user opted in (e.g. 'form', 'popup', 'signup', 'admin'). */
   source?: string;
-  /** Optional auth user_id if the subscriber has an NFI account. */
+  /**
+   * Le compte dont `email` est l'adresse, quand l'appelant le connaît déjà
+   * (« Mon compte », paiement). Sinon, il est retrouvé par l'adresse. Ne
+   * jamais y mettre la session de qui remplit un formulaire public : elle
+   * peut taper une autre adresse que la sienne.
+   */
   userId?: string;
   /** Locale for future i18n. Default: 'fr'. */
   locale?: string;
@@ -74,13 +98,18 @@ export async function upsertNewsletterSubscriber(
   // Check existing
   const { data: existing, error: selErr } = await supabase
     .from('newsletter_subscribers')
-    .select('id, status, unsubscribed_at, source')
+    .select('id, status, unsubscribed_at, source, user_id')
     .eq('email', email)
     .maybeSingle();
 
   if (selErr) {
     throw new Error(`Failed to lookup subscriber: ${selErr.message}`);
   }
+
+  // L'inscription est rattachée au compte de la même adresse : « Mon compte »,
+  // le formulaire de l'accueil, la fenêtre des articles et l'envoi (version
+  // complète ou non) voient alors la même chose (07/12/2026).
+  const compte = input.userId ?? (await compteDeLAdresse(supabase, email));
 
   if (existing) {
     if (existing.status === 'active') {
@@ -93,14 +122,27 @@ export async function upsertNewsletterSubscriber(
           .update({
             source: input.source ?? null,
             opt_in_at: new Date().toISOString(),
-            ...(input.userId ? { user_id: input.userId } : {}),
+            ...(compte ? { user_id: compte } : {}),
           })
           .eq('id', existing.id);
         if (majErr) {
           throw new Error(`Failed to record newsletter opt-in: ${majErr.message}`);
         }
+        if (compte) await syncProfileNewsletterFlag(compte, true);
         return { id: existing.id, isNew: false, reactivated: true };
       }
+      // Déjà inscrite : on la rattache au compte de la même adresse s'il ne
+      // l'est pas encore. Un échec n'empêche rien, il est seulement signalé.
+      if (compte && existing.user_id !== compte) {
+        const { error: lienErr } = await supabase
+          .from('newsletter_subscribers')
+          .update({ user_id: compte })
+          .eq('id', existing.id);
+        if (lienErr) {
+          console.error('[newsletter] link subscriber to account failed', { error: lienErr.message });
+        }
+      }
+      if (compte && recoitLaNewsletter(existing.source)) await syncProfileNewsletterFlag(compte, true);
       return { id: existing.id, isNew: false, reactivated: false };
     }
 
@@ -135,7 +177,8 @@ export async function upsertNewsletterSubscriber(
         unsubscribed_at: null,
         opt_in_at: new Date().toISOString(),
         source: input.source ?? null,
-        user_id: input.userId ?? null,
+        // Avant, une réinscription sans session effaçait le rattachement au compte.
+        user_id: compte ?? existing.user_id ?? null,
       })
       .eq('id', existing.id);
 
@@ -143,6 +186,7 @@ export async function upsertNewsletterSubscriber(
       throw new Error(`Failed to reactivate subscriber: ${updErr.message}`);
     }
 
+    if (compte && recoitLaNewsletter(input.source)) await syncProfileNewsletterFlag(compte, true);
     return { id: existing.id, isNew: false, reactivated: true };
   }
 
@@ -152,7 +196,7 @@ export async function upsertNewsletterSubscriber(
     .insert({
       email,
       source: input.source ?? null,
-      user_id: input.userId ?? null,
+      user_id: compte,
       locale: input.locale ?? 'fr',
     })
     .select('id')
@@ -162,7 +206,37 @@ export async function upsertNewsletterSubscriber(
     throw new Error(`Failed to insert subscriber: ${insErr?.message ?? 'unknown'}`);
   }
 
+  if (compte && recoitLaNewsletter(input.source)) await syncProfileNewsletterFlag(compte, true);
   return { id: created.id, isNew: true, reactivated: false };
+}
+
+/**
+ * Juste après la confirmation d'un compte : l'inscription à la newsletter prise
+ * avec la même adresse avant la création du compte lui est rattachée
+ * (07/12/2026). « Mon compte », le formulaire de l'accueil et la fenêtre des
+ * articles disent alors « déjà inscrit », et l'envoi reconnaît le lecteur s'il
+ * devient Premium. N'abonne personne : une adresse non inscrite le reste.
+ */
+export async function rattacherAuCompte(email: string, userId: string): Promise<void> {
+  const supabase = createServiceClient();
+  if (!supabase) return;
+  const { data, error } = await supabase
+    .from('newsletter_subscribers')
+    .select('id, status, source, user_id')
+    .eq('email', normalizeEmail(email))
+    .maybeSingle();
+  if (error) throw new Error(`Failed to lookup subscriber: ${error.message}`);
+  if (!data) return;
+  if (data.user_id !== userId) {
+    const { error: lienErr } = await supabase
+      .from('newsletter_subscribers')
+      .update({ user_id: userId })
+      .eq('id', data.id);
+    if (lienErr) throw new Error(`Failed to link subscriber: ${lienErr.message}`);
+  }
+  if (data.status === 'active' && recoitLaNewsletter(data.source)) {
+    await syncProfileNewsletterFlag(userId, true);
+  }
 }
 
 export type SubscriberStatus =

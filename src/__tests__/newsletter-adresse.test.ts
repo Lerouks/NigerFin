@@ -32,6 +32,11 @@ const service = {
           if (colonne === 'id') return { data: { unsubscribe_token: JETON }, error: null };
           return { data: existant, error: null };
         },
+        // La recherche du compte qui porte l'adresse (07/12/2026) : aucun ici.
+        limit: async () => {
+          appels.push({ operation: `${table}.select.eq.${colonne}`, valeur });
+          return { data: [], error: null };
+        },
       }),
     }),
     insert: (ligne: Record<string, unknown>) => {
@@ -90,6 +95,7 @@ describe('les inscriptions enregistrent l’adresse normalisée', () => {
     expect(reponse.status).toBe(200);
     expect(appels).toEqual([
       { operation: 'newsletter_subscribers.select.eq.email', valeur: 'pre_lancement@exemple.test' },
+      { operation: 'user_profiles.select.eq.email', valeur: 'pre_lancement@exemple.test' },
       {
         operation: 'newsletter_subscribers.insert',
         valeur: { email: 'pre_lancement@exemple.test', source: 'prelaunch', user_id: null, locale: 'fr' },
@@ -105,6 +111,7 @@ describe('les inscriptions enregistrent l’adresse normalisée', () => {
     expect(reponse.status).toBe(200);
     expect(appels).toEqual([
       { operation: 'newsletter_subscribers.select.eq.email', valeur: 'lecteur.visiteur@exemple.test' },
+      { operation: 'user_profiles.select.eq.email', valeur: 'lecteur.visiteur@exemple.test' },
       {
         operation: 'newsletter_subscribers.insert',
         valeur: { email: 'lecteur.visiteur@exemple.test', source: 'signup', user_id: null, locale: 'fr' },

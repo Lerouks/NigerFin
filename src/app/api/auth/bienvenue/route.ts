@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { envoyerBienvenueSiNouveau } from '@/lib/auth/bienvenue';
 import { changerNewsletterDuCompte } from '@/lib/newsletter/compte';
+import { rattacherAuCompte } from '@/lib/newsletter/subscribers';
 import { checkRateLimit } from '@/lib/rate-limit';
 
 /**
@@ -15,6 +16,9 @@ import { checkRateLimit } from '@/lib/rate-limit';
  * Il se fait sans mail de bienvenue de la newsletter, la personne vient de
  * recevoir celui du compte. Le drapeau app_metadata.newsletter_choix_traite
  * empêche de réabonner quelqu'un qui s'est désabonné depuis.
+ *
+ * Une inscription à la newsletter prise avec la même adresse avant la création
+ * du compte lui est rattachée, case cochée ou non (07/12/2026).
  */
 export async function POST() {
   const supabase = await createServerSupabaseClient();
@@ -32,6 +36,12 @@ export async function POST() {
     await envoyerBienvenueSiNouveau(user.id, user.email, nomComplet);
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'welcome-email' }, extra: { userId: user.id } });
+  }
+
+  try {
+    await rattacherAuCompte(user.email, user.id);
+  } catch (err) {
+    Sentry.captureException(err, { tags: { context: 'newsletter-rattachement' }, extra: { userId: user.id } });
   }
 
   if (user.user_metadata?.newsletter === true && user.app_metadata?.newsletter_choix_traite !== true) {

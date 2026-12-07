@@ -9,7 +9,8 @@
 export type ConsentValue = 'accepted' | 'rejected';
 
 const CONSENT_STORAGE_KEY = 'nfi_cookie_consent';
-const CONSENT_EVENT = 'nfi:consent-changed';
+/** Événement envoyé à chaque choix des cookies. */
+export const CONSENT_EVENT = 'nfi:consent-changed';
 
 export function getConsent(): ConsentValue | null {
   if (typeof window === 'undefined') return null;

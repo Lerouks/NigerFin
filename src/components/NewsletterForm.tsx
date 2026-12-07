@@ -1,15 +1,18 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { ArrowRight, Check, Loader2 } from 'lucide-react';
+import { Check, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
-import { isNewsletterSubscribed, markNewsletterSubscribed } from '@/components/NewsletterPopup';
+import { isNewsletterSubscribed, markNewsletterSubscribed } from '@/lib/newsletter/appareil';
+import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
+import { TitreNewsletter } from '@/components/newsletter/TitreNewsletter';
 import { useToast } from '@/components/Toast';
 import { Turnstile } from '@/components/securite/Turnstile';
 import {
   estUnEchec,
   inscrireALaNewsletter,
   MESSAGE_ADRESSE_DEJA_INSCRITE,
+  MESSAGE_INSCRIPTION_CONFIRMEE,
   MESSAGES_ECHEC,
 } from '@/lib/newsletter/inscription';
 import { paragrapheFr } from '@/lib/typographie-fr';
@@ -22,8 +25,13 @@ import { paragrapheFr } from '@/lib/typographie-fr';
  */
 type Etat = 'formulaire' | 'ici' | 'adresse' | 'confirmee';
 
-export function NewsletterForm() {
-  const { userRole, profile, isLoading } = useAuth();
+export function NewsletterForm({
+  phrase = true,
+}: {
+  /** La phrase qui présente la newsletter ; la page Newsletter l'a déjà en tête de page. */
+  phrase?: boolean;
+}) {
+  const { profile, isLoading } = useAuth();
   const { show } = useToast();
   const [email, setEmail] = useState('');
   const [jeton, setJeton] = useState<string | null>(null);
@@ -36,16 +44,18 @@ export function NewsletterForm() {
   const [autreAdresse, setAutreAdresse] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
 
-  // Déjà inscrit ici : cet appareil (localStorage), le compte (case newsletter), ou premium et admin.
+  // Déjà inscrit ici : cet appareil (localStorage) ou le compte connecté, d'après
+  // l'abonnement réel (07/12/2026). Un abonné payant qui s'est désabonné voit
+  // de nouveau le formulaire : avant, son rôle suffisait à dire « déjà inscrit ».
   useEffect(() => {
     if (isNewsletterSubscribed()) setInscritIci(true);
   }, []);
 
   useEffect(() => {
-    if (!isLoading && (userRole === 'premium' || userRole === 'admin' || profile?.newsletter_subscribed)) {
+    if (!isLoading && profile?.newsletter_subscribed) {
       setInscritIci(true);
     }
-  }, [isLoading, userRole, profile]);
+  }, [isLoading, profile]);
 
   const affichage: Etat = etat === 'formulaire' && inscritIci && !autreAdresse ? 'ici' : etat;
 
@@ -104,24 +114,26 @@ export function NewsletterForm() {
 
   return (
     <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-6 min-[375px]:p-8 md:p-10 scroll-mt-[180px]">
-      {/* « de l’actualité économique » reste d’un bloc : sur téléphone, le titre
-          se coupe après « Ne manquez rien », jamais après « de ». La taille
-          suit la largeur pour que ce bloc tienne dès 320 px (mesuré le 02/12/2026). */}
-      <h3 className="text-[18px] min-[360px]:text-[20px] min-[375px]:text-[22px] md:text-[26px] text-white mb-2 leading-tight font-semibold">
-        Ne manquez rien <span className="inline-block">de l’actualité économique</span>
-      </h3>
-      {/* Une phrase par bloc : une phrase commence toujours en début de ligne. */}
-      <p className="text-[14px] text-white/45 mb-7 max-w-md">
-        <span className="block">{paragrapheFr('Briefings, analyses et données de marché.', 24)}</span>
-        <span className="block">{paragrapheFr('Recevez le meilleur de\u00a0NFI\u00a0Report dans votre boîte mail.', 24)}</span>
-      </p>
+      {/* La taille suit la largeur du bloc (26 px au plus) : « La finance du Niger
+          à Wall Street » tient toujours sur une ligne, le titre sur deux au plus. */}
+      <div className="@container mb-2">
+        <h3 className="text-[length:min(26px,6.2cqw)] text-white leading-tight font-semibold">
+          <TitreNewsletter />
+        </h3>
+      </div>
+      {/* La phrase de la page Newsletter et de la fenêtre des articles : une seule promesse (07/12/2026). */}
+      {phrase ? (
+        <p className="text-[14px] text-white/45 mb-7 max-w-md">{paragrapheFr(PHRASE_NEWSLETTER, 24)}</p>
+      ) : (
+        <div className="mb-5" />
+      )}
 
       {affichage === 'ici' ? (
         confirmation('Vous êtes déjà inscrit à la newsletter.', true)
       ) : affichage === 'adresse' ? (
         confirmation(MESSAGE_ADRESSE_DEJA_INSCRITE, true)
       ) : affichage === 'confirmee' ? (
-        confirmation('Inscription confirmée !', false)
+        confirmation(MESSAGE_INSCRIPTION_CONFIRMEE, false)
       ) : (
         <form onSubmit={handleSubmit}>
           <div className="flex flex-col sm:flex-row gap-3">
@@ -148,7 +160,7 @@ export function NewsletterForm() {
               className="bg-white text-black px-6 py-3 rounded-lg hover:bg-white/90 transition-all duration-200 flex items-center justify-center gap-2 text-[14px] shrink-0 disabled:opacity-50 active:scale-[0.97] font-medium"
             >
               {loading ? 'Envoi…' : 'S’inscrire'}
-              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <ArrowRight className="w-4 h-4" />}
+              {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
             </button>
           </div>
           {erreur && (

@@ -73,10 +73,14 @@ export function Footer() {
               />
               <h3 className="font-[family-name:var(--font-playfair)] text-[20px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</h3>
             </div>
-            {/* Lignes équilibrées : jamais « de l’Ouest. » seul en dernière ligne. */}
+            {/* Trois groupes de sens qui ne se coupent jamais (07/12/2026) : « économiques et
+                financières », « pour le Niger » et « et l’Afrique de l’Ouest ». Aucune ligne ne
+                finit sur « et » ou « pour » (« économiques et / financières » sur iPhone,
+                « financières pour / le Niger » sur ordinateur), et le téléphone comme l’ordinateur
+                coupent entre ces groupes, mesuré de 320 à 1440 px dans Chromium et WebKit. */}
             <p className="text-white/55 text-[13px] leading-relaxed text-balance">
-              Votre source d’informations économiques et financières pour le Niger et
-              l’Afrique&nbsp;de&nbsp;l’Ouest.
+              Votre source d’informations économiques&nbsp;et&nbsp;financières
+              pour&nbsp;le&nbsp;Niger et&nbsp;l’Afrique&nbsp;de&nbsp;l’Ouest.
             </p>
           </div>
 

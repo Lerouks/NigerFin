@@ -4,7 +4,7 @@ import { Turnstile } from '@/components/securite/Turnstile';
 import { useState, useEffect } from 'react';
 import { ChevronDown, Send } from 'lucide-react';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { regle } from '@/components/page/texte-regle';
+import { regleCentre } from '@/components/page/texte-regle';
 import { useToast } from '@/components/Toast';
 
 interface ContactSection {
@@ -135,7 +135,12 @@ export function ContactForm() {
             <form onSubmit={handleSubmit}>
               <h2 id="contact-message" className={`${H2} text-center`}>Envoyez-nous un message</h2>
               <ReglageLignes>
-                <p className="mt-3 text-center text-[15px] md:text-[16px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={regle('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')} />
+                {/* Texte centré : ses fins de ligne suivent les règles du centre (07/12/2026). */}
+                <p
+                  className="mt-3 text-center text-[15px] md:text-[16px] leading-relaxed text-gray-600"
+                  data-reglage-centre=""
+                  dangerouslySetInnerHTML={regleCentre('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')}
+                />
               </ReglageLignes>
               <div className="mt-6 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">

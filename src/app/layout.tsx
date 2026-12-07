@@ -98,6 +98,11 @@ const baseMetadata: Metadata = {
     index: true,
     follow: true,
   },
+  // Safari sur iPhone transformait seul les numéros de téléphone en liens avant
+  // l'arrivée de React, qui trouvait alors une page différente de la sienne et
+  // la redessinait (Mentions légales, 07/12/2026). Les numéros utiles portent
+  // leur propre lien d'appel (tel:).
+  formatDetection: { telephone: false },
 };
 
 export async function generateMetadata(): Promise<Metadata> {

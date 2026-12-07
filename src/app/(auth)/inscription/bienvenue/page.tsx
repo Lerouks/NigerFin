@@ -3,11 +3,25 @@
 import { Suspense, useEffect, useId, useRef, useState } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { Loader2 } from 'lucide-react';
-import { TitreNewsletter } from '@/components/newsletter/TitreNewsletter';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { useAuth } from '@/lib/auth-context';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { CIVILITES, estCivilite, PROFESSIONS, TRANCHES_AGE, type Civilite } from '@/lib/regles-du-compte';
 import { safeNextPath } from '@/lib/validation';
+import { TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
+
+/**
+ * La promesse de la case, mot pour mot celle de la newsletter : six groupes
+ * soudés par des espaces insécables, la ligne ne se coupe qu'entre deux.
+ */
+const PROMESSE_CASE = [
+  'Recevoir la newsletter',
+  'de NFI Report :',
+  ...TITRE_NEWSLETTER.map((g, i) => (i === 0 ? g.charAt(0).toLowerCase() + g.slice(1) : g)),
+  '(désinscription à tout moment).',
+]
+  .map((groupe) => groupe.replace(/ /g, '\u00a0'))
+  .join(' ');
 
 /**
  * L'écran qui suit la confirmation de l'adresse (code, lien du mail ou Google),
@@ -172,21 +186,22 @@ function BienvenueContenu() {
             </div>
 
             {!newsletterDejaChoisie && (
-              <label className="flex items-start gap-2.5 text-[13px] text-gray-600 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={newsletter}
-                  onChange={(e) => setNewsletter(e.target.checked)}
-                  className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
-                />
-                {/* La promesse de la newsletter, la même partout (07/12/2026). La ligne
-                    ne se coupe qu'entre deux groupes : jamais « de » ni « la » en bout de ligne. */}
-                <span className="leading-relaxed text-balance">
-                  <span className="inline-block">Recevoir la newsletter</span>{' '}
-                  <span className="inline-block">de NFI{' '}Report{' '}:</span> <TitreNewsletter enPhrase />{' '}
-                  <span className="inline-block">(désinscription à tout moment).</span>
-                </span>
-              </label>
+              // Au centre de la carte (Raouf, 07/12/2026) : la case et son texte forment
+              // un bloc qui se resserre sur sa plus longue ligne, le texte reste aligné
+              // sur la case. Le régleur ne coupe qu'entre deux groupes soudés : jamais
+              // « de » ni « la » en bout de ligne.
+              <ReglageLignes className="flex justify-center">
+                <label className="inline-flex items-start gap-2.5 text-left text-[13px] text-gray-600 cursor-pointer select-none">
+                  <input
+                    type="checkbox"
+                    checked={newsletter}
+                    onChange={(e) => setNewsletter(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
+                  />
+                  {/* La promesse de la newsletter, la même partout (07/12/2026). */}
+                  <span className="phrase leading-relaxed">{PROMESSE_CASE}</span>
+                </label>
+              </ReglageLignes>
             )}
           </div>
 

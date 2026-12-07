@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { typographieFr } from '@/lib/typographie-fr';
-import { regle } from '@/components/page/texte-regle';
+import { texteCentre } from '@/components/page/texte-regle';
 import { COLONNE_CENTREE as COLONNE } from '@/components/page/BlocTexte';
 
 interface Section { id: string; heading: string; text: string; display_order: number }
@@ -14,7 +14,8 @@ const P = 'mt-4 text-[16px] md:text-[17px] leading-[1.75] text-gray-700';
  * sur la marge a gauche », puis « B mais pq tu peux pas faire en sorte que ca
  * soit mieux lisible ») : lignes d'environ 60 signes, texte un peu plus grand et
  * plus aéré, des listes à filets, ni carte ni bloc noir. Textes de la base
- * (sections de la page « about »), ou de secours.
+ * (sections de la page « about »), ou de secours. Fins de ligne du texte centré
+ * (data-reglage-centre, 07/12/2026), valeurs comprises.
  */
 export function AProposCorps({ sections }: { sections: Section[] }) {
   const s = (o: number) => sections.find((x) => x.display_order === o);
@@ -25,14 +26,14 @@ export function AProposCorps({ sections }: { sections: Section[] }) {
     ? couverture.text.split(/,\s*|;\s*/).map((t) => t.replace(/^(Nous couvrons.*:\s*)/i, '').trim()).filter(Boolean)
     : ['Économie du Niger', 'Énergie et ressources naturelles', 'Banques et finance', 'Bourse et marchés', 'Entreprises', 'Éducation financière'];
   return (
-    <div className="border-t border-black/8">
+    <div className="border-t border-black/8" data-reglage-centre="">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 space-y-12 md:space-y-16">
         {mission ? (
           <section className={COLONNE}>
             <h2 className={H2}>Éclairer les décisions</h2>
             <ReglageLignes>
               {mission.text.split('\n').filter(Boolean).map((p, i) => (
-                <p key={i} className={P} dangerouslySetInnerHTML={regle(p)} />
+                <p key={i} className={P} dangerouslySetInnerHTML={texteCentre(p)} />
               ))}
             </ReglageLignes>
           </section>
@@ -44,7 +45,9 @@ export function AProposCorps({ sections }: { sections: Section[] }) {
               {valeurs.map((v) => (
                 <li key={v.id} className="border-b border-black/10 py-4">
                   <h3 className="text-[17px] font-semibold text-[#111]">{typographieFr(v.heading)}</h3>
-                  <p className="mt-1 text-[15px] leading-relaxed text-gray-600">{typographieFr(v.text)}</p>
+                  <ReglageLignes>
+                    <p className="mt-1 text-[15px] leading-relaxed text-gray-600" dangerouslySetInnerHTML={texteCentre(v.text)} />
+                  </ReglageLignes>
                 </li>
               ))}
             </ul>
@@ -53,7 +56,7 @@ export function AProposCorps({ sections }: { sections: Section[] }) {
         <section className={COLONNE}>
           <h2 className={H2}>{typographieFr(couverture?.heading ?? 'Notre couverture')}</h2>
           <ReglageLignes>
-            <p className={P} dangerouslySetInnerHTML={regle('Les secteurs de l’économie nigérienne que nous suivons :')} />
+            <p className={P} dangerouslySetInnerHTML={texteCentre('Les secteurs de l’économie nigérienne que nous suivons :')} />
           </ReglageLignes>
           <ul className="mt-5 grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-black/10">
             {secteurs.map((t) => (

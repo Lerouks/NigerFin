@@ -2,7 +2,7 @@ import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { typographieFr } from '@/lib/typographie-fr';
-import { regle } from '@/components/page/texte-regle';
+import { regleCentre } from '@/components/page/texte-regle';
 
 /** « qui fait avancer l'Afrique » : 11,24 em, « L'information économique » : 12,15 em (Inter 700, -0,025 em). */
 const MORCEAUX = ['L’information économique', 'qui fait avancer l’Afrique'] as const;
@@ -20,7 +20,7 @@ export function BandeauAPropos() {
   const borne = { '--titre-max': `calc((100vw - 2rem) / ${LARGEUR_EM})` } as CSSProperties;
   return (
     <section className="bg-[#0d0d0d] text-white">
-      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center" data-reglage-centre="">
         <Image
           src="/logo-about.png"
           alt="NFI Report"
@@ -44,7 +44,7 @@ export function BandeauAPropos() {
         <ReglageLignes>
           <p
             className="mt-4 mx-auto max-w-xl text-[15px] md:text-[17px] leading-relaxed text-white/55"
-            dangerouslySetInnerHTML={regle('Nous expliquons en français l’économie et la finance du Niger.')}
+            dangerouslySetInnerHTML={regleCentre('Nous expliquons en français l’économie et la finance du Niger.')}
           />
         </ReglageLignes>
       </div>

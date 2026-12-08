@@ -17,14 +17,15 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        variante: [sentry-a-la-demande, sans-sentry]
+        variante: [sentry-leger, sentry-leger-sans-enveloppe]
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
       NEXT_PUBLIC_SITE_URL: https://nfireport.com
       NEXT_TELEMETRY_DISABLED: 1
       WRANGLER_SEND_METRICS: false
-      NFI_SANS_SENTRY: ${{ matrix.variante == 'sans-sentry' && '1' || '0' }}
+      NFI_CLOUDFLARE: 1
+      NFI_SANS_ENVELOPPE: ${{ matrix.variante == 'sentry-leger-sans-enveloppe' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -47,11 +48,11 @@ jobs:
       - name: Pages servies par le moteur local de Cloudflare
         if: always()
         run: |
-          node -e "const f=require('fs');const c=JSON.parse(f.readFileSync('wrangler.jsonc','utf8'));delete c.images;c.vars={NFI_SANS_SENTRY:process.env.NFI_SANS_SENTRY};f.writeFileSync('wrangler.essai.jsonc',JSON.stringify(c,null,2))"
+          node -e "const f=require('fs');const c=JSON.parse(f.readFileSync('wrangler.jsonc','utf8'));delete c.images;f.writeFileSync('wrangler.essai.jsonc',JSON.stringify(c,null,2))"
           npx wrangler dev -c wrangler.essai.jsonc --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
           for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
           for p in / /attente /confidentialite /mentions-legales /cgu /cookies /connexion /simulateurs /finance /api/health /robots.txt; do
             for n in 1 2; do curl -s -o /tmp/page.html -w "$p essai$n %{http_code} %{size_download}o %{time_total}s\n" "http://127.0.0.1:8787$p"; done
           done
           echo "--- titre et début de la page d'attente"; curl -s http://127.0.0.1:8787/ | grep -o -E '<title>[^<]*</title>|<h1[^>]*>[^<]{0,80}' | head -3 || true
-          echo "--- journal du moteur"; grep -v -E "axisIndex|^\s*$|~~~~|10035 │|The original key|handler.mjs:10035" /tmp/wrangler.log | tail -60
+          echo "--- journal du moteur"; grep -v -E "axisIndex|^\s*$|~~~~|10035 │|The original key|handler.mjs:10035" /tmp/wrangler.log | tail -60; echo "--- appels createRequire en erreur : $(grep -c createRequire /tmp/wrangler.log)"

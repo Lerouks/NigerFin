@@ -163,7 +163,22 @@ const nextConfig = {
   },
 };
 
-module.exports = process.env.NFI_SANS_SENTRY === '1' ? withBundleAnalyzer(nextConfig) : withSentryConfig(withBundleAnalyzer(nextConfig), {
+// Essai Cloudflare : côté serveur, Sentry prend sa version prévue pour les moteurs
+// légers (export « workerd » du paquet). La version Node appelle createRequire au
+// démarrage, ce que le moteur de Cloudflare refuse : toutes les pages tombaient en 500.
+if (process.env.NFI_CLOUDFLARE === '1') {
+  const sentryLeger = require('path').join(__dirname, 'node_modules/@sentry/nextjs/build/esm/edge/index.js');
+  const webpackAvant = nextConfig.webpack;
+  nextConfig.webpack = (config, options) => {
+    const c = webpackAvant ? webpackAvant(config, options) : config;
+    if (options.isServer && options.nextRuntime === 'nodejs') {
+      c.resolve.alias = { ...c.resolve.alias, '@sentry/nextjs$': sentryLeger };
+    }
+    return c;
+  };
+}
+
+module.exports = process.env.NFI_SANS_ENVELOPPE === '1' ? withBundleAnalyzer(nextConfig) : withSentryConfig(withBundleAnalyzer(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,

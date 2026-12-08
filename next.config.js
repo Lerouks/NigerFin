@@ -163,7 +163,7 @@ const nextConfig = {
   },
 };
 
-module.exports = withSentryConfig(withBundleAnalyzer(nextConfig), {
+module.exports = process.env.NFI_SANS_SENTRY === '1' ? withBundleAnalyzer(nextConfig) : withSentryConfig(withBundleAnalyzer(nextConfig), {
   org: process.env.SENTRY_ORG,
   project: process.env.SENTRY_PROJECT,
   silent: !process.env.CI,

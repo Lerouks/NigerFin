@@ -14,12 +14,17 @@ jobs:
   essai:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        variante: [sentry-a-la-demande, sans-sentry]
     env:
       NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
       NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
       NEXT_PUBLIC_SITE_URL: https://nfireport.com
       NEXT_TELEMETRY_DISABLED: 1
       WRANGLER_SEND_METRICS: false
+      NFI_SANS_SENTRY: ${{ matrix.variante == 'sans-sentry' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -31,19 +36,22 @@ jobs:
         run: npx opennextjs-cloudflare build
       - name: Tailles
         if: always()
+        run: npx wrangler deploy --dry-run --outdir /tmp/essai-dist 2>&1 | grep -E "Total Upload|ERROR|Error" || true
+      - name: Qui appelle createRequire
+        if: always()
         run: |
-          du -sh .open-next .open-next/assets .open-next/server-functions 2>/dev/null || true
-          find .open-next -type f -size +400k -exec ls -lh {} \; 2>/dev/null | awk '{print $5, $9}' | sort -h | tail -12
-          npx wrangler deploy --dry-run --outdir /tmp/essai-dist 2>&1 | tail -25
+          for f in .open-next/middleware/handler.mjs .open-next/server-functions/default/handler.mjs; do
+            echo "=== $f : $(grep -o 'createRequire' "$f" | wc -l) appels"
+            node -e "const s=require('fs').readFileSync('$f','utf8');let i=-1,n=0;while((i=s.indexOf('createRequire(',i+1))>=0&&n<8){n++;console.log('---',s.slice(Math.max(0,i-260),i+140).replace(/\s+/g,' '))}"
+          done
       - name: Pages servies par le moteur local de Cloudflare
         if: always()
         run: |
-          node -e "const f=require('fs');const c=JSON.parse(f.readFileSync('wrangler.jsonc','utf8'));delete c.images;f.writeFileSync('wrangler.essai.jsonc',JSON.stringify(c,null,2))"
+          node -e "const f=require('fs');const c=JSON.parse(f.readFileSync('wrangler.jsonc','utf8'));delete c.images;c.vars={NFI_SANS_SENTRY:process.env.NFI_SANS_SENTRY};f.writeFileSync('wrangler.essai.jsonc',JSON.stringify(c,null,2))"
           npx wrangler dev -c wrangler.essai.jsonc --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
           for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
-          for p in / /attente /confidentialite /mentions-legales /cgu /cookies /connexion /simulateurs /finance /api/health /robots.txt /sitemap.xml; do
+          for p in / /attente /confidentialite /mentions-legales /cgu /cookies /connexion /simulateurs /finance /api/health /robots.txt; do
             for n in 1 2; do curl -s -o /tmp/page.html -w "$p essai$n %{http_code} %{size_download}o %{time_total}s\n" "http://127.0.0.1:8787$p"; done
           done
-          grep -o '<title>[^<]*</title>' /tmp/page.html | head -1 || true
-          curl -s http://127.0.0.1:8787/attente | grep -o -E '<title>[^<]*</title>|<h1[^>]*>[^<]*' | head -3 || true
-          echo "--- journal du moteur"; tail -80 /tmp/wrangler.log
+          echo "--- titre et début de la page d'attente"; curl -s http://127.0.0.1:8787/ | grep -o -E '<title>[^<]*</title>|<h1[^>]*>[^<]{0,80}' | head -3 || true
+          echo "--- journal du moteur"; grep -v -E "axisIndex|^\s*$|~~~~|10035 │|The original key|handler.mjs:10035" /tmp/wrangler.log | tail -60

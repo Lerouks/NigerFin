@@ -7,7 +7,8 @@
  *
  * Le travail est découpé en tranches de quelques millisecondes, un bloc après
  * l'autre, pour ne jamais bloquer le défilement ni un toucher (une page légale
- * entière demande de 40 à 190 ms). Recalculé quand la largeur change, et une
+ * entière demande de 3 à 41 ms dans Chrome, de 16 à 114 ms dans le moteur de
+ * Safari, mesuré le 08/12/2026). Recalculé quand la largeur change, et une
  * fois les vraies polices chargées si elles ne l'étaient pas encore, chaque
  * bloc repartant de son texte d'origine.
  */

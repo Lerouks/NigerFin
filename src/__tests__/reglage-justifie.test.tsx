@@ -86,19 +86,20 @@ describe('titres soudés dès le serveur', () => {
 describe('pages légales : texte justifié et régleur', () => {
   const lire = (chemin: string) => readFileSync(join(process.cwd(), chemin), 'utf8');
 
-  it('la césure n’est jamais coupée par text-wrap: pretty (Safari)', () => {
+  it('aligne à gauche sur téléphone, justifie dès 640 px, sans césure ni text-wrap: pretty', () => {
     const css = lire('src/components/TexteJustifie.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/hyphens:\s*auto/);
-    expect(css).toMatch(/-webkit-hyphens:\s*auto/);
+    expect(css).toMatch(/\.justifie\s*\{[^}]*text-align:\s*left/);
+    expect(css).toMatch(/@media \(min-width:\s*640px\)\s*\{\s*\.justifie\s*\{\s*text-align:\s*justify/);
+    // Sans césure, la largeur d'une ligne se prévoit : le régleur recoupe chaque paragraphe d'un coup.
+    expect(css).toMatch(/-webkit-hyphens:\s*none/);
+    expect(css).toMatch(/(^|[^-])hyphens:\s*none/m);
+    expect(css).not.toMatch(/hyphens:\s*auto/);
     expect(css).not.toMatch(/text-wrap:\s*pretty/);
-    expect(css).toMatch(/\.justifie p\s*\{\s*text-wrap:\s*wrap/);
   });
 
-  it('Safari garde deux lettres avant une coupure et trois après (« OHA- ⏎ DA » interdit)', () => {
-    const css = lire('src/components/TexteJustifie.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/hyphenate-limit-chars:\s*7 3 3/);
-    expect(css).toMatch(/-webkit-hyphenate-limit-before:\s*2/);
-    expect(css).toMatch(/-webkit-hyphenate-limit-after:\s*3/);
+  it('pose la classe sur chaque paragraphe réglé, jamais sur leur parent (règle de base « p { text-wrap: pretty } »)', () => {
+    expect(lire('src/components/LegalIntroBlock.tsx')).toMatch(/<p key=\{[^}]+\} className=\{classeJustifie\} data-justifie="">/);
+    expect(lire('src/app/confidentialite/page.tsx')).toMatch(/<p className=\{`\$\{classeJustifie\}[^`]*`\} data-justifie="">/);
   });
 
   it('chaque bloc justifié est marqué pour le régleur, qui entoure tout le contenu', () => {
@@ -143,12 +144,35 @@ describe('texte justifié : adresses', () => {
     expect(renderToStaticMarkup(<>{texteJustifie('Votre adresse e-mail.')}</>)).toBe('Votre adresse e\u2011mail.');
   });
 
-  it('coupe « cookies » seulement en « coo-kies » et jamais la marque', async () => {
+  it('garde le libellé et la valeur d’une liste chacun d’un seul tenant', async () => {
     const { renderToStaticMarkup } = await import('react-dom/server');
     const { texteJustifie } = await import('@/components/TexteJustifie');
-    expect(renderToStaticMarkup(<>{texteJustifie('Les cookies du site.')}</>)).toBe('Les coo\u00adkies du site.');
+    const html = renderToStaticMarkup(
+      <>{texteJustifie('Le site est édité par NFI Group SARL.\n\nCapital social : 1 000 FCFA\nRCCM : NE-NIM-01-2026-B12-00204\n\nLe Site informe.')}</>,
+    );
+    expect(html).toContain(
+      '<span class="inline-block [hyphens:none]">RCCM :</span> <span class="inline-block [hyphens:none]">NE-NIM-01‑2026-B12‑00204</span>',
+    );
+    expect(html).toContain('<span class="inline-block [hyphens:none]">Capital social :</span>');
+    // Le retour à la ligne reste collé au mot qui le précède : le régleur y lit la fin du paragraphe.
+    expect(html.startsWith('Le site est édité par NFI Group SARL.\n\n<span')).toBe(true);
+    expect(html.endsWith('</span>\n\nLe Site informe.')).toBe(true);
+  });
+
+  it('laisse une ligne « Libellé : valeur » isolée dans le texte courant', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { texteJustifie } = await import('@/components/TexteJustifie');
+    const html = renderToStaticMarkup(<>{texteJustifie('Siège social : Quartier Plateau, Niamey.\n\nLe Site informe.')}</>);
+    expect(html).not.toContain('inline-block');
+    expect(html).toBe('Siège social : Quartier Plateau, Niamey.\n\nLe Site informe.');
+  });
+
+  it('ne coupe ni « cookies » ni la marque, qui reste d’un seul tenant', async () => {
+    const { renderToStaticMarkup } = await import('react-dom/server');
+    const { texteJustifie } = await import('@/components/TexteJustifie');
+    expect(renderToStaticMarkup(<>{texteJustifie('Les cookies du site.')}</>)).toBe('Les cookies du site.');
     expect(renderToStaticMarkup(<>{texteJustifie('NFI Report publie à Niamey, au Niger.')}</>)).toBe(
-      'NFI <span class="[hyphens:none]">Report</span> publie à Niamey, au Niger.',
+      'NFI\u00a0<span class="[hyphens:none]">Report</span> publie à Niamey, au Niger.',
     );
     expect(renderToStaticMarkup(<>{texteJustifie('(Wikimedia Commons). NFI\u00a0REPORT l’a passée.')}</>)).toContain(
       '<span class="[hyphens:none]">REPORT</span>',

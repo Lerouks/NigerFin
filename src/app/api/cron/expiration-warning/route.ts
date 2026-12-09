@@ -1,91 +1,121 @@
 import { NextRequest, NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { verifyBearerSecret } from '@/lib/secret-compare';
 import { createServiceClient } from '@/lib/supabase';
 import { sendTransactionalEmail } from '@/lib/email';
-import { subscriptionExpirationWarningEmail } from '@/lib/email-templates';
+import { subscriptionExpirationWarningEmail, subscriptionExpiredEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
-import * as Sentry from '@sentry/nextjs';
+import { nomDuLecteur } from '@/lib/paiement/activation';
+import { rappelDuJour, type Rappel } from '@/lib/paiement/rappels';
 
 /**
- * Cron endpoint: sends expiration warning emails to users whose subscription
- * expires within the next 3 days. Secure with CRON_SECRET header.
+ * Tâche du matin (9 h à Niamey) : les rappels de fin d'accès NFI+, chacun
+ * avec un bouton « Prolonger mon accès » (décision de Raouf du 07/12/2026).
  *
- * Call daily via Vercel Cron or external scheduler:
- * GET /api/cron/expiration-warning
- * Header: Authorization: Bearer <CRON_SECRET>
+ * - 7 jours avant la fin, pour les accès de 3 mois et d'un an ;
+ * - 3 jours avant ;
+ * - le jour de la fin ;
+ * - 3 jours après, si l'accès n'a pas été prolongé.
+ *
+ * Les jours se comptent sur le calendrier de Niamey. Chaque rappel envoyé
+ * s'inscrit dans rappels_fin_acces (migration 00038), après l'envoi réussi
+ * seulement : un rappel ne part jamais deux fois, et un échec est retenté le
+ * lendemain s'il est encore du jour. Quand le lecteur prolonge, sa fin d'accès
+ * change et ses rappels repartent pour la nouvelle date.
+ *
+ * Appel : GET /api/cron/expiration-warning, en-tête Authorization: Bearer <CRON_SECRET>.
  */
-export async function GET(request: NextRequest) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
 
-  if (!verifyBearerSecret(authHeader, cronSecret)) {
+const JOUR = 24 * 60 * 60 * 1000;
+
+interface ProfilARappeler {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  first_name: string | null;
+  last_name: string | null;
+  subscription_status: string;
+  subscription_start: string | null;
+  subscription_end: string;
+}
+
+export async function GET(request: NextRequest) {
+  if (!verifyBearerSecret(request.headers.get('authorization'), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
-
   const service = createServiceClient();
   if (!service) {
     return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
   }
 
-  // Find active subscriptions expiring within the next 3 days
-  const now = new Date();
-  const threeDaysFromNow = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
-
-  const { data: expiring } = await service
-    .from('subscriptions')
-    .select('user_id, current_period_end')
-    .eq('status', 'active')
-    .gte('current_period_end', now.toISOString())
-    .lte('current_period_end', threeDaysFromNow.toISOString());
-
-  if (!expiring || expiring.length === 0) {
-    return NextResponse.json({ sent: 0 });
+  const maintenant = new Date();
+  const { data: profils, error } = await service
+    .from('user_profiles')
+    .select('id, email, full_name, first_name, last_name, subscription_status, subscription_start, subscription_end')
+    .in('subscription_status', ['active', 'expired'])
+    .gte('subscription_end', new Date(maintenant.getTime() - 4 * JOUR).toISOString())
+    .lte('subscription_end', new Date(maintenant.getTime() + 8 * JOUR).toISOString());
+  if (error) {
+    Sentry.captureException(error, { tags: { context: 'rappels-lecture' } });
+    return NextResponse.json({ error: 'Lecture impossible' }, { status: 500 });
   }
 
-  // Batch fetch all profiles to avoid N+1 queries
-  const userIds = expiring.map((s) => s.user_id);
-  const { data: profiles } = await service
-    .from('user_profiles')
-    .select('id, email, full_name, expiration_warning_sent')
-    .in('id', userIds);
+  const candidats = ((profils ?? []) as ProfilARappeler[]).filter((p) => Boolean(p.email));
+  if (!candidats.length) return NextResponse.json({ envoyes: 0, prevus: 0 });
 
-  const profileMap = new Map(
-    (profiles || []).map((p) => [p.id, p])
-  );
+  const { data: abonnements, error: e0 } = await service
+    .from('subscriptions')
+    .select('user_id, billing_cycle')
+    .in('user_id', candidats.map((p) => p.id));
+  if (e0) {
+    Sentry.captureException(e0, { tags: { context: 'rappels-formules' } });
+    return NextResponse.json({ error: 'Lecture impossible' }, { status: 500 });
+  }
+  const formules = new Map((abonnements ?? []).map((a) => [a.user_id as string, (a.billing_cycle as string | null) ?? undefined]));
 
-  // Qual H-2 : un seul UPDATE batch a la fin de la boucle au lieu d'un UPDATE
-  // par envoi reussi (N+1 vers Supabase, lent sur 50-100 expirations).
-  const successUserIds: string[] = [];
+  const aRappeler = candidats
+    .map((profil) => ({ profil, rappel: rappelDuJour(profil, maintenant, formules.get(profil.id)) }))
+    .filter((x): x is { profil: ProfilARappeler; rappel: Rappel } => x.rappel !== null);
+  if (!aRappeler.length) return NextResponse.json({ envoyes: 0, prevus: 0 });
 
-  for (const sub of expiring) {
-    const profile = profileMap.get(sub.user_id);
-    if (!profile?.email || profile.expiration_warning_sent) continue;
+  const { data: dejaEnvoyes, error: e1 } = await service
+    .from('rappels_fin_acces')
+    .select('user_id, fin_acces, rappel')
+    .in('user_id', aRappeler.map((x) => x.profil.id));
+  if (e1) {
+    Sentry.captureException(e1, { tags: { context: 'rappels-deja-envoyes' } });
+    return NextResponse.json({ error: 'Lecture impossible' }, { status: 500 });
+  }
+  const envoyes = new Set((dejaEnvoyes ?? []).map((r) => `${r.user_id}|${new Date(r.fin_acces as string).getTime()}|${r.rappel}`));
 
-    const warning = await applyOverridesTo(
-      'subscription_expiration_warning',
-      subscriptionExpirationWarningEmail(profile.full_name || 'Client', sub.current_period_end),
-    );
+  let nombre = 0;
+  for (const { profil, rappel } of aRappeler) {
+    const fin = profil.subscription_end;
+    if (envoyes.has(`${profil.id}|${new Date(fin).getTime()}|${rappel}`)) continue;
+    const formule = formules.get(profil.id);
+    const nom = nomDuLecteur(profil);
 
     try {
-      await sendTransactionalEmail({ to: profile.email, ...warning, emailType: 'subscription_expiration_warning', userId: sub.user_id });
-      successUserIds.push(sub.user_id);
-    } catch (err) {
-      Sentry.captureException(err, { tags: { context: 'cron-expiration-warning-email' }, extra: { userId: sub.user_id } });
-    }
-  }
-
-  if (successUserIds.length > 0) {
-    const { error: updateErr } = await service
-      .from('user_profiles')
-      .update({ expiration_warning_sent: true })
-      .in('id', successUserIds);
-    if (updateErr) {
-      Sentry.captureException(updateErr, {
-        tags: { context: 'cron-expiration-warning-batch-update' },
-        extra: { successCount: successUserIds.length },
+      const mail = rappel === 'j+3'
+        ? await applyOverridesTo('subscription_expired', subscriptionExpiredEmail(nom, fin, formule))
+        : await applyOverridesTo(
+            'subscription_expiration_warning',
+            subscriptionExpirationWarningEmail(nom, fin, rappel === 'j-7' ? 7 : rappel === 'j-3' ? 3 : 0, formule, new Date(fin) <= maintenant),
+          );
+      const envoi = await sendTransactionalEmail({
+        to: profil.email as string,
+        ...mail,
+        emailType: rappel === 'j+3' ? 'subscription_expired' : 'subscription_expiration_warning',
+        userId: profil.id,
       });
+      if (!envoi) continue;
+      nombre++;
+      const { error: e2 } = await service.from('rappels_fin_acces').insert({ user_id: profil.id, fin_acces: fin, rappel });
+      if (e2) Sentry.captureException(e2, { tags: { context: 'rappels-inscription' }, extra: { userId: profil.id, rappel } });
+    } catch (err) {
+      Sentry.captureException(err, { tags: { context: 'rappels-envoi' }, extra: { userId: profil.id, rappel } });
     }
   }
 
-  return NextResponse.json({ sent: successUserIds.length, total: expiring.length });
+  return NextResponse.json({ envoyes: nombre, prevus: aRappeler.length });
 }

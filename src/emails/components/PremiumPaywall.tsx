@@ -56,7 +56,7 @@ export function PremiumPaywall({ upgradeUrl, priceFcfa = 5000 }: PremiumPaywallP
                   textTransform: 'uppercase',
                 }}
               >
-                Premium Briefing
+                La newsletter de NFI REPORT
               </Text>
               <Text
                 style={{

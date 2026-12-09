@@ -203,7 +203,7 @@ export function Header() {
                   logo ; il reste alors en tête du menu, ligne « S'abonner ». */}
               {!isAuthLoading && !isSignedIn && (
                 <Link
-                  href="/premium"
+                  href="/plus"
                   className="hidden min-[360px]:inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 bg-[#111] text-white text-[13px] sm:text-[14px] font-medium rounded-[4px] hover:bg-black transition-colors whitespace-nowrap border border-[#111]"
                 >
                   S&apos;abonner
@@ -330,7 +330,7 @@ export function Header() {
                               >
                                 <span>{lien.label}</span>
                                 {lien.premium && (
-                                  <span className="text-[11px] font-semibold text-gold shrink-0">Premium</span>
+                                  <span className="text-[11px] font-semibold text-gold shrink-0">NFI+</span>
                                 )}
                               </Link>
                             </li>
@@ -377,7 +377,7 @@ export function Header() {
               )}
               {!isAuthLoading && !isSignedIn && (
                 <Link
-                  href="/premium"
+                  href="/plus"
                   className="flex items-center justify-between py-2.5 px-3 text-[15px] font-semibold text-foreground bg-gold/15 hover:bg-gold/25 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}

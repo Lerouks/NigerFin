@@ -1,33 +1,12 @@
 import { NextResponse } from 'next/server';
-import { createServiceClient } from '@/lib/supabase';
-import { resolvePrice, isValidBillingCycle } from '@/config/pricing';
+import { BILLING_OPTIONS } from '@/config/pricing';
 
-// Endpoint public : prix affiches (override admin plafonne/planche, sinon config).
-// Delegue le calcul a resolvePrice (MEME source de verite que la facturation
-// getServerPrice) pour que l'affiche colle toujours au debite : plancher = prix
-// config, plafond = MAX_DYNAMIC_PRICE. Ne renvoie une cle que pour les cycles
-// ayant un override ; le client retombe sinon sur le prix config.
-export async function GET() {
-  const serviceClient = createServiceClient();
-  if (!serviceClient) {
-    return NextResponse.json({});
-  }
-
-  const { data } = await serviceClient
-    .from('dynamic_pricing')
-    .select('tier, billing_cycle, amount');
-
-  const priceMap: Record<string, number> = {};
-  if (data) {
-    for (const row of data) {
-      if (row.tier !== 'premium' || !isValidBillingCycle(row.billing_cycle)) continue;
-      priceMap[`premium_${row.billing_cycle}`] = resolvePrice(row.billing_cycle, row.amount);
-    }
-  }
-
-  // Fenetre de cache courte : borne l'ecart affiche/debite juste apres un
-  // changement de prix admin (le prix DEBITE, lui, est toujours resolu en direct).
+// Endpoint public : les prix affichés, ceux de src/config/pricing.ts (même
+// source que getServerPrice, qui fixe le prix débité). Les prix modifiables
+// depuis l'admin ne sont plus lus depuis le 07/12/2026.
+export function GET() {
+  const priceMap = Object.fromEntries(BILLING_OPTIONS.map((o) => [`premium_${o.cycle}`, o.price]));
   return NextResponse.json(priceMap, {
-    headers: { 'Cache-Control': 's-maxage=15, stale-while-revalidate=60' },
+    headers: { 'Cache-Control': 's-maxage=300, stale-while-revalidate=600' },
   });
 }

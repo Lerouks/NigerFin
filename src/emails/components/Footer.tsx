@@ -114,7 +114,7 @@ export function Footer({
                 textTransform: 'uppercase',
               }}
             >
-              Le Premium Briefing
+              La newsletter de NFI REPORT
             </Text>
           </td>
         </tr>

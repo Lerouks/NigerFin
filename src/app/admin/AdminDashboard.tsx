@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import {
   BarChart3, Shield, Loader2, Download, Building2,
-  DollarSign, FileText, Newspaper, LineChart, Zap, BookOpen,
+  FileText, Newspaper, LineChart, Zap, BookOpen,
   Mail, CreditCard, Users, Activity, MessageSquare,
   Eye,
 } from 'lucide-react';
@@ -25,7 +25,6 @@ import { SiteFeaturesManager } from './SiteFeaturesManager';
 import { OverviewTab } from './OverviewTab';
 import { UsersTab } from './UsersTab';
 import { PaymentsTab } from './PaymentsTab';
-import { PricingTab } from './PricingTab';
 import { AuditTab } from './AuditTab';
 
 // ─── Types ───────────────────────────────────────────────────────────────────
@@ -72,7 +71,7 @@ interface EchecChargement {
   horsLigne: boolean;
 }
 
-type TabId = 'overview' | 'articles' | 'comments' | 'market' | 'flash' | 'education' | 'niger' | 'enterprises' | 'legal' | 'users' | 'payments' | 'pricing' | 'stats' | 'audit' | 'messages' | 'site';
+type TabId = 'overview' | 'articles' | 'comments' | 'market' | 'flash' | 'education' | 'niger' | 'enterprises' | 'legal' | 'users' | 'payments' | 'stats' | 'audit' | 'messages' | 'site';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -169,7 +168,6 @@ export function AdminDashboard() {
     { id: 'users', label: 'Utilisateurs', icon: Users },
     { id: 'messages', label: 'Messages', icon: Mail, badge: unreadMessages },
     { id: 'payments', label: 'Paiements', icon: CreditCard, badge: stats.pendingPayments },
-    { id: 'pricing', label: 'Tarifs', icon: DollarSign },
     { id: 'stats', label: 'Statistiques', icon: BarChart3 },
     { id: 'audit', label: 'Journal', icon: FileText },
   ];
@@ -256,7 +254,6 @@ export function AdminDashboard() {
         {activeTab === 'users' && <UsersTab onStatsRefresh={fetchStats} />}
         {activeTab === 'messages' && <MessagesManager />}
         {activeTab === 'payments' && <PaymentsTab onStatsRefresh={fetchStats} />}
-        {activeTab === 'pricing' && <PricingTab />}
         {activeTab === 'stats' && <StatsManager />}
         {activeTab === 'audit' && <AuditTab />}
       </div>

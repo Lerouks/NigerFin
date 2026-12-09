@@ -11,7 +11,7 @@ describe('porte du pré-lancement, visiteur non admin', () => {
     for (const chemin of [
       '/', '/articles', '/articles/banques-nigeriennes-sous-pression', '/economie', '/finance', '/bourse',
       '/entreprises', '/entreprises/somair', '/marches', '/niger', '/outils', '/outil/simulateur-emprunt', '/simulateurs', '/simulateurs/emprunt',
-      '/education', '/apprendre', '/apprendre/bases-finance', '/apprendre/bases-finance/qu-est-ce-que-la-finance', '/premium', '/pricing', '/paiement', '/newsletter', '/contact', '/about',
+      '/education', '/apprendre', '/apprendre/bases-finance', '/apprendre/bases-finance/qu-est-ce-que-la-finance', '/premium', '/pricing', '/plus', '/plus/tarifs', '/paiement', '/newsletter', '/contact', '/about',
       '/publicite', '/plan-du-site', '/inscription', '/inscription/completer-profil', '/inscription/bienvenue', '/compte',
       '/page-qui-n-existe-pas',
     ]) {
@@ -69,6 +69,7 @@ describe('porte du pré-lancement, visiteur non admin', () => {
     expect(visiteur('/entreprises/opengraph-image')).toBe('introuvable');
     expect(visiteur('/niger/opengraph-image')).toBe('introuvable');
     expect(visiteur('/pricing/opengraph-image')).toBe('introuvable');
+    expect(visiteur('/plus/tarifs/opengraph-image')).toBe('introuvable');
   });
 
   it('sert les fichiers publics, robots.txt et l’image de partage de l’accueil', () => {

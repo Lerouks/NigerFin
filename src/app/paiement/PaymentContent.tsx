@@ -1,40 +1,59 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import {
-  Check,
-  Loader2,
-  ArrowLeft,
-  CheckCircle,
-  AlertCircle,
-  Mail,
-  Lock,
-  User,
-  Eye,
-  EyeOff,
-} from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle, AlertCircle, Mail, Lock, Eye, EyeOff } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
 import { createBrowserSupabaseClient } from '@/lib/supabase-browser';
 import { estNonConfirme, phraseErreurAuth } from '@/lib/auth/messages';
 import { safeNextPath } from '@/lib/validation';
+import { dateFr } from '@/lib/compte';
+import { souder } from '@/lib/soudure-lignes';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { EtapeCode } from '@/components/compte/EtapeCode';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
-import {
-  PREMIUM_TIER,
-  BILLING_OPTIONS,
-  formatPrice,
-  getBillingOption,
-  isValidBillingCycle,
-  type BillingCycle,
-} from '@/config/pricing';
+import { DeuxTons, MoyensDePaiement, Phrases } from '@/components/nfi-plus/elements';
+import { DUREES, dureeDe, prixFr, type Duree } from '@/components/nfi-plus/offre';
+import { isValidBillingCycle, type BillingCycle } from '@/config/pricing';
 
+const JOUR = 86_400_000;
+
+/** L'économie de l'année, rappelée à qui choisit une durée plus courte. */
+const ECONOMIE_UN_AN = dureeDe('yearly').economie;
+
+/**
+ * La fin de l'accès payé maintenant, calculée comme la base le fera
+ * (activer_paiement_confirme, migration 00037) : en mois de calendrier, depuis
+ * la fin de l'accès en cours s'il est actif, sinon depuis maintenant.
+ */
+function finDuNouvelAcces(
+  d: Duree,
+  acces: { subscription_status?: string | null; subscription_end?: string | null } | null,
+  maintenant: number,
+): { fin: Date; prolonge: boolean } {
+  const finEnCours = acces?.subscription_end ? new Date(acces.subscription_end).getTime() : NaN;
+  const prolonge = acces?.subscription_status === 'active' && Number.isFinite(finEnCours) && finEnCours > maintenant;
+  const fin = new Date(prolonge ? finEnCours : maintenant);
+  fin.setUTCMonth(fin.getUTCMonth() + d.mois);
+  return { fin, prolonge };
+}
+
+/** Le premier mail de rappel : 7 jours avant la fin pour 3 mois et un an, 3 jours avant pour un mois (src/lib/paiement/rappels.ts). */
+function premierRappel(d: Duree, fin: Date): Date {
+  return new Date(fin.getTime() - (d.mois >= 3 ? 7 : 3) * JOUR);
+}
+
+/**
+ * La page de paiement, version P2 « La carte NFI+ » choisie par Raouf le
+ * 07/12/2026 : une seule colonne ; la carte de membre, dont la date suit la
+ * durée choisie ; le prix ; la durée ; le compte ; la case ; le bouton qui
+ * porte le montant ; puis ce qui se passe après le paiement.
+ */
 export function PaymentContent() {
   const searchParams = useSearchParams();
-  const { isSignedIn, isLoading, user, signIn, renvoyerCode } = useAuth();
+  const { isSignedIn, isLoading, user, profile, signIn, signOut, renvoyerCode } = useAuth();
 
   const tierParam = searchParams.get('tier');
   const cycleParam = searchParams.get('cycle') || 'yearly';
@@ -42,6 +61,8 @@ export function PaymentContent() {
   const [billingCycle, setBillingCycle] = useState<BillingCycle>(
     isValidBillingCycle(cycleParam) ? cycleParam : 'yearly'
   );
+  // L'instant d'arrivée sur la page : il fixe les dates affichées.
+  const [maintenant] = useState(() => Date.now());
 
   // Auth state
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
@@ -65,39 +86,30 @@ export function PaymentContent() {
   // Payment state
   const [paymentError, setPaymentError] = useState('');
   const [ipaymoneyLoading, setIpaymoneyLoading] = useState(false);
+  // Case obligatoire avant de payer (décision du 07/12/2026) : le lecteur
+  // demande l'accès immédiat, qui ne s'annule plus une fois ouvert.
+  const [accepteAccesImmediat, setAccepteAccesImmediat] = useState(false);
 
-  // Dynamic prices
-  const [dynamicPrices, setDynamicPrices] = useState<Record<string, number>>({});
-  useEffect(() => {
-    fetch('/api/prices')
-      .then((r) => r.json())
-      .then((data) => setDynamicPrices(data))
-      .catch(() => {});
-  }, []);
-
-  const getPrice = (cycle: BillingCycle) => {
-    const opt = BILLING_OPTIONS.find((b) => b.cycle === cycle)!;
-    return dynamicPrices[`premium_${cycle}`] ?? opt.price;
-  };
-
-  // Validate params
-  if (tierParam !== 'premium') {
+  // Une seule formule : « tier=premium » des anciens liens (mails de rappel), ou rien.
+  if (tierParam !== null && tierParam !== 'premium') {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="flex min-h-[60vh] items-center justify-center bg-background px-5">
         <div className="text-center">
-          <AlertCircle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-          <h2 className="text-xl font-bold mb-2">Plan invalide</h2>
-          <p className="text-gray-500 mb-6">Veuillez choisir un plan depuis la page d&apos;abonnements.</p>
-          <Link href="/pricing" className="bg-[#111] text-white px-6 py-2.5 rounded-lg text-[14px] hover:bg-[#333] transition-colors">
-            Voir les abonnements
+          <AlertCircle className="mx-auto mb-4 h-12 w-12 text-red-400" />
+          <h1 className="mb-2 text-xl font-bold">Plan invalide</h1>
+          <p className="mb-6 text-gray-500">Choisissez une durée depuis la page des tarifs.</p>
+          <Link href="/plus/tarifs" className="rounded-full bg-[#111] px-6 py-2.5 text-[14px] text-white transition-colors hover:bg-[#333]">
+            Voir les tarifs
           </Link>
         </div>
       </div>
     );
   }
 
-  const billingOption = getBillingOption(billingCycle);
-  const price = getPrice(billingCycle);
+  const d = dureeDe(billingCycle);
+  const { fin, prolonge } = finDuNouvelAcces(d, isSignedIn ? profile : null, maintenant);
+  const finFr = dateFr(fin.toISOString());
+  const rappelFr = dateFr(premierRappel(d, fin).toISOString());
 
   // Auth handlers. La création de compte passe par le formulaire commun du
   // site (FormulaireInscription), avec le code à 6 chiffres tapé ici : l'acheteur
@@ -257,6 +269,10 @@ export function PaymentContent() {
   };
 
   const handleIPayMoneyPayment = async () => {
+    if (!accepteAccesImmediat) {
+      setPaymentError('Cochez la case qui demande l’accès immédiat pour continuer.');
+      return;
+    }
     setPaymentError('');
     setIpaymoneyLoading(true);
     // Retour visuel instantané : l'overlay + loader s'affichent dès le clic,
@@ -268,7 +284,7 @@ export function PaymentContent() {
       const res = await fetch('/api/ipaymoney/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ tier: 'premium', billingCycle }),
+        body: JSON.stringify({ tier: 'premium', billingCycle, accepteAccesImmediat: true }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -322,380 +338,372 @@ export function PaymentContent() {
     }
   };
 
-  if (isLoading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-gray-500" />
-      </div>
-    );
-  }
+  // La case tient au premier groupe de mots soudés : jamais seule en bout de ligne.
+  const phrase1 = souder('Je demande l’ouverture immédiate de mon accès NFI+.', 32);
+  const coupe1 = phrase1.indexOf(' ');
+  const debut1 = coupe1 < 0 ? phrase1 : phrase1.slice(0, coupe1);
+  const fin1 = coupe1 < 0 ? '' : phrase1.slice(coupe1);
+  const phrase2 = souder('Une fois ouvert, il ne peut plus être annulé, sauf dans les cas prévus par les conditions générales.', 32);
+  const coupe = phrase2.lastIndexOf('conditions');
+
+  const etapes = [
+    {
+      quand: 'Aujourd’hui',
+      quoi: prolonge
+        ? 'Votre accès est prolongé dès que le paiement est confirmé. Un mail vous l’annonce.'
+        : 'Votre accès s’ouvre dès que le paiement est confirmé. Un mail vous l’annonce.',
+    },
+    { quand: 'Ensuite', quoi: 'Votre facture certifiée vous est envoyée par mail.' },
+    { quand: `Le ${rappelFr}`, quoi: 'Un mail vous propose de prolonger votre accès.' },
+    { quand: `Le ${finFr}`, quoi: 'Votre accès prend fin, sauf si vous le prolongez. Aucun montant n’est prélevé ensuite.' },
+  ];
 
   return (
-    <div className="min-h-screen bg-background">
+    <main className="bg-background px-5 pb-20 pt-11 sm:pt-16">
       {/* Préconnexion à iPay : rabote le délai réseau (DNS + TLS) au clic « Payer ». */}
       <link rel="preconnect" href="https://i-pay.money" crossOrigin="anonymous" />
       <link rel="dns-prefetch" href="https://i-pay.money" />
-      {/* Header bar */}
-      <div className="bg-[#111] py-5">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 flex items-center justify-between">
-          <Link href="/" className="font-[family-name:var(--font-playfair)] text-xl font-bold tracking-[0.01em] text-white">NFI&nbsp;REPORT</Link>
-        </div>
-      </div>
 
-      {/* Title */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-2">
-        <Link href="/pricing" className="inline-flex items-center gap-2 text-gray-500 hover:text-gray-600 text-[13px] mb-4 transition-colors">
-          <ArrowLeft className="w-4 h-4" />
-          Retour aux abonnements
-        </Link>
-        <h1 className="text-3xl md:text-4xl font-bold text-[#111] text-center">Paiement</h1>
-      </div>
+      <div className="mx-auto max-w-[30rem] text-center">
+        <h1 className="text-[clamp(1.5rem,8vw,1.75rem)] font-bold leading-[1.12] tracking-[-0.02em] text-[#111] sm:text-[2.5rem]">
+          <DeuxTons haut="Une dernière étape," bas="et tout s’ouvre." />
+        </h1>
 
-      {/* Main layout: two columns */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_380px] gap-8 items-start">
-
-          {/* ── LEFT COLUMN: Steps ── */}
-          <div className="space-y-6">
-
-            {/* ─── STEP 1: Account ─── */}
-            <div className="bg-white rounded-2xl border border-black/6 overflow-hidden">
-              <div className="px-7 py-5 border-b border-black/4 flex items-center gap-3">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold ${
-                  isSignedIn
-                    ? 'bg-emerald-50 text-emerald-600'
-                    : 'bg-[#111] text-white'
-                }`}>
-                  {isSignedIn ? <Check className="w-4 h-4 stroke-[2.5]" /> : '1'}
-                </div>
-                <h2 className="text-[17px] font-bold text-[#111]">Compte</h2>
+        {/* La carte de membre, au cadre du téléphone des pages NFI+. */}
+        <div
+          className="mx-auto mt-10 aspect-[1.586] w-full max-w-[23rem] rounded-[1.4rem] p-[3px] shadow-[0_40px_80px_-28px_rgba(0,0,0,0.55),0_14px_30px_-12px_rgba(0,0,0,0.25)]"
+          style={{ background: 'linear-gradient(135deg, #5a5a5a 0%, #1a1a1a 40%, #2a2a2a 100%)' }}
+        >
+          <div
+            className="flex h-full w-full flex-col justify-between rounded-[1.25rem] px-6 py-5 text-left text-white"
+            style={{ background: 'linear-gradient(150deg, #2b2b2b 0%, #111 55%, #1c1c1c 100%)' }}
+          >
+            <div className="flex items-start justify-between">
+              <span className="font-[family-name:var(--font-playfair)] text-[17px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</span>
+              <span className="text-[17px] font-bold">NFI+</span>
+            </div>
+            <div className="flex items-end justify-between gap-4">
+              <div>
+                <p className="text-[12px] text-white/55">Accès ouvert jusqu’au</p>
+                <p className="mt-1 whitespace-nowrap text-[20px] font-semibold min-[380px]:text-[22px]">{finFr}</p>
               </div>
+              <p className="whitespace-nowrap text-[15px] font-semibold text-white/70">{d.libelle}</p>
+            </div>
+          </div>
+        </div>
 
-              <div className="px-7 py-6">
-                {isSignedIn ? (
-                  /* Signed in state */
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-muted flex items-center justify-center">
-                      <User className="w-5 h-5 text-[#888]" />
-                    </div>
-                    <div>
-                      <p className="text-[15px] font-medium text-[#111]">{user?.email}</p>
-                      <p className="text-[13px] text-[#999]">Connecté</p>
-                    </div>
-                  </div>
-                ) : etapeCode ? (
-                  /* Compte pas encore confirmé : le code, tapé ici */
-                  <EtapeCode
-                    email={email.trim()}
-                    suite={pageDuPaiement}
-                    titre={false}
-                    onConfirme={() => { setEtapeCode(false); fetch('/api/auth/bienvenue', { method: 'POST' }).catch(() => {}); }}
-                    onModifierAdresse={() => setEtapeCode(false)}
-                  />
-                ) : resetSent ? (
-                  /* Reset email sent */
-                  <div className="text-center py-4">
-                    <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
-                      <CheckCircle className="w-6 h-6 text-emerald-500" />
-                    </div>
-                    <h3 className="text-lg font-bold mb-2">Email envoyé</h3>
-                    <p className="text-gray-500 text-sm mb-4">
-                      Un lien de réinitialisation a été envoyé à <strong>{email}</strong>.
-                    </p>
-                    <button
-                      onClick={() => { setResetSent(false); setForgotMode(false); }}
-                      className="text-sm text-[#111] hover:underline font-medium"
-                    >
-                      Retour à la connexion
-                    </button>
-                  </div>
-                ) : forgotMode ? (
-                  /* Forgot password */
-                  <div>
-                    <button
-                      onClick={() => { setForgotMode(false); setAuthError(''); }}
-                      className="flex items-center gap-1 text-sm text-gray-500 hover:text-black mb-4 transition-colors"
-                    >
-                      <ArrowLeft className="w-3 h-3" /> Retour
-                    </button>
-                    <h3 className="text-lg font-bold mb-1">Mot de passe oublié</h3>
-                    <p className="text-[13px] text-gray-500 mb-5">
-                      Entrez votre email pour recevoir un lien de réinitialisation.
-                    </p>
-                    {authError && (
-                      <div role="alert" className="bg-red-50 border border-red-100 text-red-600 text-sm px-4 py-3 rounded-lg mb-4">
-                        {authError}
-                      </div>
-                    )}
-                    <form onSubmit={handleForgotPassword} className="space-y-4">
-                      <div className="relative">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
-                          aria-label="Adresse email" placeholder="votre@email.com"
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        disabled={resetLoading}
-                        className="w-full bg-[#111] text-white py-3 rounded-xl hover:bg-[#222] transition-all text-[14px] font-medium disabled:opacity-50"
-                      >
-                        {resetLoading ? 'Envoi…' : 'Envoyer le lien'}
-                      </button>
-                      <Turnstile onJeton={setJeton} tour={tour} action="mot-de-passe-oublie" />
-                    </form>
-                  </div>
-                ) : (
-                  /* Login / Signup form */
-                  <div>
-                    <h3 className="text-lg font-bold mb-1">
-                      {authMode === 'login' ? 'Connectez-vous' : 'Créez votre compte'}
-                    </h3>
-                    <p className="text-[13px] text-gray-500 mb-5">
-                      {authMode === 'login'
-                        ? 'Connectez-vous pour continuer votre paiement.'
-                        : 'Créez votre compte, puis tapez le code reçu par e-mail.'
-                      }
-                    </p>
+        <p className="mt-9 whitespace-nowrap text-[2.5rem] font-bold leading-none tracking-[-0.025em] text-[#111]">{prixFr(d.prix)}</p>
+        <p className="mt-3 text-[15px] text-gray-500">{souder('Vous payez une seule fois.')}</p>
 
-                    {authMode === 'signup' ? (
-                      <FormulaireInscription
-                        variante="paiement"
-                        suite={pageDuPaiement}
-                        emailInitial={email}
-                        onCompteExistant={(adresse) => {
-                          setEmail(adresse);
-                          setAuthMode('login');
-                          setAuthError('Un compte existe déjà avec cette adresse. Connectez-vous.');
-                        }}
-                        onConnecte={() => setAuthError('')}
-                      />
-                    ) : (
-                    <>
-                    {authError && (
-                      <div role="alert" className="bg-red-50 border border-red-100 text-red-600 text-sm px-4 py-3 rounded-lg mb-4 text-pretty">
-                        {authError}
-                        {nonConfirme && (
-                          <button
-                            type="button"
-                            onClick={demanderCode}
-                            disabled={authLoading}
-                            className="mt-2 block font-semibold text-[#111] underline underline-offset-2 disabled:opacity-50"
-                          >
-                            Recevoir un code pour l’activer
-                          </button>
-                        )}
-                      </div>
-                    )}
+        {/* Choix de la durée : trois segments, l'année au bout. */}
+        <div className="mt-8 grid grid-cols-3 gap-1 rounded-full bg-black/[0.05] p-1" role="radiogroup" aria-label="Durée de l’accès">
+          {DUREES.map((x) => {
+            const choisie = x.cycle === billingCycle;
+            return (
+              <button
+                key={x.cycle}
+                type="button"
+                role="radio"
+                aria-checked={choisie}
+                onClick={() => { setBillingCycle(x.cycle); setPaymentError(''); }}
+                className={`flex h-11 items-center justify-center rounded-full text-[15px] font-semibold transition-colors ${
+                  choisie ? 'bg-[#111] text-white shadow-sm' : 'text-gray-600 hover:text-[#111]'
+                }`}
+              >
+                {x.libelle}
+              </button>
+            );
+          })}
+        </div>
+        <p className="mt-3 text-[14px] leading-[1.6] text-gray-500">
+          <Phrases
+            texte={d.economie ? `Soit ${prixFr(d.mensuel)} par mois. Vous économisez ${prixFr(d.economie)}.` : `En choisissant 1 an, vous économisez ${prixFr(ECONOMIE_UN_AN)}.`}
+          />
+        </p>
 
-                    <form onSubmit={handleLogin} className="space-y-4">
-                      <div className="relative">
-                        <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                        <input
-                          type="email"
-                          required
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
-                          aria-label="Adresse email" placeholder="Entrez votre email"
-                          autoComplete="email"
-                        />
-                      </div>
-
-                      <div className="relative">
-                        <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
-                        <input
-                          type={showPassword ? 'text' : 'password'}
-                          required
-                          value={password}
-                          onChange={(e) => setPassword(e.target.value)}
-                          className="w-full border border-black/8 rounded-xl pl-11 pr-11 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
-                          aria-label="Mot de passe" placeholder="Mot de passe"
-                          autoComplete="current-password"
-                        />
-                        <button
-                          type="button"
-                          onClick={() => setShowPassword(!showPassword)}
-                          className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
-                          aria-label={showPassword ? 'Masquer' : 'Afficher'}
-                        >
-                          {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                        </button>
-                      </div>
-
-                      <Turnstile onJeton={setJeton} tour={tour} action="connexion-paiement" />
-
-                      <button
-                        type="submit"
-                        disabled={authLoading}
-                        className="w-full bg-[#111] text-white py-3 rounded-xl hover:bg-[#222] transition-all text-[14px] font-medium disabled:opacity-50 flex items-center justify-center gap-2"
-                      >
-                        {authLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continuer'}
-                      </button>
-                    </form>
-                    </>
-                    )}
-
-                    {authMode === 'login' && (
-                      <button
-                        onClick={() => { setForgotMode(true); setAuthError(''); }}
-                        className="block w-full text-center text-[13px] text-gray-500 hover:text-gray-600 mt-3 transition-colors"
-                      >
-                        Mot de passe oublié ?
-                      </button>
-                    )}
-
-                    <div className="relative my-5">
-                      <div className="absolute inset-0 flex items-center">
-                        <div className="w-full border-t border-black/6" />
-                      </div>
-                      <div className="relative flex justify-center text-xs">
-                        <span className="px-3 bg-white text-gray-500">ou</span>
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => {
-                        setAuthMode(authMode === 'login' ? 'signup' : 'login');
-                        setAuthError('');
-                      }}
-                      className="w-full text-center text-[14px] text-gray-500"
-                    >
-                      {authMode === 'login' ? (
-                        <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer un compte</span></>
-                      ) : (
-                        <>Déjà un compte ? <span className="text-[#111] font-semibold hover:underline">Se connecter</span></>
-                      )}
-                    </button>
+        {/* Le compte : connecté, ou la connexion et l'inscription sur place. */}
+        <div className="mt-9">
+          {isLoading ? (
+            <div className="flex h-[74px] items-center justify-center rounded-xl border border-black/8 bg-white">
+              <Loader2 className="h-5 w-5 animate-spin text-gray-400" />
+            </div>
+          ) : isSignedIn ? (
+            <div className="rounded-xl border border-black/8 bg-white px-4 py-4 text-center">
+              <p className="text-[13px] text-gray-500">Connecté avec</p>
+              <p className="mt-0.5 truncate text-[15px] font-medium text-[#111]">{user?.email}</p>
+              <button
+                type="button"
+                onClick={() => { void signOut(); }}
+                className="mt-2 text-[13px] font-semibold text-[#111] underline underline-offset-4"
+              >
+                Changer
+              </button>
+            </div>
+          ) : (
+            <div className="rounded-2xl border border-black/8 bg-white px-5 py-6 text-left sm:px-6">
+{etapeCode ? (
+              /* Compte pas encore confirmé : le code, tapé ici */
+              <EtapeCode
+                email={email.trim()}
+                suite={pageDuPaiement}
+                titre={false}
+                onConfirme={() => { setEtapeCode(false); fetch('/api/auth/bienvenue', { method: 'POST' }).catch(() => {}); }}
+                onModifierAdresse={() => setEtapeCode(false)}
+              />
+            ) : resetSent ? (
+              /* Reset email sent */
+              <div className="text-center py-4">
+                <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
+                  <CheckCircle className="w-6 h-6 text-emerald-500" />
+                </div>
+                <h3 className="text-lg font-bold mb-2">Email envoyé</h3>
+                <p className="text-gray-500 text-sm mb-4">
+                  Un lien de réinitialisation a été envoyé à <strong>{email}</strong>.
+                </p>
+                <button
+                  onClick={() => { setResetSent(false); setForgotMode(false); }}
+                  className="text-sm text-[#111] hover:underline font-medium"
+                >
+                  Retour à la connexion
+                </button>
+              </div>
+            ) : forgotMode ? (
+              /* Forgot password */
+              <div>
+                <button
+                  onClick={() => { setForgotMode(false); setAuthError(''); }}
+                  className="mx-auto mb-4 flex items-center gap-1 text-sm text-gray-500 transition-colors hover:text-black"
+                >
+                  <ArrowLeft className="w-3 h-3" /> Retour
+                </button>
+                <h3 className="mb-1 text-center text-lg font-bold">Mot de passe oublié</h3>
+                <p className="mb-5 text-center text-[13px] text-gray-500 [text-wrap:balance]">
+                  Entrez votre email pour recevoir un lien de réinitialisation.
+                </p>
+                {authError && (
+                  <div role="alert" className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-600">
+                    {authError}
                   </div>
                 )}
-              </div>
-            </div>
-
-            {/* ─── STEP 2: Payment ─── */}
-            <div className={`bg-white rounded-2xl border border-black/6 overflow-hidden transition-opacity duration-300 ${
-              !isSignedIn ? 'opacity-50 pointer-events-none' : ''
-            }`}>
-              <div className="px-7 py-5 border-b border-black/4 flex items-center gap-3">
-                <div className={`w-7 h-7 rounded-full flex items-center justify-center text-[13px] font-bold ${
-                  isSignedIn
-                    ? 'bg-[#111] text-white'
-                    : 'bg-gray-200 text-gray-500'
-                }`}>
-                  {'2'}
-                </div>
-                <h2 className="text-[17px] font-bold text-[#111]">Paiement</h2>
-              </div>
-
-              {isSignedIn && (
-                <div className="px-7 py-6">
-                  {/* Billing cycle selector */}
-                  <div className="mb-6">
-                    <p className="text-[12px] text-gray-500 uppercase tracking-wider font-semibold mb-3">Durée</p>
-                    <div className="grid grid-cols-3 gap-2">
-                      {BILLING_OPTIONS.map((opt) => (
-                        <button
-                          key={opt.cycle}
-                          onClick={() => setBillingCycle(opt.cycle)}
-                          className={`p-3 rounded-xl border-2 text-left transition-all ${
-                            billingCycle === opt.cycle
-                              ? 'border-[#111] bg-[#111]/5'
-                              : 'border-black/6 hover:border-black/15'
-                          }`}
-                        >
-                          <p className="font-bold text-[14px]">{formatPrice(getPrice(opt.cycle))}</p>
-                          <p className="text-[11px] text-gray-500">{opt.durationLabel}</p>
-                          {opt.savings && (
-                            <p className="text-emerald-600 text-[10px] font-medium mt-0.5">{opt.savings}</p>
-                          )}
-                        </button>
-                      ))}
-                    </div>
+                <form onSubmit={handleForgotPassword} className="space-y-4">
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      aria-label="Adresse email" placeholder="votre@email.com"
+                    />
                   </div>
+                  <button
+                    type="submit"
+                    disabled={resetLoading}
+                    className="w-full bg-[#111] text-white py-3 rounded-xl hover:bg-[#222] transition-all text-[14px] font-medium disabled:opacity-50"
+                  >
+                    {resetLoading ? 'Envoi…' : 'Envoyer le lien'}
+                  </button>
+                  <Turnstile onJeton={setJeton} tour={tour} action="mot-de-passe-oublie" />
+                </form>
+              </div>
+            ) : (
+              /* Login / Signup form */
+              <div>
+                <h3 className="mb-1 text-center text-lg font-bold">
+                  {authMode === 'login' ? 'Connectez-vous' : 'Créez votre compte'}
+                </h3>
+                <p className="mb-5 text-center text-[13px] text-gray-500 [text-wrap:balance]">
+                  {authMode === 'login'
+                    ? 'Connectez-vous pour continuer.'
+                    : souder('Créez votre compte, puis tapez le code reçu par e-mail.', 32)}
+                </p>
 
-                  {/* Paiement via iPayMoney (regroupe Mobile Money Airtel, Moov, Nita, Amana + cartes) */}
-                  <div>
-                    <p className="text-[12px] text-gray-500 uppercase tracking-wider font-semibold mb-3">
-                      Moyen de paiement
-                    </p>
-
-                    <button
-                      onClick={handleIPayMoneyPayment}
-                      disabled={ipaymoneyLoading}
-                      className="w-full p-4 rounded-xl border-2 border-black/6 hover:border-black/20 text-left transition-all flex items-center gap-3 disabled:opacity-60"
-                    >
-                      <Image
-                        src="/ipaymoney-logo.png"
-                        alt="iPayMoney"
-                        width={40}
-                        height={40}
-                        className="rounded-lg object-contain"
-                      />
-                      <div className="flex-1">
-                        <h3 className="font-bold text-[15px]">Payer avec iPayMoney</h3>
-                        <p className="text-gray-500 text-[12px]">Mobile Money (Airtel, Moov, Nita, Amana) · Visa, Mastercard, American Express</p>
-                      </div>
-                      {ipaymoneyLoading && <Loader2 className="w-5 h-5 animate-spin text-gray-500" />}
-                    </button>
-
-                    <p className="text-[12px] text-gray-500 mt-3 leading-relaxed">
-                      Vous serez redirigé vers la page sécurisée iPayMoney pour finaliser votre paiement. Aucune donnée bancaire n&apos;est stockée sur nos serveurs.
-                    </p>
-
-                    {paymentError && (
-                      <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 mt-3 flex items-start gap-2">
-                        <AlertCircle className="w-4 h-4 text-red-500 shrink-0 mt-0.5" />
-                        <p className="text-red-700 text-[13px]">{paymentError}</p>
-                      </div>
+                {authMode === 'signup' ? (
+                  <FormulaireInscription
+                    variante="paiement"
+                    suite={pageDuPaiement}
+                    emailInitial={email}
+                    onCompteExistant={(adresse) => {
+                      setEmail(adresse);
+                      setAuthMode('login');
+                      setAuthError('Un compte existe déjà avec cette adresse. Connectez-vous.');
+                    }}
+                    onConnecte={() => setAuthError('')}
+                  />
+                ) : (
+                <>
+                {authError && (
+                  <div role="alert" className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-600 [text-wrap:balance]">
+                    {authError}
+                    {nonConfirme && (
+                      <button
+                        type="button"
+                        onClick={demanderCode}
+                        disabled={authLoading}
+                        className="mt-2 block font-semibold text-[#111] underline underline-offset-2 disabled:opacity-50"
+                      >
+                        Recevoir un code pour l’activer
+                      </button>
                     )}
                   </div>
+                )}
+
+                <form onSubmit={handleLogin} className="space-y-4">
+                  <div className="relative">
+                    <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                    <input
+                      type="email"
+                      required
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      aria-label="Adresse email" placeholder="Entrez votre email"
+                      autoComplete="email"
+                    />
+                  </div>
+
+                  <div className="relative">
+                    <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-11 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      aria-label="Mot de passe" placeholder="Mot de passe"
+                      autoComplete="current-password"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
+                      aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+
+                  <Turnstile onJeton={setJeton} tour={tour} action="connexion-paiement" />
+
+                  <button
+                    type="submit"
+                    disabled={authLoading}
+                    className="w-full bg-[#111] text-white py-3 rounded-xl hover:bg-[#222] transition-all text-[14px] font-medium disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {authLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Continuer'}
+                  </button>
+                </form>
+                </>
+                )}
+
+                {authMode === 'login' && (
+                  <button
+                    onClick={() => { setForgotMode(true); setAuthError(''); }}
+                    className="block w-full text-center text-[13px] text-gray-500 hover:text-gray-600 mt-3 transition-colors"
+                  >
+                    Mot de passe oublié ?
+                  </button>
+                )}
+
+                <div className="relative my-5">
+                  <div className="absolute inset-0 flex items-center">
+                    <div className="w-full border-t border-black/6" />
+                  </div>
+                  <div className="relative flex justify-center text-xs">
+                    <span className="px-3 bg-white text-gray-500">ou</span>
+                  </div>
                 </div>
-              )}
-            </div>
-          </div>
 
-          {/* ── RIGHT COLUMN: Plan Summary (sticky) ── */}
-          <div className="lg:sticky lg:top-[calc(var(--header-height)+1.5rem)]">
-            <div className="bg-white rounded-2xl border border-black/6 p-7">
-              <div className="flex items-center justify-between mb-4">
-                <h3 className="text-[16px] font-bold text-[#111]">
-                  Accès {billingOption.durationLabel === '1 an' ? 'Annuel' : billingOption.durationLabel === '3 mois' ? 'Trimestriel' : 'Mensuel'}
-                </h3>
-                <span className="text-[16px] font-bold text-[#111]">
-                  {formatPrice(price)}
-                </span>
+                <button
+                  onClick={() => {
+                    setAuthMode(authMode === 'login' ? 'signup' : 'login');
+                    setAuthError('');
+                  }}
+                  className="w-full text-center text-[14px] text-gray-500"
+                >
+                  {authMode === 'login' ? (
+                    <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer un compte</span></>
+                  ) : (
+                    <>Déjà un compte ? <span className="text-[#111] font-semibold hover:underline">Se connecter</span></>
+                  )}
+                </button>
               </div>
-
-              <p className="text-[13px] text-gray-500 leading-relaxed mb-5">
-                Paiement unique, accès Premium pour {billingOption.durationLabel}.{' '}
-                <span className="font-medium text-gray-700">
-                  Aucun prélèvement automatique : à la fin, vous choisissez de renouveler ou non.
-                </span>
-              </p>
-
-              <div className="border-t border-black/4 pt-5">
-                <h4 className="text-[12px] text-gray-500 uppercase tracking-wider font-semibold mb-4">
-                  Ce que vous obtenez :
-                </h4>
-                <ul className="space-y-3">
-                  {PREMIUM_TIER.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2.5">
-                      <div className="w-4 h-4 rounded-full bg-emerald-50 flex items-center justify-center mt-0.5 shrink-0">
-                        <Check className="w-2.5 h-2.5 text-emerald-600 stroke-3" />
-                      </div>
-                      <span className="text-[13px] text-gray-600 leading-snug">{feature}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
+            )}
             </div>
+          )}
+        </div>
+
+        {/* La case, puis le bouton : actifs une fois le lecteur connecté. */}
+        <div className={!isSignedIn ? 'pointer-events-none opacity-45' : undefined} aria-disabled={!isSignedIn || undefined}>
+          {/* La case au milieu, comme tout le reste de la page (Raouf, 07/12/2026 : « arrête
+              de tout centrer à gauche ») : posée devant sa phrase, dont rien ne la sépare. */}
+          <label className="mx-auto mt-6 block max-w-[24rem] cursor-pointer text-center text-[14px] leading-[1.6] text-gray-700">
+            <span className="block [text-wrap:balance]">
+              <span className="whitespace-nowrap">
+                <input
+                  type="checkbox"
+                  checked={accepteAccesImmediat}
+                  disabled={!isSignedIn}
+                  onChange={(e) => { setAccepteAccesImmediat(e.target.checked); setPaymentError(''); }}
+                  className="mr-2 inline-block h-[18px] w-[18px] align-[-4px] accent-[#111]"
+                />
+                {debut1}
+              </span>
+              {fin1}
+            </span>
+            <span className="block [text-wrap:balance]">
+              {phrase2.slice(0, coupe)}
+              <Link href="/cgu" className="underline underline-offset-2">
+                {phrase2.slice(coupe, -1)}
+              </Link>
+              .
+            </span>
+          </label>
+
+          <button
+            type="button"
+            onClick={handleIPayMoneyPayment}
+            disabled={!isSignedIn || ipaymoneyLoading || !accepteAccesImmediat}
+            className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#111] text-[16px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-40"
+          >
+            {ipaymoneyLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Payer {prixFr(d.prix)}</>}
+          </button>
+        </div>
+
+        {paymentError && (
+          <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-center">
+            <p className="text-[13px] text-red-700 [text-wrap:balance]">
+              <AlertCircle className="mr-1.5 inline h-4 w-4 -translate-y-px text-red-500" aria-hidden="true" />
+              {paymentError}
+            </p>
           </div>
+        )}
+
+        <div className="mt-6">
+          <p className="flex items-center justify-center gap-2 text-[13px] text-gray-500">
+            <Image src="/ipaymoney-logo.png" alt="" width={50} height={36} className="h-9 w-auto" />
+            {souder('Paiement sécurisé par iPayMoney')}
+          </p>
+          <MoyensDePaiement className="mt-4" parFamille />
+        </div>
+
+        <div className="mt-14 border-t border-black/8 pt-10">
+          <h2 className="text-[1.375rem] font-bold leading-[1.2] tracking-[-0.01em] text-[#111]">
+            <DeuxTons haut="Après le paiement," bas="ce qui se passe." />
+          </h2>
+          <ol className="mt-8 space-y-5">
+            {etapes.map((e) => (
+              <li key={e.quand}>
+                <p className="text-[14px] font-semibold text-[#111]">{souder(e.quand)}</p>
+                <p className="mt-1 text-[14px] leading-[1.6] text-gray-600">
+                  <Phrases texte={e.quoi} />
+                </p>
+              </li>
+            ))}
+          </ol>
         </div>
       </div>
-    </div>
+    </main>
   );
 }

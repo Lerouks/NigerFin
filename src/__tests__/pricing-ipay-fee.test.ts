@@ -33,7 +33,13 @@ describe('getIPayChargeAmount — frais iPayMoney absorbes par NFI', () => {
     expect(iPayTotalReference(sent)).toBe(5000);
   });
 
-  it('trimestriel : le client paie exactement 13 750 FCFA (etait casse -> 13 751)', () => {
+  it('trimestriel : le client paie exactement 13 500 FCFA (prix du 07/12/2026)', () => {
+    const sent = getIPayChargeAmount(13500);
+    expect(sent).toBe(13106);
+    expect(iPayTotalReference(sent)).toBe(13500);
+  });
+
+  it('ancien trimestriel : 13 750 FCFA restait exact (etait casse -> 13 751)', () => {
     const sent = getIPayChargeAmount(13750);
     expect(sent).toBe(13349);
     expect(iPayTotalReference(sent)).toBe(13750);

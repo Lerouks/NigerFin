@@ -1,45 +1,267 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
-import { Loader2, CheckCircle, XCircle, Clock, Download } from 'lucide-react';
-import { formatPrice, getBillingCycleLabel } from '@/config/pricing';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { Loader2, CheckCircle, XCircle, Clock, Hourglass, Download, Copy, Check, Upload } from 'lucide-react';
+import { formatPrice } from '@/config/pricing';
+import { dureeFormule } from '@/lib/emails/textes';
+import { premierDuMois } from '@/lib/typographie-fr';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 
 interface PaymentRequest {
   id: string;
-  user_id: string;
+  user_id: string | null;
   tier: string;
   billing_cycle: string;
   amount: number;
   payment_method: string;
   transaction_number: string;
+  reference_ipay?: string | null;
   status: string;
-  rejection_reason?: string;
+  rejection_reason?: string | null;
   created_at: string;
-  verified_at?: string;
-  user_profiles?: { email: string; full_name: string };
+  verified_at?: string | null;
+  subscription_expires_at?: string | null;
+  user_profiles?: { email: string; full_name: string } | null;
+}
+
+interface VenteACertifier {
+  demandeId: string;
+  reference: string;
+  payeLe: string | null;
+  article: string;
+  montantTtc: number;
+  montantHt: number;
+  tva: number;
+  client: { nom: string; email: string | null; telephone: string | null; adresse: string | null };
 }
 
 interface PaymentsTabProps {
   onStatsRefresh: () => void;
 }
 
+type Filtre = 'pending' | 'abandoned' | 'verified' | 'rejected';
+
+const FILTRES: { id: Filtre; libelle: string; Icone: typeof Clock }[] = [
+  { id: 'pending', libelle: 'En attente', Icone: Clock },
+  { id: 'abandoned', libelle: 'Abandonnés', Icone: Hourglass },
+  { id: 'verified', libelle: 'Validés', Icone: CheckCircle },
+  { id: 'rejected', libelle: 'Rejetés', Icone: XCircle },
+];
+
+/** « 7 décembre 2026 à 14 h 32 », à l'heure de Niamey. */
+function dateEtHeure(iso: string | null | undefined): string {
+  if (!iso) return '-';
+  const d = new Date(iso);
+  const jour = d.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'long', year: 'numeric' });
+  const heure = d.toLocaleTimeString('fr-FR', { timeZone: 'Africa/Niamey', hour: '2-digit', minute: '2-digit' }).replace(':', ' h ');
+  return `${premierDuMois(jour)} à ${heure}`;
+}
+
+function dateCourte(iso: string | null | undefined): string {
+  if (!iso) return '-';
+  return premierDuMois(new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'long', year: 'numeric' }));
+}
+
+/** Une valeur à recopier dans e-SECeF, avec son bouton « Copier ». */
+function ChampACopier({ libelle, valeur }: { libelle: string; valeur: string | null }) {
+  const [copie, setCopie] = useState(false);
+  const copier = async () => {
+    if (!valeur) return;
+    try {
+      await navigator.clipboard.writeText(valeur);
+      setCopie(true);
+      setTimeout(() => setCopie(false), 1500);
+    } catch {
+      // Presse-papiers refusé par le navigateur : la valeur reste lisible et sélectionnable.
+    }
+  };
+  return (
+    <div className="flex items-center justify-between gap-3 py-1.5 border-b border-black/4 last:border-0">
+      <div className="min-w-0">
+        <p className="text-[11px] text-gray-500">{libelle}</p>
+        <p className="text-[13px] text-gray-900 break-words select-all">{valeur || '-'}</p>
+      </div>
+      {valeur && (
+        <button
+          type="button"
+          onClick={copier}
+          className="shrink-0 inline-flex items-center gap-1 text-[12px] px-2 py-1 rounded-sm border border-black/6 bg-white hover:bg-gray-50"
+          aria-label={`Copier : ${libelle}`}
+        >
+          {copie ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+          {copie ? 'Copié' : 'Copier'}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** Envoie le PDF certifié d'un paiement. Rend la phrase à afficher. */
+async function deposerPdf(demandeId: string, fichier: File, remplacer: boolean): Promise<{ ok: boolean; message: string }> {
+  const formulaire = new FormData();
+  formulaire.set('demandeId', demandeId);
+  formulaire.set('fichier', fichier);
+  if (remplacer) formulaire.set('remplacer', '1');
+  const resultat = await appelAdmin<{ success: boolean; mailEnvoye: boolean; remplacee: boolean }>(
+    '/api/admin/factures-certifiees',
+    { method: 'POST', body: formulaire, tentatives: 1 },
+  );
+  if (!resultat.ok) return { ok: false, message: resultat.message };
+  return {
+    ok: true,
+    message: resultat.donnees.mailEnvoye
+      ? 'Facture certifiée déposée et envoyée au lecteur.'
+      : 'Facture certifiée déposée. Le mail n’est pas parti : la tâche de nuit le renverra.',
+  };
+}
+
+function CarteACertifier({ vente, onDeposee }: { vente: VenteACertifier; onDeposee: () => void }) {
+  const [fichier, setFichier] = useState<File | null>(null);
+  const [envoi, setEnvoi] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const deposer = async () => {
+    if (!fichier) return;
+    setEnvoi(true);
+    setMessage(null);
+    const resultat = await deposerPdf(vente.demandeId, fichier, false);
+    setEnvoi(false);
+    setMessage({ ok: resultat.ok, texte: resultat.message });
+    if (resultat.ok) setTimeout(onDeposee, 1200);
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-black/6 p-4 space-y-3">
+      <div>
+        <p className="text-[14px] font-semibold text-gray-900">{vente.article}, {formatPrice(vente.montantTtc)}</p>
+        <p className="text-[12px] text-gray-500">Payé le {dateEtHeure(vente.payeLe)}</p>
+      </div>
+      <div>
+        <ChampACopier libelle="Client" valeur={vente.client.nom || null} />
+        <ChampACopier libelle="Téléphone" valeur={vente.client.telephone} />
+        <ChampACopier libelle="Adresse mail" valeur={vente.client.email} />
+        <ChampACopier libelle="Adresse" valeur={vente.client.adresse} />
+        <ChampACopier libelle="Article" valeur={vente.article} />
+        <ChampACopier libelle="Prix TTC" valeur={String(vente.montantTtc)} />
+        <ChampACopier libelle="Dont TVA 19 %" valeur={String(vente.tva)} />
+        <ChampACopier libelle="Prix HT" valeur={String(vente.montantHt)} />
+        <ChampACopier libelle="Référence du paiement" valeur={vente.reference} />
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        <label className="inline-flex items-center gap-1.5 text-[12px] px-3 py-1.5 rounded-sm border border-black/6 bg-white hover:bg-gray-50 cursor-pointer">
+          <Upload className="w-3.5 h-3.5" />
+          {fichier ? fichier.name : 'Choisir le PDF certifié'}
+          <input
+            type="file"
+            accept="application/pdf"
+            className="sr-only"
+            onChange={(e) => { setFichier(e.target.files?.[0] ?? null); setMessage(null); }}
+          />
+        </label>
+        <button
+          type="button"
+          onClick={deposer}
+          disabled={!fichier || envoi}
+          className="text-[12px] bg-[#111] text-white px-3 py-1.5 rounded-sm disabled:opacity-40"
+        >
+          {envoi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Déposer et envoyer au lecteur'}
+        </button>
+      </div>
+      {message && (
+        <p className={`text-[12px] ${message.ok ? 'text-emerald-700' : 'text-red-700'}`}>{message.texte}</p>
+      )}
+    </div>
+  );
+}
+
+function JoursOfferts() {
+  const [jours, setJours] = useState('1');
+  const [envoi, setEnvoi] = useState(false);
+  const [message, setMessage] = useState<{ ok: boolean; texte: string } | null>(null);
+
+  const ajouter = async () => {
+    const n = Number(jours);
+    if (!Number.isInteger(n) || n < 1 || n > 31) {
+      setMessage({ ok: false, texte: 'Indiquez un nombre de jours entre 1 et 31.' });
+      return;
+    }
+    const pluriel = n > 1 ? 's' : '';
+    if (!window.confirm(`Ajouter ${n} jour${pluriel} à tous les accès NFI+ en cours ? Cette action ne s’annule pas.`)) return;
+    setEnvoi(true);
+    setMessage(null);
+    const resultat = await envoiAdmin<{ success: boolean; comptes: number }>('/api/admin/jours-offerts', 'POST', { jours: n });
+    setEnvoi(false);
+    if (!resultat.ok) {
+      setMessage({ ok: false, texte: resultat.message });
+      return;
+    }
+    const c = resultat.donnees.comptes;
+    setMessage({ ok: true, texte: `${c} accès prolongé${c > 1 ? 's' : ''} de ${n} jour${pluriel}.` });
+  };
+
+  return (
+    <div className="bg-white rounded-xl border border-black/6 p-4 space-y-2">
+      <p className="text-[14px] font-semibold text-gray-900">Après une panne de plus de 24 heures</p>
+      <p className="text-[12px] text-gray-600">
+        Les jours perdus s’ajoutent d’office à tous les accès NFI+ en cours, comme le prévoient les conditions de vente.
+      </p>
+      <div className="flex flex-wrap items-center gap-2">
+        <input
+          type="number"
+          min={1}
+          max={31}
+          value={jours}
+          onChange={(e) => setJours(e.target.value)}
+          className="w-20 text-[13px] px-2 py-1.5 rounded-sm border border-black/10"
+          aria-label="Nombre de jours à ajouter"
+        />
+        <button
+          type="button"
+          onClick={ajouter}
+          disabled={envoi}
+          className="text-[12px] bg-white border border-black/10 px-3 py-1.5 rounded-sm hover:bg-gray-50 disabled:opacity-50"
+        >
+          {envoi ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : 'Ajouter à tous les accès en cours'}
+        </button>
+      </div>
+      {message && <p className={`text-[12px] ${message.ok ? 'text-emerald-700' : 'text-red-700'}`}>{message.texte}</p>}
+    </div>
+  );
+}
+
 export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   const [payments, setPayments] = useState<PaymentRequest[]>([]);
   const [loading, setLoading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState<string | null>(null);
-  const [paymentFilter, setPaymentFilter] = useState('pending');
+  const [paymentFilter, setPaymentFilter] = useState<Filtre>('pending');
   const [error, setError] = useState('');
   const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [horsLigne, setHorsLigne] = useState(false);
+  const [references, setReferences] = useState<Record<string, string>>({});
+  const [messages, setMessages] = useState<Record<string, { ok: boolean; texte: string }>>({});
+  const [ventes, setVentes] = useState<VenteACertifier[] | null>(null);
+  const [erreurVentes, setErreurVentes] = useState<string | null>(null);
+  const remplacement = useRef<{ id: string } | null>(null);
+  const champRemplacement = useRef<HTMLInputElement>(null);
 
-  const fetchPayments = useCallback(async (status: string) => {
+  const fetchVentes = useCallback(async () => {
+    const resultat = await appelAdmin<{ ventes: VenteACertifier[] }>('/api/admin/factures-certifiees');
+    if (!resultat.ok) {
+      setErreurVentes(resultat.message);
+      return;
+    }
+    setErreurVentes(null);
+    setVentes(resultat.donnees.ventes ?? []);
+  }, []);
+
+  const fetchPayments = useCallback(async (status: Filtre) => {
     setLoading(true);
     setPaymentFilter(status);
     setError('');
     setErreurListe(null);
     setHorsLigne(false);
+    setMessages({});
 
     const resultat = await appelAdmin<PaymentRequest[] | { data?: PaymentRequest[] }>(
       `/api/payment/list?status=${status}`,
@@ -60,124 +282,250 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
     setLoading(false);
   }, []);
 
-  // Load on mount
-  useEffect(() => { fetchPayments('pending'); }, [fetchPayments]);
+  useEffect(() => {
+    fetchPayments('pending');
+    fetchVentes();
+  }, [fetchPayments, fetchVentes]);
 
-  const handlePaymentAction = async (paymentId: string, action: 'verify' | 'reject') => {
-    setProcessingPayment(paymentId);
+  const noter = (id: string, ok: boolean, texte: string) => setMessages((m) => ({ ...m, [id]: { ok, texte } }));
+
+  const interroger = async (p: PaymentRequest) => {
+    setProcessingPayment(p.id);
     setError('');
+    const referenceIpay = references[p.id]?.trim() || undefined;
+    const resultat = await envoiAdmin<{ success: boolean; statutIpay?: string; expiresAt?: string }>(
+      '/api/payment/verify',
+      'POST',
+      { paymentRequestId: p.id, action: 'interroger', referenceIpay },
+    );
+    setProcessingPayment(null);
 
+    if (!resultat.ok) {
+      noter(p.id, false, resultat.message);
+      return;
+    }
+    if (!resultat.donnees.success) {
+      noter(p.id, false, `iPay répond « ${resultat.donnees.statutIpay ?? 'inconnu'} » : le paiement n’est pas confirmé, rien n’est ouvert.`);
+      return;
+    }
+    noter(p.id, true, `Paiement confirmé par iPay : accès ouvert jusqu’au ${dateCourte(resultat.donnees.expiresAt)}.`);
+    setTimeout(() => setPayments((prev) => prev.filter((x) => x.id !== p.id)), 2500);
+    onStatsRefresh();
+    fetchVentes();
+  };
+
+  const rejeter = async (p: PaymentRequest) => {
+    const qui = p.user_profiles?.full_name || p.user_profiles?.email || 'ce lecteur';
+    if (!window.confirm(`Classer ce paiement en échec ? ${qui} recevra un mail lui disant que son paiement n’a pas abouti.`)) return;
+    setProcessingPayment(p.id);
+    setError('');
     const resultat = await envoiAdmin('/api/payment/verify', 'POST', {
-      paymentRequestId: paymentId,
-      action,
-      rejectionReason: action === 'reject' ? 'Paiement non confirmé' : undefined,
+      paymentRequestId: p.id,
+      action: 'reject',
+      rejectionReason: 'Paiement non confirmé',
     });
-
+    setProcessingPayment(null);
     if (resultat.ok) {
-      setPayments((prev) => prev.filter((p) => p.id !== paymentId));
+      setPayments((prev) => prev.filter((x) => x.id !== p.id));
       onStatsRefresh();
     } else {
       setError(resultat.message);
     }
+  };
 
+  const choisirRemplacement = (p: PaymentRequest) => {
+    remplacement.current = { id: p.id };
+    champRemplacement.current?.click();
+  };
+
+  const remplacer = async (fichier: File | undefined) => {
+    const cible = remplacement.current;
+    remplacement.current = null;
+    if (champRemplacement.current) champRemplacement.current.value = '';
+    if (!cible || !fichier) return;
+    if (!window.confirm('Remplacer la facture certifiée de ce paiement ? Le nouveau PDF sera envoyé au lecteur.')) return;
+    setProcessingPayment(cible.id);
+    const resultat = await deposerPdf(cible.id, fichier, true);
     setProcessingPayment(null);
+    noter(cible.id, resultat.ok, resultat.message);
+    if (resultat.ok) fetchVentes();
   };
 
   const handleExport = () => {
     window.open('/api/admin/export?type=payments', '_blank');
   };
 
+  const actionsVisibles = paymentFilter === 'pending' || paymentFilter === 'abandoned' || paymentFilter === 'verified';
+
   return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          {['pending', 'verified', 'rejected'].map((s) => (
-            <button
-              key={s}
-              onClick={() => fetchPayments(s)}
-              className={`px-4 py-2 rounded-lg text-[13px] transition-all ${
-                paymentFilter === s ? 'bg-[#111] text-white' : 'bg-white border border-black/6 text-gray-600 hover:bg-gray-50'
-              }`}
-            >
-              {s === 'pending' && <Clock className="w-3.5 h-3.5 inline mr-1.5" />}
-              {s === 'verified' && <CheckCircle className="w-3.5 h-3.5 inline mr-1.5" />}
-              {s === 'rejected' && <XCircle className="w-3.5 h-3.5 inline mr-1.5" />}
-              {s === 'pending' ? 'En attente' : s === 'verified' ? 'Vérifiés' : 'Rejetés'}
-            </button>
-          ))}
+    <div className="space-y-6">
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-[16px] font-bold text-gray-900">
+            À certifier sur e-SECeF{ventes && ventes.length > 0 ? ` (${ventes.length})` : ''}
+          </h2>
+          <p className="text-[12px] text-gray-600">
+            Pour chaque vente : faites la facture sur e-SECeF avec ces informations, téléchargez le PDF certifié, puis déposez-le ici. Le lecteur le reçoit par mail et le retrouve dans son compte.
+          </p>
         </div>
-        <button onClick={handleExport}
-          className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] bg-white border border-black/6 hover:bg-gray-50 transition-colors">
-          <Download className="w-3.5 h-3.5" /> Excel
-        </button>
-      </div>
+        {erreurVentes && <p className="text-[13px] text-red-700">{erreurVentes}</p>}
+        {ventes && ventes.length === 0 && !erreurVentes && (
+          <p className="text-[13px] text-gray-500">Aucune vente n’attend sa facture certifiée.</p>
+        )}
+        {ventes && ventes.length > 0 && (
+          <div className="grid gap-3 md:grid-cols-2">
+            {ventes.map((v) => (
+              <CarteACertifier key={v.demandeId} vente={v} onDeposee={fetchVentes} />
+            ))}
+          </div>
+        )}
+      </section>
 
-      {error && (
-        <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-[13px]">
-          {error}
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex flex-wrap gap-2">
+            {FILTRES.map(({ id, libelle, Icone }) => (
+              <button
+                key={id}
+                onClick={() => fetchPayments(id)}
+                className={`px-4 py-2 rounded-lg text-[13px] transition-all ${
+                  paymentFilter === id ? 'bg-[#111] text-white' : 'bg-white border border-black/6 text-gray-600 hover:bg-gray-50'
+                }`}
+              >
+                <Icone className="w-3.5 h-3.5 inline mr-1.5" />
+                {libelle}
+              </button>
+            ))}
+          </div>
+          <button onClick={handleExport}
+            className="flex items-center gap-1.5 px-3 py-2 rounded-lg text-[12px] bg-white border border-black/6 hover:bg-gray-50 transition-colors">
+            <Download className="w-3.5 h-3.5" /> Excel
+          </button>
         </div>
-      )}
 
-      <EtatListe
-        chargement={loading}
-        erreur={erreurListe}
-        horsLigne={horsLigne}
-        vide={payments.length === 0}
-        texteVide={paymentFilter === 'pending' ? 'Aucun paiement en attente' : 'Aucun paiement'}
-        onReessayer={() => fetchPayments(paymentFilter)}
-      />
+        {paymentFilter === 'abandoned' && (
+          <p className="text-[12px] text-gray-600">
+            Demandes restées sans suite plus de 24 heures : le lecteur a fermé la fenêtre de paiement. Si un lecteur dit avoir payé, interrogez iPay.
+          </p>
+        )}
 
-      {!loading && !erreurListe && payments.length > 0 && (
-        <div className="bg-white rounded-xl border border-black/6 overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-black/4">
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Utilisateur</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Plan</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Montant</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Méthode</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">N° Transaction</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Date</th>
-                {paymentFilter === 'pending' && (
-                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Actions</th>
-                )}
-              </tr>
-            </thead>
-            <tbody>
-              {payments.map((p) => (
-                <tr key={p.id} className="border-b border-black/3 last:border-0">
-                  <td className="px-4 py-3">
-                    <p className="text-sm font-medium">{p.user_profiles?.full_name || '-'}</p>
-                    <p className="text-[12px] text-gray-500">{p.user_profiles?.email || p.user_id}</p>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className="text-[11px] uppercase tracking-wider px-2 py-1 rounded-sm bg-amber-100 text-amber-700">{p.tier}</span>
-                    <span className="text-[10px] text-gray-500 ml-1">{getBillingCycleLabel(p.billing_cycle)}</span>
-                  </td>
-                  <td className="px-4 py-3 text-sm font-medium">{formatPrice(p.amount)}</td>
-                  <td className="px-4 py-3 text-[12px] text-gray-600 capitalize">{p.payment_method}</td>
-                  <td className="px-4 py-3 text-[12px] font-mono text-gray-600">{p.transaction_number}</td>
-                  <td className="px-4 py-3 text-[12px] text-gray-500">{new Date(p.created_at).toLocaleDateString('fr-FR')}</td>
-                  {paymentFilter === 'pending' && (
-                    <td className="px-4 py-3">
-                      <div className="flex gap-2">
-                        <button onClick={() => handlePaymentAction(p.id, 'verify')} disabled={processingPayment === p.id}
-                          className="text-[12px] bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-sm hover:bg-emerald-100 transition-colors disabled:opacity-50">
-                          {processingPayment === p.id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Valider'}
-                        </button>
-                        <button onClick={() => handlePaymentAction(p.id, 'reject')} disabled={processingPayment === p.id}
-                          className="text-[12px] bg-red-50 text-red-700 px-3 py-1.5 rounded-sm hover:bg-red-100 transition-colors disabled:opacity-50">
-                          Rejeter
-                        </button>
-                      </div>
-                    </td>
+        {error && (
+          <div className="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg text-[13px]">
+            {error}
+          </div>
+        )}
+
+        <input
+          ref={champRemplacement}
+          type="file"
+          accept="application/pdf"
+          className="sr-only"
+          onChange={(e) => remplacer(e.target.files?.[0])}
+        />
+
+        <EtatListe
+          chargement={loading}
+          erreur={erreurListe}
+          horsLigne={horsLigne}
+          vide={payments.length === 0}
+          texteVide={paymentFilter === 'pending' ? 'Aucun paiement en attente' : 'Aucun paiement'}
+          onReessayer={() => fetchPayments(paymentFilter)}
+        />
+
+        {!loading && !erreurListe && payments.length > 0 && (
+          <div className="bg-white rounded-xl border border-black/6 overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-black/4">
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Lecteur</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Formule</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Montant</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Références</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Date</th>
+                  {actionsVisibles && (
+                    <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Actions</th>
                   )}
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-      )}
+              </thead>
+              <tbody>
+                {payments.map((p) => {
+                  const enCours = processingPayment === p.id;
+                  const message = messages[p.id];
+                  return (
+                    <tr key={p.id} className="border-b border-black/3 last:border-0 align-top">
+                      <td className="px-4 py-3">
+                        <p className="text-sm font-medium">{p.user_profiles?.full_name || '-'}</p>
+                        <p className="text-[12px] text-gray-500">{p.user_profiles?.email || (p.user_id ? p.user_id : 'Compte supprimé')}</p>
+                      </td>
+                      <td className="px-4 py-3 text-[12px] text-gray-700">NFI+, {dureeFormule(p.billing_cycle)}</td>
+                      <td className="px-4 py-3 text-sm font-medium whitespace-nowrap">{formatPrice(p.amount)}</td>
+                      <td className="px-4 py-3">
+                        <p className="text-[12px] font-mono text-gray-700">{p.transaction_number}</p>
+                        {p.reference_ipay && <p className="text-[11px] font-mono text-gray-500">iPay : {p.reference_ipay}</p>}
+                        {paymentFilter === 'rejected' && p.rejection_reason && (
+                          <p className="text-[11px] text-gray-500">{p.rejection_reason}</p>
+                        )}
+                      </td>
+                      <td className="px-4 py-3 text-[12px] text-gray-500 whitespace-nowrap">
+                        {dateCourte(paymentFilter === 'verified' ? p.verified_at ?? p.created_at : p.created_at)}
+                      </td>
+                      {actionsVisibles && (
+                        <td className="px-4 py-3">
+                          {paymentFilter === 'verified' ? (
+                            <button
+                              onClick={() => choisirRemplacement(p)}
+                              disabled={enCours}
+                              className="text-[12px] bg-white border border-black/10 px-3 py-1.5 rounded-sm hover:bg-gray-50 disabled:opacity-50 whitespace-nowrap"
+                            >
+                              {enCours ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Remplacer la facture'}
+                            </button>
+                          ) : (
+                            <div className="flex flex-col gap-2 min-w-[220px]">
+                              {p.payment_method === 'ipaymoney' && !p.reference_ipay && (
+                                <input
+                                  type="text"
+                                  value={references[p.id] ?? ''}
+                                  onChange={(e) => setReferences((r) => ({ ...r, [p.id]: e.target.value }))}
+                                  placeholder="Référence iPay du paiement"
+                                  className="text-[12px] px-2 py-1.5 rounded-sm border border-black/10 font-mono"
+                                  aria-label="Référence iPay du paiement"
+                                />
+                              )}
+                              <div className="flex gap-2">
+                                {p.payment_method === 'ipaymoney' && (
+                                  <button
+                                    onClick={() => interroger(p)}
+                                    disabled={enCours || (!p.reference_ipay && !references[p.id]?.trim())}
+                                    className="text-[12px] bg-emerald-50 text-emerald-700 px-3 py-1.5 rounded-sm hover:bg-emerald-100 transition-colors disabled:opacity-50 whitespace-nowrap"
+                                  >
+                                    {enCours ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Interroger iPay'}
+                                  </button>
+                                )}
+                                <button
+                                  onClick={() => rejeter(p)}
+                                  disabled={enCours}
+                                  className="text-[12px] bg-red-50 text-red-700 px-3 py-1.5 rounded-sm hover:bg-red-100 transition-colors disabled:opacity-50"
+                                >
+                                  Rejeter
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                          {message && (
+                            <p className={`mt-2 text-[12px] max-w-[260px] ${message.ok ? 'text-emerald-700' : 'text-red-700'}`}>{message.texte}</p>
+                          )}
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      <JoursOfferts />
     </div>
   );
 }

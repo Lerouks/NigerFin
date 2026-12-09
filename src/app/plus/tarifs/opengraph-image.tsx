@@ -4,12 +4,13 @@ import { formatPrice, PREMIUM_MONTHLY_PRICE } from '@/config/pricing';
 export const runtime = 'nodejs';
 export const revalidate = 86400;
 
-export const alt = 'NFI REPORT Premium : tarifs';
+export const alt = 'Tarifs NFI+ de NFI REPORT';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function PricingOgImage() {
-  const monthly = formatPrice(PREMIUM_MONTHLY_PRICE);
+/** L'image de partage des tarifs NFI+ (ex-tarifs Premium, renommés le 07/12/2026). */
+export default function TarifsOgImage() {
+  const unMois = formatPrice(PREMIUM_MONTHLY_PRICE).replace(' ', ' ');
   return new ImageResponse(
     (
       <div
@@ -24,20 +25,14 @@ export default function PricingOgImage() {
           fontFamily: 'sans-serif',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ width: '12px', height: '12px', borderRadius: '9999px', background: '#8a8e95' }} />
-          <div style={{ color: '#8a8e95', fontSize: '22px', letterSpacing: '0.25em', textTransform: 'uppercase', fontWeight: 700 }}>
-            TARIFS PREMIUM
-          </div>
-        </div>
+        <div style={{ color: '#8a8e95', fontSize: '28px', fontWeight: 600 }}>Tarifs NFI+</div>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px', maxWidth: '1040px' }}>
           <div style={{ color: '#ffffff', fontSize: '72px', fontWeight: 800, lineHeight: 1.05, letterSpacing: '-0.02em' }}>
-            Devenir Premium
+            Rejoindre NFI+
           </div>
           <div style={{ color: '#9ca3af', fontSize: '32px', lineHeight: 1.4 }}>
-            {/* Fin soudée : jamais « simulateurs avancés. » seuls sur la dernière ligne. */}
-            {`À partir de ${monthly}/mois. Articles illimités, newsletters\u00a0Premium,\u00a0simulateurs\u00a0avancés.`}
+            {`Dès ${unMois} pour un mois. Rien n’est prélevé ensuite.`}
           </div>
         </div>
 
@@ -51,7 +46,7 @@ export default function PricingOgImage() {
           }}
         >
           <div style={{ color: '#ffffff', fontSize: '28px', fontWeight: 700 }}>NFI REPORT</div>
-          <div style={{ color: '#6b7280', fontSize: '20px' }}>nfireport.com/pricing</div>
+          <div style={{ color: '#6b7280', fontSize: '20px' }}>nfireport.com/plus/tarifs</div>
         </div>
       </div>
     ),

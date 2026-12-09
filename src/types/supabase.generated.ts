@@ -564,6 +564,8 @@ export type Database = {
       }
       invoices: {
         Row: {
+          email_sent_at: string | null
+          payment_request_id: string | null
           amount_xof: number
           billing_cycle: string | null
           created_at: string
@@ -582,9 +584,11 @@ export type Database = {
           period_start: string | null
           status: string
           updated_at: string
-          user_id: string
+          user_id: string | null
         }
         Insert: {
+          email_sent_at?: string | null
+          payment_request_id?: string | null
           amount_xof: number
           billing_cycle?: string | null
           created_at?: string
@@ -603,9 +607,11 @@ export type Database = {
           period_start?: string | null
           status?: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
         }
         Update: {
+          email_sent_at?: string | null
+          payment_request_id?: string | null
           amount_xof?: number
           billing_cycle?: string | null
           created_at?: string
@@ -624,7 +630,7 @@ export type Database = {
           period_start?: string | null
           status?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -1353,6 +1359,9 @@ export type Database = {
       }
       payment_requests: {
         Row: {
+          acces_immediat_accepte_at: string | null
+          confirmation_envoyee_at: string | null
+          reference_ipay: string | null
           amount: number
           billing_cycle: string
           created_at: string
@@ -1364,11 +1373,14 @@ export type Database = {
           tier: string
           transaction_number: string
           updated_at: string
-          user_id: string
+          user_id: string | null
           verified_at: string | null
           verified_by: string | null
         }
         Insert: {
+          acces_immediat_accepte_at?: string | null
+          confirmation_envoyee_at?: string | null
+          reference_ipay?: string | null
           amount: number
           billing_cycle: string
           created_at?: string
@@ -1380,11 +1392,14 @@ export type Database = {
           tier: string
           transaction_number: string
           updated_at?: string
-          user_id: string
+          user_id?: string | null
           verified_at?: string | null
           verified_by?: string | null
         }
         Update: {
+          acces_immediat_accepte_at?: string | null
+          confirmation_envoyee_at?: string | null
+          reference_ipay?: string | null
           amount?: number
           billing_cycle?: string
           created_at?: string
@@ -1396,7 +1411,7 @@ export type Database = {
           tier?: string
           transaction_number?: string
           updated_at?: string
-          user_id?: string
+          user_id?: string | null
           verified_at?: string | null
           verified_by?: string | null
         }
@@ -1529,6 +1544,27 @@ export type Database = {
           article_slug?: string
           id?: string
           read_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      rappels_fin_acces: {
+        Row: {
+          envoye_at: string
+          fin_acces: string
+          rappel: string
+          user_id: string
+        }
+        Insert: {
+          envoye_at?: string
+          fin_acces: string
+          rappel: string
+          user_id: string
+        }
+        Update: {
+          envoye_at?: string
+          fin_acces?: string
+          rappel?: string
           user_id?: string
         }
         Relationships: []
@@ -1849,6 +1885,11 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      activer_paiement_confirme: {
+        Args: { p_demande: string; p_reference_ipay?: string | null; p_valide_par?: string | null }
+        Returns: Json
+      }
+      ajouter_jours_acces: { Args: { p_jours: number }; Returns: number }
       cleanup_rate_limits: { Args: never; Returns: undefined }
       generate_invoice_number: { Args: never; Returns: string }
       increment_premium_count: {

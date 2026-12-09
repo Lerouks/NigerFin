@@ -32,34 +32,45 @@ describe('premierDuMois : le premier jour du mois en ordinal', () => {
   });
 });
 
+const PAIEMENT = { name: 'Raouf', billingCycle: 'yearly', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T09:00:00Z' };
+
 describe('dates des mails : « 1er » et heure de Niamey', () => {
-  it('bienvenue Premium : accès jusqu’au 1er décembre 2027', () => {
-    const { html } = paymentConfirmationEmail('Raouf', 'premium', 'annual', '2027-12-01T12:00:00Z');
+  it('paiement reçu : accès jusqu’au 1er décembre 2027, payé le 1er décembre 2026', () => {
+    const { html } = paymentConfirmationEmail({ ...PAIEMENT, expiresAt: '2027-12-01T12:00:00Z' });
     expect(lisible(html)).toContain('1er décembre 2027');
+    expect(lisible(html)).toContain('1er décembre 2026');
     expect(lisible(html)).not.toMatch(/[^0-9]1 décembre 2027/);
   });
 
   it('une échéance à 23 h 30 UTC tombe déjà le lendemain à Niamey, comme sur Mon compte', () => {
-    const { html } = paymentConfirmationEmail('Raouf', 'premium', 'annual', '2027-11-30T23:30:00Z');
+    const { html } = paymentConfirmationEmail({ ...PAIEMENT, expiresAt: '2027-11-30T23:30:00Z' });
     expect(lisible(html)).toContain('1er décembre 2027');
     expect(lisible(html)).not.toContain('30 novembre 2027');
   });
 
-  it('fin proche, fin d’accès, accès offert et facture', () => {
-    expect(lisible(subscriptionExpirationWarningEmail('Raouf', '2027-01-01T08:00:00Z').html)).toContain('1er janvier 2027');
-    expect(lisible(subscriptionExpiredEmail('Raouf', '2027-03-01T08:00:00Z').html)).toContain('1er mars 2027');
+  it('le jour de la fin, l’heure est celle de Niamey', () => {
+    const texte = (html: string) => lisible(html).replace(/<[^>]+>/g, '');
+    expect(texte(subscriptionExpirationWarningEmail('Raouf', '2027-03-07T13:32:00Z', 0, 'monthly').html)).toContain('prend fin aujourd’hui, à 14 h 32');
+    expect(texte(subscriptionExpirationWarningEmail('Raouf', '2027-03-07T02:05:00Z', 0, 'monthly', true).html)).toContain('a pris fin aujourd’hui, à 3 h 05');
+  });
+
+  it('fin proche, fin d’accès, accès offert et facture certifiée', () => {
+    expect(lisible(subscriptionExpirationWarningEmail('Raouf', '2027-01-01T08:00:00Z', 7, 'yearly').html)).toContain('1er janvier 2027');
+    expect(lisible(subscriptionExpiredEmail('Raouf', '2027-03-01T08:00:00Z', 'monthly').html)).toContain('1er mars 2027');
     const offert = lisible(adminPremiumGrantedEmail('Raouf', '2026-12-01T08:00:00Z', '2027-06-01T08:00:00Z').html);
     expect(offert).toContain('1er décembre 2026');
     expect(offert).toContain('1er juin 2027');
     const facture = lisible(invoiceEmail({
       customerName: 'Raouf',
-      invoiceNumber: 'FAC-2026-0001',
-      amountXof: 25000,
+      amountXof: 50000,
       paidAt: '2026-12-01T09:00:00Z',
-      periodStart: '2026-12-01T09:00:00Z',
-      periodEnd: '2027-12-01T09:00:00Z',
+      billingCycle: 'yearly',
+      reference: 'NFI-0000000000000001',
       downloadUrl: 'https://nfireport.com/api/invoices/x/download',
     }).html);
-    expect(facture).toContain('du 1er décembre 2026 au 1er décembre 2027');
+    expect(facture).toContain('1er décembre 2026');
+    expect(facture).toContain('50 000 FCFA');
+    // La TVA ne regarde pas l'abonné (Raouf, 07/12/2026) : seule la facture certifiée la détaille.
+    expect(facture).not.toContain('TVA');
   });
 });

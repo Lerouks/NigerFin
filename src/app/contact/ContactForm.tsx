@@ -162,7 +162,7 @@ export function ContactForm() {
                       <option value="partenariat">Partenariat / Publicité</option>
                       <option value="redaction">Proposition d’article</option>
                       <option value="technique">Support technique</option>
-                      <option value="abonnement">Abonnement Premium</option>
+                      <option value="abonnement">Accès NFI+</option>
                     </select>
                     <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                   </div>

@@ -136,7 +136,14 @@ async function buildAllEntries(): Promise<EmailEntry[]> {
     trigger: 'Envoyé à toi (admin) à chaque nouveau message de contact reçu.',
   });
 
-  const t5 = paymentConfirmationEmail(SAMPLE_NAME, 'premium', 'annual', plus(365));
+  const t5 = paymentConfirmationEmail({
+    name: SAMPLE_NAME,
+    billingCycle: 'yearly',
+    expiresAt: plus(365),
+    amount: 50000,
+    reference: 'NFI-3F2A9C1B0D4E5F60',
+    paidAt: new Date().toISOString(),
+  });
   entries.push({
     filename: '06-payment-confirmation.html',
     label: 'Paiement Premium validé',

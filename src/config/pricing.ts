@@ -28,11 +28,11 @@ export const BILLING_OPTIONS: BillingOption[] = [
   },
   {
     cycle: 'quarterly',
-    price: 13_750,
-    label: '13 750 FCFA/3 mois',
+    price: 13_500,
+    label: '13 500 FCFA/3 mois',
     durationLabel: '3 mois',
     durationMonths: 3,
-    savings: 'Économisez 1 250 FCFA',
+    savings: 'Économisez 1 500 FCFA',
   },
   {
     cycle: 'yearly',
@@ -62,16 +62,15 @@ export interface PremiumTier {
 
 export const PREMIUM_TIER: PremiumTier = {
   id: 'premium',
-  name: 'Premium',
+  name: 'NFI+',
   price: PREMIUM_MONTHLY_PRICE,
   label: `À partir de ${PREMIUM_MONTHLY_PRICE.toLocaleString('fr-FR')} ${CURRENCY}/mois`,
+  // Ce que NFI+ ouvre, ni plus ni moins (offre validée par Raouf le 07/12/2026).
   features: [
-    'Accès illimité à tous les articles',
-    'Analyses et rapports complets',
-    'Accès à tous les cours d\'éducation financière',
+    'Les articles et analyses réservés, sans limite',
     'La newsletter en intégralité',
-    'Alertes en temps réel sur les actualités majeures',
-    'Accès à tous les outils premium',
+    'Les simulateurs avancés et leurs PDF',
+    'Les leçons réservées d\'éducation financière',
   ],
 };
 
@@ -111,6 +110,21 @@ export function getIPayChargeAmount(displayPrice: number): number {
   // ...et redescend si l'estimation de depart depassait deja (securite).
   while (sent > 0 && ipayCustomerTotal(sent) > displayPrice) sent--;
   return sent;
+}
+
+/**
+ * Ce que NFI reçoit d'un paiement validé, frais d'iPay déduits : pour un
+ * paiement iPay, le montant envoyé à iPay (le lecteur paie le prix affiché, et
+ * iPay garde ses 3 %) ; pour un ancien transfert validé à la main, le montant.
+ */
+export function montantRecu(paiement: { amount: number | null; payment_method: string | null }): number {
+  const montant = paiement.amount ?? 0;
+  return paiement.payment_method === 'ipaymoney' ? getIPayChargeAmount(montant) : montant;
+}
+
+/** Nombre de mois d'une formule vendue (1, 3 ou 12), ou null pour une durée hors catalogue. */
+export function moisDeFormule(cycle: string | null | undefined): number | null {
+  return BILLING_OPTIONS.find((b) => b.cycle === cycle)?.durationMonths ?? null;
 }
 
 // ─── Helpers ────────────────────────────────────────────────────────────────
@@ -186,10 +200,10 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethod> = {
   },
   ipaymoney: {
     id: 'ipaymoney',
-    name: 'iPayMoney (Mobile Money, Visa, Mastercard, Amex)',
+    name: 'iPayMoney (Mobile Money, Visa, Mastercard)',
     shortName: 'iPayMoney',
     logo: '/ipaymoney-logo.png',
-    instructions: 'Vous serez redirigé vers iPayMoney pour payer via Mobile Money (Airtel, Moov) ou par Visa, Mastercard ou American Express.',
+    instructions: 'Vous serez redirigé vers iPayMoney pour payer par Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou par carte Visa ou Mastercard.',
     recipientNumber: '',
     recipientName: '',
   },
@@ -197,4 +211,4 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethod> = {
 
 // ─── Payment request status ─────────────────────────────────────────────────
 
-export type PaymentStatus = 'pending' | 'verified' | 'rejected';
+export type PaymentStatus = 'pending' | 'verified' | 'rejected' | 'abandoned';

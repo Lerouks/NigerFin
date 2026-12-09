@@ -1,18 +1,26 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { logAuditEvent } from '@/lib/audit';
-import { type BillingCycle } from '@/config/pricing';
-import { periodePayee } from '@/lib/periode-payee';
 import { sendTransactionalEmail } from '@/lib/email';
-import { paymentConfirmationEmail, paymentRejectionEmail } from '@/lib/email-templates';
+import { paymentRejectionEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
-import { issueInvoice } from '@/lib/invoices/issue';
-import { upsertNewsletterSubscriber } from '@/lib/newsletter/subscribers';
-import { getBillingCycleLabel } from '@/config/pricing';
+import { interrogerIpay } from '@/lib/paiement/verification';
+import { activerPaiementConfirme, envoyerConfirmationDePaiement, nomDuLecteur } from '@/lib/paiement/activation';
 import { isValidUUID, safeParseJSON, isOneOf } from '@/lib/validation';
 import { serverError } from '@/lib/api-error';
 import * as Sentry from '@sentry/nextjs';
 
+/**
+ * POST /api/payment/verify : les deux gestes de l'admin sur un paiement.
+ *
+ * - « interroger » : demande à iPay l'état réel du paiement, avec la référence
+ *   iPay gardée au retour, ou celle que l'admin colle depuis son tableau de
+ *   bord iPay. L'accès ne s'ouvre que si iPay confirme le paiement, pour CETTE
+ *   demande (la référence NFI rendue par iPay doit être la sienne) et pour le
+ *   bon montant. Rien ne se valide « à la main » sans iPay.
+ * - « reject » : classe en échec une demande qui attend encore (en attente ou
+ *   abandonnée). Une demande validée ne se rejette jamais.
+ */
 export async function POST(request: NextRequest) {
   try {
     const auth = await requireAdmin();
@@ -25,24 +33,24 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
     }
 
-    const { paymentRequestId, action, rejectionReason } = body as {
+    const { paymentRequestId, action, rejectionReason, referenceIpay } = body as {
       paymentRequestId?: string;
       action?: string;
       rejectionReason?: string;
+      referenceIpay?: string;
     };
 
     if (!paymentRequestId || !isValidUUID(paymentRequestId)) {
       return NextResponse.json({ error: 'paymentRequestId invalide (UUID requis)' }, { status: 400 });
     }
 
-    if (!isOneOf(action, ['verify', 'reject'] as const)) {
-      return NextResponse.json({ error: 'Action invalide (verify ou reject)' }, { status: 400 });
+    if (!isOneOf(action, ['interroger', 'reject'] as const)) {
+      return NextResponse.json({ error: 'Action invalide (interroger ou reject)' }, { status: 400 });
     }
 
-    // Get payment request
     const { data: paymentRequest, error: fetchError } = await serviceClient
       .from('payment_requests')
-      .select('*')
+      .select('id, user_id, tier, billing_cycle, amount, payment_method, transaction_number, status, reference_ipay')
       .eq('id', paymentRequestId)
       .single();
 
@@ -50,25 +58,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 });
     }
 
-    if (paymentRequest.status !== 'pending') {
-      return NextResponse.json({ error: 'Cette demande a déjà été traitée' }, { status: 400 });
-    }
-
     if (action === 'reject') {
-      const { error: updateError } = await serviceClient
+      const { data: rejetee, error: updateError } = await serviceClient
         .from('payment_requests')
         .update({
           status: 'rejected',
-          rejection_reason: rejectionReason || null,
+          rejection_reason: rejectionReason?.trim() || null,
           verified_by: user.id,
           verified_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', paymentRequestId);
+        .eq('id', paymentRequestId)
+        .in('status', ['pending', 'abandoned'])
+        .select('id')
+        .maybeSingle();
 
       if (updateError) {
         Sentry.captureException(updateError, { tags: { context: 'payment-reject-update' } });
         return NextResponse.json({ error: 'Erreur lors du rejet du paiement' }, { status: 500 });
+      }
+      if (!rejetee) {
+        return NextResponse.json({ error: 'Seule une demande en attente ou abandonnée peut être rejetée' }, { status: 409 });
       }
 
       await logAuditEvent(user.id, 'reject_payment', 'payment', paymentRequestId, {
@@ -80,166 +90,83 @@ export async function POST(request: NextRequest) {
         reason: rejectionReason,
       });
 
-      // Send rejection email to user
-      const { data: rejectedProfile } = await serviceClient
-        .from('user_profiles')
-        .select('email, full_name')
-        .eq('id', paymentRequest.user_id)
-        .single();
-      if (rejectedProfile?.email) {
-        const rejection = await applyOverridesTo('payment_rejection', paymentRejectionEmail(rejectedProfile.full_name || 'Client', rejectionReason));
-        await sendTransactionalEmail({ to: rejectedProfile.email, ...rejection, emailType: 'payment_rejection', userId: paymentRequest.user_id }).catch((err) => {
-          Sentry.captureException(err, { tags: { context: 'payment-rejection-email' }, extra: { userId: paymentRequest.user_id } });
-        });
+      if (paymentRequest.user_id) {
+        const { data: profil } = await serviceClient
+          .from('user_profiles')
+          .select('email, full_name, first_name, last_name')
+          .eq('id', paymentRequest.user_id)
+          .single();
+        if (profil?.email) {
+          const rejet = await applyOverridesTo('payment_rejection', paymentRejectionEmail(nomDuLecteur(profil), rejectionReason));
+          await sendTransactionalEmail({ to: profil.email, ...rejet, emailType: 'payment_rejection', userId: paymentRequest.user_id }).catch((err) => {
+            Sentry.captureException(err, { tags: { context: 'payment-rejection-email' }, extra: { userId: paymentRequest.user_id } });
+          });
+        }
       }
 
       return NextResponse.json({ success: true, status: 'rejected' });
     }
 
-    // action === 'verify', duration depends on billing cycle
-    const cycle = (paymentRequest.billing_cycle || 'monthly') as BillingCycle;
-    const now = new Date().toISOString();
-
-    // Rôle et accès en cours, lus avant le calcul : le rôle admin est préservé,
-    // et payer avant la fin de son accès ne fait perdre aucun jour.
-    const { data: targetProfile } = await serviceClient
-      .from('user_profiles')
-      .select('role, subscription_status, subscription_end')
-      .eq('id', paymentRequest.user_id)
-      .single();
-
-    const periode = periodePayee(cycle, targetProfile, new Date(now));
-    const expiresAt = periode.fin;
-
-    // Update payment request
-    const { error: paymentUpdateError } = await serviceClient
-      .from('payment_requests')
-      .update({
-        status: 'verified',
-        verified_by: user.id,
-        verified_at: now,
-        subscription_expires_at: expiresAt.toISOString(),
-        updated_at: now,
-      })
-      .eq('id', paymentRequestId);
-
-    if (paymentUpdateError) {
-      Sentry.captureException(paymentUpdateError, { tags: { context: 'payment-verify-update' } });
-      return NextResponse.json({ error: 'Erreur lors de la vérification du paiement' }, { status: 500 });
+    // action === 'interroger'
+    if (paymentRequest.payment_method !== 'ipaymoney') {
+      return NextResponse.json({ error: 'Seul un paiement iPay peut être vérifié auprès d’iPay' }, { status: 400 });
     }
 
-    const role = targetProfile?.role === 'admin' ? 'admin' : 'premium';
-
-    // Upsert subscription
-    const { error: subError } = await serviceClient
-      .from('subscriptions')
-      .upsert(
-        {
-          user_id: paymentRequest.user_id,
-          tier: 'premium',
-          status: 'active',
-          billing_cycle: cycle,
-          current_period_start: now,
-          current_period_end: expiresAt.toISOString(),
-          price_amount: paymentRequest.amount,
-        },
-        { onConflict: 'user_id' }
+    const reference = (referenceIpay?.trim() || paymentRequest.reference_ipay || '').slice(0, 120);
+    if (!reference) {
+      return NextResponse.json(
+        { error: 'Référence iPay inconnue : collez celle du paiement, visible dans votre tableau de bord iPay.', referenceRequise: true },
+        { status: 400 },
       );
-
-    if (subError) {
-      Sentry.captureException(subError, { tags: { context: 'payment-verify-subscription' } });
-      return NextResponse.json({ error: 'Erreur lors de la mise à jour de l\'abonnement' }, { status: 500 });
     }
 
-    // Update user profile (including subscription dates for cron expiration)
-    const { error: profileError } = await serviceClient
-      .from('user_profiles')
-      .update({
-        role,
-        subscription_status: 'active',
-        subscription_start: now,
-        subscription_end: expiresAt.toISOString(),
-        subscription_updated_at: now,
-        expiration_warning_sent: false,
-        updated_at: now,
-      })
-      .eq('id', paymentRequest.user_id);
-
-    if (profileError) {
-      Sentry.captureException(profileError, { tags: { context: 'payment-verify-profile' } });
-      // Don't return error here - subscription was already updated
+    const verdict = await interrogerIpay(reference, paymentRequest);
+    switch (verdict.etat) {
+      case 'injoignable':
+        return NextResponse.json({ error: 'iPay ne répond pas ou ne connaît pas cette référence. Réessayez dans un instant.' }, { status: 502 });
+      case 'echec':
+      case 'en_attente':
+        return NextResponse.json({ success: false, statutIpay: verdict.statut ?? 'inconnu' });
+      case 'autre_paiement':
+        return NextResponse.json({ error: 'Cette référence iPay correspond à un autre paiement que celui-ci.' }, { status: 409 });
+      case 'montant_insuffisant':
+        return NextResponse.json(
+          { error: `Montant reçu par iPay insuffisant (${verdict.recu ?? 'inconnu'} au lieu de ${verdict.attendu} au moins).` },
+          { status: 409 },
+        );
     }
 
-    await logAuditEvent(user.id, 'verify_payment', 'payment', paymentRequestId, {
-      target_user_id: paymentRequest.user_id,
-      tier: 'premium',
-      billing_cycle: paymentRequest.billing_cycle,
-      amount: paymentRequest.amount,
-      payment_method: paymentRequest.payment_method,
-      expiresAt: expiresAt.toISOString(),
-      prolonge: periode.prolonge,
+    const resultat = await activerPaiementConfirme(serviceClient, paymentRequestId, {
+      referenceIpay: reference,
+      validePar: user.id,
     });
 
-    // Send confirmation email to user
-    const { data: verifiedProfile } = await serviceClient
-      .from('user_profiles')
-      .select('email, full_name')
-      .eq('id', paymentRequest.user_id)
-      .single();
-    if (verifiedProfile?.email) {
-      const confirmation = await applyOverridesTo(
-        'payment_confirmation',
-        paymentConfirmationEmail(verifiedProfile.full_name || 'Client', 'premium', cycle, expiresAt.toISOString()),
-      );
-      await sendTransactionalEmail({ to: verifiedProfile.email, ...confirmation, emailType: 'payment_confirmation', userId: paymentRequest.user_id }).catch((err) => {
-        Sentry.captureException(err, { tags: { context: 'payment-confirmation-email' }, extra: { userId: paymentRequest.user_id } });
-      });
-
-      // Auto-abo newsletter : tout Premium est par défaut abonné (cohérent
-      // avec le positionnement : la newsletter Premium fait partie de l'offre).
-      // Best-effort, idempotent (no-op si déjà abonné).
-      await upsertNewsletterSubscriber({
-        email: verifiedProfile.email,
-        source: 'premium_upgrade',
-        userId: paymentRequest.user_id,
-      }).catch((err) => {
-        Sentry.captureException(err, {
-          tags: { context: 'payment-verify-newsletter-auto-sub' },
-          extra: { userId: paymentRequest.user_id },
-        });
+    if (resultat.etat === 'introuvable') {
+      return NextResponse.json({ error: 'Demande introuvable' }, { status: 404 });
+    }
+    if (resultat.etat === 'sans_compte') {
+      return NextResponse.json({ error: 'Le compte de ce paiement a été supprimé : il faut rembourser le lecteur.' }, { status: 409 });
+    }
+    if (resultat.etat === 'active') {
+      await logAuditEvent(user.id, 'verify_payment', 'payment', paymentRequestId, {
+        target_user_id: resultat.user_id,
+        tier: 'premium',
+        billing_cycle: resultat.billing_cycle,
+        amount: resultat.montant,
+        payment_method: 'ipaymoney',
+        ipaymoney_ref: reference,
+        expiresAt: resultat.fin,
+        prolonge: resultat.prolonge,
+        statut_precedent: resultat.statut_precedent,
       });
     }
 
-    // Issue an invoice (fire-and-forget : do not block the response if it fails).
-    const cycleLabelLower = getBillingCycleLabel(cycle).toLowerCase();
-    issueInvoice({
-      userId: paymentRequest.user_id,
-      amountXof: paymentRequest.amount,
-      description: `Abonnement Premium NFI REPORT (${cycleLabelLower})`,
-      lineItems: [
-        {
-          description: `Premium ${cycleLabelLower} : accès illimité aux articles, à la newsletter complète, aux simulateurs avancés et aux cours (du ${periode.debut.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })} au ${expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })}).`,
-          qty: 1,
-          unitPriceXof: paymentRequest.amount,
-          totalXof: paymentRequest.amount,
-        },
-      ],
-      paymentMethod: paymentRequest.payment_method ?? undefined,
-      paymentReference: paymentRequest.transaction_number ?? paymentRequestId,
-      billingCycle: cycle,
-      periodStart: periode.debut.toISOString(),
-      periodEnd: expiresAt.toISOString(),
-    }).catch((err) => {
-      Sentry.captureException(err, {
-        tags: { context: 'invoice-issue-after-verify' },
-        extra: { userId: paymentRequest.user_id, paymentRequestId },
-      });
-    });
+    after(() => envoyerConfirmationDePaiement(serviceClient, paymentRequestId));
 
     return NextResponse.json({
       success: true,
       status: 'verified',
-      expiresAt: expiresAt.toISOString(),
+      expiresAt: resultat.fin,
     });
   } catch (err) {
     return serverError(err, 'payment-verify');

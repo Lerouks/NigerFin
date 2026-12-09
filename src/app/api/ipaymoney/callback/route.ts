@@ -1,14 +1,9 @@
 import crypto from 'node:crypto';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, after } from 'next/server';
 import { createServiceClient } from '@/lib/supabase';
 import { logAuditEvent } from '@/lib/audit';
-import { getBillingOption, getBillingCycleLabel, getIPayChargeAmount, MAX_DYNAMIC_PRICE, type BillingCycle } from '@/config/pricing';
-import { sendTransactionalEmail } from '@/lib/email';
-import { paymentConfirmationEmail } from '@/lib/email-templates';
-import { applyOverridesTo } from '@/lib/emails/overrides';
-import { upsertNewsletterSubscriber } from '@/lib/newsletter/subscribers';
-import { issueInvoice } from '@/lib/invoices/issue';
-import { periodePayee, type AccesEnCours, type PeriodePayee } from '@/lib/periode-payee';
+import { getBillingOption, getIPayChargeAmount, MAX_DYNAMIC_PRICE, type BillingCycle } from '@/config/pricing';
+import { activerPaiementConfirme, envoyerConfirmationDePaiement, type ResultatActivation } from '@/lib/paiement/activation';
 import { SITE_URL } from '@/lib/config';
 import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
 import { verifyIPayPayment, isIPaySucceeded, isIPayFailed } from '@/lib/ipaymoney';
@@ -18,10 +13,12 @@ type ServiceClient = NonNullable<ReturnType<typeof createServiceClient>>;
 
 interface PaymentRow {
   id: string;
-  user_id: string;
+  user_id: string | null;
   billing_cycle: string | null;
   amount: number;
   status: string;
+  reference_ipay: string | null;
+  confirmation_envoyee_at: string | null;
 }
 
 const WEBHOOK_SECRET = process.env.IPAYMONEY_WEBHOOK_SECRET;
@@ -76,218 +73,75 @@ function verifyWebhookAuth(request: NextRequest): boolean {
 }
 
 /**
- * Statut et fin de l'accès en cours, lus avant de calculer la période payée :
- * un renouvellement anticipé s'ajoute à la fin en cours (voir periodePayee).
- * Si la lecture échoue, la période part du paiement, comme avant ce calcul.
+ * Classe une demande en échec, seulement si elle attend encore (en attente ou
+ * abandonnée) : une demande validée ne repasse jamais en « rejected ».
  */
-async function lireAccesEnCours(serviceClient: ServiceClient, userId: string): Promise<AccesEnCours | null> {
-  const { data, error } = await serviceClient
-    .from('user_profiles')
-    .select('subscription_status, subscription_end')
-    .eq('id', userId)
-    .single();
-  if (error) {
-    Sentry.captureException(error, { tags: { context: 'ipaymoney-acces-en-cours' }, extra: { userId } });
-    return null;
-  }
-  return data;
-}
-
-/**
- * Claim atomique : passe la transaction de 'pending' à 'verified' en UNE seule
- * opération conditionnelle (`... WHERE id = X AND status = 'pending'`). Retourne
- * true si CETTE exécution a gagné le claim (elle seule exécute les effets
- * d'activation), false si une autre l'avait déjà fait (webhook rejoué / livré en
- * double). Empêche toute double-activation et toute facture dupliquée.
- */
-async function claimPaymentVerified(
-  serviceClient: ServiceClient,
-  paymentRequestId: string,
-  expiresAt: Date,
-  now: string,
-): Promise<boolean> {
-  const { data, error } = await serviceClient
+async function classerEnEchec(serviceClient: ServiceClient, demandeId: string, motif: string): Promise<void> {
+  const { error } = await serviceClient
     .from('payment_requests')
-    .update({
-      status: 'verified',
-      verified_at: now,
-      subscription_expires_at: expiresAt.toISOString(),
-      updated_at: now,
-    })
-    .eq('id', paymentRequestId)
-    .eq('status', 'pending')
-    .select('id')
-    .maybeSingle();
-
-  if (error) {
-    Sentry.captureException(error, { tags: { context: 'ipaymoney-claim' } });
-    return false;
-  }
-  return data !== null;
-}
-
-/** Préserve le rôle admin, sinon promeut l'utilisateur en 'premium'. */
-async function resolvePremiumRole(
-  serviceClient: ServiceClient,
-  userId: string,
-): Promise<'admin' | 'premium'> {
-  const { data } = await serviceClient
-    .from('user_profiles')
-    .select('role')
-    .eq('id', userId)
-    .single();
-  return data?.role === 'admin' ? 'admin' : 'premium';
-}
-
-/** Upsert de la ligne subscriptions (une par utilisateur). */
-async function upsertPremiumSubscription(
-  serviceClient: ServiceClient,
-  userId: string,
-  billingCycle: BillingCycle,
-  amount: number,
-  now: string,
-  expiresAt: Date,
-): Promise<void> {
-  const { error } = await serviceClient.from('subscriptions').upsert(
-    {
-      user_id: userId,
-      tier: 'premium',
-      status: 'active',
-      billing_cycle: billingCycle,
-      current_period_start: now,
-      current_period_end: expiresAt.toISOString(),
-      price_amount: amount,
-    },
-    { onConflict: 'user_id' },
-  );
-  if (error) Sentry.captureException(error, { tags: { context: 'ipaymoney-subscription-upsert' } });
-}
-
-/** Bascule le profil utilisateur en Premium actif (champ qui gate l'accès). */
-async function activatePremiumProfile(
-  serviceClient: ServiceClient,
-  userId: string,
-  role: 'admin' | 'premium',
-  now: string,
-  expiresAt: Date,
-): Promise<void> {
-  const patch = {
-    role,
-    subscription_status: 'active',
-    subscription_start: now,
-    subscription_end: expiresAt.toISOString(),
-    subscription_updated_at: now,
-    expiration_warning_sent: false,
-    updated_at: now,
-  };
-  const { error } = await serviceClient.from('user_profiles').update(patch).eq('id', userId);
-  if (!error) return;
-
-  // Champ critique : un unique retry, dont on vérifie explicitement l'échec.
-  Sentry.captureException(error, { tags: { context: 'ipaymoney-profile-update' } });
-  const { error: retryErr } = await serviceClient.from('user_profiles').update(patch).eq('id', userId);
-  if (retryErr) {
-    Sentry.captureException(retryErr, {
-      level: 'fatal',
-      tags: { context: 'ipaymoney-profile-update-retry' },
-      extra: { userId },
-    });
-  }
-}
-
-/** Email de confirmation + auto-abo newsletter + émission de la facture. */
-async function notifyAndInvoicePremium(
-  serviceClient: ServiceClient,
-  userId: string,
-  billingCycle: BillingCycle,
-  amount: number,
-  iPayReference: string,
-  periode: PeriodePayee,
-): Promise<void> {
-  const expiresAt = periode.fin;
-  const { data: profile } = await serviceClient
-    .from('user_profiles')
-    .select('email, full_name')
-    .eq('id', userId)
-    .single();
-
-  if (profile?.email) {
-    const confirmation = await applyOverridesTo(
-      'payment_confirmation',
-      paymentConfirmationEmail(profile.full_name || 'Client', 'premium', billingCycle, expiresAt.toISOString()),
-    );
-    await sendTransactionalEmail({ to: profile.email, ...confirmation, emailType: 'payment_confirmation', userId }).catch((err) =>
-      Sentry.captureException(err, { tags: { context: 'ipaymoney-confirmation-email' }, extra: { userId } }),
-    );
-    // Auto-abo newsletter pour tout nouveau Premium (idempotent : no-op si déjà abonné).
-    await upsertNewsletterSubscriber({ email: profile.email, source: 'premium_upgrade', userId }).catch((err) =>
-      Sentry.captureException(err, { tags: { context: 'ipaymoney-newsletter-auto-sub' }, extra: { userId } }),
-    );
-  }
-
-  const cycleLabelLower = getBillingCycleLabel(billingCycle).toLowerCase();
-  // Émission de facture (fire-and-forget : ne doit pas bloquer l'ACK au webhook).
-  issueInvoice({
-    userId,
-    amountXof: amount,
-    description: `Abonnement Premium NFI REPORT (${cycleLabelLower})`,
-    lineItems: [
-      {
-        description: `Premium ${cycleLabelLower} : accès illimité aux articles, à la newsletter complète, aux simulateurs avancés et aux cours (du ${periode.debut.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })} au ${expiresAt.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' })}).`,
-        qty: 1,
-        unitPriceXof: amount,
-        totalXof: amount,
-      },
-    ],
-    paymentMethod: 'iPayMoney',
-    paymentReference: iPayReference,
-    billingCycle,
-    periodStart: periode.debut.toISOString(),
-    periodEnd: expiresAt.toISOString(),
-  }).catch((err) =>
-    Sentry.captureException(err, {
-      tags: { context: 'invoice-issue-after-ipaymoney' },
-      extra: { userId, iPayReference },
-    }),
-  );
+    .update({ status: 'rejected', rejection_reason: motif, updated_at: new Date().toISOString() })
+    .eq('id', demandeId)
+    .in('status', ['pending', 'abandoned']);
+  if (error) Sentry.captureException(error, { tags: { context: 'ipaymoney-reject' } });
 }
 
 /**
- * Active l'abonnement Premium après un paiement iPay CONFIRMÉ.
- * Retourne false si la transaction avait déjà été activée ailleurs (idempotence).
+ * Ouvre l'accès d'un paiement confirmé par iPay, puis programme le mail
+ * « paiement reçu » après la réponse. Une base en panne renvoie 500 : iPay
+ * réessaie, et la tâche de nuit reprend la demande grâce à sa référence iPay.
  */
-async function activatePremium(
+async function ouvrirLAcces(
   serviceClient: ServiceClient,
   paymentRequest: PaymentRow,
   iPayReference: string,
-): Promise<boolean> {
-  const billingCycle = (paymentRequest.billing_cycle || 'monthly') as BillingCycle;
-  const { amount, user_id: userId } = paymentRequest;
-  const now = new Date().toISOString();
-  // Payer avant la fin de son accès ne fait perdre aucun jour.
-  const periode = periodePayee(billingCycle, await lireAccesEnCours(serviceClient, userId), new Date(now));
-  const expiresAt = periode.fin;
+): Promise<NextResponse> {
+  let resultat: ResultatActivation;
+  try {
+    resultat = await activerPaiementConfirme(serviceClient, paymentRequest.id, { referenceIpay: iPayReference });
+  } catch (err) {
+    Sentry.captureException(err, {
+      level: 'error',
+      tags: { context: 'ipaymoney-activation' },
+      extra: { paymentRequestId: paymentRequest.id, iPayReference },
+    });
+    return NextResponse.json({ error: 'Activation impossible, réessayez' }, { status: 500 });
+  }
 
-  // Verrou d'idempotence atomique : une seule exécution passe les effets de bord.
-  const won = await claimPaymentVerified(serviceClient, paymentRequest.id, expiresAt, now);
-  if (!won) return false;
+  if (resultat.etat === 'introuvable') {
+    return NextResponse.json({ error: 'Transaction introuvable' }, { status: 404 });
+  }
 
-  const role = await resolvePremiumRole(serviceClient, userId);
-  await upsertPremiumSubscription(serviceClient, userId, billingCycle, amount, now, expiresAt);
-  await activatePremiumProfile(serviceClient, userId, role, now, expiresAt);
+  if (resultat.etat === 'sans_compte') {
+    // Le compte a été supprimé entre l'ouverture du paiement et sa
+    // confirmation : rien à ouvrir, l'argent est à rendre (règle des 7 jours).
+    Sentry.captureMessage('iPayMoney: paiement confirmé pour un compte supprimé, à rembourser', {
+      level: 'error',
+      extra: { paymentRequestId: paymentRequest.id, iPayReference },
+    });
+    await classerEnEchec(serviceClient, paymentRequest.id, 'Payé après la suppression du compte : à rembourser');
+    await logAuditEvent('system', 'ipaymoney_paiement_sans_compte', 'payment', paymentRequest.id, {
+      ipaymoney_ref: iPayReference,
+      amount: paymentRequest.amount,
+    });
+    return NextResponse.json({ success: true, refund: true });
+  }
 
-  await logAuditEvent('system', 'ipaymoney_payment_verified', 'payment', paymentRequest.id, {
-    user_id: userId,
-    tier: 'premium',
-    billing_cycle: billingCycle,
-    amount,
-    ipaymoney_ref: iPayReference,
-    expiresAt: expiresAt.toISOString(),
-    prolonge: periode.prolonge,
-  });
+  if (resultat.etat === 'active') {
+    await logAuditEvent('system', 'ipaymoney_payment_verified', 'payment', paymentRequest.id, {
+      user_id: resultat.user_id,
+      tier: 'premium',
+      billing_cycle: resultat.billing_cycle,
+      amount: resultat.montant,
+      ipaymoney_ref: iPayReference,
+      expiresAt: resultat.fin,
+      prolonge: resultat.prolonge,
+      statut_precedent: resultat.statut_precedent,
+    });
+  }
 
-  await notifyAndInvoicePremium(serviceClient, userId, billingCycle, amount, iPayReference, periode);
-  return true;
+  // 'active' ou 'deja_active' : le mail part après la réponse, une seule fois.
+  after(() => envoyerConfirmationDePaiement(serviceClient, paymentRequest.id));
+  return NextResponse.json({ success: true });
 }
 
 /**
@@ -379,12 +233,27 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Transaction introuvable' }, { status: 404 });
     }
 
-    // 6) Idempotence : déjà traité => on acquitte sans rien refaire.
+    // 6) La référence d'iPay est gardée dès qu'elle arrive : sans elle, ni
+    //    l'admin ni la tâche de nuit ne pourraient interroger iPay plus tard.
+    if (iPayReference && !paymentRequest.reference_ipay) {
+      const { error: refErr } = await serviceClient
+        .from('payment_requests')
+        .update({ reference_ipay: iPayReference })
+        .eq('id', paymentRequest.id)
+        .is('reference_ipay', null);
+      if (refErr) Sentry.captureException(refErr, { tags: { context: 'ipaymoney-reference' } });
+    }
+
+    // 7) Idempotence : déjà validé => on acquitte sans rien refaire. Seul le
+    //    mail « paiement reçu », s'il n'est jamais parti, est reprogrammé.
     if (paymentRequest.status === 'verified') {
+      if (!paymentRequest.confirmation_envoyee_at) {
+        after(() => envoyerConfirmationDePaiement(serviceClient, paymentRequest.id));
+      }
       return NextResponse.json({ success: true, message: 'Déjà traité' });
     }
 
-    // 7) Sans référence iPay, aucune vérification serveur possible => en attente.
+    // 8) Sans référence iPay, aucune vérification serveur possible => en attente.
     if (!iPayReference) {
       Sentry.captureMessage('iPayMoney callback sans reference iPay, vérification impossible', {
         level: 'warning',
@@ -393,7 +262,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, pending: true });
     }
 
-    // 8) VÉRIFICATION SERVEUR-À-SERVEUR (verrou de sécurité central) : on ne fait
+    // 9) VÉRIFICATION SERVEUR-À-SERVEUR (verrou de sécurité central) : on ne fait
     //    JAMAIS confiance au statut du webhook, on reconfirme auprès d'iPay avec la
     //    clé secrète l'état réel du paiement.
     const verified = await verifyIPayPayment(iPayReference);
@@ -417,14 +286,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ success: true, pending: true });
       }
 
-      // Anti-fraude DB : le montant gele doit etre un entier dans la plage
-      // legitime pour ce cycle. Un prix dynamique (override admin) ne descend
-      // jamais sous le prix config (plancher) et ne depasse jamais le plafond.
-      // Borne basse = defense contre « payer moins » ; borne haute = anti-aberration.
-      // On ne recompare PAS a un prix « live » recalcule : le montant a ete resolu
-      // et GELE cote serveur au checkout (getServerPrice), donc un changement de
-      // prix admin entre le checkout et le callback ne doit pas rejeter a tort un
-      // paiement legitime deja engage par le client.
+      // Anti-fraude DB : le montant gelé au checkout (getServerPrice, la grille
+      // de src/config/pricing.ts depuis le 07/12/2026) doit être un entier entre
+      // le prix de la formule (contre « payer moins ») et le plafond (contre un
+      // montant aberrant). On ne recompare PAS à un prix recalculé maintenant :
+      // un prix changé entre le checkout et le retour d'iPay ne doit pas faire
+      // rejeter un paiement déjà engagé par le lecteur.
       const billingCycle = (paymentRequest.billing_cycle || 'monthly') as BillingCycle;
       const billingOption = getBillingOption(billingCycle);
       const priceFloor = billingOption.price;
@@ -478,35 +345,24 @@ export async function POST(request: NextRequest) {
             userId: paymentRequest.user_id,
           },
         });
-        await serviceClient
-          .from('payment_requests')
-          .update({
-            status: 'rejected',
-            rejection_reason: `Sous-paiement iPay : paye ${paidAmount}, attendu >= ${expectedIpayAmount}`,
-            updated_at: new Date().toISOString(),
-          })
-          .eq('id', paymentRequest.id)
-          .eq('status', 'pending');
+        await classerEnEchec(serviceClient, paymentRequest.id, `Sous-paiement iPay : paye ${paidAmount}, attendu >= ${expectedIpayAmount}`);
+        await logAuditEvent('system', 'ipaymoney_underpayment', 'payment', paymentRequest.id, {
+          user_id: paymentRequest.user_id,
+          paid: paidAmount,
+          expected: expectedIpayAmount,
+          ipay_reference: iPayReference,
+        });
         return NextResponse.json({ error: 'underpayment' }, { status: 400 });
       }
 
-      await activatePremium(serviceClient, paymentRequest as PaymentRow, iPayReference);
-      return NextResponse.json({ success: true });
+      return ouvrirLAcces(serviceClient, paymentRequest as PaymentRow, iPayReference);
     }
 
-    // 9) Échec confirmé par iPay (ou notifié comme tel) => rejeter proprement.
+    // 10) Échec confirmé par iPay (ou notifié comme tel) => rejeter proprement,
+    //     seulement si la demande attendait encore.
     if ((verified && isIPayFailed(verified.status)) || isIPayFailed(notifiedStatus)) {
       const reason = verified?.status || notifiedStatus || 'failed';
-      const { error: rejErr } = await serviceClient
-        .from('payment_requests')
-        .update({
-          status: 'rejected',
-          rejection_reason: `iPayMoney: ${reason}`,
-          updated_at: new Date().toISOString(),
-        })
-        .eq('id', paymentRequest.id)
-        .eq('status', 'pending');
-      if (rejErr) Sentry.captureException(rejErr, { tags: { context: 'ipaymoney-reject' } });
+      await classerEnEchec(serviceClient, paymentRequest.id, `iPayMoney: ${reason}`);
 
       await logAuditEvent('system', 'ipaymoney_payment_failed', 'payment', paymentRequest.id, {
         user_id: paymentRequest.user_id,
@@ -518,7 +374,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ success: true, status: reason });
     }
 
-    // 10) Statut non confirmé (vérif serveur momentanément injoignable, ou paiement
+    // 11) Statut non confirmé (vérif serveur momentanément injoignable, ou paiement
     //     encore 'pending' côté iPay). Sécurité : aucune activation sans confirmation.
     //     iPay réessaie le webhook (jusqu'à 5 fois, ~500ms d'intervalle) sur toute
     //     réponse NON-2xx : on renvoie donc un 503 pour PROVOQUER ces réessais. Si

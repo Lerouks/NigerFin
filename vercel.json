@@ -9,6 +9,10 @@
       "schedule": "0 8 * * *"
     },
     {
+      "path": "/api/cron/rattrapage-paiements",
+      "schedule": "30 3 * * *"
+    },
+    {
       "path": "/api/health",
       "schedule": "0 6 * * *"
     },

@@ -27,8 +27,9 @@ describe('chaque formule vendue a sa durée et son nom', () => {
     expect(libelleFormule(undefined)).toBe('mensuel');
   });
 
-  it('la bienvenue Premium d’un abonné d’un an dit « 1 an »', () => {
-    expect(lisible(paymentConfirmationEmail('Raouf', 'premium', 'yearly', '2027-12-01T12:00:00Z').html)).toContain('Premium, 1 an');
-    expect(lisible(paymentConfirmationEmail('Raouf', 'premium', 'quarterly', '2027-03-01T12:00:00Z').html)).toContain('Premium, 3 mois');
+  it('le mail « paiement reçu » d’un abonné d’un an dit « NFI+, 1 an »', () => {
+    const paiement = { name: 'Raouf', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T12:00:00Z' };
+    expect(lisible(paymentConfirmationEmail({ ...paiement, billingCycle: 'yearly', expiresAt: '2027-12-01T12:00:00Z' }).html)).toContain('NFI+, 1 an');
+    expect(lisible(paymentConfirmationEmail({ ...paiement, billingCycle: 'quarterly', amount: 13500, expiresAt: '2027-03-01T12:00:00Z' }).html)).toContain('NFI+, 3 mois');
   });
 });

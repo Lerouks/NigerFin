@@ -52,10 +52,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // propre canonical : la page de conversion la plus mise en avant du site
     // n'etait pas soumise a l'indexation. /articles et /newsletter manquaient
     // egalement, sans etre bloquees par robots.txt ni marquees noindex.
-    '/premium',
+    // /premium et /pricing deviennent /plus et /plus/tarifs le 07/12/2026.
+    '/plus',
     '/articles',
     '/newsletter',
-    '/pricing',
+    '/plus/tarifs',
     '/contact',
     '/cgu',
     '/confidentialite',

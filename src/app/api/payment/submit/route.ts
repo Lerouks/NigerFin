@@ -1,99 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase';
-import { PAYMENT_METHODS, isValidBillingCycle } from '@/config/pricing';
-import { getServerPrice } from '@/lib/pricing-server';
-import { safeParseJSON } from '@/lib/validation';
-import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
-import * as Sentry from '@sentry/nextjs';
+import { NextResponse } from 'next/server';
 
-export async function POST(request: NextRequest) {
-  try {
-    const supabase = await createServerSupabaseClient();
-    if (!supabase) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
-    }
-
-    const { data: { user } } = await supabase.auth.getUser();
-    if (!user) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
-    }
-
-    // Rate limit: 5 payment submissions per hour per user
-    const rl = await checkRateLimit(`payment-submit:${user.id}`, RATE_LIMITS.paymentSubmit.limit, RATE_LIMITS.paymentSubmit.windowMs);
-    if (rl.limited) {
-      return NextResponse.json({ error: 'Trop de soumissions. Réessayez plus tard.' }, { status: 429 });
-    }
-
-    const body = await safeParseJSON(request);
-    if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
-    }
-
-    const { tier, billingCycle, paymentMethod, transactionNumber } = body as {
-      tier?: string;
-      billingCycle?: string;
-      paymentMethod?: string;
-      transactionNumber?: string;
-    };
-
-    // Validate tier
-    if (tier !== 'premium') {
-      return NextResponse.json({ error: 'Plan invalide' }, { status: 400 });
-    }
-
-    // Validate billing cycle
-    if (!billingCycle || !isValidBillingCycle(billingCycle)) {
-      return NextResponse.json({ error: 'Durée invalide' }, { status: 400 });
-    }
-
-    // Validate payment method
-    if (!paymentMethod || !(paymentMethod in PAYMENT_METHODS)) {
-      return NextResponse.json({ error: 'Méthode de paiement invalide' }, { status: 400 });
-    }
-
-    // Validate transaction number
-    if (!transactionNumber || typeof transactionNumber !== 'string' || transactionNumber.trim().length < 3) {
-      return NextResponse.json({ error: 'Numéro de transaction requis (min 3 caractères)' }, { status: 400 });
-    }
-
-    // Prix canonique cote serveur (override admin dynamic_pricing sinon config,
-    // avec plancher/plafond). Identique a l'affichage et au flux iPay : une
-    // seule source de verite pour tous les moyens de paiement.
-    const amount = await getServerPrice(billingCycle);
-
-    // Insert payment request
-    const { data, error } = await supabase
-      .from('payment_requests')
-      .insert({
-        user_id: user.id,
-        tier: 'premium',
-        billing_cycle: billingCycle,
-        amount,
-        payment_method: paymentMethod,
-        transaction_number: transactionNumber.trim(),
-        status: 'pending',
-      })
-      .select('id')
-      .single();
-
-    if (error) {
-      // Unique constraint violation = duplicate transaction number
-      if (error.code === '23505') {
-        return NextResponse.json(
-          { error: 'Ce numéro de transaction a déjà été utilisé' },
-          { status: 409 }
-        );
-      }
-      return NextResponse.json({ error: 'Erreur lors de la soumission' }, { status: 500 });
-    }
-
-    return NextResponse.json({
-      success: true,
-      paymentRequestId: data.id,
-      message: 'Votre demande de paiement a été soumise. Elle va être vérifiée.',
-    });
-  } catch (err) {
-    Sentry.captureException(err, { tags: { context: 'payment-submit' } });
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
-  }
+/**
+ * POST /api/payment/submit : l'ancienne déclaration d'un transfert Nita ou
+ * Amana, validée ensuite à la main. Fermée le 07/12/2026 : NFI+ se paie
+ * seulement par iPay, dont le paiement est confirmé par iPay lui-même avant
+ * d'ouvrir l'accès, puis certifié sur e-SECeF. 410 dit au navigateur que
+ * l'adresse ne reviendra pas.
+ */
+export function POST() {
+  return NextResponse.json(
+    { error: 'Ce moyen de paiement n’est plus proposé. Payez par Mobile Money ou par carte depuis la page de paiement.' },
+    { status: 410 },
+  );
 }

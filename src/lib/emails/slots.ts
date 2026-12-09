@@ -95,7 +95,6 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
     blocks: [
       titreSlot(PC.titre),
       bloc('valide', 'Remerciement', PC.valide),
-      bloc('mission', 'Notre travail', PC.mission),
       { key: 'ouvre_titre', label: 'Intertitre', default: titreTypo(PC.ouvreTitre) },
       { key: 'articles_titre', label: 'Rubrique 1 (titre)', default: titreTypo(PC.articlesTitre) },
       blocListe('articles', 'Rubrique 1 (texte)', PC.articles),
@@ -119,11 +118,11 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
     ],
   },
   subscription_expiration_warning: {
-    subject: EW.objet,
+    // Objet dynamique (dans 7 jours, dans 3 jours, aujourd'hui) : non editable.
     blocks: [
       titreSlot(EW.titre),
       bloc('apres', 'Après l’échéance', EW.apres),
-      bloc('renouveler', 'Renouveler', EW.renouveler),
+      bloc('prolonger', 'Prolonger', EW.prolonger),
       boutonSlot(EW.bouton),
     ],
   },
@@ -167,7 +166,7 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
     ],
   },
   invoice: {
-    // Objet dynamique (numéro de facture) : non editable.
+    subject: IV.objet,
     blocks: [
       titreSlot(IV.titre),
       bloc('intro', 'Introduction', IV.intro),
@@ -179,7 +178,7 @@ export const TEMPLATE_SLOTS: Record<TransactionalEmailKey, TemplateSlots> = {
     blocks: [
       titreSlot(EX.titre),
       bloc('gratuit', 'Lecture gratuite', EX.gratuit),
-      bloc('renouveler', 'Renouveler', EX.renouveler),
+      bloc('reprendre', 'Prolonger', EX.reprendre),
       boutonSlot(EX.bouton),
     ],
   },

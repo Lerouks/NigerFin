@@ -35,9 +35,10 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
     }
 
-    const { tier, billingCycle } = body as {
+    const { tier, billingCycle, accepteAccesImmediat } = body as {
       tier?: string;
       billingCycle?: string;
+      accepteAccesImmediat?: boolean;
     };
 
     if (tier !== 'premium') {
@@ -48,9 +49,20 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Durée invalide' }, { status: 400 });
     }
 
-    // Prix canonique resolu COTE SERVEUR (override admin dynamic_pricing sinon
-    // config). C'est ce prix qui est affiche, gele dans payment_requests, facture
-    // et re-valide au callback : une seule et meme valeur de bout en bout.
+    // Conditions de vente : l'accès s'ouvre dès le paiement, et le lecteur
+    // renonce alors à la rétractation. Il le demande en cochant la case avant
+    // de payer ; sans elle, aucun paiement ne s'ouvre. Le moment est gardé
+    // comme preuve de son accord.
+    if (accepteAccesImmediat !== true) {
+      return NextResponse.json(
+        { error: 'Cochez la case qui demande l’accès immédiat pour continuer.' },
+        { status: 400 },
+      );
+    }
+
+    // Prix resolu COTE SERVEUR, celui de src/config/pricing.ts : c'est ce prix
+    // qui est affiche, gele dans payment_requests, certifie sur la facture et
+    // re-valide au callback, une seule et meme valeur de bout en bout.
     const amount = await getServerPrice(billingCycle);
     // Montant envoye a iPay, reduit pour que le client paie EXACTEMENT le prix
     // affiche une fois les ~3% iPayMoney (arrondis a l'entier superieur) ajoutes.
@@ -80,6 +92,7 @@ export async function POST(request: NextRequest) {
       payment_method: 'ipaymoney',
       transaction_number: transactionId,
       status: 'pending',
+      acces_immediat_accepte_at: new Date().toISOString(),
     });
     if (insertErr) {
       Sentry.captureException(insertErr, { tags: { context: 'ipaymoney-checkout-insert' } });

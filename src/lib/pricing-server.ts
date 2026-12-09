@@ -1,36 +1,16 @@
-import { createServiceClient } from '@/lib/supabase';
 import { resolvePrice, type BillingCycle } from '@/config/pricing';
-import * as Sentry from '@sentry/nextjs';
 
 /**
- * Prix serveur canonique (SOURCE DE VERITE UNIQUE) pour un cycle de facturation.
+ * Prix serveur d'une durée : celui de src/config/pricing.ts, seule source des
+ * prix depuis le 07/12/2026 (offre NFI+ : 5 000, 13 500 et 50 000 FCFA, TVA
+ * comprise). Les prix modifiables depuis l'admin (table dynamic_pricing) ne
+ * sont plus lus : un prix se change dans le code, relu et testé, puis mis en
+ * ligne, jamais d'un clic. La table reste en base, intacte.
  *
- * Lit l'override admin dans `dynamic_pricing` via le service role (la table
- * n'est pas exposee au client) et delegue le calcul final a `resolvePrice`
- * (plancher = prix config, plafond = MAX_DYNAMIC_PRICE). A utiliser partout ou
- * un prix est ENCAISSE (checkout iPay, soumission manuelle) ou VALIDE, afin que
- * le prix affiche, le prix debite, le prix facture et le controle anti-fraude
- * soient TOUJOURS le meme nombre.
- *
- * Fail-safe : si le service role est indisponible ou la requete echoue, on
- * retombe sur le prix du config (jamais une erreur, jamais un prix sous le
- * plancher). Impossible de renvoyer un prix inferieur au config.
+ * À utiliser partout où un prix est ENCAISSÉ ou VALIDÉ, pour que le prix
+ * affiché, le prix débité, le prix certifié et le contrôle anti-fraude soient
+ * toujours le même nombre. Reste asynchrone pour ne pas changer ses appelants.
  */
 export async function getServerPrice(cycle: BillingCycle): Promise<number> {
-  const serviceClient = createServiceClient();
-  if (!serviceClient) return resolvePrice(cycle);
-
-  const { data, error } = await serviceClient
-    .from('dynamic_pricing')
-    .select('amount')
-    .eq('tier', 'premium')
-    .eq('billing_cycle', cycle)
-    .maybeSingle();
-
-  if (error) {
-    Sentry.captureException(error, { tags: { context: 'get-server-price' }, extra: { cycle } });
-    return resolvePrice(cycle);
-  }
-
-  return resolvePrice(cycle, data?.amount);
+  return resolvePrice(cycle);
 }

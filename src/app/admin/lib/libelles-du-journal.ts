@@ -20,10 +20,15 @@ const AMBRE = 'bg-amber-100 text-amber-700';
 
 export const ACTIONS_DU_JOURNAL: Readonly<Record<string, ActionDuJournal>> = {
   // Paiements et prix
-  verify_payment: { libelle: 'Paiement validé', couleur: VERT },
+  verify_payment: { libelle: 'Paiement confirmé par iPay à la demande de l’admin', couleur: VERT },
   reject_payment: { libelle: 'Paiement rejeté', couleur: ROUGE },
   ipaymoney_payment_verified: { libelle: 'Paiement iPayMoney validé', couleur: VERT },
   ipaymoney_payment_failed: { libelle: 'Paiement iPayMoney refusé', couleur: ROUGE },
+  ipaymoney_underpayment: { libelle: 'Paiement iPayMoney inférieur au prix', couleur: ROUGE },
+  ipaymoney_paiement_sans_compte: { libelle: 'Payé après la suppression du compte, à rembourser', couleur: ROUGE },
+  facture_certifiee_deposee: { libelle: 'Facture certifiée déposée', couleur: VERT },
+  facture_certifiee_remplacee: { libelle: 'Facture certifiée remplacée', couleur: ORANGE },
+  jours_offerts_ajoutes: { libelle: 'Jours ajoutés à tous les accès en cours', couleur: VIOLET },
   update_price: { libelle: 'Prix modifié', couleur: AMBRE },
   // Abonnements
   activate_subscription: { libelle: 'Abonnement activé', couleur: VIOLET },
@@ -78,6 +83,7 @@ export const TYPES_DU_JOURNAL: Readonly<Record<string, string>> = {
   payment: 'Paiement',
   payment_request: 'Paiement',
   payments: 'Paiements',
+  subscription: 'Accès NFI+',
   pricing: 'Tarifs',
   email: 'Mail',
   newsletter: 'Newsletter',

@@ -172,7 +172,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                   {l.premium && (
                     <>
                       <Lock className="h-[15px] w-[15px] shrink-0 translate-y-px text-gray-400" strokeWidth={2} aria-hidden="true" />
-                      <span className="sr-only">, Premium</span>
+                      <span className="sr-only">, réservée aux membres NFI+</span>
                     </>
                   )}
                 </span>

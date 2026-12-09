@@ -30,7 +30,7 @@ export default function SimulateursPage() {
         paragraphs={[
           'Les six simulateurs de NFI REPORT font en francs CFA les calculs d’argent les plus courants : une mensualité d’emprunt, ce que rapporte une épargne, un salaire net, un budget de famille.',
           'Chaque page explique sa méthode sous le calcul, et le simulateur de salaire suit le barème de l’ITS (l’impôt sur les traitements et salaires) du Code général des impôts 2026.',
-          'Trois simulateurs sont en accès libre, les trois autres sont réservés aux abonnés Premium, avec l’export en PDF. Les calculs se font dans le navigateur : seul l’export PDF garde une copie des chiffres sur nos serveurs.',
+          'Trois simulateurs sont en accès libre, les trois autres sont réservés aux membres NFI+, avec l’export en PDF. Les calculs se font dans le navigateur : seul l’export PDF garde une copie des chiffres sur nos serveurs.',
         ]}
         highlights={[
           { title: 'Emprunt', body: 'Le simulateur donne la mensualité et le coût total d’un crédit.' },

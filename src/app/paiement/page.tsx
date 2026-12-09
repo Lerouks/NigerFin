@@ -4,17 +4,14 @@ import { PaymentContent } from './PaymentContent';
 
 export const metadata: Metadata = {
   title: 'Paiement',
-  description: 'Finalisez votre abonnement NFI Report par Mobile Money ou carte bancaire, en toute sécurité.',
+  description: 'Finalisez votre accès NFI+ en toute sécurité, par Mobile Money ou par carte.',
   robots: { index: false },
 };
 
 export default function PaymentPage() {
   return (
-    <>
-      <h1 className="sr-only">Paiement de votre abonnement Premium</h1>
-      <Suspense>
-        <PaymentContent />
-      </Suspense>
-    </>
+    <Suspense>
+      <PaymentContent />
+    </Suspense>
   );
 }

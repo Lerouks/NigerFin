@@ -146,6 +146,13 @@ export async function upsertNewsletterSubscriber(
       return { id: existing.id, isNew: false, reactivated: false };
     }
 
+    // Un achat NFI+ inscrit à la newsletter, mais ne réinscrit jamais une
+    // adresse qui s'en est retirée, qui a rebondi ou qui s'est plainte : payer
+    // n'est pas redemander la newsletter, et son choix d'avant tient.
+    if (input.source === 'premium_upgrade') {
+      return { id: existing.id, isNew: false, reactivated: false };
+    }
+
     // Une adresse qui a classé un de nos mails en indésirable n'est jamais
     // réinscrite par un formulaire : n'importe qui a pu la retaper, et un
     // nouveau mail la ferait se plaindre encore (décision de Raouf, 23/11/2026).

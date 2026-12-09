@@ -175,8 +175,9 @@ export async function sendNewsletterIssue(issueId: string): Promise<SendResult> 
       premiumHtml,
       issue,
       resend,
+      'premium',
     );
-    const freeResult = await sendBatchesForAudience(free, freeHtml, issue, resend);
+    const freeResult = await sendBatchesForAudience(free, freeHtml, issue, resend, 'free');
 
     const allResendIds = [...premiumResult.resendIds, ...freeResult.resendIds];
     const batchesAttempted = premiumResult.batchesAttempted + freeResult.batchesAttempted;
@@ -221,6 +222,7 @@ async function sendBatchesForAudience(
   html: string,
   issue: NewsletterIssueRow,
   resend: Resend,
+  audience: 'premium' | 'free',
 ): Promise<{ resendIds: string[]; batchesAttempted: number; batchesFailed: number }> {
   if (recipients.length === 0 || !html) {
     return { resendIds: [], batchesAttempted: 0, batchesFailed: 0 };
@@ -232,7 +234,8 @@ async function sendBatchesForAudience(
   }
 
   // BUG-2 : fallback texte brut (delivrabilite anti-spam + clients sans HTML).
-  const bodyText = renderPremiumBriefingText(issue.content, SITE_URL);
+  // Coupé comme le HTML pour les abonnés gratuits.
+  const bodyText = renderPremiumBriefingText(issue.content, SITE_URL, audience);
 
   const batches = chunk(recipients, BATCH_SIZE);
   const allResendIds: string[] = [];

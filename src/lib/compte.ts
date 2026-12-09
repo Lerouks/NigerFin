@@ -46,13 +46,13 @@ export function joursRestants(finIso: string | null | undefined, maintenant: num
  */
 export { telephoneLisible } from '@/lib/telephone';
 
-/** « Formule annuelle » pour un cycle de facturation, « Premium » s'il est inconnu. */
+/** « Formule annuelle » pour un cycle de facturation, « NFI+ » s'il est inconnu. */
 export function nomDeFormule(cycle: string | null | undefined): string {
   switch (cycle) {
     case 'monthly': return 'Formule mensuelle';
     case 'quarterly': return 'Formule trimestrielle';
     case 'yearly': return 'Formule annuelle';
-    default: return 'Premium';
+    default: return 'NFI+';
   }
 }
 

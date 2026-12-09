@@ -29,7 +29,7 @@ export async function GET(request: NextRequest) {
 
     // Validate status filter
     const statusFilter = request.nextUrl.searchParams.get('status');
-    const validStatuses = ['pending', 'verified', 'rejected'] as const;
+    const validStatuses = ['pending', 'abandoned', 'verified', 'rejected'] as const;
     if (statusFilter && !isOneOf(statusFilter, validStatuses)) {
       return NextResponse.json({ error: 'Filtre statut invalide' }, { status: 400 });
     }

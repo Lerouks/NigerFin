@@ -36,21 +36,15 @@ describe('registre des e-mails transactionnels', () => {
     expect(TRANSACTIONAL_REGISTRY.invoice.render(TRANSACTIONAL_REGISTRY.invoice.sampleArgs))
       .toEqual(
         T.invoiceEmail({
-          customerName: 'Amadou Diallo',
-          invoiceNumber: 'FAC-2026-0001',
-          amountXof: 50000,
-          paidAt: '2026-01-12T09:00:00.000Z',
-          periodStart: '2026-01-12T09:00:00.000Z',
-          periodEnd: '2027-01-12T09:00:00.000Z',
-          downloadUrl: '#',
+          ...(TRANSACTIONAL_REGISTRY.invoice.sampleArgs as Parameters<typeof T.invoiceEmail>[0]),
         }),
       );
   });
 
-  it('utilise le bon layout : facture = receipt (pas de liseré or ni slogan)', () => {
+  it('la facture est la facture certifiée e-SECeF : le site ne fabrique plus de reçu', () => {
     const invoice = TRANSACTIONAL_REGISTRY.invoice.render(TRANSACTIONAL_REGISTRY.invoice.sampleArgs).html;
-    expect(invoice).toMatch(/Reçu de[\s\u00a0]paiement/);
-    expect(invoice).not.toContain('La connaissance, votre meilleur capital.');
+    expect(invoice).toContain('Votre facture certifiée');
+    expect(invoice).not.toMatch(/Reçu de[\s\u00a0]paiement/);
     const welcome = TRANSACTIONAL_REGISTRY.welcome_signup.render({ name: 'Amadou Diallo' }).html;
     expect(welcome).toContain('La connaissance, votre meilleur capital.');
   });

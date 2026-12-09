@@ -213,19 +213,19 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
         <p className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#111]">Lecteur</p>
         <p className="mt-1 text-[15px] text-[#5f636b]">
           {etat.ancienneFin
-            ? <>Votre accès Premium a pris fin <span className="whitespace-nowrap">le {etat.ancienneFin}.</span></>
+            ? <>Votre accès NFI+ a pris fin <span className="whitespace-nowrap">le {etat.ancienneFin}.</span></>
             : 'Lecture sans abonnement'}
         </p>
         {/* 14,5 px sous 360 px : à 320 px, « les simulateurs avancés et les cours. »
             dépassait de 6 px la colonne (25/11/2026). */}
         <p className="mt-4 text-[15px] max-[359px]:text-[14.5px] leading-[1.5] text-[#1a1a1a]">
-          Premium ouvre <span className="whitespace-nowrap">tous les articles,</span>{' '}
+          NFI+ ouvre <span className="whitespace-nowrap">tous les articles,</span>{' '}
           <span className="whitespace-nowrap">la newsletter en intégralité,</span>{' '}
           <span className="whitespace-nowrap">les simulateurs avancés et les cours.</span>
         </p>
         <div className="mt-[18px] flex flex-wrap items-center gap-x-[18px] gap-y-3">
-          <Link href="/pricing" className={BOUTON}>{etat.ancienneFin ? 'Reprendre Premium' : 'Passer Premium'}</Link>
-          <p className="text-[14px] text-[#5f636b]">Dès <span className="whitespace-nowrap">{montantFcfa(prixMensuel)}</span> par mois</p>
+          <Link href="/plus/tarifs" className={BOUTON}>{etat.ancienneFin ? 'Reprendre NFI+' : 'Rejoindre NFI+'}</Link>
+          <p className="text-[14px] text-[#5f636b]">Dès <span className="whitespace-nowrap">{montantFcfa(prixMensuel)}</span> pour un mois</p>
         </div>
       </>
     );
@@ -234,7 +234,7 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
   const jours = etat.jours;
   return (
     <>
-      <p className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#111]">Premium</p>
+      <p className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#111]">NFI+</p>
       <p className="mt-1 text-[15px] text-[#5f636b]">
         {etat.formule}{etat.montant && <>, <span className="whitespace-nowrap">{etat.montant}</span></>}
       </p>
@@ -260,7 +260,7 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
           <p className="mt-3.5 text-[14px] leading-[1.5] text-[#5f636b]">
             Renouvelez sans perdre aucun jour.
           </p>
-          <div className="mt-[18px]"><Link href="/pricing" className={BOUTON}>Voir les formules</Link></div>
+          <div className="mt-[18px]"><Link href="/plus/tarifs" className={BOUTON}>Prolonger mon accès</Link></div>
         </>
       ) : (
         <p className="mt-3.5 text-[14px] leading-[1.5] text-[#5f636b]">Aucun renouvellement automatique.</p>
@@ -293,7 +293,7 @@ function ListeFactures({ factures }: { factures: FactureDuCompte[] | null | unde
             key={f.id}
             className="grid grid-cols-[minmax(0,1fr)_auto] gap-x-3 gap-y-0.5 border-t border-[#ececee] py-3.5 first:border-t-0 first:pt-0 lg:grid-cols-[150px_minmax(0,1fr)_auto_auto] lg:items-baseline lg:gap-x-5 lg:py-3"
           >
-            <p className="text-[15px] font-semibold tabular-nums text-[#111]">{f.invoice_number}</p>
+            <p className="text-[15px] font-semibold text-[#111]">Facture certifiée</p>
             <p className="col-start-1 text-[14px] text-[#5f636b] lg:col-start-2 lg:row-start-1">
               <span className="whitespace-nowrap">{date}{duree && `, ${duree}`}</span>
             </p>
@@ -301,7 +301,7 @@ function ListeFactures({ factures }: { factures: FactureDuCompte[] | null | unde
             <p className="col-start-2 row-start-1 whitespace-nowrap text-right text-[15px] font-semibold tabular-nums text-[#111] lg:col-start-3">{montantFcfa(f.amount_xof)}</p>
             <div className="col-start-2 row-start-2 text-right lg:col-start-4 lg:row-start-1">
               {f.pdf ? (
-                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} inline-flex min-h-[32px] items-center text-[14px]`} aria-label={`Télécharger la facture ${f.invoice_number} en PDF`}>
+                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} inline-flex min-h-[32px] items-center text-[14px]`} aria-label={`Télécharger la facture certifiée du ${date} en PDF`}>
                   PDF
                 </a>
               ) : (

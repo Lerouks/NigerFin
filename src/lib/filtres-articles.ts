@@ -47,7 +47,7 @@ export const OPTIONS_TRI: OptionChoix<Tri>[] = [
 export const OPTIONS_ACCES: OptionChoix<Acces>[] = [
   { valeur: 'tous', libelle: 'Tous' },
   { valeur: 'gratuits', libelle: 'Gratuits' },
-  { valeur: 'premium', libelle: 'Premium' },
+  { valeur: 'premium', libelle: 'NFI+' },
 ];
 
 export const OPTIONS_DUREE: OptionChoix<Duree>[] = [
@@ -148,7 +148,7 @@ function libelleDe<T>(options: OptionChoix<T>[], valeur: T): string | null {
 
 /**
  * Ce qui est appliqué, morceau par morceau : ["Gratuits", "les plus lus"].
- * Premier mot en capitale, les suivants en minuscule, sauf « Premium ».
+ * Premier mot en capitale, les suivants en minuscule, sauf « NFI+ ».
  */
 export function morceauxDuResume(choix: ChoixArticles, facettes: Facette[]): string[] {
   const morceaux = [
@@ -157,7 +157,7 @@ export function morceauxDuResume(choix: ChoixArticles, facettes: Facette[]): str
     choix.duree !== 'toutes' ? libelleDe(OPTIONS_DUREE, choix.duree) : null,
     choix.tri !== 'recents' ? libelleDe(OPTIONS_TRI, choix.tri) : null,
   ].filter((m): m is string => Boolean(m));
-  return morceaux.map((m, i) => (i === 0 || m === 'Premium' ? m : m.charAt(0).toLowerCase() + m.slice(1)));
+  return morceaux.map((m, i) => (i === 0 || m === 'NFI+' ? m : m.charAt(0).toLowerCase() + m.slice(1)));
 }
 
 /** Ce qui est appliqué, en une ligne : « Gratuits, les plus lus ». */

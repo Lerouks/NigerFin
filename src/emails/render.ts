@@ -43,10 +43,18 @@ async function maybeSyncMarketRows(issue: NewsletterIssue): Promise<NewsletterIs
 /**
  * Plain-text fallback : essentiel pour la délivrabilité (filtres anti-spam)
  * et pour les clients sans support HTML (lecteurs d'écran, watch, etc.).
+ *
+ * Pour un abonné gratuit, le texte est coupé au même endroit que le HTML :
+ * l'intro, la première analyse, puis l'invitation à passer Premium. Avant le
+ * 07/12/2026, la version texte envoyait toute l'édition aux abonnés gratuits.
  */
-export function renderPremiumBriefingText(issue: NewsletterIssue, siteUrl: string): string {
+export function renderPremiumBriefingText(
+  issue: NewsletterIssue,
+  siteUrl: string,
+  audience: 'premium' | 'free' = 'premium',
+): string {
   const lines: string[] = [];
-  lines.push('NFI REPORT - PREMIUM BRIEFING');
+  lines.push('NFI REPORT - LA NEWSLETTER');
   lines.push(`Édition n°${String(issue.number).padStart(2, '0')} - ${issue.issueDateLabel}`);
   lines.push('');
   lines.push('- ' + issue.intro.heading.toUpperCase() + ' -');
@@ -57,6 +65,30 @@ export function renderPremiumBriefingText(issue: NewsletterIssue, siteUrl: strin
     lines.push('AU SOMMAIRE');
     issue.intro.summary.forEach((t) => lines.push(`  ${t.number}  ${stripHtml(t.label)}`));
   }
+  if (audience === 'free') {
+    const premiere = issue.headlines[0];
+    if (premiere) {
+      lines.push('');
+      lines.push('-----------------');
+      lines.push(`ANALYSE - ${stripHtml(premiere.title)}`);
+      lines.push('');
+      lines.push('Ce qu’il se passe : ' + stripHtml(premiere.whatHappening));
+      lines.push('');
+      lines.push('Ce que ça veut dire : ' + stripHtml(premiere.whatItMeans));
+      lines.push('');
+      lines.push('Pourquoi ça compte : ' + stripHtml(premiere.whyCare));
+    }
+    lines.push('');
+    lines.push('-----------------');
+    lines.push('La suite est réservée aux abonnés Premium.');
+    lines.push(`Devenir Premium : ${siteUrl}/pricing?ref=newsletter_paywall`);
+    lines.push('');
+    lines.push('-----------------');
+    lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
+    lines.push('Cet e-mail vous est envoyé en tant qu’abonné à la newsletter de NFI REPORT.');
+    return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
+  }
+
   lines.push('');
   lines.push('I · TABLEAU DE BORD');
   issue.market.rows.forEach((r) => {

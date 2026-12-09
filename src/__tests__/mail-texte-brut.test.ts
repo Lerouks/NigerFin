@@ -29,12 +29,20 @@ async function texteDe(html: string): Promise<string> {
 
 describe('la version texte des mails', () => {
   it('écrit la fiche « libellé : valeur » et sépare le numéro du titre', async () => {
-    const { html } = paymentConfirmationEmail('Raouf', 'premium', 'annual', '2027-12-01T12:00:00Z');
+    const { html } = paymentConfirmationEmail({
+      name: 'Raouf',
+      billingCycle: 'yearly',
+      expiresAt: '2027-12-01T12:00:00Z',
+      amount: 50000,
+      reference: 'NFI-0000000000000001',
+      paidAt: '2026-12-01T09:00:00Z',
+    });
     const texte = await texteDe(html);
-    expect(texte).toContain('Formule : Premium, 1 an');
+    expect(texte).toContain('Formule : NFI+, 1 an');
     expect(texte).toContain('Accès jusqu’au : 1er décembre 2027');
-    expect(texte).toContain('1 Les articles Premium');
-    expect(texte).toContain('4 Les cours complets');
+    expect(texte).toContain('Référence : NFI-0000000000000001');
+    expect(texte).toContain('1 Les articles réservés');
+    expect(texte).toContain('4 Les leçons réservées');
     expect(texte).toContain('Lire les articles : https://nfireport.com/articles');
   });
 
@@ -52,7 +60,14 @@ describe('la version texte des mails', () => {
   });
 
   it('aucune ligne ne commence ni ne finit par une espace', async () => {
-    const { html } = paymentConfirmationEmail('Raouf', 'premium', 'monthly', '2027-02-01T12:00:00Z');
+    const { html } = paymentConfirmationEmail({
+      name: 'Raouf',
+      billingCycle: 'monthly',
+      expiresAt: '2027-02-01T12:00:00Z',
+      amount: 5000,
+      reference: 'NFI-0000000000000002',
+      paidAt: '2027-01-01T12:00:00Z',
+    });
     const texte = await texteDe(html);
     for (const ligne of texte.split('\n')) expect(ligne).toBe(ligne.trim());
     expect(texte).not.toMatch(/\n{3,}/);

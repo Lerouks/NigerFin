@@ -107,6 +107,10 @@ const nextConfig = {
       { source: '/outil/interet-compose', destination: '/simulateurs/interets-composes', permanent: true },
       { source: '/outil/interet-simple', destination: '/simulateurs/interets-simples', permanent: true },
       { source: '/outil/:slug', destination: '/simulateurs/:slug', permanent: true },
+      // Premium devient NFI+ le 07/12/2026 (page V2 choisie par Raouf), avant
+      // l'ouverture du site : la présentation à /plus, les tarifs à /plus/tarifs.
+      { source: '/premium', destination: '/plus', permanent: true },
+      { source: '/pricing', destination: '/plus/tarifs', permanent: true },
     ];
   },
   async headers() {

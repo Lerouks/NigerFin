@@ -80,7 +80,7 @@ describe('choix proposés : seulement ce qui change la liste', () => {
   it('Finance : le thème et le type, puisque la rubrique a des deux', () => {
     const p = choixProposes(FINANCE, MARCHES, []);
     expect(p.themes.map((o) => o.libelle)).toEqual(['Tous les sujets', 'Marchés et BRVM']);
-    expect(p.acces.map((o) => o.libelle)).toEqual(['Tous', 'Gratuits', 'Premium']);
+    expect(p.acces.map((o) => o.libelle)).toEqual(['Tous', 'Gratuits', 'NFI+']);
     expect(p.durees).toEqual([]);
   });
 
@@ -125,10 +125,10 @@ describe('textes de la barre', () => {
     expect(libelleNombre(0, 6)).toBe('Aucun article');
   });
 
-  it('résume ce qui est appliqué, en minuscules après le premier mot sauf « Premium »', () => {
+  it('résume ce qui est appliqué, en minuscules après le premier mot sauf « NFI+ »', () => {
     expect(resumeDesChoix({ ...CHOIX_PAR_DEFAUT, acces: 'gratuits', tri: 'lus' }, MARCHES)).toBe('Gratuits, les plus lus');
     expect(resumeDesChoix({ ...CHOIX_PAR_DEFAUT, theme: 'marches', acces: 'premium', duree: 'courts' }, MARCHES)).toBe(
-      'Marchés et BRVM, Premium, moins de 5\u00a0min',
+      'Marchés et BRVM, NFI+, moins de 5\u00a0min',
     );
     expect(resumeDesChoix(CHOIX_PAR_DEFAUT, MARCHES)).toBe('');
   });

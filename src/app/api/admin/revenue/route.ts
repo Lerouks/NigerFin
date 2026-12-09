@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
+import { montantRecu } from '@/config/pricing';
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -21,7 +22,7 @@ export async function GET() {
       lastMonth: 0,
       growthPercent: 0,
       byTier: { premium: 0 },
-      byMethod: { nita: 0, amana: 0 },
+      byMethod: {},
       monthly: [],
       totalPayments: 0,
       pendingCount: 0,
@@ -37,19 +38,20 @@ export async function GET() {
   let thisMonth = 0;
   let lastMonth = 0;
   const byTier: Record<string, number> = { premium: 0 };
-  const byMethod: Record<string, number> = { nita: 0, amana: 0 };
+  const byMethod: Record<string, number> = {};
   const monthlyMap: Record<string, number> = {};
 
+  // Ce que NFI reçoit vraiment, frais d'iPay déduits.
   for (const p of payments) {
-    const amount = p.amount || 0;
+    const amount = montantRecu(p);
     totalRevenue += amount;
 
     const date = new Date(p.verified_at || p.created_at);
     if (date >= thisMonthStart) thisMonth += amount;
     if (date >= lastMonthStart && date <= lastMonthEnd) lastMonth += amount;
 
-    if (p.tier in byTier) byTier[p.tier] += amount;
-    if (p.payment_method in byMethod) byMethod[p.payment_method] += amount;
+    byTier[p.tier] = (byTier[p.tier] ?? 0) + amount;
+    byMethod[p.payment_method] = (byMethod[p.payment_method] ?? 0) + amount;
 
     const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
     monthlyMap[key] = (monthlyMap[key] || 0) + amount;

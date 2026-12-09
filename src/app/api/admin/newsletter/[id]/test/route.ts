@@ -51,7 +51,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
 
     const result = await sendTransactionalEmail({
       to,
-      subject: `[TEST] ${issue.subject || 'Premium Briefing'}`,
+      subject: `[TEST] ${issue.subject || 'Newsletter NFI REPORT'}`,
       html,
     });
 

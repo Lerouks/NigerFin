@@ -10,7 +10,7 @@ import type { ToolPromoItem } from './components/ToolsPromoBlock';
 import type { DiscoverItem } from './components/DiscoverBlock';
 
 /**
- * Forme typée d'un numéro de Premium Briefing.
+ * Forme typée d'un numéro de la newsletter.
  * Sérialisable en JSON pour stockage dans la table newsletter_issues.
  */
 export interface NewsletterIssue {
@@ -26,7 +26,7 @@ export interface NewsletterIssue {
 
   /**
    * Type d'édition :
-   *  - 'standard' (défaut) : Premium Briefing hebdomadaire du lundi
+   *  - 'standard' (défaut) : la newsletter hebdomadaire du lundi
    *  - 'special'           : édition spéciale (élections, choc marché, hors-série)
    *  - 'flash'             : alerte courte hors cadence
    * Adapte l'eyebrow de la cover (ex: "ÉDITION SPÉCIALE · N°01" en or italique).

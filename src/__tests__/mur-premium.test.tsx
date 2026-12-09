@@ -2,9 +2,10 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Le mur Premium depuis le 01/12/2026 : un compte gratuit n'ouvre plus d'article
- * Premium, donc le mur ne propose plus « Créer un compte gratuit » ni d'articles
- * offerts ; il propose l'abonnement, et la connexion à qui est déjà abonné.
+ * Le mur des contenus réservés, version M2 choisie par Raouf le 07/12/2026.
+ * Depuis le 01/12/2026, un compte gratuit n'ouvre plus de contenu réservé : le
+ * mur propose NFI+, et la connexion à qui est déjà membre, sans compte gratuit
+ * ni articles offerts.
  */
 
 const etat = { isSignedIn: false };
@@ -13,25 +14,33 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/articles/un-article' })
 
 import { PremiumPaywall } from '@/components/PremiumPaywall';
 
-const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ');
+const texte = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;| | /g, ' ').replace(/\s+/g, ' ');
 
-describe('le mur Premium', () => {
-  it('au visiteur : l’abonnement et la connexion, sans compte gratuit ni articles offerts', () => {
+describe('le mur NFI+', () => {
+  it('au visiteur : NFI+ et la connexion, qui revient sur l’article, sans compte gratuit', () => {
     etat.isSignedIn = false;
-    const html = renderToStaticMarkup(<PremiumPaywall articleTitle="Le budget 2027" />);
-    expect(texte(html)).toContain('Passez en Premium pour accéder à l’intégralité de nos analyses et contenus exclusifs.');
-    expect(html).toContain('href="/pricing"');
-    expect(html).toContain('/connexion?next=');
+    const html = renderToStaticMarkup(<PremiumPaywall />);
+    expect(texte(html)).toContain('La suite de cet article est réservée aux membres NFI+.');
+    expect(texte(html)).toContain('Rejoindre NFI+');
+    expect(html).toContain('href="/plus/tarifs"');
+    expect(html).toContain(`/connexion?next=${encodeURIComponent('/articles/un-article')}`);
     expect(html).not.toContain('Créer un compte gratuit');
     expect(html).not.toContain('/inscription');
-    expect(texte(html)).not.toMatch(/articles Premium par mois/);
+    expect(texte(html)).not.toContain('Premium');
   });
 
-  it('au compte gratuit connecté : le même message, et la gestion de l’abonnement', () => {
+  it('au compte gratuit connecté : le même message, et son compte au lieu de la connexion', () => {
     etat.isSignedIn = true;
-    const html = renderToStaticMarkup(<PremiumPaywall articleTitle="Le budget 2027" />);
-    expect(texte(html)).toContain('Passez en Premium pour accéder à l’intégralité de nos analyses et contenus exclusifs.');
+    const html = renderToStaticMarkup(<PremiumPaywall />);
+    expect(texte(html)).toContain('La suite de cet article est réservée aux membres NFI+.');
     expect(html).toContain('href="/compte"');
-    expect(html).not.toContain('Créer un compte gratuit');
+    expect(html).not.toContain('/connexion?next=');
+  });
+
+  it('dans une leçon : le message de la leçon, et le retour à la leçon après la connexion', () => {
+    etat.isSignedIn = false;
+    const html = renderToStaticMarkup(<PremiumPaywall contenu="lecon" fond="gris" fondu={false} suite="/apprendre/bases-finance#epargne" />);
+    expect(texte(html)).toContain('La suite de cette leçon est réservée aux membres NFI+.');
+    expect(html).toContain(`/connexion?next=${encodeURIComponent('/apprendre/bases-finance#epargne')}`);
   });
 });

@@ -16,7 +16,7 @@ export default async function NewsletterAdminPage() {
       <header className="border-b border-foreground/10 bg-primary text-white">
         <div className="mx-auto max-w-5xl px-6 py-6 flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">Premium Briefing</p>
+            <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">La newsletter</p>
             <h1 className="mt-1 text-2xl font-bold">Newsletter NFI Report</h1>
             <p className="mt-1 text-sm text-white/70">
               Composez, prévisualisez et envoyez les éditions exclusives à vos abonnés Premium.

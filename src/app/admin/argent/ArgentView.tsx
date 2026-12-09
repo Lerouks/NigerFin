@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Receipt,
-  Tag,
   Sparkles,
   AlertTriangle,
   WifiOff,
@@ -782,12 +781,6 @@ function PricingSection({
     <section className="mb-8">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold text-[16px]">Tarifs actifs</h2>
-        <Link
-          href="/admin/argent/tarifs"
-          className="text-[12px] text-[#8a8e95] font-semibold hover:underline"
-        >
-          Configurer
-        </Link>
       </div>
       {donneesManquantes && (
         <p className="text-[12px] text-foreground/50 mb-2.5 leading-relaxed">
@@ -892,12 +885,6 @@ function QuickAccessSection() {
       title: 'Toutes les transactions',
       description:
         'Liste complète des paiements, validations, exports Excel.',
-    },
-    {
-      href: '/admin/argent/tarifs',
-      icon: Tag,
-      title: 'Tarifs détaillés',
-      description: 'Configurer les prix Premium par cycle de facturation.',
     },
   ];
 

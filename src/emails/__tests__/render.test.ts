@@ -44,9 +44,26 @@ describe('PremiumBriefing render', () => {
   });
 
   it('contains the issue subject and preheader', () => {
-    expect(html).toContain('Premium Briefing');
     expect(html).toContain('Édition n°01');
-    expect(html).toMatch(/<title>.*Premium Briefing n°01/i);
+    expect(html).toMatch(/<title>L’or du Niger sous tension/i);
+  });
+
+  it('ne nomme pas la newsletter : son nom n’est pas encore choisi', () => {
+    expect(html).not.toContain('Premium Briefing');
+    expect(html).not.toContain('PREMIUM BRIEFING');
+    expect(plainText).not.toMatch(/premium briefing/i);
+  });
+
+  it('la version texte d’un abonné gratuit s’arrête comme le HTML, après la première analyse', () => {
+    const gratuit = renderPremiumBriefingText(issue001Demo, SITE_URL, 'free');
+    const [premiere, seconde] = issue001Demo.headlines;
+    expect(premiere).toBeDefined();
+    expect(gratuit).toContain(premiere!.title.replace(/<[^>]+>/g, '').trim().slice(0, 20));
+    expect(gratuit).toContain(`${SITE_URL}/pricing?ref=newsletter_paywall`);
+    expect(gratuit).not.toContain('TABLEAU DE BORD');
+    expect(gratuit).not.toContain('BRVM Composite');
+    if (seconde) expect(gratuit).not.toContain('ANALYSE 2');
+    expect(gratuit.length).toBeLessThan(plainText.length);
   });
 
   it('renders the Niger SVG accent', () => {

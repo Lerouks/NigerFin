@@ -19,7 +19,7 @@ export default async function NewsletterPreviewPage({
         <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
           <div className="flex items-baseline gap-3">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
-              Premium Briefing
+              La newsletter
             </span>
             <span className="text-sm font-semibold">
               N°{String(issue.number).padStart(2, '0')} — {issue.subject}

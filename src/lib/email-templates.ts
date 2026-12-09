@@ -1,5 +1,4 @@
 import { SITE_URL } from '@/lib/config';
-import { NFI_GROUP_ISSUER } from '@/types/invoice';
 import {
   blanc, bouton, citation, documentEdition, ecrireAuContact, encart, esc, fiche, intertitre, lienFleche, listeNumerotee, NB, panneauNoir, para, paraHtml, paraPanneau, rangee, rangeeReseaux, signature, soude, titre, titrePanneau, titreTypo, typo, type Reseau,
 } from '@/lib/emails/edition';
@@ -28,9 +27,30 @@ function montantXof(amount: number): string {
   return `${amount.toLocaleString('fr-FR').replace(/\s/g, NB)}${NB}FCFA`;
 }
 
-/** « Bonjour Amadou Diallo, » avec la valeur échappée. */
+/** « Bonjour Amadou Diallo, » avec la valeur échappée, ou « Bonjour, » sans nom. */
 function bonjour(nom: string): string {
-  return paraHtml(`Bonjour ${esc(nom)},`, { marge: '22px 0 0' });
+  const n = nom.trim();
+  return paraHtml(n ? `Bonjour ${esc(n)},` : 'Bonjour,', { marge: '22px 0 0' });
+}
+
+// « 14 h 32 », à l'heure de Niamey.
+function heureFr(iso: string): string {
+  const [h, m] = new Date(iso)
+    .toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: 'Africa/Niamey' })
+    .split(':');
+  return `${Number(h)}${NB}h${NB}${m}`;
+}
+
+/** « NFI+, 3 mois ». */
+function formuleNfiPlus(cycle: string): string {
+  return `NFI+, ${dureeFormule(cycle)}`;
+}
+
+
+/** Le paiement, pour prolonger avec la même durée. */
+function lienProlonger(cycle?: string): string {
+  const duree = cycle === 'monthly' || cycle === 'quarterly' || cycle === 'yearly' ? cycle : 'yearly';
+  return `${SITE_URL}/paiement?tier=premium&cycle=${duree}`;
 }
 
 const FOLIO_SITE = 'nfireport.com';
@@ -271,8 +291,21 @@ export function contactNotificationEmail(name: string, email: string, subject: s
 
 // ─── Premium ─────────────────────────────────────────────────────────────────
 
-export function paymentConfirmationEmail(name: string, tier: string, billingCycle: string, expiresAt: string): { subject: string; html: string } {
-  void tier;
+export function paymentConfirmationEmail({
+  name,
+  billingCycle,
+  expiresAt,
+  amount,
+  reference,
+  paidAt,
+}: {
+  name: string;
+  billingCycle: string;
+  expiresAt: string;
+  amount: number;
+  reference: string;
+  paidAt: string;
+}): { subject: string; html: string } {
   const t = TEXTES.payment_confirmation;
   return {
     subject: t.objet,
@@ -285,20 +318,23 @@ export function paymentConfirmationEmail(name: string, tier: string, billingCycl
         titre(t.titre)
         + bonjour(name)
         + para(t.valide)
-        + para(t.mission)
         + blanc(22)
         + fiche([
-          ['Formule', typo(`Premium, ${dureeFormule(billingCycle)}`)],
+          ['Formule', typo(formuleNfiPlus(billingCycle))],
+          ['Montant payé', montantXof(amount)],
+          ['Date du paiement', typo(dateFr(paidAt))],
           ['Accès jusqu’au', typo(dateFr(expiresAt))],
+          ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`],
         ])
+        + para(t.facture, { marge: '22px 0 0' })
         + intertitre(t.ouvreTitre)
         + listeNumerotee([
-          { titre: t.articlesTitre, texte: t.articles, lien: [t.articlesLien, `${SITE_URL}/articles`] },
+          // Pas de lien ici : le bouton du bas mène déjà aux articles.
+          { titre: t.articlesTitre, texte: t.articles },
           { titre: t.newsletterTitre, texte: t.newsletter },
           { titre: t.simulateursTitre, texte: t.simulateurs, lien: [t.simulateursLien, `${SITE_URL}/simulateurs`] },
           { titre: t.coursTitre, texte: t.cours, lien: [t.coursLien, `${SITE_URL}/apprendre`] },
         ])
-        + para(t.facture, { marge: '26px 0 0' })
         + blanc(28) + bouton(t.bouton, `${SITE_URL}/articles`)
         + signature(t.salut, t.signataire),
         42,
@@ -333,22 +369,38 @@ export function paymentRejectionEmail(name: string, reason?: string): { subject:
   };
 }
 
-export function subscriptionExpirationWarningEmail(name: string, expiresAt: string): { subject: string; html: string } {
+/**
+ * Rappel avant la fin d'un accès NFI+ : 7 jours avant (accès de 3 mois et d'un
+ * an), 3 jours avant, et le jour de la fin. Le jour de la fin, l'accès peut
+ * déjà s'être terminé dans la nuit (fini) : le mail le dit au passé.
+ */
+export function subscriptionExpirationWarningEmail(
+  name: string,
+  expiresAt: string,
+  jours: 7 | 3 | 0 = 7,
+  billingCycle?: string,
+  fini = false,
+): { subject: string; html: string } {
   const t = TEXTES.subscription_expiration_warning;
+  const objet = jours === 7 ? t.objet7 : jours === 3 ? t.objet3 : fini ? t.objet0Fini : t.objet0;
+  const echeance = jours === 0
+    ? paraHtml(`${typo(fini ? 'Votre accès NFI+ a pris fin aujourd’hui, à' : 'Votre accès NFI+ prend fin aujourd’hui, à')}${NB}<strong class="c-encre" style="color:#111111;">${heureFr(expiresAt)}</strong>.`)
+    : paraHtml(`${typo('Votre accès NFI+ prend fin le')}${NB}<strong class="c-encre" style="color:#111111;">${typo(dateFr(expiresAt))}</strong>.`);
   return {
-    subject: t.objet,
+    subject: objet,
     html: documentEdition({
-      objet: t.objet,
-      apercu: t.apercu,
+      objet,
+      apercu: fini ? t.apercuFini : t.apercu,
       folio: [t.folio, FOLIO_SITE],
-      raison: t.raison,
+      raison: fini ? t.raisonFini : t.raison,
       corps: rangee(
-        titre(t.titre)
+        titre(fini ? t.titreFini : t.titre)
         + bonjour(name)
-        + paraHtml(`${typo('Votre accès Premium prend fin le')}${NB}<strong class="c-encre" style="color:#111111;">${typo(dateFr(expiresAt))}</strong>.`)
-        + para(t.apres)
-        + para(t.renouveler)
-        + blanc(28) + bouton(t.bouton, `${SITE_URL}/pricing`)
+        + echeance
+        + (fini
+          ? para(t.gratuit) + para(t.reprendre)
+          : para(jours === 0 ? t.apresAujourdhui : t.apres) + para(t.prolonger))
+        + blanc(28) + bouton(t.bouton, lienProlonger(billingCycle))
         + signature(),
         42,
       ),
@@ -356,7 +408,8 @@ export function subscriptionExpirationWarningEmail(name: string, expiresAt: stri
   };
 }
 
-export function subscriptionExpiredEmail(name: string, expiresAt: string): { subject: string; html: string } {
+/** Rappel 3 jours après la fin d'un accès NFI+. */
+export function subscriptionExpiredEmail(name: string, expiresAt: string, billingCycle?: string): { subject: string; html: string } {
   const t = TEXTES.subscription_expired;
   return {
     subject: t.objet,
@@ -368,10 +421,10 @@ export function subscriptionExpiredEmail(name: string, expiresAt: string): { sub
       corps: rangee(
         titre(t.titre)
         + bonjour(name)
-        + paraHtml(`${typo('Votre accès Premium a pris fin le')}${NB}<strong class="c-encre" style="color:#111111;">${typo(dateFr(expiresAt))}</strong>.`)
+        + paraHtml(`${typo('Votre accès NFI+ a pris fin le')}${NB}<strong class="c-encre" style="color:#111111;">${typo(dateFr(expiresAt))}</strong>.`)
         + para(t.gratuit)
-        + para(t.renouveler)
-        + blanc(28) + bouton(t.bouton, `${SITE_URL}/pricing`)
+        + para(t.reprendre)
+        + blanc(28) + bouton(t.bouton, lienProlonger(billingCycle))
         + signature(),
         42,
       ),
@@ -406,62 +459,51 @@ export function adminPremiumGrantedEmail(name: string, startDate: string, endDat
   };
 }
 
-// ─── Facture (reçu) ──────────────────────────────────────────────────────────
+// ─── Facture certifiée ──────────────────────────────────────────────────────────
 
+/**
+ * Le mail qui porte la facture certifiée e-SECeF, déposée par l'équipe dans
+ * l'admin (PDF joint). Le site ne fabrique aucune facture : le PDF joint est
+ * celui d'e-SECeF, tel quel.
+ */
 export function invoiceEmail({
   customerName,
-  invoiceNumber,
   amountXof,
   paidAt,
-  periodStart,
-  periodEnd,
+  billingCycle,
+  reference,
   downloadUrl,
 }: {
   customerName: string;
-  invoiceNumber: string;
   amountXof: number;
   paidAt: string;
-  periodStart?: string;
-  periodEnd?: string;
+  billingCycle: string;
+  reference: string;
   downloadUrl: string;
 }): { subject: string; html: string } {
   const t = TEXTES.invoice;
-  const periode = periodStart && periodEnd ? typo(`du ${dateFr(periodStart)} au ${dateFr(periodEnd)}`) : '';
-  const emetteur = NFI_GROUP_ISSUER;
-  const capital = `${emetteur.capitalXof.toLocaleString('fr-FR').replace(/\s/g, NB)}${NB}FCFA`;
   return {
-    subject: `Votre facture ${invoiceNumber}`,
+    subject: t.objet,
     html: documentEdition({
-      objet: `Votre facture ${invoiceNumber}`,
+      objet: t.objet,
       apercu: t.apercu,
-      folio: ['Reçu de paiement', invoiceNumber],
-      recu: {
-        lignes: [
-          esc(emetteur.name),
-          // Une mention par ligne : un numéro ne finit jamais seul sur une ligne de téléphone.
-          typo(`SARL au capital de ${capital}`),
-          `${typo('RCCM')} <span style="white-space:nowrap;">${esc(emetteur.rccm ?? '')}</span>`,
-          typo(`NIF ${emetteur.nif}`),
-          typo(`Siège : ${emetteur.address}, ${emetteur.city}, ${emetteur.country}`),
-          `${typo('Tél.')} <span style="white-space:nowrap;">${esc(emetteur.phone ?? '')}</span>`,
-          soude('Document généré électroniquement, valable sans signature manuscrite.', 38),
-        ],
-      },
+      folio: [t.folio, FOLIO_SITE],
+      raison: t.raison,
       corps: rangee(
         titre(t.titre)
-        + paraHtml(`Bonjour ${esc(customerName)},`, { marge: '22px 0 0' })
+        + bonjour(customerName)
         + para(t.intro)
         + blanc(24)
         + fiche([
-          ['Numéro', esc(invoiceNumber)],
+          ['Formule', typo(formuleNfiPlus(billingCycle))],
+          ['Montant payé', montantXof(amountXof)],
           ['Date du paiement', typo(dateFr(paidAt))],
-          ['Prestation', periode ? `${typo(t.prestation)}<br><span class="c-doux" style="font-weight:400;color:#6b6f76;">${periode}</span>` : typo(t.prestation)],
-          ['Montant', `<span style="font-size:20px;line-height:26px;">${montantXof(amountXof)}</span>`],
-          ['Statut', `<span style="color:#15803d;">${typo('Payé')}</span>`],
+          ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`],
         ])
         + blanc(28) + bouton(t.bouton, downloadUrl)
         + lienFleche(t.toutes, `${SITE_URL}/compte/factures`, '16px 0 0')
-        + para(t.conservation, { role: 'doux', taille: 13.5, hauteur: 21, marge: '24px 0 0' }),
+        + para(t.conservation, { role: 'doux', taille: 13.5, hauteur: 21, marge: '24px 0 0' })
+        + signature(),
         42,
       ),
     }),

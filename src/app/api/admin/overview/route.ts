@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
-import { BILLING_OPTIONS } from '@/config/pricing';
+import { moisDeFormule, montantRecu } from '@/config/pricing';
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -68,7 +68,7 @@ export async function GET() {
       .lte('viewed_at', lastMonthEnd.toISOString()),
     // All verified payments (for revenue calculations)
     serviceClient.from('payment_requests')
-      .select('amount, tier, billing_cycle, payment_method, created_at, verified_at, status')
+      .select('user_id, amount, tier, billing_cycle, payment_method, created_at, verified_at, subscription_expires_at, status')
       .eq('status', 'verified')
       .order('created_at', { ascending: true }),
     // All subscriptions for LTV calculation (active + expired)
@@ -115,10 +115,10 @@ export async function GET() {
     serviceClient.from('articles').select('*', { count: 'exact', head: true })
       .eq('status', 'published')
       .gte('published_at', todayStart.toISOString()),
-    serviceClient.from('payment_requests').select('amount')
+    serviceClient.from('payment_requests').select('amount, payment_method')
       .eq('status', 'verified')
       .gte('verified_at', todayStart.toISOString()),
-    serviceClient.from('payment_requests').select('amount')
+    serviceClient.from('payment_requests').select('amount, payment_method')
       .eq('status', 'verified')
       .gte('verified_at', yesterdayStart.toISOString())
       .lt('verified_at', yesterdayEnd.toISOString()),
@@ -134,8 +134,9 @@ export async function GET() {
   let lastMonthRevenue = 0;
   const monthlyRevenueMap: Record<string, number> = {};
 
+  // Les revenus sont ce que NFI reçoit vraiment, frais d'iPay déduits.
   for (const p of payments) {
-    const amount = p.amount || 0;
+    const amount = montantRecu(p);
     totalRevenue += amount;
     const date = new Date(p.verified_at || p.created_at);
     if (date >= thisMonthStart) thisMonthRevenue += amount;
@@ -152,17 +153,20 @@ export async function GET() {
   const premiumActive = premiumActiveRes.count || 0;
   const subscriptions = allSubscriptionsRes.data || [];
 
-  // Calculate MRR based on actual billing cycles of active subscribers
+  // Revenu mensuel récurrent : les seuls paiements dont la période couvre
+  // aujourd'hui, ramenés au mois (un an à 50 000 FCFA compte pour un
+  // douzième). Un accès offert par l'admin ne rapporte rien et ne compte pas.
   let mrr = 0;
-  const activeSubscriptions = subscriptions.filter(s => s.subscription_status === 'active');
-  for (const sub of activeSubscriptions) {
-    const billingOption = BILLING_OPTIONS.find(b => b.cycle === sub.billing_cycle);
-    if (billingOption) {
-      // Convert to monthly equivalent
-      mrr += billingOption.price / billingOption.durationMonths;
-    } else {
-      // Default to monthly price
-      mrr += BILLING_OPTIONS[0]!.price;
+  const payeursActifs = new Set<string>();
+  for (const p of payments) {
+    const mois = moisDeFormule(p.billing_cycle);
+    if (!mois || !p.subscription_expires_at) continue;
+    const fin = new Date(p.subscription_expires_at);
+    const debut = new Date(fin);
+    debut.setUTCMonth(debut.getUTCMonth() - mois);
+    if (debut <= now && now < fin) {
+      mrr += montantRecu(p) / mois;
+      if (p.user_id) payeursActifs.add(p.user_id);
     }
   }
   mrr = Math.round(mrr);
@@ -204,7 +208,7 @@ export async function GET() {
       totalMonths += months;
     }
     const avgMonths = totalMonths / completedSubs.length;
-    const avgMrrPerSub = premiumActive > 0 ? mrr / premiumActive : 0;
+    const avgMrrPerSub = payeursActifs.size > 0 ? mrr / payeursActifs.size : 0;
     ltv = Math.round(avgMrrPerSub * avgMonths);
   }
 
@@ -283,8 +287,8 @@ export async function GET() {
 
   const articlesPublishedToday = articlesPublishedTodayRes.count || 0;
 
-  const revenueToday = (paymentsTodayRes.data || []).reduce((sum, p) => sum + (p.amount || 0), 0);
-  const revenueYesterday = (paymentsYesterdayRes.data || []).reduce((sum, p) => sum + (p.amount || 0), 0);
+  const revenueToday = (paymentsTodayRes.data || []).reduce((sum, p) => sum + montantRecu(p), 0);
+  const revenueYesterday = (paymentsYesterdayRes.data || []).reduce((sum, p) => sum + montantRecu(p), 0);
   const revenueTodayGrowthPercent = revenueYesterday > 0
     ? Math.round(((revenueToday - revenueYesterday) / revenueYesterday) * 100)
     : revenueToday > 0 ? 100 : 0;

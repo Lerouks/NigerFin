@@ -61,8 +61,8 @@ function PlanCard({ title, badge, tools, isPremium = false, isSubscribed = false
         >
           {badge}
         </span>
-        {/* 19 px sous 360 px : « Vos simulateurs Premium » (abonné) tient sur une ligne
-            à 320 px au lieu de laisser « Premium » seul en dessous (26/11/2026). */}
+        {/* 19 px sous 360 px : le titre de la carte (« Vos simulateurs NFI+ » pour un membre)
+            tient sur une ligne à 320 px (26/11/2026). */}
         <h3 className={`text-[19px] min-[360px]:text-[22px] font-semibold ${isPremium ? 'text-white' : ''}`}>{title}</h3>
       </div>
 
@@ -102,7 +102,7 @@ function PlanCard({ title, badge, tools, isPremium = false, isSubscribed = false
 
       <div className="px-6 pb-6 pt-2">
         <Link
-          href={isPremium && !isSubscribed ? '/pricing' : `/simulateurs/${tools[0] ? getSlug(tools[0].slug) : ''}`}
+          href={isPremium && !isSubscribed ? '/plus/tarifs' : `/simulateurs/${tools[0] ? getSlug(tools[0].slug) : ''}`}
           className={`flex items-center justify-center gap-2 w-full py-3 rounded-lg text-[13px] transition-all duration-300 ${
             isPremium
               ? isSubscribed
@@ -112,7 +112,7 @@ function PlanCard({ title, badge, tools, isPremium = false, isSubscribed = false
           }`}
         >
           {isPremium && !isSubscribed && <Lock className="w-3.5 h-3.5" />}
-          {isPremium ? (isSubscribed ? 'Accéder aux simulateurs' : 'Débloquer Premium') : 'Accéder gratuitement'}
+          {isPremium ? (isSubscribed ? 'Accéder aux simulateurs' : 'Rejoindre NFI+') : 'Accéder gratuitement'}
         </Link>
       </div>
     </div>
@@ -175,7 +175,7 @@ export function PracticalTools({ avecEnTete = true }: { avecEnTete?: boolean } =
 
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-4xl">
           <PlanCard title="Plan gratuit" badge="GRATUIT" tools={freeTools} />
-          <PlanCard title={isSubscribed ? 'Vos simulateurs Premium' : 'Plan Premium'} badge={isSubscribed ? 'DÉBLOQUÉ' : 'PREMIUM'} tools={premiumTools} isPremium isSubscribed={isSubscribed} />
+          <PlanCard title={isSubscribed ? 'Vos simulateurs NFI+' : 'Plan NFI+'} badge={isSubscribed ? 'DÉBLOQUÉ' : 'NFI+'} tools={premiumTools} isPremium isSubscribed={isSubscribed} />
         </div>
 
         <div className="text-center mt-10">

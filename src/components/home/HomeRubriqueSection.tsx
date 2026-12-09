@@ -25,7 +25,7 @@ export const CARTES_PAR_RUBRIQUE = 3;
 const SOUDURE_TITRE = { couchee: 26, deux: 24, trois: 18 } as const;
 
 function Carte({ article, rubrique, couchee = false, soudure }: { article: Article; rubrique: string; couchee?: boolean; soudure: number }) {
-  const meta = [article.isPremium ? 'Premium' : null, rubrique, article.readTime ? `${article.readTime} min` : null]
+  const meta = [article.isPremium ? 'NFI+' : null, rubrique, article.readTime ? `${article.readTime} min` : null]
     .filter(Boolean)
     .join(' · ');
   return (

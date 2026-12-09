@@ -32,7 +32,7 @@ export function Header({
   issueDateLabel,
   readTimeMinutes,
   webViewUrl,
-  tagline = 'Le Premium Briefing',
+  tagline = 'La newsletter de NFI REPORT',
   coverHeadline,
   editionType = 'standard',
 }: HeaderProps) {

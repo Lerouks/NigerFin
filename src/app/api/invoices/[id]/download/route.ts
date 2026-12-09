@@ -10,7 +10,7 @@ interface Params {
 
 /**
  * GET /api/invoices/:id/download
- * Streams the invoice PDF if the caller is the owner or an admin.
+ * Envoie la facture certifiée (PDF e-SECeF) à son propriétaire ou à un admin.
  */
 export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
   try {
@@ -66,7 +66,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
       status: 200,
       headers: {
         'Content-Type': 'application/pdf',
-        'Content-Disposition': `attachment; filename="facture-${invoice.invoice_number}.pdf"`,
+        'Content-Disposition': `attachment; filename="facture-certifiee-${invoice.invoice_number}.pdf"`,
         'Cache-Control': 'private, no-cache, no-store, must-revalidate',
       },
     });

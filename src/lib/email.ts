@@ -95,8 +95,9 @@ export async function sendTransactionalEmail({
   const resend = getResend();
   if (!resend) {
     const msg = '[EMAIL] Cannot send email: Resend not configured';
-    console.error(msg, { to, subject });
-    Sentry.captureMessage(msg, { level: 'error', extra: { to, subject } });
+    // Jamais l'adresse du destinataire dans les journaux ni chez Sentry : l'objet et le type suffisent.
+    console.error(msg, { subject, emailType });
+    Sentry.captureMessage(msg, { level: 'error', extra: { subject, emailType } });
     return null;
   }
 
@@ -136,10 +137,10 @@ export async function sendTransactionalEmail({
     });
 
     if (result.error) {
-      console.error('[EMAIL] Resend API error:', result.error, { to, subject });
+      console.error('[EMAIL] Resend API error:', result.error, { subject, emailType });
       Sentry.captureMessage('[EMAIL] Resend API error', {
         level: 'error',
-        extra: { to, subject, error: result.error },
+        extra: { subject, emailType, error: result.error },
       });
       return null;
     }
@@ -150,10 +151,10 @@ export async function sendTransactionalEmail({
     });
     return result;
   } catch (err) {
-    console.error('[EMAIL] Failed to send:', err, { to, subject });
+    console.error('[EMAIL] Failed to send:', err, { subject, emailType });
     Sentry.captureException(err, {
       tags: { context: 'email-send' },
-      extra: { to, subject },
+      extra: { subject, emailType },
     });
     throw err;
   }

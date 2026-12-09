@@ -11,7 +11,7 @@ const TEXTE_CONTACT: readonly Bloc[] = [
       '<strong>Partenariats stratégiques</strong> : collaboration éditoriale, co-production de contenus, échange d’expertise sectorielle avec institutions, banques, entreprises et ONG actives au Niger ou en UEMOA.',
       '<strong>Publicité et partenariats</strong> : toute demande d’une entreprise ou d’une institution qui souhaite toucher nos lecteurs (consultez aussi notre page Publicité).',
       '<strong>Demandes presse</strong> : sollicitations d’interviews, déclarations officielles, communiqués de presse à diffuser, demandes de citations pour d’autres médias.',
-      '<strong>Support abonnés Premium</strong> : une question sur l’abonnement, la facturation, l’accès aux contenus payants, le renouvellement ou un problème technique.',
+      '<strong>Membres NFI+</strong> : une question sur votre accès, sa prolongation, la facturation, les contenus réservés ou un problème technique.',
       '<strong>Suggestions et retours</strong> : améliorations à apporter au site, aux simulateurs financiers, à la newsletter, à l’offre éditoriale en général.',
     ],
   },

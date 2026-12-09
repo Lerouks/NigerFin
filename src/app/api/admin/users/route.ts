@@ -110,7 +110,7 @@ export async function PUT(request: NextRequest) {
     // Fetch target user for email and role checks
     const { data: targetUser } = await serviceClient
       .from('user_profiles')
-      .select('email, full_name, role, subscription_status, subscription_start')
+      .select('email, full_name, role, subscription_status, subscription_start, subscription_end')
       .eq('id', userId)
       .single();
 
@@ -217,17 +217,26 @@ export async function PUT(request: NextRequest) {
       case 'activateSubscription': {
         const { durationMonths, customDays } = body as { durationMonths?: string; customDays?: string };
         const months = parseInt(durationMonths || '1') || 1;
+        const jours = customDays ? parseInt(customDays) : 0;
 
+        // Un accès qui court encore se prolonge depuis sa fin, comme un
+        // paiement (periodePayee) : l'admin qui offre un mois à un abonné ne
+        // lui fait perdre aucun jour. Un accès coupé repart d'aujourd'hui.
         const startDate = new Date();
-        const endDate = new Date();
+        const finEnCours = targetUser.subscription_status === 'active' && targetUser.subscription_end
+          ? new Date(targetUser.subscription_end)
+          : null;
+        const prolonge = finEnCours !== null && finEnCours.getTime() > startDate.getTime();
+        const endDate = new Date(prolonge ? finEnCours.getTime() : startDate.getTime());
 
-        if (customDays && parseInt(customDays) > 0) {
-          endDate.setDate(endDate.getDate() + parseInt(customDays));
+        if (jours > 0) {
+          endDate.setDate(endDate.getDate() + jours);
         } else {
           endDate.setMonth(endDate.getMonth() + months);
         }
 
-        const billingCycle = months === 1 ? 'monthly' : months === 3 ? 'quarterly' : 'yearly';
+        // Seules les durées vendues ont une formule ; 6 mois ou des jours offerts n'en ont pas.
+        const billingCycle = jours > 0 ? null : months === 1 ? 'monthly' : months === 3 ? 'quarterly' : months === 12 ? 'yearly' : null;
         const newRole = targetUser.role === 'admin' ? 'admin' : 'premium';
 
         // Upsert subscription FIRST to avoid race condition
@@ -287,6 +296,7 @@ export async function PUT(request: NextRequest) {
           duration: durationLabel,
           startDate: startDate.toISOString(),
           endDate: endDate.toISOString(),
+          prolonge,
           userName: targetUser.full_name,
           userEmail: targetUser.email,
         });

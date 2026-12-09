@@ -13,6 +13,12 @@ describe('Soudure des fins de ligne (page Niger)', () => {
     }
   });
 
+  it('« sauf » et « hormis » restent collés au mot qui les suit (07/12/2026)', () => {
+    const t = souder('Il ne peut plus être annulé, sauf dans les cas prévus par les conditions générales.', 32);
+    expect(t).toContain('sauf\u00a0dans');
+    expect(souder('Tout est ouvert, hormis les leçons réservées aux membres.', 32)).toContain('hormis\u00a0les');
+  });
+
   it('une phrase finit sur au moins quatre mots soudés', () => {
     const fin = blocs('Sur 100 francs de richesse, 47,4 viennent de l’agriculture et de l’élevage réunis.').at(-1)!;
     expect(mots(fin)).toBeGreaterThanOrEqual(4);

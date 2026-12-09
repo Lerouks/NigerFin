@@ -14,7 +14,7 @@ import type { Article } from '@/types';
 /** « Économie · 17 avril 2026 », comme dans « Dernières actualités » de l'accueil. */
 function metaArticle(a: Article): string {
   const cle = rubriqueDuMenu(a.sections?.[0] ?? a.category);
-  return [a.isPremium ? 'Premium' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
+  return [a.isPremium ? 'NFI+' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
     .filter(Boolean)
     .join(' · ');
 }

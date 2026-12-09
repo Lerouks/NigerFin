@@ -109,15 +109,17 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
               <div className="p-5 sm:p-8 md:p-12">
                 {header}
 
-                <div className="relative select-none" aria-hidden="true">
-                  <div className="space-y-4 text-[15px] sm:text-[16px] text-gray-700 leading-relaxed">
-                    <p className="opacity-80">{paragrapheFr(article.excerpt || 'Cet article analyse en profondeur les dernières évolutions économiques et financières de la région, avec des données exclusives et des perspectives d\'experts.', 24)}</p>
-                    <p className="opacity-50">Les indicateurs récents montrent une dynamique significative dans les secteurs clés de l&apos;économie. Notre analyse complète détaille les implications pour les investisseurs et les décideurs...</p>
-                    <p className="opacity-25">Les experts interrogés soulignent l&apos;importance de ces évolutions pour le contexte régional et international...</p>
-                  </div>
-                </div>
+                {/* Le vrai chapô de l'article, lisible en entier, puis le mur. Les deux
+                    paragraphes pâles écrits pour remplir (« Les indicateurs récents
+                    montrent… ») sont retirés le 07/12/2026 : ils faisaient passer un
+                    texte inventé pour la suite de l'article. */}
+                {article.excerpt && (
+                  <p className="text-[15px] leading-relaxed text-gray-700 [text-wrap:balance] sm:text-[16px]">
+                    {paragrapheFr(article.excerpt, 34)}
+                  </p>
+                )}
 
-                <PremiumPaywall articleTitle={article.title} />
+                <PremiumPaywall fondu={false} />
               </div>
             </article>
           </div>

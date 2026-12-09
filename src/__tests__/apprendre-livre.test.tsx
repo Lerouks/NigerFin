@@ -130,8 +130,8 @@ describe('les leçons s’ouvrent dans la page du cours', () => {
     expect(html).toContain('Contenu B');
   });
 
-  it('la leçon Premium porte son cadenas, dit aux lecteurs d’écran ; la phrase d’entrée sert d’aperçu au survol', () => {
-    expect(sansBalises(html)).toContain(', Premium');
+  it('la leçon réservée porte son cadenas, dit aux lecteurs d’écran ; la phrase d’entrée sert d’aperçu au survol', () => {
+    expect(sansBalises(html)).toContain(', réservée aux membres NFI+');
     expect(sansBalises(html)).toContain('Le taux d’intérêt est le prix de l’argent.');
   });
 

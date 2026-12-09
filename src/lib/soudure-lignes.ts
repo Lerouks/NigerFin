@@ -12,7 +12,7 @@ const INS = '\u00a0';
 
 /** Les mots que le contrôle refuse en fin de ligne : la liste de verif-lignes, telle quelle. */
 const MOTS_OUTILS = new Set(
-  'à a au aux avec ce ces cet cette chez dans de des du en et la le les leur leurs mais ne ni nos ou par pour puis que qui sa sans se ses si son sous sur un une vers vos y il ils elle elles on moins entre aussi donc bien doit peut je tu nous vous mon ma mes ton ta tes notre votre chaque plusieurs quelques aucun aucune certains certaines quel quelle quels quelles après avant contre depuis pendant parmi durant malgré dès envers hors via jusqu’à jusqu’au car comme dont où quand lorsque puisque plus très trop assez'.split(' '),
+  'à a au aux avec ce ces cet cette chez dans de des du en et la le les leur leurs mais ne ni nos ou par pour puis que qui sa sans se ses si son sous sur un une vers vos y il ils elle elles on moins entre aussi donc bien doit peut je tu nous vous mon ma mes ton ta tes notre votre chaque plusieurs quelques aucun aucune certains certaines quel quelle quels quelles après avant contre depuis pendant parmi durant malgré sauf hormis dès envers hors via jusqu’à jusqu’au car comme dont où quand lorsque puisque plus très trop assez'.split(' '),
 );
 
 const visible = (m: string) => m.replace(/\{\{\w+\||\}\}|\*\*/g, '');

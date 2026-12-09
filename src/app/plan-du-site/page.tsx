@@ -41,7 +41,8 @@ const sections = [
       { label: 'Connexion', href: '/connexion' },
       { label: 'Inscription', href: '/inscription' },
       { label: 'Mon compte', href: '/compte' },
-      { label: 'Abonnement Premium', href: '/pricing' },
+      { label: 'NFI+', href: '/plus' },
+      { label: 'Tarifs NFI+', href: '/plus/tarifs' },
     ],
   },
   {

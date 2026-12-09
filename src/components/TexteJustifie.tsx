@@ -1,9 +1,12 @@
+import type { ReactNode } from 'react';
 import { typographier } from '@/lib/typographie';
 import styles from './TexteJustifie.module.css';
 
 /**
- * Classe d'un bloc justifié (pages légales). Chaque bloc porte aussi
- * data-justifie, pour que ReglageJustifie en règle les fins de ligne.
+ * Classe du texte des pages légales. Elle se pose sur l'élément qui porte le
+ * texte, avec data-justifie pour que ReglageJustifie en règle les fins de
+ * ligne, jamais sur un parent de paragraphes : la règle de base
+ * « p { text-wrap: pretty } » de globals.css l'emporterait sur eux.
  */
 export const classeJustifie = styles.justifie;
 
@@ -37,7 +40,7 @@ const ADRESSE_OU_NUMERO = new RegExp(`(${ADRESSE}|${NUMERO})`, 'g');
  */
 const SANS_CESURE = /\b(Report|REPORT)\b/;
 
-const sansCesure = (morceau: string, rang: number) =>
+const sansCesure = (morceau: string, rang: number | string) =>
   morceau.split(SANS_CESURE).map((bout, i) =>
     i % 2 === 1 ? (
       <span key={`${rang}-${i}`} className="[hyphens:none]">
@@ -49,24 +52,24 @@ const sansCesure = (morceau: string, rang: number) =>
   );
 
 /**
- * Texte d'une page légale, justifié sur tous les écrans : ponctuation et
- * guillemets à la française, « n° » collé à son numéro, numéros de texte
- * (« 2017-28 ») insécables, « e-mail » jamais coupé après « e- » (vu sur
- * tablette le 06/12/2026), « cookie » coupé seulement en « coo-kie » (Safari
- * coupait « co- ⏎ okies »), marque jamais coupée, adresses web et courriels
- * sans césure.
+ * Ligne « Libellé : valeur » d'une liste (identité de l'éditeur, Mentions
+ * légales, 07/12/2026) : seule sur sa ligne, avec une autre ligne du même
+ * genre juste au-dessus ou juste en dessous. Le libellé et la valeur restent
+ * chacun d'un seul tenant. Quand la ligne ne tient pas (le RCCM sur un écran
+ * de 320 px), la valeur passe entière sous son libellé au lieu de se couper à
+ * un tiret, et le libellé, d'un bloc, n'est jamais écarté de ses deux-points
+ * par la justification.
  */
-export function texteJustifie(texte: string) {
-  const propre = typographier(texte)
-    .replace(/\bn°[ \u00a0]*/g, 'n°\u00a0')
-    .replace(/(\d)-(?=\d)/g, '$1\u2011')
-    .replace(/\b([eE])-mail/g, '$1\u2011mail')
-    .replace(/\b([cC])ookie/g, '$1oo\u00adkie');
+const LIGNE_LIBELLE = /^(\p{Lu}[\p{L}’ -]{0,23}?)[ \u00a0\u202f]:[ \u00a0](\S.*)$/u;
+
+/** Adresses, courriels, numéros et marque d'un morceau de texte déjà typographié. */
+function miseEnForme(propre: string, cle: string) {
   return propre.split(ADRESSE_OU_NUMERO).flatMap((morceau, rang) => {
-    if (rang % 2 === 0) return sansCesure(morceau, rang);
+    const id = `${cle}${rang}`;
+    if (rang % 2 === 0) return sansCesure(morceau, id);
     if (EST_NUMERO.test(morceau)) {
       return (
-        <a key={rang} href={`tel:+${morceau.replace(/\D/g, '')}`} className="text-[#111] underline-offset-2 hover:underline">
+        <a key={id} href={`tel:+${morceau.replace(/\D/g, '')}`} className="text-[#111] underline-offset-2 hover:underline">
           {morceau}
         </a>
       );
@@ -74,17 +77,63 @@ export function texteJustifie(texte: string) {
     const arobase = morceau.indexOf('@');
     if (arobase <= 0) {
       return (
-        <span key={rang} className="whitespace-nowrap [hyphens:none]">
+        <span key={id} className="whitespace-nowrap [hyphens:none]">
           {morceau}
         </span>
       );
     }
     return (
-      <span key={rang} className="[hyphens:none]">
+      <span key={id} className="[hyphens:none]">
         <span className="whitespace-nowrap">{morceau.slice(0, arobase + 1)}</span>
         <wbr />
         <span className="whitespace-nowrap">{morceau.slice(arobase + 1)}</span>
       </span>
     );
   });
+}
+
+/**
+ * Texte d'une page légale, aligné à gauche sur téléphone et justifié à partir
+ * de 640 px, sans césure : ponctuation et guillemets à la française, « n° »
+ * collé à son numéro, numéros de texte (« 2017-28 ») insécables, « e-mail »
+ * jamais coupé après « e- » (vu sur tablette le 06/12/2026), marque d'un
+ * seul tenant (« NFI ⏎ Report » vu sur iPhone SE le 08/12/2026), adresses
+ * web et courriels sans césure, lignes « Libellé : valeur » d'une liste
+ * jamais coupées dedans.
+ */
+export function texteJustifie(texte: string) {
+  const propre = typographier(texte)
+    .replace(/\bn°[ \u00a0]*/g, 'n°\u00a0')
+    .replace(/(\d)-(?=\d)/g, '$1\u2011')
+    .replace(/\b([eE])-mail/g, '$1\u2011mail')
+    .replace(/\bNFI[ \u202f](Report|REPORT)\b/g, 'NFI\u00a0$1');
+  const lignes = propre.split('\n');
+  const libelle = lignes.map((ligne) => LIGNE_LIBELLE.test(ligne));
+  const enListe = libelle.map((oui, i) => oui && (libelle[i - 1] === true || libelle[i + 1] === true));
+  if (!enListe.includes(true)) return miseEnForme(propre, '');
+  // Le retour à la ligne reste dans le texte du mot qui le précède : le régleur y lit la fin du paragraphe.
+  const sortie: ReactNode[] = [];
+  let texteCourant = '';
+  lignes.forEach((ligne, i) => {
+    const retour = i < lignes.length - 1 ? '\n' : '';
+    if (!enListe[i]) {
+      texteCourant += ligne + retour;
+      return;
+    }
+    if (texteCourant) sortie.push(...miseEnForme(texteCourant, `t${i}-`));
+    texteCourant = retour;
+    const [, nom, valeur] = ligne.match(LIGNE_LIBELLE)!;
+    sortie.push(
+      <span key={`l${i}`} className="inline-block [hyphens:none]">
+        {nom}
+        {'\u00a0:'}
+      </span>,
+      ' ',
+      <span key={`v${i}`} className="inline-block [hyphens:none]">
+        {miseEnForme(valeur!, `v${i}-`)}
+      </span>,
+    );
+  });
+  if (texteCourant) sortie.push(...miseEnForme(texteCourant, 'fin-'));
+  return sortie;
 }

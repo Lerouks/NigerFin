@@ -22,12 +22,12 @@ export interface ToolsPromoBlockProps {
 }
 
 /**
- * Bloc "VOS SIMULATEURS PREMIUM" : promotion des simulateurs financiers
+ * Bloc "VOS SIMULATEURS NFI+" : promotion des simulateurs financiers
  * NFI Report directement dans la newsletter. Style card list horizontale.
  */
 export function ToolsPromoBlock({
   sectionNumeral,
-  eyebrow = 'Vos simulateurs Premium',
+  eyebrow = 'Vos simulateurs NFI+',
   title = 'Mettez vos analyses en chiffres',
   caption,
   items,

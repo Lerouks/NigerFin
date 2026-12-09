@@ -272,7 +272,7 @@ function OverviewSection({
         />
         <StatCard
           icon={Crown}
-          label="Premium actifs"
+          label="Membres NFI+"
           value={overview?.premiumActive ?? null}
           isLoading={isLoading}
         />
@@ -438,11 +438,11 @@ function FunnelSection({
           />
           <FunnelArrow
             percent={registeredToPremiumPercent}
-            stage="Premium"
+            stage="NFI+"
           />
           <FunnelStep
-            label="Premium"
-            sublabel="Abonnements actifs"
+            label="NFI+"
+            sublabel="Accès actifs"
             value={premium}
             color="bg-linear-to-br from-[#8a8e95]/20 to-[#ff8c42]/10"
             textColor="text-[#8a8e95]"

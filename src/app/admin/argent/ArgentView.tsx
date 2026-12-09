@@ -548,7 +548,7 @@ function RevenueChartSection({
         {!erreur && isLoading && cleaned.length === 0 && <ChartSkeleton />}
         {!erreur && !isLoading && !hasData && (
           <div className="text-center py-10 text-[13px] text-foreground/55">
-            Pas encore de revenu enregistré. Le premier paiement Premium fera
+            Pas encore de revenu enregistré. Le premier paiement NFI+ fera
             décoller le graphe.
           </div>
         )}
@@ -688,7 +688,7 @@ function TransactionsSection({
             chargement={false}
             erreur={null}
             vide
-            texteVide="Aucune transaction pour le moment. Le premier paiement Premium va arriver."
+            texteVide="Aucune transaction pour le moment. Le premier paiement NFI+ va arriver."
           />
         </div>
       )}

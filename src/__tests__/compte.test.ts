@@ -64,7 +64,7 @@ describe('« Mon compte » : l’état de l’abonnement', () => {
       profil: null,
       maintenant: MAINTENANT,
     });
-    expect(etat).toMatchObject({ type: 'premium', formule: 'Formule annuelle', montant: `50${FINE}000${NB}FCFA`, jours: 106, bientotFini: false });
+    expect(etat).toMatchObject({ type: 'premium', formule: '1 an', montant: `50${FINE}000${NB}FCFA`, jours: 106, bientotFini: false });
     if (etat.type !== 'premium') throw new Error('Premium attendu');
     expect(etat.partRestante).toBeCloseTo(106 / 365, 2);
   });
@@ -76,7 +76,7 @@ describe('« Mon compte » : l’état de l’abonnement', () => {
       profil: { subscription_end: finDans(7), billing_cycle: 'monthly' },
       maintenant: MAINTENANT,
     });
-    expect(etat).toMatchObject({ type: 'premium', formule: 'Formule mensuelle', montant: null, jours: 7, bientotFini: true, partRestante: null });
+    expect(etat).toMatchObject({ type: 'premium', formule: '1 mois', montant: null, jours: 7, bientotFini: true, partRestante: null });
   });
 
   it('Premium accordé sans paiement : pas de montant affiché', () => {

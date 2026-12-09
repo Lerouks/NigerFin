@@ -127,7 +127,7 @@ const SECTIONS = EDITORIAL_ENTRIES.map((entry) => ({
 
 const CONTENT_TYPES = [
   { value: 'free', label: 'Gratuit', icon: Globe, color: 'text-green-600' },
-  { value: 'premium', label: 'Premium', icon: Lock, color: 'text-amber-600' },
+  { value: 'premium', label: 'NFI+', icon: Lock, color: 'text-amber-600' },
 ];
 
 // ─── Main Component ─────────────────────────────────────────────────────────

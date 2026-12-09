@@ -45,7 +45,7 @@ export async function GET() {
     .single();
 
   if (!profile || (profile.role !== 'premium' && profile.role !== 'admin')) {
-    return NextResponse.json({ error: 'Accès réservé aux abonnés premium' }, { status: 403 });
+    return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403 });
   }
 
   // Fetch market data

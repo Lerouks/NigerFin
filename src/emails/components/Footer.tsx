@@ -195,7 +195,7 @@ export function Footer({
                 lineHeight: lineHeights.normal,
               }}
             >
-              Cet e-mail vous est envoyé en tant qu’abonné Premium NFI Report.
+              Cet e-mail vous est envoyé en tant que membre NFI+.
             </Text>
             <Text
               style={{

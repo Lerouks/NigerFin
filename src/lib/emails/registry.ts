@@ -189,7 +189,7 @@ export const TRANSACTIONAL_REGISTRY: Record<TransactionalEmailKey, Transactional
   },
   admin_premium_granted: {
     key: 'admin_premium_granted',
-    label: 'Premium accordé (par un admin)',
+    label: 'NFI+ accordé (par un admin)',
     audience: 'client',
     layout: 'brand',
     triggerDescription: "Quand un admin active manuellement un abonnement.",
@@ -282,7 +282,7 @@ export const TRANSACTIONAL_REGISTRY: Record<TransactionalEmailKey, Transactional
     sampleArgs: {
       name: SAMPLE_NAME,
       email: SAMPLE_EMAIL,
-      subject: 'Question sur les tarifs Premium',
+      subject: 'Question sur les tarifs NFI+',
       message: "Bonjour, je souhaite savoir si l'abonnement annuel est facturable au nom de mon entreprise.",
     },
     render: (a) =>

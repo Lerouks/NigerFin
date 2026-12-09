@@ -90,7 +90,7 @@ interface Echec {
 
 const ACCESS_LEVELS = [
   { value: 'free', label: 'Gratuit', color: 'bg-emerald-100 text-emerald-700' },
-  { value: 'premium', label: 'Premium', color: 'bg-blue-100 text-blue-700' },
+  { value: 'premium', label: 'NFI+', color: 'bg-blue-100 text-blue-700' },
 ];
 
 const ICONS = [

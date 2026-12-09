@@ -132,7 +132,7 @@ export function UsersTab({ onStatsRefresh }: UsersTabProps) {
         >
           <option value="">Tous les rôles</option>
           <option value="reader">Lecteur</option>
-          <option value="premium">Premium</option>
+          <option value="premium">NFI+</option>
           <option value="admin">Admin</option>
         </select>
       </div>
@@ -234,7 +234,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
     }
   };
 
-  const statusLabel = isActive ? 'Premium actif' : user.subscription_status === 'expired' ? 'Expiré' : 'Lecteur gratuit';
+  const statusLabel = isActive ? 'NFI+ actif' : user.subscription_status === 'expired' ? 'Expiré' : 'Lecteur gratuit';
   const statusColor = isActive ? 'text-emerald-600' : user.subscription_status === 'expired' ? 'text-amber-600' : 'text-gray-500';
   const statusBg = isActive ? 'bg-emerald-50' : user.subscription_status === 'expired' ? 'bg-amber-50' : 'bg-gray-50';
 
@@ -258,7 +258,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
             user.role === 'admin' ? 'bg-red-100 text-red-700' :
             'bg-gray-100 text-gray-600'
           }`}>
-            {user.role === 'reader' ? 'Lecteur' : user.role === 'premium' ? 'Premium' : user.role === 'admin' ? 'Admin' : user.role}
+            {user.role === 'reader' ? 'Lecteur' : user.role === 'premium' ? 'NFI+' : user.role === 'admin' ? 'Admin' : user.role}
           </span>
         </td>
         <td className="px-4 py-3">
@@ -287,8 +287,8 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
               <div className="mb-4 flex items-center gap-2 bg-emerald-50 border border-emerald-200 text-emerald-700 px-4 py-2.5 rounded-lg text-[13px]">
                 <CheckCircle className="w-4 h-4" />
                 {actionSuccess === 'premium'
-                  ? 'Abonnement Premium activé avec succès. Email envoyé.'
-                  : 'Abonnement rétrogradé en Lecteur gratuit. Email envoyé.'}
+                  ? 'Accès NFI+ ouvert. Email envoyé.'
+                  : 'Accès NFI+ retiré, compte en lecture gratuite. Email envoyé.'}
               </div>
             )}
 
@@ -325,7 +325,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
                       className="text-[12px] border border-gray-200 rounded-sm px-2 py-1.5 bg-white"
                     >
                       <option value="reader">Lecteur</option>
-                      <option value="premium">Premium</option>
+                      <option value="premium">NFI+</option>
                       <option value="admin">Admin</option>
                     </select>
                   </div>
@@ -365,7 +365,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
                     <button className={`flex-1 text-[12px] px-3 py-2 rounded border transition-colors ${
                       isActive ? 'bg-amber-50 border-amber-300 text-amber-700 font-medium' : 'bg-white border-gray-200 text-gray-500 hover:border-amber-300'
                     }`} disabled>
-                      Premium
+                      NFI+
                     </button>
                   </div>
                 </div>
@@ -413,7 +413,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
                 <button onClick={handleActivate} disabled={processing || (showCustom && !customDays)}
                   className="w-full text-[13px] bg-[#111] text-white px-4 py-2.5 rounded-lg hover:bg-[#333] transition-colors disabled:opacity-50 flex items-center justify-center gap-2 font-medium">
                   {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <CheckCircle className="w-4 h-4" />}
-                  Confirmer et appliquer Premium
+                  Confirmer et ouvrir l’accès NFI+
                 </button>
 
                 {isActive && !showDowngradeConfirm && (
@@ -426,7 +426,7 @@ function UserRow({ user, expanded, processing, onToggle, onAction, deleteConfirm
                 {showDowngradeConfirm && (
                   <div className="bg-red-50 border border-red-200 rounded-lg p-3">
                     <p className="text-[12px] text-red-700 mb-2 font-medium">Confirmer la rétrogradation en Lecteur gratuit ?</p>
-                    <p className="text-[11px] text-red-600 mb-3">L&apos;utilisateur perdra immédiatement l&apos;accès premium et recevra un email de notification.</p>
+                    <p className="text-[11px] text-red-600 mb-3">L&apos;utilisateur perdra immédiatement l&apos;accès NFI+ et recevra un email de notification.</p>
                     <div className="flex gap-2">
                       <button onClick={() => setShowDowngradeConfirm(false)} className="flex-1 text-[12px] px-3 py-1.5 rounded-sm bg-white border border-gray-200 text-gray-600 hover:bg-gray-50">Annuler</button>
                       <button onClick={handleDeactivate} disabled={processing}

@@ -45,10 +45,10 @@ export function Header({
         : `Édition n°${numStr}`;
   const filetLabel =
     editionType === 'special'
-      ? 'Édition spéciale Premium'
+      ? 'Édition spéciale NFI+'
       : editionType === 'flash'
-        ? 'Flash exclusif Premium'
-        : 'Édition exclusive Premium';
+        ? 'Flash exclusif NFI+'
+        : 'Édition exclusive NFI+';
   const issueGiantLabel = `N°${numStr}`;
   return (
     <Section style={{ backgroundColor: colors.primary, padding: 0, margin: 0 }}>

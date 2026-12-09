@@ -46,13 +46,17 @@ export function joursRestants(finIso: string | null | undefined, maintenant: num
  */
 export { telephoneLisible } from '@/lib/telephone';
 
-/** « Formule annuelle » pour un cycle de facturation, « NFI+ » s'il est inconnu. */
+/**
+ * La durée achetée, dans les mots des pages NFI+ et de la carte de membre
+ * (« 1 mois », « 3 mois », « 1 an ») ; chaîne vide si le cycle est inconnu,
+ * pour ne pas répéter « NFI+ » sous le titre « NFI+ » de Mon compte.
+ */
 export function nomDeFormule(cycle: string | null | undefined): string {
   switch (cycle) {
-    case 'monthly': return 'Formule mensuelle';
-    case 'quarterly': return 'Formule trimestrielle';
-    case 'yearly': return 'Formule annuelle';
-    default: return 'NFI+';
+    case 'monthly': return '1 mois';
+    case 'quarterly': return '3 mois';
+    case 'yearly': return '1 an';
+    default: return '';
   }
 }
 

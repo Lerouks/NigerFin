@@ -7,12 +7,12 @@
  *
  * Règles de rédaction (Raouf, 22-23/11/2026) : phrases complètes, vouvoiement,
  * aucune promesse (ni délai de réponse, ni garantie, ni fonction qui n'existe
- * pas), NFI REPORT comme seul nom public, avantages Premium identiques à ceux de
- * la page des offres (PricingContent.tsx).
+ * pas), NFI REPORT comme seul nom public, avantages NFI+ identiques à ceux de
+ * la page NFI+ (src/components/nfi-plus/offre.ts).
  */
 
-const AVANTAGES_PREMIUM =
-  'tous les contenus Premium : les cours d’éducation financière, la newsletter complète, les simulateurs avancés et tous nos articles';
+const AVANTAGES_NFI_PLUS =
+  'tout NFI+ : les articles\u00a0réservés, la newsletter en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées';
 
 export const TEXTES = {
   welcome_signup: {
@@ -27,9 +27,9 @@ export const TEXTES = {
     simulateursTitre: 'Les simulateurs',
     simulateurs: 'Ils calculent vos emprunts et vos placements.',
     simulateursLien: 'Ouvrir les simulateurs',
-    premiumTitre: 'L’offre Premium',
-    premium: 'Elle donne accès à tout le Premium : les articles, la newsletter complète, les cours et les simulateurs avancés.',
-    premiumLien: 'Découvrir l’offre Premium',
+    premiumTitre: 'L’offre NFI+',
+    premium: 'Elle ouvre les articles\u00a0réservés, la newsletter en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées.',
+    premiumLien: 'Découvrir NFI+',
     bouton: 'Lire les derniers articles',
     salut: 'Bonne lecture,',
     raison: 'Vous recevez ce message parce que vous avez créé un compte sur nfireport.com.',
@@ -43,8 +43,8 @@ export const TEXTES = {
     articles: 'Nos derniers articles sont déjà en ligne, si vous voulez commencer tout de suite.',
     bouton: 'Lire les derniers articles',
     premiumTitre: 'La newsletter en intégralité',
-    premium: 'Les lecteurs Premium reçoivent la newsletter complète, et ont aussi accès à tous nos articles, simulateurs et cours Premium.',
-    premiumLien: 'Découvrir l’offre Premium',
+    premium: 'Les membres NFI+ reçoivent la newsletter en\u00a0entier, et ont aussi accès aux articles\u00a0réservés, aux simulateurs\u00a0avancés et aux leçons\u00a0réservées.',
+    premiumLien: 'Découvrir NFI+',
     raison: 'Vous recevez ce message parce que cette adresse vient d’être inscrite à la newsletter de NFI REPORT.',
     desabonner: 'Se désabonner de la newsletter',
   },
@@ -93,10 +93,10 @@ export const TEXTES = {
   },
   payment_rejection: {
     objet: 'Votre paiement n’a pas pu être validé',
-    apercu: 'Votre accès Premium n’a pas été activé.',
-    folio: 'Premium',
+    apercu: 'Votre accès NFI+ n’a pas été activé.',
+    folio: 'NFI+',
     titre: 'Paiement non validé',
-    echec: 'Nous n’avons pas pu valider votre paiement, et votre accès Premium n’a donc pas été activé.',
+    echec: 'Nous n’avons pas pu valider votre paiement, et votre accès NFI+ n’a donc pas été activé.',
     erreur: 'Si vous pensez qu’il s’agit d’une erreur, vous pouvez refaire une demande, ou répondre à ce message pour nous expliquer ce qui s’est passé.',
     bouton: 'Refaire une demande',
     raison: 'Vous recevez ce message parce qu’une demande de paiement a été faite depuis votre compte NFI REPORT.',
@@ -131,24 +131,24 @@ export const TEXTES = {
     raison: 'Vous recevez ce message parce que votre accès NFI+ a pris fin il y a trois jours.',
   },
   admin_premium_granted: {
-    objet: 'Votre accès Premium est ouvert',
+    objet: 'Votre accès NFI+ est ouvert',
     apercu: 'L’équipe de NFI REPORT vient de l’activer.',
-    folio: 'Premium',
-    titre: 'Votre accès Premium est ouvert',
-    active: 'L’équipe de NFI REPORT vient d’activer votre accès Premium.',
-    acces: `Vous avez maintenant accès à ${AVANTAGES_PREMIUM}.`,
+    folio: 'NFI+',
+    titre: 'Votre accès NFI+ est ouvert',
+    active: 'L’équipe de NFI REPORT vient d’activer votre accès NFI+.',
+    acces: `Vous avez maintenant accès à ${AVANTAGES_NFI_PLUS}.`,
     bouton: 'Accéder à mon compte',
-    raison: 'Vous recevez ce message parce qu’un accès Premium vient d’être ouvert sur votre compte.',
+    raison: 'Vous recevez ce message parce qu’un accès NFI+ vient d’être ouvert sur votre compte.',
   },
   admin_downgrade_to_free: {
     objet: 'Votre compte est passé en lecture gratuite',
-    apercu: 'Votre accès Premium a été retiré.',
+    apercu: 'Votre accès NFI+ a été retiré.',
     folio: 'Votre compte',
     titre: 'Votre compte est passé en lecture gratuite',
-    retire: 'Votre compte passe en lecture gratuite : votre accès Premium a été retiré.',
+    retire: 'Votre compte passe en lecture gratuite : votre accès NFI+ a été retiré.',
     effet: 'Le changement est immédiat. Vous gardez nos articles gratuits.',
-    retour: 'Vous pouvez retrouver l’accès Premium à tout moment depuis la page des offres.',
-    bouton: 'Voir les offres',
+    retour: 'Vous pouvez retrouver l’accès NFI+ à tout\u00a0moment depuis la page des tarifs.',
+    bouton: 'Voir les tarifs',
     raison: 'Vous recevez ce message parce que le statut de votre compte NFI REPORT a changé.',
   },
   password_changed: {

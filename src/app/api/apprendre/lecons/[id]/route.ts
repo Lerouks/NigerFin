@@ -40,7 +40,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     !!profil.subscription_end &&
     new Date(profil.subscription_end) > new Date();
   if (!admin && !abonne) {
-    return NextResponse.json({ error: 'Réservé aux abonnés Premium' }, { status: 403, headers: pasDeCache });
+    return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403, headers: pasDeCache });
   }
 
   const lecon = await getCorpsPremium(id);

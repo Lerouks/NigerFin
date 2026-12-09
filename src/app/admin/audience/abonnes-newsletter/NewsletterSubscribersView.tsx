@@ -52,7 +52,7 @@ const SOURCE_LABELS: Record<string, string> = {
   popup: 'Popup (legacy)',
   popup_scroll: 'Popup scroll',
   signup: 'Inscription',
-  premium_upgrade: 'Upgrade Premium',
+  premium_upgrade: 'Passage à NFI+',
   compte: 'Mon compte',
   backfill_user_profiles: 'Migration profil',
   admin: 'Manuel admin',

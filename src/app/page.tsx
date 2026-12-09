@@ -21,7 +21,7 @@ import type { Article } from '@/types';
 export const metadata: Metadata = {
   title: TITRE_DU_SITE,
   description:
-    "Magazine économique premium dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
+    "Magazine économique dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
   alternates: { canonical: '/' },
   // Bloc OG complet : dans Next, le openGraph d'une page remplace celui du
   // layout (pas de fusion profonde), il faut donc redonner l'image ici.
@@ -32,7 +32,7 @@ export const metadata: Metadata = {
     url: '/',
     title: TITRE_DU_SITE,
     description:
-      "Magazine économique premium dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
+      "Magazine économique dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
     images: [
       {
         url: '/og-image.png',
@@ -67,7 +67,7 @@ const LATEST_COUNT = 4; // 1 vedette + 3 secondaires dans « Dernières actualit
 /** « Économie · 17 avril 2026 » : la rubrique du menu qui range l'article, puis sa date. */
 function metaArticle(a: Article): string {
   const cle = rubriqueDuMenu(a.sections?.[0] ?? a.category);
-  return [a.isPremium ? 'Premium' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
+  return [a.isPremium ? 'NFI+' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
     .filter(Boolean)
     .join(' · ');
 }

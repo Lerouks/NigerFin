@@ -207,7 +207,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 onChange={(e) => setIssue((s) => ({ ...s, audience: e.target.value as NewsletterAudience }))}
                 className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
               >
-                <option value="premium">Premium uniquement</option>
+                <option value="premium">NFI+ uniquement</option>
                 <option value="free">Lecteurs gratuits</option>
                 <option value="all">Tous les abonnés</option>
               </select>
@@ -671,7 +671,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         </FormSection>
 
         {/* TOOLS PROMO */}
-        <FormSection title="Simulateurs Premium (promo, optionnel)">
+        <FormSection title="Simulateurs NFI+ (promo, optionnel)">
           <p className="text-xs text-foreground/55">Met en avant vos simulateurs/calculateurs financiers pour fidéliser et convertir.</p>
           <div className="grid gap-3 sm:grid-cols-2">
             <Field label="Eyebrow (petit titre or)">
@@ -679,7 +679,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 type="text"
                 value={content.toolsPromo?.eyebrow ?? ''}
                 onChange={(e) => patchContent({ toolsPromo: { ...(content.toolsPromo ?? { items: [] }), eyebrow: e.target.value } })}
-                placeholder="Vos simulateurs Premium"
+                placeholder="Vos simulateurs NFI+"
                 className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
               />
             </Field>

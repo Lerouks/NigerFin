@@ -83,7 +83,7 @@ export async function GET(
 
   // Le Premium est réservé aux abonnés : un compte gratuit n'ouvre plus aucun
   // article Premium (décision de Raouf, 01/12/2026).
-  return NextResponse.json({ error: 'Premium subscription required' }, { status: 403, headers: noCacheHeaders });
+  return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403, headers: noCacheHeaders });
 }
 
 // Sec H-1 : defense-en-profondeur. Meme si l'editeur admin (TipTap) sanitize

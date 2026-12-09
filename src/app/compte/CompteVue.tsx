@@ -2,6 +2,8 @@
 
 import { useEffect, useId, useState } from 'react';
 import Link from 'next/link';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { paragrapheFr } from '@/lib/typographie-fr';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { PhoneField, validatePhone } from '@/components/PhoneField';
 import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
@@ -85,7 +87,7 @@ export interface ActionsCompte {
 }
 
 const RUBRIQUES = [
-  { id: 'abonnement', court: 'Abonnement' },
+  { id: 'abonnement', court: 'Accès' },
   { id: 'factures', court: 'Factures' },
   { id: 'informations', court: 'Informations' },
   { id: 'securite', court: 'Sécurité' },
@@ -214,15 +216,15 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
         <p className="mt-1 text-[15px] text-[#5f636b]">
           {etat.ancienneFin
             ? <>Votre accès NFI+ a pris fin <span className="whitespace-nowrap">le {etat.ancienneFin}.</span></>
-            : 'Lecture sans abonnement'}
+            : 'Lecture gratuite'}
         </p>
-        {/* 14,5 px sous 360 px : à 320 px, « les simulateurs avancés et les cours. »
-            dépassait de 6 px la colonne (25/11/2026). */}
-        <p className="mt-4 text-[15px] max-[359px]:text-[14.5px] leading-[1.5] text-[#1a1a1a]">
-          NFI+ ouvre <span className="whitespace-nowrap">tous les articles,</span>{' '}
-          <span className="whitespace-nowrap">la newsletter en intégralité,</span>{' '}
-          <span className="whitespace-nowrap">les simulateurs avancés et les cours.</span>
-        </p>
+        {/* Les quatre avantages de la page NFI+ (offre.ts), dans les mêmes mots. Le régleur
+            des lignes évite à chaque largeur une ligne creuse ou une fin de ligne courte. */}
+        <ReglageLignes>
+          <p className="mt-4 text-[15px] max-[359px]:text-[14.5px] leading-[1.5] text-[#1a1a1a]">
+            {paragrapheFr('NFI+ ouvre les articles réservés, la newsletter en entier, les simulateurs avancés et les leçons réservées.')}
+          </p>
+        </ReglageLignes>
         <div className="mt-[18px] flex flex-wrap items-center gap-x-[18px] gap-y-3">
           <Link href="/plus/tarifs" className={BOUTON}>{etat.ancienneFin ? 'Reprendre NFI+' : 'Rejoindre NFI+'}</Link>
           <p className="text-[14px] text-[#5f636b]">Dès <span className="whitespace-nowrap">{montantFcfa(prixMensuel)}</span> pour un mois</p>
@@ -235,9 +237,12 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
   return (
     <>
       <p className="text-[28px] font-extrabold leading-[1.1] tracking-[-0.03em] text-[#111]">NFI+</p>
-      <p className="mt-1 text-[15px] text-[#5f636b]">
-        {etat.formule}{etat.montant && <>, <span className="whitespace-nowrap">{etat.montant}</span></>}
-      </p>
+      {(etat.formule || etat.montant) && (
+        <p className="mt-1 text-[15px] text-[#5f636b]">
+          {etat.formule}{etat.formule && etat.montant && ', '}
+          {etat.montant && <span className="whitespace-nowrap">{etat.montant}</span>}
+        </p>
+      )}
       {etat.fin && (
         <div className="mt-[18px] border-t border-[#ececee] pt-4">
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 text-[14px] min-[360px]:text-[15px]">
@@ -258,7 +263,7 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
       {etat.bientotFini ? (
         <>
           <p className="mt-3.5 text-[14px] leading-[1.5] text-[#5f636b]">
-            Renouvelez sans perdre aucun jour.
+            Prolongez-le sans perdre un seul jour.
           </p>
           <div className="mt-[18px]"><Link href="/plus/tarifs" className={BOUTON}>Prolonger mon accès</Link></div>
         </>
@@ -670,7 +675,7 @@ function FenetreSuppression({ supprimer, fermer, avecMotDePasse }: {
         <p className={`${TEXTE} mt-3`}>Effacés aussitôt{NB}:</p>
         <ul className={`${TEXTE} mt-1 list-disc pl-5`}>
           <li>votre profil et vos préférences{NB};</li>
-          <li>votre abonnement, même payé.</li>
+          <li>votre accès NFI+, même payé.</li>
         </ul>
         <p className={`${TEXTE} mt-1`}>Cette action est définitive.</p>
         <label htmlFor={champId} className="mb-1.5 mt-4 block text-[14px] text-[#3f4248]">
@@ -824,11 +829,11 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
         </nav>
 
         <main className="min-w-0">
-          <Fiche id="abonnement" titre="Abonnement">
+          <Fiche id="abonnement" titre="Accès">
             <BlocAbonnement etat={abonnement} prixMensuel={donnees.prixMensuel} />
           </Fiche>
 
-          <Fiche id="factures" titre="Factures" pied={<>Vos factures restent ici, même après <span className="whitespace-nowrap">la fin de votre accès.</span></>}>
+          <Fiche id="factures" titre="Factures" pied={<>Vos factures restent ici, même <span className="whitespace-nowrap">après la fin de votre accès.</span></>}>
             <ListeFactures factures={donnees.factures} />
           </Fiche>
 

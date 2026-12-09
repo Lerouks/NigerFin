@@ -148,7 +148,7 @@ export function OverviewTab({ overview, stats }: OverviewTabProps) {
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <KpiCard label="Nouveaux abonnés" value={overview ? overview.newPremiumThisMonth.toString() : '-'} sub="Ce mois" icon={UserPlus} color="text-emerald-600" bg="bg-emerald-50" />
           <KpiCard label="Abonnements expirés" value={overview ? overview.expiredThisMonth.toString() : '-'} sub="Ce mois" icon={UserMinus} color="text-red-600" bg="bg-red-50" />
-          <KpiCard label="Taux de conversion" value={overview ? `${overview.conversionRate}%` : '-'} sub="Inscription → Premium" icon={Repeat} color="text-amber-600" bg="bg-amber-50" />
+          <KpiCard label="Taux de conversion" value={overview ? `${overview.conversionRate}%` : '-'} sub="Inscription → NFI+" icon={Repeat} color="text-amber-600" bg="bg-amber-50" />
           <KpiCard label="Paiements en attente" value={stats.pendingPayments.toString()} icon={Clock} color="text-amber-600" bg="bg-amber-50" />
         </div>
       </div>
@@ -159,7 +159,7 @@ export function OverviewTab({ overview, stats }: OverviewTabProps) {
           <UserPlus className="w-4 h-4" /> Acquisition
         </h3>
         <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-          <KpiCard label="Total inscrits" value={overview ? overview.totalUsers.toString() : '-'} sub="Gratuits + Premium" icon={Users} color="text-blue-600" bg="bg-blue-50" />
+          <KpiCard label="Total inscrits" value={overview ? overview.totalUsers.toString() : '-'} sub="Gratuits + NFI+" icon={Users} color="text-blue-600" bg="bg-blue-50" />
           <KpiCard label="Nouveaux inscrits" value={overview ? overview.newUsersThisMonth.toString() : '-'} sub="Ce mois" variation={overview?.newUsersGrowthPercent} icon={UserPlus} color="text-emerald-600" bg="bg-emerald-50" />
           <KpiCard label="Utilisateurs bloqués" value={stats.blockedUsers.toString()} icon={Ban} color="text-red-600" bg="bg-red-50" />
         </div>

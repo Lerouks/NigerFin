@@ -83,7 +83,7 @@ export async function GET() {
       type: 'payment',
       initials: initialsFrom(displayName),
       label: displayName,
-      detail: 'a souscrit Premium',
+      detail: 'a rejoint NFI+',
       relativeTime: relativeTime(p.verified_at ?? p.created_at),
       highlight: `+${(p.amount ?? 0).toLocaleString('fr-FR')} FCFA`,
       occurredAt: p.verified_at ?? p.created_at,

@@ -693,7 +693,7 @@ interface RawArticle {
 
 function tierLabelFor(role: string): string {
   if (role === 'admin') return 'Admin';
-  if (role === 'premium') return 'Premium';
+  if (role === 'premium') return 'NFI+';
   return 'Free';
 }
 

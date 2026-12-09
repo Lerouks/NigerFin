@@ -318,7 +318,7 @@ function StatsRow({
       </div>
       <div className="rounded-2xl p-4 border border-[#8a8e95]/15 bg-linear-to-br from-[#8a8e95]/8 to-[#ff8c42]/4">
         <p className="text-[10px] tracking-widest uppercase text-[#8a8e95] font-semibold">
-          Premium MRR
+          MRR NFI+
         </p>
         <p className="font-extrabold text-[22px] leading-tight mt-2 tabular-nums">
           <AnimatedNumber value={mrr} />

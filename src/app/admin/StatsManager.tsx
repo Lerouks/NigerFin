@@ -101,7 +101,7 @@ export function StatsManager() {
       <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
         <KpiCard icon={<Users className="w-4 h-4" />} label="Inscrits total" value={data.users.total.toString()} color="text-blue-600" bg="bg-blue-50" />
         <KpiCard icon={<ArrowUpRight className="w-4 h-4" />} label="Nouveaux ce mois" value={data.users.newThisMonth.toString()} color="text-emerald-600" bg="bg-emerald-50" />
-        <KpiCard icon={<CreditCard className="w-4 h-4" />} label="Premium actifs" value={data.users.premiumActive.toString()} color="text-amber-600" bg="bg-amber-50" />
+        <KpiCard icon={<CreditCard className="w-4 h-4" />} label="Membres NFI+" value={data.users.premiumActive.toString()} color="text-amber-600" bg="bg-amber-50" />
         <KpiCard icon={<TrendingUp className="w-4 h-4" />} label="Conversion" value={`${data.users.conversionRate}%`} color="text-purple-600" bg="bg-purple-50" />
       </div>
 

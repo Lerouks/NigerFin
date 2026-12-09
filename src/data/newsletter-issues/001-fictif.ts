@@ -34,7 +34,7 @@ export const issue001Demo: NewsletterIssue = {
 
   editoNote: {
     eyebrow: 'Bonjour',
-    body: `<p style="margin:0 0 14px;"><strong>Vous êtes parmi nos tout premiers lecteurs Premium</strong> et c'est un honneur. Un immense merci pour votre confiance dès cette première édition. On va tout donner pour la mériter, semaine après semaine.</p>
+    body: `<p style="margin:0 0 14px;"><strong>Vous êtes parmi nos tout premiers membres NFI+</strong> et c'est un honneur. Un immense merci pour votre confiance dès cette première édition. On va tout donner pour la mériter, semaine après semaine.</p>
 <p style="margin:0 0 14px;">Quelques mots sur la citation ci-dessus. Schweitzer n'a pas dit "le meilleur moyen", il a dit <em>"le seul"</em>. Les mots ne convainquent personne. Ce qui transforme les autres, c'est ce qu'ils nous voient faire.</p>
 <p style="margin:0 0 14px;">Une équipe ne travaille avec rigueur que si elle voit ses dirigeants la pratiquer. Des enfants n'épargnent que s'ils voient leurs parents le faire. <strong>La cohérence entre ce que l'on dit et ce que l'on fait est la seule monnaie qui compte vraiment.</strong></p>
 <p style="margin:0;">Cette semaine, posons-nous la question pour chaque conseil donné : <em>est-ce que je l'applique moi-même ?</em> Bonne semaine de rigueur et de construction à tous.</p>`,
@@ -189,9 +189,9 @@ export const issue001Demo: NewsletterIssue = {
   },
 
   toolsPromo: {
-    eyebrow: 'Vos simulateurs Premium',
+    eyebrow: 'Vos simulateurs NFI+',
     title: 'Mettez vos analyses en chiffres',
-    caption: 'Trois simulateurs inclus dans votre abonnement Premium pour passer du décryptage à la décision.',
+    caption: 'Trois simulateurs inclus dans votre accès NFI+ pour passer du décryptage à la décision.',
     items: [
       {
         emoji: '💼',

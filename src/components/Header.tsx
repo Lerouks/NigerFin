@@ -158,7 +158,7 @@ export function Header() {
                 ) : (
                   <Link
                     href="/connexion"
-                    className="hidden sm:inline-flex items-center min-h-[44px] px-2 -mx-2 text-[14px] text-[#111] hover:text-black/60 transition-colors whitespace-nowrap"
+                    className="hidden min-[700px]:inline-flex items-center min-h-[44px] px-2 -mx-2 text-[14px] text-[#111] hover:text-black/60 transition-colors whitespace-nowrap"
                   >
                     Se connecter
                   </Link>
@@ -199,14 +199,17 @@ export function Header() {
                 )}
               </div>
 
-              {/* Bouton S'abonner : partout, sauf sous 360 px, où il toucherait le
-                  logo ; il reste alors en tête du menu, ligne « S'abonner ». */}
+              {/* Bouton NFI+ : partout, sauf sous 360 px, où il toucherait le logo ; il reste
+                  alors en tête du menu, ligne « Rejoindre NFI+ ». « Rejoindre » s'affiche de 440
+                  à 699 px et dès 880 px : ailleurs, il toucherait le logo centré (360 à 439 px)
+                  ou collerait « Se connecter » au logo (700 à 879 px, iPad Air compris), mesuré le 09/12/2026.
+                  « Se connecter » n'entre dans l'en-tête qu'à 700 px : à 640 px, il touchait le logo. */}
               {!isAuthLoading && !isSignedIn && (
                 <Link
                   href="/plus"
                   className="hidden min-[360px]:inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 bg-[#111] text-white text-[13px] sm:text-[14px] font-medium rounded-[4px] hover:bg-black transition-colors whitespace-nowrap border border-[#111]"
                 >
-                  S&apos;abonner
+                  <span className="hidden min-[440px]:inline min-[700px]:hidden min-[880px]:inline">Rejoindre&nbsp;</span>NFI+
                 </Link>
               )}
 
@@ -367,7 +370,7 @@ export function Header() {
               {!isAuthLoading && !isSignedIn && (
                 <Link
                   href="/connexion"
-                  className="sm:hidden flex items-center justify-between py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
+                  className="min-[700px]:hidden flex items-center justify-between py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                 >
@@ -382,7 +385,7 @@ export function Header() {
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                 >
-                  S&apos;abonner
+                  Rejoindre NFI+
                   <ChevronRight className="w-4 h-4 text-foreground/50" />
                 </Link>
               )}

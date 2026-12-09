@@ -36,7 +36,7 @@ const SECTIONS: SectionLink[] = [
     href: '/admin/newsletter',
     icon: Mail,
     title: 'Newsletter',
-    description: 'Éditions Premium, planification et envoi aux abonnés.',
+    description: 'Éditions de la newsletter, planification et envoi aux abonnés.',
   },
   {
     href: '/admin/contenu/flash',

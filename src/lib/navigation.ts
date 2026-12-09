@@ -234,7 +234,7 @@ export interface LienSousMenu {
   label: string;
   /** Une ligne d'explication, affichée sur ordinateur. */
   detail?: string;
-  /** Réservé aux abonnés Premium. */
+  /** Réservé aux membres NFI+. */
   premium?: boolean;
 }
 

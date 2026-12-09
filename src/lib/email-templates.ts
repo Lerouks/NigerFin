@@ -73,7 +73,7 @@ export function welcomeSignupEmail(name: string): { subject: string; html: strin
         + listeNumerotee([
           { titre: t.articlesTitre, texte: t.articles, lien: [t.articlesLien, `${SITE_URL}/articles`] },
           { titre: t.simulateursTitre, texte: t.simulateurs, lien: [t.simulateursLien, `${SITE_URL}/simulateurs`] },
-          { titre: t.premiumTitre, texte: t.premium, lien: [t.premiumLien, `${SITE_URL}/pricing`] },
+          { titre: t.premiumTitre, texte: t.premium, lien: [t.premiumLien, `${SITE_URL}/plus`] },
         ])
         + blanc(30) + bouton(t.bouton, `${SITE_URL}/articles`)
         + signature(t.salut),
@@ -150,7 +150,7 @@ export function adminDowngradeToFreeEmail(name: string): { subject: string; html
         + para(t.retire)
         + para(t.effet)
         + para(t.retour)
-        + blanc(28) + bouton(t.bouton, `${SITE_URL}/pricing`)
+        + blanc(28) + bouton(t.bouton, `${SITE_URL}/plus/tarifs`)
         + signature(),
         42,
       ),
@@ -179,7 +179,7 @@ export function newsletterWelcomeEmail(unsubscribeUrl?: string): { subject: stri
         + encart(
           `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${titreTypo(t.premiumTitre)}</p>`
           + para(t.premium, { taille: 15, hauteur: 24, marge: '8px 0 0' })
-          + lienFleche(t.premiumLien, `${SITE_URL}/pricing`, '12px 0 0'),
+          + lienFleche(t.premiumLien, `${SITE_URL}/plus`, '12px 0 0'),
         )
         + signature(),
         42,
@@ -361,7 +361,7 @@ export function paymentRejectionEmail(name: string, reason?: string): { subject:
         + para(t.echec)
         + motif
         + para(t.erreur, { marge: motif ? '22px 0 0' : '16px 0 0' })
-        + blanc(28) + bouton(t.bouton, `${SITE_URL}/pricing`)
+        + blanc(28) + bouton(t.bouton, `${SITE_URL}/plus/tarifs`)
         + signature(),
         42,
       ),

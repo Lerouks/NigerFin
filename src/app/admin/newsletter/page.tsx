@@ -19,7 +19,7 @@ export default async function NewsletterAdminPage() {
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">La newsletter</p>
             <h1 className="mt-1 text-2xl font-bold">Newsletter NFI Report</h1>
             <p className="mt-1 text-sm text-white/70">
-              Composez, prévisualisez et envoyez les éditions exclusives à vos abonnés Premium.
+              Composez, prévisualisez et envoyez les éditions de la newsletter à vos abonnés.
             </p>
           </div>
           <CreateDraftButton />

@@ -156,7 +156,7 @@ export function renderPremiumBriefingText(
 
   lines.push('-----------------');
   lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
-  lines.push('Cet e-mail vous est envoyé en tant qu’abonné Premium NFI Report.');
+  lines.push('Cet e-mail vous est envoyé en tant que membre NFI+.');
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

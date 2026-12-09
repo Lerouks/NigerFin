@@ -445,7 +445,7 @@ function NotificationsBody({
             {status === 'subscribed' ? 'Notifications actives' : 'Activer les notifications'}
           </p>
           <p className="text-[12px] text-foreground/55 mt-1 leading-relaxed">
-            Vous serez notifié quand un nouveau paiement Premium arrive, quand le site
+            Vous serez notifié quand un nouveau paiement NFI+ arrive, quand le site
             rencontre un problème, ou quand un commentaire attend votre modération.
           </p>
         </div>

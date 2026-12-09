@@ -24,8 +24,8 @@ jobs:
       NEXT_PUBLIC_IPAYMONEY_PUBLIC_KEY: ${{ secrets.ESSAI_IPAYMONEY_PUBLIC_KEY }}
       NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.ESSAI_POSTHOG_HOST }}
       NEXT_PUBLIC_SITE_URL: https://nfireport-essai.nfireport.workers.dev
-      # Clé volontairement fausse : aucune écriture possible pendant le pré-rendu.
-      SUPABASE_SERVICE_ROLE_KEY: essai-sans-cle
+      # Aucune clé de service ici : createServiceClient() rend null, comme dans la CI,
+      # et le pré-rendu ne peut ni lire ni écrire avec elle.
       NEXT_TELEMETRY_DISABLED: 1
       WRANGLER_SEND_METRICS: false
       NFI_CLOUDFLARE: 1

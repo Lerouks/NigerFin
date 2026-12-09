@@ -1,7 +1,9 @@
 name: Essai Cloudflare
 
-# Essai sans compte ni mise en ligne : construction du site pour Cloudflare,
-# taille du Worker, puis quelques pages servies par le moteur local de Cloudflare.
+# Copie d'essai du site chez Cloudflare. GitHub construit le site (gratuit pour un
+# dépôt public) avec les vraies valeurs publiques, mais sans la clé de service :
+# le pré-rendu écrirait sinon dans la base de production. La mise en ligne se fait
+# depuis le Mac, pour qu'aucune clé de Cloudflare ne soit confiée à GitHub.
 on:
   push:
     branches: [essai-cloudflare]
@@ -11,21 +13,22 @@ permissions:
   contents: read
 
 jobs:
-  essai:
+  construction:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    strategy:
-      fail-fast: false
-      matrix:
-        variante: [sentry-leger, sentry-leger-sans-enveloppe]
     env:
-      NEXT_PUBLIC_SUPABASE_URL: https://placeholder.supabase.co
-      NEXT_PUBLIC_SUPABASE_ANON_KEY: placeholder
-      NEXT_PUBLIC_SITE_URL: https://nfireport.com
+      NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.ESSAI_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.ESSAI_SUPABASE_ANON_KEY }}
+      NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${{ secrets.ESSAI_TURNSTILE_SITE_KEY }}
+      NEXT_PUBLIC_IPAYMONEY_ENV: ${{ secrets.ESSAI_IPAYMONEY_ENV }}
+      NEXT_PUBLIC_IPAYMONEY_PUBLIC_KEY: ${{ secrets.ESSAI_IPAYMONEY_PUBLIC_KEY }}
+      NEXT_PUBLIC_POSTHOG_HOST: ${{ secrets.ESSAI_POSTHOG_HOST }}
+      NEXT_PUBLIC_SITE_URL: https://nfireport-essai.nfireport.workers.dev
+      # Clé volontairement fausse : aucune écriture possible pendant le pré-rendu.
+      SUPABASE_SERVICE_ROLE_KEY: essai-sans-cle
       NEXT_TELEMETRY_DISABLED: 1
       WRANGLER_SEND_METRICS: false
       NFI_CLOUDFLARE: 1
-      NFI_SANS_ENVELOPPE: ${{ matrix.variante == 'sentry-leger-sans-enveloppe' && '1' || '0' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -35,24 +38,14 @@ jobs:
       - run: npm ci
       - name: Construction pour Cloudflare
         run: npx opennextjs-cloudflare build
-      - name: Tailles
-        if: always()
+      - name: Taille du Worker
         run: npx wrangler deploy --dry-run --outdir /tmp/essai-dist 2>&1 | grep -E "Total Upload|ERROR|Error" || true
-      - name: Qui appelle createRequire
-        if: always()
-        run: |
-          for f in .open-next/middleware/handler.mjs .open-next/server-functions/default/handler.mjs; do
-            echo "=== $f : $(grep -o 'createRequire' "$f" | wc -l) appels"
-            node -e "const s=require('fs').readFileSync('$f','utf8');let i=-1,n=0;while((i=s.indexOf('createRequire(',i+1))>=0&&n<8){n++;console.log('---',s.slice(Math.max(0,i-260),i+140).replace(/\s+/g,' '))}"
-          done
-      - name: Pages servies par le moteur local de Cloudflare
-        if: always()
-        run: |
-          node -e "const f=require('fs');const c=JSON.parse(f.readFileSync('wrangler.jsonc','utf8'));delete c.images;f.writeFileSync('wrangler.essai.jsonc',JSON.stringify(c,null,2))"
-          npx wrangler dev -c wrangler.essai.jsonc --port 8787 --ip 127.0.0.1 > /tmp/wrangler.log 2>&1 &
-          for i in $(seq 1 90); do curl -s -o /dev/null http://127.0.0.1:8787/ && break; sleep 2; done
-          for p in / /attente /confidentialite /mentions-legales /cgu /cookies /connexion /simulateurs /finance /api/health /robots.txt; do
-            for n in 1 2; do curl -s -o /tmp/page.html -w "$p essai$n %{http_code} %{size_download}o %{time_total}s\n" "http://127.0.0.1:8787$p"; done
-          done
-          echo "--- titre et début de la page d'attente"; curl -s http://127.0.0.1:8787/ | grep -o -E '<title>[^<]*</title>|<h1[^>]*>[^<]{0,80}' | head -3 || true
-          echo "--- journal du moteur"; grep -v -E "axisIndex|^\s*$|~~~~|10035 │|The original key|handler.mjs:10035" /tmp/wrangler.log | tail -60; echo "--- appels createRequire en erreur : $(grep -c createRequire /tmp/wrangler.log)"
+      - name: Paquet pour la mise en ligne depuis le Mac
+        uses: actions/upload-artifact@v4
+        with:
+          name: essai-open-next
+          path: |
+            .open-next
+            wrangler.jsonc
+          include-hidden-files: true
+          retention-days: 1

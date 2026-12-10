@@ -19,6 +19,7 @@ const PAGES = [
   { slug: 'mentions-legales', label: 'Mentions Légales', route: '/mentions-legales' },
   { slug: 'confidentialite', label: 'Confidentialité', route: '/confidentialite' },
   { slug: 'cgu', label: 'CGU', route: '/cgu' },
+  { slug: 'cgv', label: 'CGV', route: '/cgv' },
   { slug: 'cookies', label: 'Cookies', route: '/cookies' },
   { slug: 'publicite', label: 'Publicité', route: '/publicite' },
   { slug: 'about', label: 'À propos', route: '/about' },

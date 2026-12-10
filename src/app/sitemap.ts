@@ -59,6 +59,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/plus/tarifs',
     '/contact',
     '/cgu',
+    '/cgv',
     '/confidentialite',
     '/mentions-legales',
     '/cookies',

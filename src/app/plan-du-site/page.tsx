@@ -59,6 +59,7 @@ const sections = [
       { label: 'Mentions légales', href: '/mentions-legales' },
       { label: 'Politique de confidentialité', href: '/confidentialite' },
       { label: 'Conditions générales d\'utilisation', href: '/cgu' },
+      { label: 'Conditions générales de vente', href: '/cgv' },
       { label: 'Politique de cookies', href: '/cookies' },
     ],
   },

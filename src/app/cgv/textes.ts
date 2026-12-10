@@ -1,0 +1,58 @@
+// Conditions générales de vente de l’accès NFI+ (étape 6, écrites le 10/12/2026 à
+// partir des seules décisions de Raouf du 05/12 et du 07/12, et des textes déjà
+// publiés : mentions légales, CGU, questions des pages NFI+).
+//
+// Les sections vont aussi en base, par supabase/migrations/00039_conditions_de_vente.sql :
+// ces textes de secours doivent rester identiques à la migration (test
+// src/__tests__/conditions-de-vente.test.ts). L’introduction n’existe que dans le code.
+
+export const CGV_INTRO: string[] = [
+  "Les présentes conditions générales de vente régissent l’achat de l’accès NFI+ sur le site nfireport.com\u00a0: votre paiement vaut acceptation de ces conditions.",
+];
+
+export const CGV_SECTIONS: { heading: string; text: string }[] = [
+  {
+    heading: "Vendeur",
+    text: "Le vendeur est NFI\u00a0Group\u00a0SARL, la société qui édite NFI Report.\n\nRCCM\u00a0: NE-NIM-01-2026-B12-00204\nNIF\u00a0: 164936/R\nSiège social\u00a0: Quartier\u00a0Plateau\n8001\u00a0Niamey, Niger\nE-mail\u00a0: contact@nfireport.com",
+  },
+  {
+    heading: "L’accès NFI+",
+    text: "Acheté depuis un compte NFI Report, l’accès NFI+ ouvre pendant sa durée les contenus réservés aux membres\u00a0: les articles réservés, la newsletter en entier, les simulateurs avancés avec leurs PDF et les leçons réservées.",
+  },
+  {
+    heading: "Durées et prix",
+    text: "L’accès NFI+ s’achète pour 1\u00a0mois, 3\u00a0mois ou 1\u00a0an. Les prix, en francs\u00a0CFA, figurent sur la page Tarifs et sur la page de paiement.",
+  },
+  {
+    heading: "Paiement",
+    text: "Vous payez en une\u00a0seule\u00a0fois, par Mobile\u00a0Money ou carte\u00a0bancaire, sur la page sécurisée d’iPayMoney\u00a0: NFI Report ne conserve donc aucune donnée bancaire.",
+  },
+  {
+    heading: "Ouverture de l’accès",
+    text: "Votre accès NFI+ s’ouvre dès la confirmation du paiement\u00a0: un mail vous l’annonce, avec sa date de fin.\n\nVous recevez ensuite votre facture certifiée par mail, et elle reste dans votre compte.",
+  },
+  {
+    heading: "Fin de l’accès",
+    text: "L’accès NFI+ ne se renouvelle pas automatiquement\u00a0: vous payez une fois pour la durée choisie, et rien n’est prélevé ensuite.\n\nAvant sa date de fin, un mail vous propose de le prolonger\u00a0: si vous le faites, la nouvelle durée s’ajoute aux jours qu’il vous reste\u202f; sinon, l’accès s’arrête à cette date.",
+  },
+  {
+    heading: "Panne du site",
+    text: "Si le site reste en panne plus de 24\u00a0heures, les jours perdus s’ajoutent d’office à votre accès NFI+.",
+  },
+  {
+    heading: "Annulation et remboursements",
+    text: "En payant, vous demandez l’ouverture immédiate de votre accès NFI+\u202f; une\u00a0fois\u00a0ouvert, il ne peut plus être\u00a0annulé, sauf\u00a0dans les cas suivants.\n\nSi vous avez payé deux fois par erreur, vous choisissez entre garder le second paiement, qui prolonge votre accès, et vous le faire rembourser.\n\nSi votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.\n\nAu-delà de 3\u00a0jours de panne, vous pouvez vous faire rembourser les jours perdus.\n\nPour être remboursé, écrivez à contact@nfireport.com\u00a0: vous recevez la somme par Mobile\u00a0Money sous 7\u00a0jours.",
+  },
+  {
+    heading: "Données personnelles",
+    text: "Le traitement de vos données personnelles suit la politique de confidentialité du site.",
+  },
+  {
+    heading: "Modification des conditions",
+    text: "NFI Report peut modifier les présentes conditions à tout moment\u00a0: la version publiée sur le site fait foi.",
+  },
+  {
+    heading: "Droit applicable et litiges",
+    text: "Les présentes conditions sont régies par le droit de la République du\u00a0Niger.\n\nEn cas de litige, les parties recherchent d’abord une solution amiable\u202f; à défaut d’accord, le litige relève des tribunaux compétents de\u00a0Niamey, au Niger.",
+  },
+];

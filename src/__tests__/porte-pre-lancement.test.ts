@@ -21,7 +21,7 @@ describe('porte du pré-lancement, visiteur non admin', () => {
 
   it('laisse lire la page d’attente, les pages légales, la connexion et le désabonnement', () => {
     for (const chemin of [
-      PAGE_ATTENTE, '/mentions-legales', '/confidentialite', '/cgu', '/cookies', '/connexion',
+      PAGE_ATTENTE, '/mentions-legales', '/confidentialite', '/cgu', '/cgv', '/cookies', '/connexion',
       '/connexion/nouveau-mot-de-passe', '/auth/confirm', '/newsletter/desabonnement',
     ]) {
       expect(visiteur(chemin), chemin).toBe('passer');

@@ -366,7 +366,8 @@ export function PaymentContent() {
 
       <div className="mx-auto max-w-[30rem] text-center">
         <h1 className="text-[clamp(1.5rem,8vw,1.75rem)] font-bold leading-[1.12] tracking-[-0.02em] text-[#111] sm:text-[2.5rem]">
-          <DeuxTons haut="Une dernière étape," bas="et tout s’ouvre." />
+          {/* Un membre qui prolonge a déjà tout d’ouvert (texte validé par Raouf le 10/12/2026). */}
+          <DeuxTons haut="Une dernière étape," bas={prolonge ? 'et votre accès continue.' : 'et tout s’ouvre.'} />
         </h1>
 
         {/* La carte de membre, au cadre du téléphone des pages NFI+. */}
@@ -654,7 +655,7 @@ export function PaymentContent() {
             </span>
             <span className="block [text-wrap:balance]">
               {phrase2.slice(0, coupe)}
-              <Link href="/cgu" className="underline underline-offset-2">
+              <Link href="/cgv" className="underline underline-offset-2">
                 {phrase2.slice(coupe, -1)}
               </Link>
               .

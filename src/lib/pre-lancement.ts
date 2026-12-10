@@ -27,7 +27,7 @@ export const PAGE_ATTENTE = '/attente';
 export const PRE_LANCEMENT_PAR_DEFAUT = true;
 
 /** Pages qu'un visiteur peut lire pendant le pré-lancement (sans le menu du site). */
-const PAGES_OUVERTES = ['/mentions-legales', '/confidentialite', '/cgu', '/cookies'];
+const PAGES_OUVERTES = ['/mentions-legales', '/confidentialite', '/cgu', '/cgv', '/cookies'];
 
 /** Pages ouvertes avec leurs sous-pages : la connexion de l'admin et le désabonnement. */
 const SECTIONS_OUVERTES = ['/connexion', '/newsletter/desabonnement', '/auth'];

@@ -231,6 +231,9 @@ export function Footer() {
                 <Link href="/cgu" className="hover:text-white/85 transition-colors">
                   CGU
                 </Link>
+                <Link href="/cgv" className="hover:text-white/85 transition-colors">
+                  CGV
+                </Link>
                 <Link href="/plan-du-site" className="hover:text-white/85 transition-colors">
                   Plan du site
                 </Link>

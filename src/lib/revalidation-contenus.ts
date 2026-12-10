@@ -19,6 +19,7 @@ export const PAGES_LEGALES = [
   '/mentions-legales',
   '/confidentialite',
   '/cgu',
+  '/cgv',
   '/cookies',
   '/about',
   '/publicite',

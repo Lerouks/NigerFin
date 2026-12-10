@@ -88,6 +88,6 @@ describe('changer d’avis', () => {
       '<button type="button">Choix des cookies</button>',
     );
     const pied = texte(renderToStaticMarkup(<Footer />));
-    expect(pied).toContain('Confidentialité Cookies Choix des cookies CGU Plan du site');
+    expect(pied).toContain('Confidentialité Cookies Choix des cookies CGU CGV Plan du site');
   });
 });

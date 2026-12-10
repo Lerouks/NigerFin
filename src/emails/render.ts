@@ -4,6 +4,7 @@ import { PremiumBriefing, type PremiumBriefingProps } from './PremiumBriefing';
 import type { NewsletterIssue } from './types';
 import { getLiveMarketRows, getMarketSourceLine } from '@/lib/newsletter/market-sync';
 import { formatPct } from './components/MarketTable';
+import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 
 /**
  * Rend la newsletter en HTML.
@@ -45,7 +46,7 @@ async function maybeSyncMarketRows(issue: NewsletterIssue): Promise<NewsletterIs
  * et pour les clients sans support HTML (lecteurs d'écran, watch, etc.).
  *
  * Pour un abonné gratuit, le texte est coupé au même endroit que le HTML :
- * l'intro, la première analyse, puis l'invitation à passer Premium. Avant le
+ * l'intro, la première analyse, puis l'invitation à rejoindre NFI+. Avant le
  * 07/12/2026, la version texte envoyait toute l'édition aux abonnés gratuits.
  */
 export function renderPremiumBriefingText(
@@ -80,8 +81,8 @@ export function renderPremiumBriefingText(
     }
     lines.push('');
     lines.push('-----------------');
-    lines.push('La suite est réservée aux abonnés Premium.');
-    lines.push(`Devenir Premium : ${siteUrl}/pricing?ref=newsletter_paywall`);
+    lines.push('La suite de cette newsletter est réservée aux membres NFI+.');
+    lines.push(`Rejoindre NFI+, dès ${prixFr(PRIX_UN_MOIS)} pour un mois : ${siteUrl}/plus/tarifs?ref=newsletter_paywall`);
     lines.push('');
     lines.push('-----------------');
     lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);

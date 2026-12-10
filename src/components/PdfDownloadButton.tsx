@@ -6,6 +6,7 @@ import { Download, Lock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
+import { souder } from '@/lib/soudure-lignes';
 import type { PdfExportOptions } from '@/hooks/usePdfExport';
 import { usePdfExport } from '@/hooks/usePdfExport';
 
@@ -44,7 +45,7 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
 
     try {
       const o = typeof options === 'function' ? options() : options;
-      // Verification Premium + generation reference stable + persistance DB
+      // Vérification de l'accès NFI+, référence stable du PDF, copie en base
       const res = await fetch('/api/tools/pdf-create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -63,7 +64,7 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
         return;
       }
       if (res.status === 403) {
-        setError('Abonnement Premium requis.');
+        setError('Le PDF est réservé aux membres NFI+.');
         return;
       }
       if (!res.ok) {
@@ -94,9 +95,12 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
     }
   };
 
+  // Le message s'affichait seulement au survol de la souris : invisible sur
+  // téléphone. Il est désormais écrit sous le bouton, sur tous les écrans,
+  // avec le lien du mur NFI+ (accord de Raouf du 10/12/2026).
   if (!isPremium) {
     return (
-      <div className="relative group inline-block w-full">
+      <div className="w-full">
         <button
           disabled
           className="w-full flex items-center justify-center gap-2 px-6 py-3 rounded-lg bg-gray-100 text-gray-500 cursor-not-allowed text-[14px] border border-black/4"
@@ -104,12 +108,16 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
           <Lock className="w-4 h-4" />
           Télécharger en PDF
         </button>
-        <div className="invisible group-hover:visible absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 bg-[#111] text-white text-[12px] rounded-lg px-4 py-3 text-center z-10 shadow-lg">
-          <p className="mb-2">Fonctionnalité réservée aux abonnés Premium</p>
-          <Link href="/pricing" className="text-white/70 underline hover:text-white transition-colors">
-            Voir les abonnements
+        <p className="mt-2 text-center text-[13px] leading-normal text-gray-500">
+          {souder('Le PDF est réservé aux membres NFI+.')}
+        </p>
+        <div className="text-center">
+          <Link
+            href="/plus/tarifs"
+            className="inline-flex min-h-[44px] items-center text-[13px] font-semibold text-[#111] underline underline-offset-4"
+          >
+            Rejoindre NFI+
           </Link>
-          <div className="absolute top-full left-1/2 -translate-x-1/2 w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-transparent border-t-[#111]" />
         </div>
       </div>
     );

@@ -26,8 +26,8 @@ export interface PremiumBriefingProps {
   /**
    * Audience pour ce rendu spécifique :
    *  - 'premium' (défaut) : tout le contenu visible
-   *  - 'free'             : email coupé après l'intro + 1er headline + paywall
-   *                         CTA Premium, reste des blocs supprimé
+   *  - 'free'             : email coupé après l'intro + 1er headline + mur
+   *                         NFI+, reste des blocs supprimé
    */
   audience?: 'premium' | 'free';
 }
@@ -230,10 +230,10 @@ export function PremiumBriefing({
 
           <IntroBlock issue={issue} />
 
-          {/* Pour les abonnés Gratuits : on garde uniquement le 1er headline
-              (la promesse principale de l'édition) puis le paywall.
+          {/* Pour les abonnés gratuits : on garde uniquement le 1er headline
+              (la promesse principale de l'édition) puis le mur NFI+.
               Les autres blocs (marché, KPI, digest, radar, etc.) sont réservés
-              Premium. */}
+              aux membres NFI+. */}
           {isFree ? (
             <>
               {headlines[0] ? (
@@ -243,7 +243,7 @@ export function PremiumBriefing({
                   dropCap
                 />
               ) : null}
-              <PremiumPaywall upgradeUrl={`${siteUrl}/pricing?ref=newsletter_paywall`} />
+              <PremiumPaywall upgradeUrl={`${siteUrl}/plus/tarifs?ref=newsletter_paywall`} />
             </>
           ) : (
             <>

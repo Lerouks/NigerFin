@@ -59,7 +59,9 @@ describe('PremiumBriefing render', () => {
     const [premiere, seconde] = issue001Demo.headlines;
     expect(premiere).toBeDefined();
     expect(gratuit).toContain(premiere!.title.replace(/<[^>]+>/g, '').trim().slice(0, 20));
-    expect(gratuit).toContain(`${SITE_URL}/pricing?ref=newsletter_paywall`);
+    expect(gratuit).toContain(`${SITE_URL}/plus/tarifs?ref=newsletter_paywall`);
+    expect(gratuit).toContain('La suite de cette newsletter est réservée aux membres NFI+.');
+    expect(gratuit).not.toMatch(/premium/i);
     expect(gratuit).not.toContain('TABLEAU DE BORD');
     expect(gratuit).not.toContain('BRVM Composite');
     if (seconde) expect(gratuit).not.toContain('ANALYSE 2');

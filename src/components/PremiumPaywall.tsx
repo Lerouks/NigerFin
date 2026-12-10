@@ -8,7 +8,7 @@ import { typographieFr } from '@/lib/typographie-fr';
 import { Coche, DeuxTons, Iphone, Phrases } from '@/components/nfi-plus/elements';
 import { OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 
-/** Le fond sur lequel le mur est posé : la carte blanche d'un article, le gris d'une leçon. */
+/** Le fond sur lequel le mur est posé : la carte blanche d'un article, le gris d'une leçon ou d'un simulateur. */
 type Fond = 'blanc' | 'gris';
 
 // Dégradés vers la couleur du fond à opacité nulle : « transparent » passe par
@@ -21,13 +21,15 @@ const FONDU: Record<Fond, string> = {
 const MESSAGE = {
   article: 'La suite de cet article est réservée aux membres NFI+.',
   lecon: 'La suite de cette leçon est réservée aux membres NFI+.',
+  simulateur: 'Ce simulateur est réservé aux membres NFI+.',
 };
 
 /**
  * Le mur des contenus réservés, version M2 « poussé plus loin » choisie par
  * Raouf le 07/12/2026 : la signature en deux tons, le message, le bouton avant
  * le téléphone (visible sans défiler), puis un article réservé à l'écran et ce
- * qu'ouvre NFI+.
+ * qu'ouvre NFI+. Depuis le 10/12/2026 (accord de Raouf), il ferme aussi les
+ * trois simulateurs avancés, à la place de l'ancien encadré « Premium ».
  *
  * Depuis le 01/12/2026 (décision de Raouf), un compte gratuit n'ouvre plus de
  * contenu réservé : le mur propose NFI+, et la connexion à qui est déjà membre.

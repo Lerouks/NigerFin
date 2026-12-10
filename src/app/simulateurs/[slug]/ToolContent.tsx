@@ -2,11 +2,12 @@
 
 import dynamic from 'next/dynamic';
 import Link from 'next/link';
-import { ArrowLeft, Lock, Loader2 } from 'lucide-react';
+import { ArrowLeft, Loader2 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import { AvertissementSimulateur } from '@/components/AvertissementSimulateur';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { PremiumPaywall } from '@/components/PremiumPaywall';
 
 const Spinner = () => <div className="flex justify-center py-20"><Loader2 className="w-6 h-6 animate-spin text-gray-400" /></div>;
 
@@ -52,7 +53,7 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
                 {/* Titre en gros caractères : typographie seule, sans les longs blocs
                     soudés de paragrapheFr, qui débordaient de l'écran sur iPhone SE. */}
                 <h1 className="text-[26px] leading-tight sm:text-3xl font-bold">{typographieFr(title)}</h1>
-                {isPremium && <span className="text-[12px] font-medium bg-white/10 text-white/70 px-2.5 py-1 rounded-full">Premium</span>}
+                {isPremium && <span className="text-[12px] font-medium bg-white/10 text-white/70 px-2.5 py-1 rounded-full">NFI+</span>}
               </div>
               {/* Le régleur des lignes évite une fin de ligne creuse ou un début de phrase abandonné à 320 px. */}
               <ReglageLignes>
@@ -66,21 +67,10 @@ export function ToolContent({ slug, title, description, isPremium }: ToolContent
       <section className="py-10 md:py-14">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           {needsGate ? (
-            <div className="max-w-4xl text-center py-20 bg-white border border-black/6 rounded-xl">
-              <Lock className="w-12 h-12 text-gray-300 mx-auto mb-4" />
-              <h2 className="text-2xl font-bold mb-3">Simulateur Premium</h2>
-              <p className="text-gray-600 mb-8 max-w-md mx-auto">
-                {isSignedIn
-                  ? 'Débloquez les simulateurs Premium avec l\'abonnement Premium.'
-                  : 'Connectez-vous et abonnez-vous pour accéder à ce simulateur professionnel.'}
-              </p>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center">
-                {!isSignedIn && (
-                  <Link href="/connexion" className="bg-[#111] text-white px-8 py-3 rounded-lg hover:bg-[#333] transition-colors text-[14px]">Se connecter</Link>
-                )}
-                <Link href="/pricing" className="bg-[#111] text-white px-8 py-3 rounded-lg hover:bg-[#333] transition-colors text-[14px]">Voir les abonnements</Link>
-              </div>
-            </div>
+            /* Le mur NFI+ des articles et des leçons (accord de Raouf du 10/12/2026),
+               à la place de l'ancien encadré « Simulateur Premium ». Rien d'autre ne
+               change ici : ni les calculs, ni les chiffres, ni les textes. */
+            <PremiumPaywall contenu="simulateur" fond="gris" fondu={false} />
           ) : ToolComponent ? (
             <>
               <ToolComponent />

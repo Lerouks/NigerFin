@@ -49,7 +49,6 @@ export function Header({
       : editionType === 'flash'
         ? 'Flash exclusif NFI+'
         : 'Édition exclusive NFI+';
-  const issueGiantLabel = `N°${numStr}`;
   return (
     <Section style={{ backgroundColor: colors.primary, padding: 0, margin: 0 }}>
       {/* Bandeau du haut */}
@@ -89,7 +88,10 @@ export function Header({
         ) : null}
       </Row>
 
-      {/* Cover principale : numéro watermark + logo + Niger + wordmark + filet édition exclusive */}
+      {/* Cover principale : logo + Niger + wordmark + filet édition exclusive. Le grand
+          numéro « N°01 » en filigrane est retiré le 10/12/2026 : écrit sans retour à la
+          ligne en 220 px, il élargissait tout le mail à 535 px sur téléphone, et c'est
+          un tic visuel banni par Raouf. */}
       <table
         role="presentation"
         cellPadding={0}
@@ -107,25 +109,6 @@ export function Header({
               position: 'relative',
             }}
           >
-            {/* Watermark "N°01" or 8 % opacité, géant derrière */}
-            <div
-              aria-hidden="true"
-              style={{
-                color: colors.gold,
-                opacity: 0.08,
-                fontFamily: fonts.sans,
-                fontSize: '220px',
-                fontWeight: 900,
-                letterSpacing: '-14px',
-                lineHeight: 1,
-                margin: '0 0 -130px',
-                userSelect: 'none',
-                whiteSpace: 'nowrap',
-              }}
-            >
-              {issueGiantLabel}
-            </div>
-
             {/* Bloc cover central */}
             <table
               role="presentation"

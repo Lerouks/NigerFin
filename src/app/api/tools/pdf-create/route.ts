@@ -5,7 +5,7 @@ import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase'
 /**
  * POST /api/tools/pdf-create
  *
- * 1. Verifie que l'utilisateur est Premium / admin
+ * 1. Vérifie que l'utilisateur est membre NFI+ ou admin
  * 2. Genere une reference incrementale stable au format NFI-YYYY-NNNN
  *    (compteur par utilisateur, reset chaque annee civile)
  * 3. Persiste le snapshot (parametres + resultats) en DB pour audit
@@ -54,7 +54,7 @@ export async function POST(request: Request) {
     .single();
 
   if (!profile || (profile.role !== 'premium' && profile.role !== 'admin')) {
-    return NextResponse.json({ error: 'Abonnement Premium requis' }, { status: 403 });
+    return NextResponse.json({ error: 'Accès NFI+ requis' }, { status: 403 });
   }
 
   // Parse + validate body

@@ -75,7 +75,7 @@ export default function ContenuPage() {
           Contenu
         </h1>
         <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
-          La fabrique éditoriale de NFI Report. Articles, modération, newsletter Premium et tout ce qui s&apos;affiche sur le site public.
+          La fabrique éditoriale de NFI Report. Articles, modération, newsletter et tout ce qui s&apos;affiche sur le site public.
         </p>
       </header>
 

@@ -49,7 +49,7 @@ export function DamierThemes({ themes }: { themes: Theme[] }) {
               <IconeTheme nom={theme.icone} className="h-[26px] w-[26px] lg:h-[30px] lg:w-[30px] max-[359px]:h-6 max-[359px]:w-6 text-white/25" />
               <div className="text-white/45">
                 {titre}
-                <p className="mt-1.5 text-[12.5px] lg:text-[13px] max-[359px]:text-[12px] text-white/35">En préparation</p>
+                <p className="mt-1.5 text-[12.5px] lg:text-[13px] max-[359px]:text-[12px] text-white/50">En préparation</p>
               </div>
             </div>
           );
@@ -65,24 +65,16 @@ export function DamierThemes({ themes }: { themes: Theme[] }) {
         // Avec la barre de progression, le carré garde sa forme sur téléphone : marges resserrées.
         const enCours = luesIci > 0 && !toutLu;
         const marge = enCours ? 'mt-2 sm:mt-3 lg:mt-4 max-[359px]:mt-1.5' : 'mt-3 lg:mt-4';
-        const descriptionAccessible = [
-          typographieFr(theme.titre),
-          `${n} leçon${n > 1 ? 's' : ''}`,
-          `${cours.minutes} min`,
-          luesIci > 0 ? `${luesIci} lue${luesIci > 1 ? 's' : ''} sur ${n}` : null,
-          nouveau ? 'nouvelle leçon' : null,
-        ]
-          .filter(Boolean)
-          .join(', ');
+        // Le nom du lien est son texte visible (titre, nombre de leçons, action), plus la
+        // progression en texte caché : une étiquette à part ne reprenait pas « Commencer » (11/12/2026).
 
         return (
           <Link
             key={theme.id}
             href={cours.href}
-            aria-label={descriptionAccessible}
             className={`${forme} group bg-[#111] text-white transition-colors hover:bg-[#1d1d1d] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111]`}
           >
-            <span className="flex items-start justify-between gap-2" aria-hidden="true">
+            <span className="flex items-start justify-between gap-2">
               <IconeTheme nom={theme.icone} className="h-[26px] w-[26px] lg:h-[30px] lg:w-[30px] max-[359px]:h-6 max-[359px]:w-6" />
               {toutLu ? (
                 <span className="inline-flex items-center gap-1 text-[12px] leading-none text-white/70">
@@ -93,13 +85,14 @@ export function DamierThemes({ themes }: { themes: Theme[] }) {
                 <span className="text-[12px] font-semibold leading-none">Nouveau</span>
               ) : null}
             </span>
-            <span className="block" aria-hidden="true">
+            <span className="block">
               {titre}
               <span className={`${enCours ? 'mt-1.5 max-[359px]:mt-1' : 'mt-1.5'} block text-[12.5px] lg:text-[13px] max-[359px]:text-[12px] text-white/55 tabular-nums`}>
                 {n}&nbsp;leçon{n > 1 ? 's' : ''} · {cours.minutes}&nbsp;min
+                {luesIci > 0 ? <span className="sr-only">, {luesIci} lue{luesIci > 1 ? 's' : ''} sur {n}</span> : null}
               </span>
               {enCours && (
-                <span className={`${marge} grid gap-[3px]`} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
+                <span aria-hidden="true" className={`${marge} grid gap-[3px]`} style={{ gridTemplateColumns: `repeat(${n}, minmax(0, 1fr))` }}>
                   {cours.lecons.map((l) => (
                     <span key={l.id} className={`h-[3px] rounded-full ${lues.has(l.id) ? 'bg-white' : 'bg-white/16'}`} />
                   ))}

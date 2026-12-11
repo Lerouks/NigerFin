@@ -34,7 +34,7 @@ export function EnteteSection({
       {lien ? (
         <Link
           href={lien.href}
-          className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline"
+          className="-my-1 inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap py-1 text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline"
         >
           {lien.texte}
           <span aria-hidden="true">→</span>

@@ -26,7 +26,8 @@ const ADRESSE = String.raw`(?:https?:\/\/)?[\w.+-]+@[\w-]+(?:\.[\w-]+)+|(?:https
  * grands blancs dans la ligne justifiée d'avant à presque toutes les largeurs
  * de téléphone (mesuré le 07/12/2026). Sans soulignement : la justification
  * écarte ses chiffres, et le trait courait sous les blancs ; le lien se
- * reconnaît à sa couleur, plus foncée que le texte.
+ * reconnaît à sa couleur, plus foncée que le texte, et à sa graisse : la
+ * couleur seule ne suffisait pas aux règles d'accessibilité (11/12/2026).
  */
 const NUMERO = String.raw`\+\d{3}(?:[ \u00a0\u202f]\d{2}){4}`;
 const EST_NUMERO = new RegExp(`^${NUMERO}$`);
@@ -69,7 +70,7 @@ function miseEnForme(propre: string, cle: string) {
     if (rang % 2 === 0) return sansCesure(morceau, id);
     if (EST_NUMERO.test(morceau)) {
       return (
-        <a key={id} href={`tel:+${morceau.replace(/\D/g, '')}`} className="text-[#111] underline-offset-2 hover:underline">
+        <a key={id} href={`tel:+${morceau.replace(/\D/g, '')}`} className="font-medium text-[#111] underline-offset-2 hover:underline">
           {morceau}
         </a>
       );

@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ArticleCard } from '@/components/ArticleCard';
 import { CarteSiege, villeSurLaCarte } from '@/components/niger/CarteSiege';
 import { AutresEntreprises, type AutreEntreprise } from '@/components/niger/AutresEntreprises';
+import { Soudure } from '@/components/Soudure';
 import { enPhrases, paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import type { Article } from '@/types';
 
@@ -176,7 +177,7 @@ export function EnterpriseContent({
                     équilibrée sur ses lignes : sa dernière ligne n'est jamais courte. */}
                 {enPhrases(fiche.presentation).map((phrase, i) => (
                   <span key={i} className="block [text-wrap:balance]">
-                    {paragrapheFr(phrase)}
+                    <Soudure texte={paragrapheFr(phrase)} />
                   </span>
                 ))}
               </p>

@@ -220,7 +220,7 @@ function ConnexionContent() {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <label htmlFor="password" className="block text-sm font-medium whitespace-nowrap">Mot de passe</label>
-              <button type="button" onClick={() => { setForgotMode(true); setError(''); }} className="text-[13px] text-gray-500 hover:text-gold transition-colors">
+              <button type="button" onClick={() => { setForgotMode(true); setError(''); }} className="-my-1 py-1 text-[13px] text-gray-500 hover:text-gold transition-colors">
                 Mot de passe oublié&nbsp;?
               </button>
             </div>
@@ -238,7 +238,7 @@ function ConnexionContent() {
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
+                className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
                 aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
               >
                 {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

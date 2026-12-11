@@ -14,6 +14,7 @@ import { souder } from '@/lib/soudure-lignes';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { EtapeCode } from '@/components/compte/EtapeCode';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
+import { Soudure } from '@/components/Soudure';
 import { DeuxTons, MoyensDePaiement, Phrases } from '@/components/nfi-plus/elements';
 import { DUREES, dureeDe, prixFr, type Duree } from '@/components/nfi-plus/offre';
 import { isValidBillingCycle, type BillingCycle } from '@/config/pricing';
@@ -383,10 +384,10 @@ export function PaymentContent() {
               <span className="font-[family-name:var(--font-playfair)] text-[17px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</span>
               <span className="text-[17px] font-bold">NFI+</span>
             </div>
-            <div className="flex items-end justify-between gap-4">
-              <div>
+            <div className="flex items-end justify-between gap-4 max-[319px]:gap-2">
+              <div className="min-w-0">
                 <p className="text-[12px] text-white/55">Accès ouvert jusqu’au</p>
-                <p className="mt-1 whitespace-nowrap text-[20px] font-semibold min-[380px]:text-[22px]">{finFr}</p>
+                <p className="mt-1 whitespace-nowrap text-[20px] font-semibold max-[319px]:text-[17px] min-[380px]:text-[22px]">{finFr}</p>
               </div>
               <p className="whitespace-nowrap text-[15px] font-semibold text-white/70">{d.libelle}</p>
             </div>
@@ -578,8 +579,8 @@ export function PaymentContent() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
-                      aria-label={showPassword ? 'Masquer' : 'Afficher'}
+                      className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
+                      aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                     </button>
@@ -601,7 +602,7 @@ export function PaymentContent() {
                 {authMode === 'login' && (
                   <button
                     onClick={() => { setForgotMode(true); setAuthError(''); }}
-                    className="block w-full text-center text-[13px] text-gray-500 hover:text-gray-600 mt-3 transition-colors"
+                    className="block w-full text-center text-[13px] text-gray-500 hover:text-gray-600 mt-2 -mb-1 py-1 transition-colors"
                   >
                     Mot de passe oublié ?
                   </button>
@@ -621,7 +622,7 @@ export function PaymentContent() {
                     setAuthMode(authMode === 'login' ? 'signup' : 'login');
                     setAuthError('');
                   }}
-                  className="w-full text-center text-[14px] text-gray-500"
+                  className="-my-1 w-full py-1 text-center text-[14px] text-gray-500"
                 >
                   {authMode === 'login' ? (
                     <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer un compte</span></>
@@ -649,14 +650,14 @@ export function PaymentContent() {
                   onChange={(e) => { setAccepteAccesImmediat(e.target.checked); setPaymentError(''); }}
                   className="mr-2 inline-block h-[18px] w-[18px] align-[-4px] accent-[#111]"
                 />
-                {debut1}
+                <Soudure texte={debut1} />
               </span>
-              {fin1}
+              <Soudure texte={fin1} />
             </span>
             <span className="block [text-wrap:balance]">
-              {phrase2.slice(0, coupe)}
+              <Soudure texte={phrase2.slice(0, coupe)} />
               <Link href="/cgv" className="underline underline-offset-2">
-                {phrase2.slice(coupe, -1)}
+                <Soudure texte={phrase2.slice(coupe, -1)} />
               </Link>
               .
             </span>

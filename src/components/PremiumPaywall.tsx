@@ -56,8 +56,8 @@ export function PremiumPaywall({
     <div className="relative">
       {fondu && <div className={`pointer-events-none absolute inset-x-0 -top-32 h-32 ${FONDU[fond]}`} aria-hidden="true" />}
 
-      <div className="flex flex-col items-center px-2 pb-14 pt-8 text-center">
-        <p className="text-[1.625rem] font-bold leading-[1.12] tracking-[-0.02em] text-[#111] sm:text-[2.25rem]">
+      <div className="@container flex flex-col items-center px-2 pb-14 pt-8 text-center">
+        <p className="text-[length:min(1.625rem,calc(100cqi/10.4))] font-bold leading-[1.12] tracking-[-0.02em] text-[#111] sm:text-[length:min(2.25rem,calc(100cqi/10.4))]">
           <DeuxTons haut="La connaissance," bas="votre meilleur capital." />
         </p>
         <p className="mx-auto mt-4 max-w-md text-[16px] leading-[1.65] text-gray-600 sm:text-[17px]">

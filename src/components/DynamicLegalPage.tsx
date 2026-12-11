@@ -53,10 +53,12 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
       <div className="min-h-screen bg-background">
         {/* Fond clair, sans degrade decoratif : le noir est reserve aux chiffres. */}
         <section className="bg-background border-b border-black/8 py-14 md:py-16">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="@container max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* 26 px sous 360 px : « Conditions / générales d’utilisation » y tient en deux lignes, jamais un mot seul dessous. */}
             {/* Sur téléphone et iPad en hauteur, titres au centre (Raouf, 07/12/2026) ; le texte reste justifié. */}
-            <h1 className="text-center lg:text-left text-[26px] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
+            {/* Sous 300 px de colonne (texte agrandi sur téléphone), la taille suit la colonne : le plus long
+                groupe soudé, « générales d’utilisation », mesure 10,8 fois la taille du texte (11/12/2026). */}
+            <h1 className="text-center lg:text-left text-[length:min(26px,calc(100cqi/10.9))] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
               {titre(typographier(title), { derniers: true })}
             </h1>
           </div>

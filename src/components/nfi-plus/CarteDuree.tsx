@@ -21,7 +21,7 @@ export function CarteDuree({ d }: { d: Duree }) {
     >
       <p className={`text-[13px] font-semibold ${an ? 'text-gray-500' : 'hidden md:invisible md:block'}`}>Le plus avantageux</p>
       <p className="mt-3 text-[17px] font-semibold">{d.libelle}</p>
-      <p className="mt-3 whitespace-nowrap text-[clamp(1.75rem,15cqw,2.75rem)] font-bold leading-none tracking-[-0.02em]">{prixFr(d.prix)}</p>
+      <p className="mt-3 text-[clamp(1.75rem,15cqw,2.75rem)] font-bold leading-none tracking-[-0.02em]">{prixFr(d.prix)}</p>
       <p className={`mt-4 text-[14px] md:text-[13px] lg:text-[14px] ${an ? 'text-gray-500' : 'text-white/60'}`}>{souder(`Soit ${prixFr(d.mensuel)} par mois`)}</p>
       <p className={`mt-1 text-[14px] font-semibold md:text-[13px] lg:text-[14px] ${d.economie ? '' : 'hidden md:invisible md:block'}`}>
         {souder(`Vous économisez ${prixFr(d.economie)}`)}

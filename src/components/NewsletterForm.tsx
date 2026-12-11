@@ -181,7 +181,7 @@ export function NewsletterForm({
           <Turnstile onJeton={setJeton} tour={tour} action="newsletter-accueil" />
         </form>
       )}
-      <p className="text-[11px] text-white/20 mt-4">Gratuit. Désinscription à tout moment.</p>
+      <p className="text-[12px] text-white/55 mt-4">Gratuit. Désinscription à tout moment.</p>
     </div>
   );
 }

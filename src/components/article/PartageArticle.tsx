@@ -93,7 +93,7 @@ export function PartageArticle({ articleId, titre, url, connexion }: PartageArti
   return (
     <div
       id="reactions"
-      className="mt-6 flex scroll-mt-[calc(var(--header-height)+1rem)] items-center justify-between gap-2 border-t border-black/6 pt-6 min-[360px]:gap-3"
+      className="mt-6 flex flex-wrap scroll-mt-[calc(var(--header-height)+1rem)] items-center justify-between gap-2 border-t border-black/6 pt-6 min-[360px]:gap-3"
     >
       <div className="flex items-center gap-1.5 min-[360px]:gap-2">
         <span className="mr-1 hidden text-[14px] text-gray-500 min-[400px]:inline">Partager</span>

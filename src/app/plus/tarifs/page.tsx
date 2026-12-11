@@ -39,8 +39,20 @@ const COLONNES =
   'grid grid-cols-[1fr_3.25rem_3.25rem] items-center gap-1.5 px-3 py-4 min-[360px]:grid-cols-[1fr_3.75rem_3.75rem] min-[400px]:grid-cols-[1fr_4.5rem_4.5rem] min-[400px]:gap-2 min-[400px]:px-4 sm:grid-cols-[1fr_8rem_8rem] sm:px-5';
 
 function Case({ v }: { v: string | boolean }) {
-  if (v === true) return <Coche className="mx-auto text-white" />;
-  if (v === false) return <span className="mx-auto block h-px w-3 bg-white/30" aria-label="Non" />;
+  if (v === true)
+    return (
+      <>
+        <Coche className="mx-auto text-white" />
+        <span className="sr-only">Oui</span>
+      </>
+    );
+  if (v === false)
+    return (
+      <>
+        <span className="mx-auto block h-px w-3 bg-white/30" aria-hidden="true" />
+        <span className="sr-only">Non</span>
+      </>
+    );
   return <span className="text-[12px] font-medium leading-tight text-white sm:text-[14px]">{v}</span>;
 }
 
@@ -54,7 +66,7 @@ export default function TarifsPlus() {
     <main className="bg-[#111]">
       <BandeauMembre />
       <div className="mx-auto max-w-5xl px-5 pt-8 text-center">
-        <Link href="/plus" className="text-[14px] text-white/55 underline underline-offset-4">
+        <Link href="/plus" className="-my-1 inline-block py-1 text-[14px] text-white/55 underline underline-offset-4">
           Tout savoir sur NFI+
         </Link>
       </div>

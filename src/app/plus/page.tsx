@@ -95,7 +95,7 @@ export default function PagePlus() {
             <CarteDuree key={d.cycle} d={d} />
           ))}
         </div>
-        <Link href={TARIFS} className="mt-10 inline-block text-[15px] font-semibold text-white underline underline-offset-4">
+        <Link href={TARIFS} className="mt-10 inline-block py-px text-[15px] font-semibold text-white underline underline-offset-4">
           Comparer avec le compte gratuit
         </Link>
       </section>

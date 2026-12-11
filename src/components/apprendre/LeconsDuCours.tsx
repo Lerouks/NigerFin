@@ -153,7 +153,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                 <span
                   aria-hidden="true"
                   className={`text-[19px] leading-none tracking-[-0.03em] tabular-nums transition-colors sm:text-[24px] lg:text-[28px] ${
-                    estOuverte ? 'text-[#111]' : 'text-[#b8bcc2] group-hover:text-[#111]'
+                    estOuverte ? 'text-[#111]' : 'text-gray-500 group-hover:text-[#111]'
                   }`}
                 >
                   {String(l.numero).padStart(2, '0')}
@@ -165,7 +165,7 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                   <AjusteurLignes
                     comme="span"
                     data-lignes=""
-                    className="text-balance text-[17.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]"
+                    className="min-w-0 text-balance text-[17.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]"
                   >
                     {typographieFr(l.titre)}
                   </AjusteurLignes>

@@ -67,7 +67,7 @@ function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[]
         {actions.map((a) => {
           const societe = societeBrvm(a.symbole, a.nom);
           return (
-            <li key={a.symbole} className="grid grid-cols-[1fr_auto_5.5rem] items-baseline gap-x-3 py-2">
+            <li key={a.symbole} className="grid grid-cols-[1fr_auto_5.5rem] items-baseline gap-x-3 py-2 max-[299px]:gap-x-2">
               <span className="font-semibold text-[#111]">{a.symbole}</span>
               <span className="text-right tabular-nums text-[#111]">
                 {nombre(a.cloture, 0)}

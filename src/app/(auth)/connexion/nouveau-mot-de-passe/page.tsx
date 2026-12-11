@@ -157,7 +157,7 @@ export default function NouveauMotDePassePage() {
               <button
                 type="button"
                 onClick={() => setVisible(!visible)}
-                className="absolute right-4 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-600"
+                className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
                 aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
               >
                 {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -198,7 +198,7 @@ export default function NouveauMotDePassePage() {
         </form>
 
         <p className="mt-6 text-center text-[13px] text-gray-500">
-          <Link href="/connexion" className="hover:text-gold transition-colors">Revenir à la connexion</Link>
+          <Link href="/connexion" className="-my-[5px] inline-block py-[5px] hover:text-gold transition-colors">Revenir à la connexion</Link>
         </p>
       </div>
     </AuthLayout>

@@ -130,8 +130,8 @@ export function Header() {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link href="/" className="flex items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-160px)] lg:max-w-none" aria-label="NFI Report, accueil">
-              <span className="font-[family-name:var(--font-playfair)] text-[18px] min-[360px]:text-[20px] sm:text-[22px] md:text-[26px] tracking-[0.01em] font-bold truncate">
+            <Link href="/" className="flex min-h-11 items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-104px)] lg:max-w-none" aria-label="NFI Report, accueil">
+              <span className="font-[family-name:var(--font-playfair)] text-[16px] min-[260px]:text-[18px] min-[360px]:text-[20px] sm:text-[22px] md:text-[26px] tracking-[0.01em] font-bold truncate">
                 NFI&nbsp;REPORT
               </span>
             </Link>
@@ -361,7 +361,7 @@ export function Header() {
                   setMobileMenuOpen(false);
                   setSearchOpen(true);
                 }}
-                className="sm:hidden flex items-center justify-between w-full py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors text-left"
+                className="sm:hidden flex items-center justify-between w-full min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors text-left"
                 tabIndex={mobileMenuOpen ? 0 : -1}
               >
                 <span className="flex items-center gap-2"><Search className="w-4 h-4" /> Rechercher</span>
@@ -370,7 +370,7 @@ export function Header() {
               {!isAuthLoading && !isSignedIn && (
                 <Link
                   href="/connexion"
-                  className="min-[700px]:hidden flex items-center justify-between py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
+                  className="min-[700px]:hidden flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                 >
@@ -381,7 +381,7 @@ export function Header() {
               {!isAuthLoading && !isSignedIn && (
                 <Link
                   href="/plus"
-                  className="flex items-center justify-between py-2.5 px-3 text-[15px] font-semibold text-foreground bg-gold/15 hover:bg-gold/25 rounded-lg transition-colors"
+                  className="flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] font-semibold text-foreground bg-gold/15 hover:bg-gold/25 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                 >
@@ -392,7 +392,7 @@ export function Header() {
               {!isAuthLoading && isSignedIn && (
                 <Link
                   href="/compte"
-                  className="flex items-center justify-between py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
+                  className="flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}
                 >

@@ -55,8 +55,8 @@ function PlanCard({ title, badge, tools, isPremium = false, isSubscribed = false
         className={`px-6 pt-6 pb-5 ${isPremium ? 'border-b border-white/6' : 'border-b border-black/5'}`}
       >
         <span
-          className={`inline-block text-[10px] font-semibold tracking-[0.15em] uppercase mb-3 px-2.5 py-0.5 rounded-full ${
-            isPremium ? 'bg-[#8a8e95]/20 text-[#8a8e95]' : 'text-gray-500'
+          className={`inline-block text-[11px] font-semibold tracking-[0.15em] uppercase mb-3 px-2.5 py-0.5 rounded-full ${
+            isPremium ? 'bg-[#8a8e95]/20 text-[#a3a7ad]' : 'text-gray-500'
           }`}
         >
           {badge}
@@ -85,7 +85,7 @@ function PlanCard({ title, badge, tools, isPremium = false, isSubscribed = false
               >
                 <Icon className={`w-5 h-5 ${isPremium ? 'text-white/70' : 'text-gray-500'}`} />
               </div>
-              <div className="flex-1">
+              <div className="min-w-0 flex-1">
                 <p className={`text-[14px] ${isPremium ? 'text-white/90' : 'text-gray-700'}`}>
                   {paragrapheFr(tool.name)}
                 </p>

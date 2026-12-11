@@ -134,7 +134,7 @@ describe('texte justifié : adresses', () => {
     const html = renderToStaticMarkup(<>{texteJustifie('Siège à Niamey. Tél. +227 91 70 71 94. Le Site publie.')}</>);
     // Le numéro garde ses espaces : d'un seul tenant, il creusait la ligne justifiée d'avant.
     expect(html).toMatch(
-      /<a href="tel:\+22791707194" class="text-\[#111\] underline-offset-2 hover:underline">\+227[ \u00a0]91[ \u00a0]70[ \u00a0]71[ \u00a0]94<\/a>/,
+      /<a href="tel:\+22791707194" class="font-medium text-\[#111\] underline-offset-2 hover:underline">\+227[ \u00a0]91[ \u00a0]70[ \u00a0]71[ \u00a0]94<\/a>/,
     );
   });
 

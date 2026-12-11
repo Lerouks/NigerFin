@@ -202,18 +202,20 @@ export default async function HomePage() {
                   >
                     <Link
                       href={`/articles/${a.slug.current}`}
-                      className={'group flex items-start gap-4 py-4' + (idx === 0 ? ' pt-0' : '')}
+                      className={'group flex max-[319px]:block items-start gap-4 py-4' + (idx === 0 ? ' pt-0' : '')}
                     >
-                      <div className="relative w-24 min-[375px]:w-[120px] aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
+                      {/* Sous 320 px (texte agrandi), l'image passe au-dessus du titre : à côté, la colonne du titre
+                          ne laissait plus la place d'un mot comme « investissement » (11/12/2026). */}
+                      <div className="relative w-24 max-[319px]:w-full min-[375px]:w-[120px] aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
                         <Image
                           src={a.mainImage?.url || fallbackImageUrl}
                           alt={a.mainImage?.alt || a.title}
                           fill
-                          sizes="120px"
+                          sizes="(max-width: 319px) 100vw, 120px"
                           className="object-cover group-hover:scale-105 transition-transform duration-500"
                         />
                       </div>
-                      <div className="flex-1 min-w-0">
+                      <div className="flex-1 min-w-0 max-[319px]:mt-3">
                         <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(a)}</p>
                         <h3 className="text-[16px] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors line-clamp-3">
                           {paragrapheFr(a.title, 14)}

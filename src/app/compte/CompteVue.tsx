@@ -143,14 +143,14 @@ function Ligne({ etiquette, valeur, action }: { etiquette: string; valeur: React
     <div className="grid grid-cols-[1fr_auto] gap-x-3 border-t border-[#ececee] py-[11px] first:border-t-0 first:pt-0 lg:grid-cols-[170px_1fr_auto] lg:items-baseline lg:gap-x-4">
       <dt className="text-[13px] text-[#5f636b]">{etiquette}</dt>
       <dd className="col-start-1 mt-0.5 break-words text-[15px] font-medium text-[#111] lg:col-start-2 lg:row-start-1 lg:mt-0">{valeur}</dd>
-      {action && <div className="col-start-2 row-span-2 row-start-1 self-center lg:col-start-3 lg:row-span-1">{action}</div>}
+      {action && <dd className="col-start-2 row-span-2 row-start-1 self-center lg:col-start-3 lg:row-span-1">{action}</dd>}
     </div>
   );
 }
 
 /** « Non renseigné », accordé au nom de la ligne (une adresse, une profession : « Non renseignée »). */
 function NonRenseigne({ feminin = false }: { feminin?: boolean }) {
-  return <span className="font-normal text-[#8a8e95]">{feminin ? 'Non renseignée' : 'Non renseigné'}</span>;
+  return <span className="font-normal text-[#6b6f76]">{feminin ? 'Non renseignée' : 'Non renseigné'}</span>;
 }
 
 /**
@@ -310,7 +310,7 @@ function ListeFactures({ factures }: { factures: FactureDuCompte[] | null | unde
                   PDF
                 </a>
               ) : (
-                <span className="whitespace-nowrap text-[13px] text-[#8a8e95]">PDF à venir</span>
+                <span className="whitespace-nowrap text-[13px] text-[#6b6f76]">PDF à venir</span>
               )}
             </div>
           </li>
@@ -788,7 +788,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
         <div className="mx-auto max-w-[1200px] px-5 pb-[30px] pt-[26px] lg:px-8 lg:pb-[46px] lg:pt-11">
           <p className="text-[13px] font-semibold text-[#a9adb4]">Mon compte</p>
           <h1 className="mt-2.5 break-words text-[30px] font-extrabold leading-[1.08] tracking-[-0.035em] lg:text-[44px]">
-            {donnees.salutation} <span data-deux-tons className="whitespace-nowrap text-[#7d8189]">voici votre{NB}compte.</span>
+            {donnees.salutation} <span data-deux-tons className="whitespace-nowrap max-[319px]:whitespace-normal text-[#7d8189]">voici votre{NB}compte.</span>
           </h1>
           <p className="mt-3.5 break-all text-[14px] leading-[1.5] text-[#a9adb4]">{donnees.email}</p>
           {donnees.membreDepuis && (
@@ -875,7 +875,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
               <Ligne
                 etiquette="Mot de passe"
                 valeur={connexion === undefined
-                  ? <span className="font-normal text-[#8a8e95]">…</span>
+                  ? <span className="font-normal text-[#6b6f76]">…</span>
                   : connexion.motDePasse || donnees.reinitialisation ? '••••••••••' : <span className="font-normal">Connexion avec Google</span>}
                 action={motDePasse === 'ferme' && connexion !== undefined && (
                   <button

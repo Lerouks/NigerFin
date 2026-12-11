@@ -1,3 +1,4 @@
+import { Soudure } from '@/components/Soudure';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
 interface CategoryHeroProps {
@@ -38,7 +39,7 @@ export function CategoryHero({ title, description, descriptionSerree = false }: 
         <p
           className={`text-gray-600 ${descriptionSerree ? 'text-[14px] min-[340px]:text-[15px]' : 'text-[15px]'} md:text-[16px] mt-3 max-w-4xl leading-relaxed`}
         >
-          {paragrapheFr(description)}
+          <Soudure texte={paragrapheFr(description)} />
         </p>
       </div>
     </section>

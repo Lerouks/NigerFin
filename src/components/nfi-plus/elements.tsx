@@ -5,6 +5,7 @@
 import Image from 'next/image';
 import { enPhrases } from '@/lib/typographie-fr';
 import { souder } from '@/lib/soudure-lignes';
+import { Soudure } from '@/components/Soudure';
 import { QUESTIONS } from './offre';
 
 /** Noms qui ne se coupent jamais en deux lignes (« Mobile / Money », « NFI / REPORT »). */
@@ -20,7 +21,7 @@ export function Phrases({ texte }: { texte: string }) {
     <>
       {enPhrases(groupes(texte)).map((p) => (
         <span key={p} className="block [text-wrap:balance]">
-          {souder(p, 32)}
+          <Soudure texte={souder(p, 32)} />
         </span>
       ))}
     </>
@@ -31,8 +32,8 @@ export function Phrases({ texte }: { texte: string }) {
 export function DeuxTons({ haut, bas, sombre = false }: { haut: string; bas: string; sombre?: boolean }) {
   return (
     <>
-      <span className="block [text-wrap:balance]">{souder(groupes(haut), 32)}</span>
-      <span className={`block [text-wrap:balance] ${sombre ? 'text-white/45' : 'text-gold'}`}>{souder(groupes(bas), 32)}</span>
+      <span className="block [text-wrap:balance]"><Soudure texte={souder(groupes(haut), 32)} /></span>
+      <span className={`block [text-wrap:balance] ${sombre ? 'text-white/45' : 'text-gold'}`}><Soudure texte={souder(groupes(bas), 32)} /></span>
     </>
   );
 }
@@ -47,7 +48,10 @@ export function Coche({ className = '' }: { className?: string }) {
 
 /** Le téléphone des pages NFI+, à deux tailles. */
 export function Iphone({ src, alt, petit = false, priority = false }: { src: string; alt: string; petit?: boolean; priority?: boolean }) {
-  const taille = petit ? 'h-[430px] w-[200px]' : 'h-[600px] w-[280px] sm:h-[680px] sm:w-[320px]';
+  // Sous 320 px (texte agrandi sur téléphone), le grand téléphone prend la largeur de sa colonne.
+  const taille = petit
+    ? 'h-[430px] w-[200px]'
+    : 'h-[600px] w-[280px] max-[319px]:aspect-[280/600] max-[319px]:h-auto max-[319px]:w-full max-[319px]:max-w-[280px] sm:h-[680px] sm:w-[320px]';
   return (
     <div className={`relative shrink-0 ${taille}`}>
       <div
@@ -123,7 +127,7 @@ export function Questions() {
         <details key={q} className="group border-b border-white/12">
           <summary className="cursor-pointer list-none py-5 text-[16px] font-semibold text-white [&::-webkit-details-marker]:hidden">
             <span className="block [text-wrap:balance]">
-              {souder(groupes(q), 32)}
+              <Soudure texte={souder(groupes(q), 32)} />
               {'\u00a0'}
               <span aria-hidden="true" className="ml-1.5 inline-block align-[-2px] text-[22px] font-light leading-none text-white/50 transition-transform group-open:rotate-45">
                 +

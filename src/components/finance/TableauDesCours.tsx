@@ -43,7 +43,9 @@ export function TableauDesCours({
     // avant la variation, pour que « Livre sterling », « Euro Stoxx 50 » et
     // « Brent, le baril » tiennent sur une ligne. En dessous, la courbe
     // s'efface plutôt que de couper « baril » seul sur sa ligne (04/12/2026).
-    <table className="mt-3 w-full border-collapse text-[14px]">
+    // Sous 262 px environ (téléphone zoomé), le tableau défile dans sa carte au lieu d'élargir la page.
+    <div className="mt-3 overflow-x-auto">
+    <table className="w-full border-collapse text-[14px]">
       <caption className="sr-only">{legende}</caption>
       <thead>
         <tr className="border-b border-[#e6e6e6] text-[12px] text-gray-500">
@@ -78,5 +80,6 @@ export function TableauDesCours({
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

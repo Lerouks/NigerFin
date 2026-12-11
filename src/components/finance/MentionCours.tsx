@@ -11,10 +11,10 @@ export function MentionCours() {
   return (
     <>
       <span className="block">
-        Ces cours sont donnés à titre <span className="whitespace-nowrap">indicatif, sans garantie d’exactitude.</span>
+        Ces cours sont donnés à titre <span className="inline-block max-w-full">indicatif, sans garantie d’exactitude.</span>
       </span>
       <span className="block">
-        Ils ne constituent <span className="whitespace-nowrap">pas un conseil d’investissement.</span>
+        Ils ne constituent <span className="inline-block max-w-full">pas un conseil d’investissement.</span>
       </span>
     </>
   );

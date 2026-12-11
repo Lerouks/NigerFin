@@ -48,17 +48,17 @@ export default async function NotFound() {
             <ul className="grid grid-cols-1 lg:grid-cols-3 gap-x-8">
               {articles.map((a, i) => (
                 <li key={a._id} className={i < articles.length - 1 ? 'border-b border-black/8 lg:border-b-0' : undefined}>
-                  <Link href={`/articles/${a.slug.current}`} className="group flex lg:block items-start gap-4 py-4 lg:py-0">
-                    <div className="relative w-24 min-[375px]:w-[120px] lg:w-full aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
+                  <Link href={`/articles/${a.slug.current}`} className="group flex max-[319px]:block lg:block items-start gap-4 py-4 lg:py-0">
+                    <div className="relative w-24 max-[319px]:w-full min-[375px]:w-[120px] lg:w-full aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
                       <Image
                         src={a.mainImage?.url || fallbackImageUrl}
                         alt={a.mainImage?.alt || a.title}
                         fill
-                        sizes="(min-width: 1024px) 400px, 120px"
+                        sizes="(max-width: 319px) 100vw, (min-width: 1024px) 400px, 120px"
                         className="object-cover group-hover:scale-105 transition-transform duration-500"
                       />
                     </div>
-                    <div className="flex-1 min-w-0 lg:mt-3">
+                    <div className="flex-1 min-w-0 max-[319px]:mt-3 lg:mt-3">
                       <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(a)}</p>
                       <ReglageLignes>
                         <h3

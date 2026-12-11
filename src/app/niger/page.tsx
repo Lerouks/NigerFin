@@ -207,13 +207,13 @@ export default async function NigerPage() {
                     </Link>
                   )}
                 </p>
-                <p className="mt-2.5 flex items-baseline gap-2.5">
-                  <span className="text-[16px] text-gray-400">{e.avant}</span>
+                <p className="mt-2.5 flex flex-wrap items-baseline gap-x-2.5">
+                  <span className="text-[16px] text-gray-500">{e.avant}</span>
                   <span className="text-[16px] text-gray-500" aria-label="puis">→</span>
                   <span className="text-[26px] sm:text-[28px] font-bold tracking-[-0.01em]">{e.apres}</span>
                 </p>
                 <p className="mt-1.5 text-[13px] text-gray-500">{e.verdict}</p>
-                {e.precision && <p className="mt-0.5 text-[12px] text-gray-400">{soigne(e.precision)}</p>}
+                {e.precision && <p className="mt-0.5 text-[12px] text-gray-500">{soigne(e.precision)}</p>}
               </li>
             );
           })}

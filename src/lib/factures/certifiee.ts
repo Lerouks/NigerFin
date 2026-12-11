@@ -61,8 +61,18 @@ interface ProfilFacture {
   country: string | null;
 }
 
-/** Le chemin du PDF : le premier dossier est le compte, comme le veut la règle du compartiment. */
+// Un seul nom, sans barre ni point : il ne peut pas désigner un autre dossier.
+const SEGMENT_SUR = /^[A-Za-z0-9_-]{1,64}$/;
+
+/**
+ * Le chemin du PDF : le premier dossier est le compte, comme le veut la règle du compartiment.
+ * Le compte est un uuid et la référence vient du serveur (NFI- et 16 signes hexadécimaux) :
+ * tout autre format est refusé, pour qu'aucun nom de fichier ne sorte du dossier du compte.
+ */
 export function cheminFactureCertifiee(userId: string, reference: string): string {
+  if (!SEGMENT_SUR.test(userId) || !SEGMENT_SUR.test(reference)) {
+    throw new DepotRefuse('La référence de ce paiement n’a pas un format valide : la facture ne peut pas être rangée.');
+  }
   return `${userId}/${reference}.pdf`;
 }
 

@@ -48,7 +48,12 @@ const C = CLAIR;
 const PETITS =
   'à|a|y|au|aux|de|des|du|la|le|les|un|une|en|et|ou|si|ce|sa|se|ne|il|on|par|pour|dans|sur|avec|sans|entre|chez|vers|sous|' +
   'cet|cette|ces|son|ses|mon|ma|mes|votre|vos|notre|nos|leur|leurs|moins|aussi|donc|bien|doit|peut|sauf|' +
-  'vous|nous|est|que|qui';
+  'vous|nous|est|que|qui|' +
+  // Mêmes mots que le régleur du site et que le contrôle des fins de ligne (05/12/2026) :
+  // « là où », « chaque résultat » ne laissent plus « où » ni « chaque » en bout de ligne.
+  'mais|ni|puis|ils|elle|elles|je|tu|ton|ta|tes|chaque|plusieurs|quelques|aucun|aucune|certains|certaines|' +
+  'quel|quelle|quels|quelles|après|avant|contre|depuis|pendant|parmi|durant|malgré|hormis|dès|envers|hors|via|' +
+  'jusqu’à|jusqu’au|car|comme|dont|où|quand|lorsque|puisque|plus|très|trop|assez';
 const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“])(${PETITS}) (?=\\S)`, 'giu');
 
 /** Apostrophes courbes, insécables avant : ; ? ! %, mots courts soudés au mot suivant. */

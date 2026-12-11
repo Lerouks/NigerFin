@@ -73,7 +73,7 @@ export const TEXTES = {
     apercu: 'Votre accès NFI+ est ouvert dès maintenant.',
     folio: 'NFI+',
     titre: 'Votre accès NFI+ est ouvert',
-    valide: 'Nous avons bien reçu votre paiement. Votre accès NFI+ est ouvert dès maintenant.',
+    valide: 'Nous avons bien reçu votre paiement : votre accès NFI+ est ouvert dès maintenant.',
     facture: 'Vous allez recevoir votre facture certifiée par mail.',
     ouvreTitre: 'Ce que votre accès vous ouvre',
     articlesTitre: 'Les articles réservés',

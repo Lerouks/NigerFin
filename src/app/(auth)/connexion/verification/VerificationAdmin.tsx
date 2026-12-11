@@ -8,8 +8,13 @@ import { paragrapheFr } from '@/lib/typographie-fr';
 
 const LONGUEUR_CODE = 6;
 const NOM_APPLICATION = 'NFI Report';
-/** Texte affiché : typographie du site, mots-outils et fin de phrase soudés. */
-const texte = (phrase: string) => paragrapheFr(phrase.replace('NFI Report', 'NFI\u00a0Report'));
+/**
+ * Texte affiché : typographie du site, mots-outils et fin de phrase soudés, et
+ * les noms propres jamais coupés (« Mots / de passe » vu sur iPhone SE et sur
+ * ordinateur le 11/12/2026).
+ */
+const texte = (phrase: string) =>
+  paragrapheFr(phrase.replace('NFI Report', 'NFI\u00a0Report').replace('Mots de passe', 'Mots\u00a0de\u00a0passe'));
 /**
  * Titre de l'étape 1, soudé à la main : la soudure automatique s'arrête à 32
  * signes et laissait « votre » en bout de ligne sur téléphone. Deux coupures

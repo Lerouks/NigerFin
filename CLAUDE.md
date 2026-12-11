@@ -83,7 +83,8 @@ Lors de chaque modification, ne pas se limiter à la demande stricte. Vérifier 
 ### 4. Rotation des secrets (durcissement /cso 2026-04-27)
 
 **Rotation périodique** :
-- `SUPABASE_SERVICE_ROLE_KEY` : tous les 6 mois (prochaine rotation **2026-10-27**). Procédure dans le suivi interne de sécurité, un fichier local hors du dépôt public.
+- `SUPABASE_SERVICE_ROLE_KEY` : tous les 6 mois (dernière rotation le 2026-11-03, une clé secrète `sb_secret_…` par usage ; prochaine **2027-05-03**). Procédure dans le suivi interne de sécurité, un fichier local hors du dépôt public.
+- `COCKPIT_SECRET` : tous les 12 mois ou immédiatement après tout soupçon de fuite. La même valeur sur Vercel (production) et dans `.env.local`, que lit l'app NFI du Mac.
 - `RESEND_API_KEY` : tous les 12 mois.
 - `CRON_SECRET`, `REVALIDATE_SECRET` : tous les 12 mois ou immédiatement après tout soupçon de fuite.
 
@@ -134,7 +135,18 @@ Appeler ensuite la fonction depuis le code via `createServiceClient().rpc(...)`,
 
 **Audit régulier** : lancer `mcp__supabase__get_advisors` (type security) après chaque DDL pour détecter les régressions.
 
-### 6. Suggestions proactives
+### 6. Admin : double vérification et écritures par le serveur (depuis le 2026-12-11)
+
+**Un admin connecté par mot de passe seul n'ouvre plus rien d'administratif.** Il lui faut aussi le code à six chiffres de son application de codes : la session passe alors de `aal1` à `aal2`. L'écran qui le demande, et qui l'inscrit la première fois, est `/connexion/verification`.
+- Route d'API admin : toujours `requireAdmin()` (`src/lib/admin-auth.ts`). Elle exige `aal2`, ou l'en-tête `x-nfi-app` égal à `COCKPIT_SECRET` pour l'app NFI du Mac, dont la session forgée reste `aal1`. Jamais un simple test `role === 'admin'`.
+- Droit d'admin dans une route ouverte aux lecteurs (liste des paiements, téléchargement d'une facture, suppression d'un commentaire) : `role === 'admin' && await sessionVerifiee(supabase)`.
+- Pages : tout ce qui est sous `/admin` passe par `src/app/admin/layout.tsx`, qui renvoie vers `/connexion/verification`.
+- Nouvelle règle RLS réservée à l'admin : `(((select auth.jwt()) ->> 'aal') = 'aal2') and (…)` dans `USING` et dans `WITH CHECK`, comme les 21 règles de la migration 00041. Sans ce test, un mot de passe volé suffit de nouveau.
+- Essais automatiques : une session admin fabriquée pour un contrôle est `aal1`. Elle voit le site malgré le pré-lancement, mais `/admin` affiche l'écran de vérification et les routes admin répondent 403 `verification_requise`, sauf avec l'en-tête `x-nfi-app`.
+
+**Les lecteurs n'écrivent plus eux-mêmes dans la base** (migration 00040). Profil, commentaires et « j'aime » passent par une route du site, qui vérifie la demande puis écrit avec `createServiceClient()`. Une écriture directe depuis le navigateur dans `user_profiles`, `comments` ou `article_likes` répond 42501 : ne jamais en réintroduire une.
+
+### 7. Suggestions proactives
 Si, dans le cadre d'un projet de ce type (site d'actualité économique Next.js + Supabase + iPayMoney), Claude identifie un élément manquant, incomplet, ou améliorable que l'utilisateur n'a pas mentionné (SEO, métadonnées, sitemap, robots.txt, loading states, error boundaries, fallbacks, validation de formulaires, rate limiting, RGPD, etc.), il doit :
 1. **Le signaler clairement** à l'utilisateur avec une explication courte du pourquoi
 2. **Attendre l'accord explicite** de l'utilisateur

@@ -33,7 +33,7 @@ export function formatPct(pct: number): string {
  */
 export function MarketTable({ title = 'Marchés au dernier point', caption, rows, source }: MarketTableProps) {
   return (
-    <Section style={{ padding: '52px 32px 24px' }}>
+    <Section className="nfi-marche" style={{ padding: '52px 32px 24px' }}>
       <table role="presentation" cellPadding={0} cellSpacing={0} border={0} width="100%" style={{ borderCollapse: 'collapse', marginBottom: '14px' }}>
         <tr>
           <td>
@@ -108,6 +108,7 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
               <tr key={i}>
                 {/* SYMBOL */}
                 <td
+                  className="nfi-marche-nom"
                   style={{
                     padding: '12px 8px 12px 16px',
                     borderBottom: isLast ? 'none' : `1px solid ${colors.divider}`,
@@ -199,6 +200,7 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
 
                 {/* SPARKLINE */}
                 <td
+                  className="nfi-marche-courbe"
                   align="right"
                   style={{
                     padding: '12px 16px 12px 8px',

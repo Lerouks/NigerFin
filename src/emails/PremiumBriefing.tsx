@@ -188,6 +188,17 @@ export function PremiumBriefing({
         <meta name="color-scheme" content="light only" />
         <meta name="supported-color-schemes" content="light only" />
         <title>{issue.subject}</title>
+        {/* Téléphones étroits : les chiffres clés passent l'un sous l'autre (côte à côte, leurs
+            nombres en 32 px imposaient 377 px au mail sur un écran de 320 à 375), et le bouton
+            « Accéder » de chaque simulateur passe sous son texte (336 px à 320) ; le tableau des
+            marchés resserre ses marges (333 px à 320). Sous 400 px, l'en-tête se resserre aussi pour
+            que « NFI REPORT », la mention et la date tiennent chacun sur une ligne. */}
+        <style
+          dangerouslySetInnerHTML={{
+            __html:
+              '@media only screen and (max-width:480px){table.nfi-kpi{margin-left:0!important;margin-right:0!important;border-spacing:0!important}td.nfi-kpi-cell{display:block!important;width:auto!important;padding-bottom:18px!important}td.nfi-outil-icone{display:none!important}td.nfi-outil-texte,td.nfi-outil-bouton{display:block!important;width:auto!important}td.nfi-outil-bouton{padding:10px 0 0!important;text-align:left!important}table.nfi-marche{padding-left:16px!important;padding-right:16px!important}td.nfi-marche-nom{padding-left:10px!important}td.nfi-marche-courbe{padding-right:10px!important}}@media only screen and (max-width:400px){td.nfi-une{padding-left:16px!important;padding-right:16px!important}.nfi-une-titre{font-size:26px!important;letter-spacing:4px!important;white-space:nowrap!important}.nfi-une-mention{letter-spacing:2px!important;white-space:nowrap!important}td.nfi-une-filet{width:20px!important}td.nfi-meta{padding-left:16px!important;padding-right:16px!important}.nfi-meta-texte{letter-spacing:1.5px!important;white-space:nowrap!important}}',
+          }}
+        />
       </Head>
       <Preview>{issue.preheader}</Preview>
       <Body

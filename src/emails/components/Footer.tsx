@@ -14,19 +14,22 @@ export interface FooterProps {
   nextIssueLabel?: string;
 }
 
+// Boutons posés à la suite dans une seule cellule centrée : sur un téléphone étroit, ils passent à la
+// ligne. Chacun dans sa propre cellule, ils imposaient 399 px au mail entier, même sur un écran de 320.
 function SocialPill({ label, url }: { label: string; url: string }) {
   return (
-    <td style={{ padding: '0 5px' }}>
       <Link
         href={url}
         style={{
           display: 'inline-block',
-          padding: '7px 16px',
+          margin: '0 4px 8px',
+          padding: '7px 12px',
           borderRadius: '999px',
           border: `1px solid ${colors.gold}`,
           color: colors.surface,
           fontFamily: fonts.sans,
           fontSize: '11px',
+          lineHeight: '16px',
           fontWeight: 700,
           textDecoration: 'none',
           letterSpacing: '1.5px',
@@ -35,7 +38,6 @@ function SocialPill({ label, url }: { label: string; url: string }) {
       >
         {label}
       </Link>
-    </td>
   );
 }
 
@@ -138,12 +140,14 @@ export function Footer({
       </table>
 
       {hasSocials ? (
-        <table role="presentation" cellPadding={0} cellSpacing={0} border={0} align="center" style={{ margin: '0 auto 28px', borderCollapse: 'collapse' }}>
+        <table role="presentation" cellPadding={0} cellSpacing={0} border={0} width="100%" style={{ margin: '0 auto 20px', borderCollapse: 'collapse' }}>
           <tr>
+            <td align="center" style={{ textAlign: 'center', fontSize: 0, lineHeight: 0 }}>
             {socials?.instagram ? <SocialPill label="Instagram" url={socials.instagram} /> : null}
             {socials?.facebook ? <SocialPill label="Facebook" url={socials.facebook} /> : null}
             {socials?.linkedin ? <SocialPill label="LinkedIn" url={socials.linkedin} /> : null}
             {socials?.tiktok ? <SocialPill label="TikTok" url={socials.tiktok} /> : null}
+            </td>
           </tr>
         </table>
       ) : null}

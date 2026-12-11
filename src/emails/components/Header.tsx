@@ -103,6 +103,7 @@ export function Header({
         <tr>
           <td
             align="center"
+            className="nfi-une"
             style={{
               padding: '24px 32px 26px',
               backgroundColor: colors.primary,
@@ -122,6 +123,7 @@ export function Header({
               <tr>
                 <td align="center">
                   <Text
+                    className="nfi-une-titre"
                     style={{
                       margin: 0,
                       color: colors.surface,
@@ -197,9 +199,10 @@ export function Header({
                 <td align="center">
                   <table role="presentation" cellPadding={0} cellSpacing={0} border={0} align="center">
                     <tr>
-                      <td style={{ borderTop: `1px solid ${colors.gold}`, width: '40px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
+                      <td className="nfi-une-filet" style={{ borderTop: `1px solid ${colors.gold}`, width: '40px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
                       <td style={{ padding: '0 14px' }}>
                         <Text
+                          className="nfi-une-mention"
                           style={{
                             margin: 0,
                             color: colors.gold,
@@ -214,7 +217,7 @@ export function Header({
                           {filetLabel}
                         </Text>
                       </td>
-                      <td style={{ borderTop: `1px solid ${colors.gold}`, width: '40px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
+                      <td className="nfi-une-filet" style={{ borderTop: `1px solid ${colors.gold}`, width: '40px', fontSize: 0, lineHeight: 0 }}>&nbsp;</td>
                     </tr>
                   </table>
                 </td>
@@ -233,8 +236,9 @@ export function Header({
 
       {/* Méta : date + read time */}
       <Row>
-        <Column align="left" style={{ padding: '16px 32px', backgroundColor: colors.primary, verticalAlign: 'middle' }}>
+        <Column align="left" className="nfi-meta" style={{ padding: '16px 32px', backgroundColor: colors.primary, verticalAlign: 'middle' }}>
           <Text
+            className="nfi-meta-texte"
             style={{
               margin: 0,
               color: colors.surface,
@@ -249,8 +253,9 @@ export function Header({
           </Text>
         </Column>
         {readTimeMinutes ? (
-          <Column align="right" style={{ padding: '16px 32px', backgroundColor: colors.primary, verticalAlign: 'middle' }}>
+          <Column align="right" className="nfi-meta" style={{ padding: '16px 32px', backgroundColor: colors.primary, verticalAlign: 'middle' }}>
             <Text
+              className="nfi-meta-texte"
               style={{
                 margin: 0,
                 color: colors.gold,

@@ -92,12 +92,14 @@ export function NigerKpiBlock({
         cellSpacing={0}
         border={0}
         width="100%"
+        className="nfi-kpi"
         style={{ borderCollapse: 'separate', borderSpacing: '12px 0', marginLeft: '-12px', marginRight: '-12px' }}
       >
         <tr>
           {items.map((item, idx) => (
             <td
               key={idx}
+              className="nfi-kpi-cell"
               width={`${100 / items.length}%`}
               style={{
                 verticalAlign: 'top',

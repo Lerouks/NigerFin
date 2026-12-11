@@ -111,6 +111,7 @@ export function ToolsPromoBlock({
                     <tr>
                       {item.emoji ? (
                         <td
+                          className="nfi-outil-icone"
                           width={36}
                           style={{
                             verticalAlign: 'top',
@@ -122,7 +123,7 @@ export function ToolsPromoBlock({
                           {item.emoji}
                         </td>
                       ) : null}
-                      <td style={{ verticalAlign: 'top' }}>
+                      <td className="nfi-outil-texte" style={{ verticalAlign: 'top' }}>
                         <Text
                           style={{
                             margin: '0 0 3px',
@@ -147,7 +148,7 @@ export function ToolsPromoBlock({
                           {item.description}
                         </Text>
                       </td>
-                      <td align="right" style={{ verticalAlign: 'middle', paddingLeft: '12px' }}>
+                      <td className="nfi-outil-bouton" align="right" style={{ verticalAlign: 'middle', paddingLeft: '12px' }}>
                         <a
                           href={item.url}
                           style={{

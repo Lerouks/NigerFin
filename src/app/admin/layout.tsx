@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import { redirect } from 'next/navigation';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
+import { PAGE_VERIFICATION, sessionVerifiee } from '@/lib/admin-auth';
 import { AdminShell } from './AdminShell';
 
 // Metadata PWA scope /admin : permet l installation sur ecran d accueil iPhone
@@ -50,6 +51,11 @@ export default async function AdminLayout({ children }: { children: React.ReactN
 
   if (profile?.role !== 'admin') {
     redirect('/');
+  }
+
+  // Le code à six chiffres, après le mot de passe (11/12/2026).
+  if (!(await sessionVerifiee(supabase))) {
+    redirect(PAGE_VERIFICATION);
   }
 
   return <AdminShell>{children}</AdminShell>;

@@ -118,15 +118,34 @@ const ADMIN = id(3);
 let tables: Record<string, Ligne[]>;
 let base: ReturnType<typeof fausseBase>;
 let connecte: { id: string; email?: string; user_metadata?: Record<string, unknown> } | null;
+/** La session a passé la double vérification (code à six chiffres). */
+let verifiee = true;
+
+/**
+ * Le client du lecteur tel que la base le traite depuis la migration 00040 :
+ * il lit, mais toute écriture est refusée. Seul le client de service écrit.
+ */
+function lectureSeule(nom: string) {
+  const requete = base.from(nom);
+  const refus = { data: null, error: { code: '42501', message: 'permission denied for table ' + nom } };
+  const refusee: Record<string, unknown> = {};
+  for (const methode of ['select', 'eq', 'neq', 'gt', 'gte', 'order', 'range']) refusee[methode] = () => refusee;
+  refusee.single = async () => refus;
+  refusee.maybeSingle = async () => refus;
+  refusee.then = (resoudre: (v: unknown) => unknown, rejeter?: (e: unknown) => unknown) =>
+    Promise.resolve(refus).then(resoudre, rejeter);
+  return { ...requete, insert: () => refusee, update: () => refusee, delete: () => refusee };
+}
 
 vi.mock('@/lib/supabase', () => ({
   createServerSupabaseClient: vi.fn(async () => ({
-    from: (nom: string) => base.from(nom),
+    from: (nom: string) => lectureSeule(nom),
     auth: { getUser: async () => ({ data: { user: connecte } }) },
   })),
   createServiceClient: vi.fn(() => ({ from: (nom: string) => base.from(nom) })),
 }));
 vi.mock('@/lib/admin-auth', () => ({
+  sessionVerifiee: vi.fn(async () => verifiee),
   requireAdmin: vi.fn(async () => ({ user: { id: ADMIN }, serviceClient: { from: (nom: string) => base.from(nom) } })),
 }));
 vi.mock('@/lib/audit', () => ({ logAuditEvent: vi.fn(async () => undefined) }));
@@ -157,14 +176,16 @@ function supprimerReq(n: number) {
 beforeEach(() => {
   tables = {
     comments: [],
+    articles: [{ id: ARTICLE }],
     user_profiles: [
       { id: AUTEUR, role: 'reader' },
-      { id: AUTRE, role: 'reader' },
+      { id: AUTRE, role: 'reader', first_name: 'Mariama', last_name: 'Issoufou' },
       { id: ADMIN, role: 'admin' },
     ],
   };
   base = fausseBase(tables);
   connecte = null;
+  verifiee = true;
 });
 
 describe('DELETE /api/comments', () => {
@@ -205,6 +226,18 @@ describe('DELETE /api/comments', () => {
     expect((await res.json()).mode).toBe('vide');
     expect(tables.comments!.map((c) => c.id)).toEqual([id(10), id(11)]);
     expect(tables.comments![0]).toMatchObject({ user_id: AUTEUR_SUPPRIME, user_name: '', content: '' });
+  });
+
+  it('refuse à l’administrateur sans double vérification le commentaire d’un autre', async () => {
+    tables.comments!.push(commentaire(10, AUTEUR, 0));
+    const avant = JSON.stringify(tables.comments);
+    connecte = { id: ADMIN };
+    verifiee = false;
+    const { DELETE } = await import('@/app/api/comments/route');
+    const res = await DELETE(supprimerReq(10));
+    expect(res.status).toBe(403);
+    expect((await res.json()).code).toBe('verification_requise');
+    expect(JSON.stringify(tables.comments)).toBe(avant);
   });
 
   it('dit quel commentaire vidé est parti avec sa dernière réponse', async () => {
@@ -251,6 +284,46 @@ describe('POST /api/comments', () => {
     const res = await POST(publier({ article_id: ARTICLE, content: 'Merci' }));
     expect(res.status).toBe(201);
     expect((await res.json()).user_name).toBe('Lecteur');
+  });
+
+  it('prend le nom du profil, jamais celui que la session annonce', async () => {
+    connecte = { id: AUTRE, user_metadata: { full_name: 'NFI Report' } };
+    const { POST } = await import('@/app/api/comments/route');
+    const res = await POST(publier({ article_id: ARTICLE, content: 'Merci pour cet article' }));
+    expect(res.status).toBe(201);
+    expect(tables.comments![0]).toMatchObject({ user_id: AUTRE, user_name: 'Mariama Issoufou', content: 'Merci pour cet article' });
+  });
+
+  it('un lecteur ne signe pas au nom de la rédaction, l’administrateur oui', async () => {
+    tables.user_profiles!.push(
+      { id: id(4), role: 'reader', first_name: 'Nfi', last_name: 'Report' },
+      { id: id(5), role: 'reader', first_name: 'Équipe', last_name: 'Modération' },
+    );
+    tables.user_profiles![2] = { id: ADMIN, role: 'admin', first_name: 'NFI', last_name: 'Report' };
+    const { POST } = await import('@/app/api/comments/route');
+    for (const qui of [id(4), id(5), ADMIN]) {
+      connecte = { id: qui };
+      expect((await POST(publier({ article_id: ARTICLE, content: 'Bonjour' }))).status).toBe(201);
+    }
+    expect(tables.comments!.map((c) => c.user_name)).toEqual(['Lecteur', 'Lecteur', 'NFI Report']);
+  });
+
+  it('refuse un compte bloqué, sans rien écrire', async () => {
+    tables.user_profiles![1] = { ...tables.user_profiles![1], blocked: true };
+    connecte = { id: AUTRE };
+    const { POST } = await import('@/app/api/comments/route');
+    const res = await POST(publier({ article_id: ARTICLE, content: 'Bonjour' }));
+    expect(res.status).toBe(403);
+    expect((await res.json()).error).toBe('Votre compte n’est plus autorisé à commenter. Écrivez-nous si c’est une erreur.');
+    expect(tables.comments).toHaveLength(0);
+  });
+
+  it('refuse un article qui n’existe pas', async () => {
+    connecte = { id: AUTRE };
+    const { POST } = await import('@/app/api/comments/route');
+    const res = await POST(publier({ article_id: id(99), content: 'Bonjour' }));
+    expect(res.status).toBe(404);
+    expect(tables.comments).toHaveLength(0);
   });
 });
 

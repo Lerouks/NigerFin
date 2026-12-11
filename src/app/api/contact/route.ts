@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { z } from 'zod';
 import { createServiceClient } from '@/lib/supabase';
@@ -78,17 +79,23 @@ export async function POST(request: NextRequest) {
       Sentry.captureException(err, { tags: { context: 'contact-notification-email' } });
     }
 
-    // Send confirmation to the user (non-blocking)
+    // L'accusé de réception part à l'adresse tapée dans le formulaire, que rien
+    // ne vérifie : il ne reprend rien de ce que la personne a écrit, pas même son
+    // nom, et une même adresse n'en reçoit qu'un par jour (11/12/2026).
     try {
-      const confirmation = await applyOverridesTo('contact_confirmation', contactConfirmationEmail(safeName));
-      await sendTransactionalEmail({
-        to: email,
-        subject: confirmation.subject,
-        html: confirmation.html,
-        emailType: 'contact_confirmation',
-      });
+      const empreinte = createHash('sha256').update(email).digest('hex').slice(0, 32);
+      const copie = await checkRateLimit(`contact-copie:${empreinte}`, 1, 24 * 60 * 60 * 1000);
+      if (!copie.limited) {
+        const confirmation = await applyOverridesTo('contact_confirmation', contactConfirmationEmail(''));
+        await sendTransactionalEmail({
+          to: email,
+          subject: confirmation.subject,
+          html: confirmation.html,
+          emailType: 'contact_confirmation',
+        });
+      }
     } catch (err) {
-      Sentry.captureException(err, { tags: { context: 'contact-confirmation-email' }, extra: { email } });
+      Sentry.captureException(err, { tags: { context: 'contact-confirmation-email' } });
     }
 
     if (!saved && !serviceClient) {

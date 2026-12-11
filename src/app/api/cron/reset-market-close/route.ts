@@ -23,6 +23,14 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Service client unavailable' }, { status: 500 });
   }
 
+  // Les traces de la limite de débit ne servent pas plus d'un jour : on efface
+  // chaque nuit celles de plus de 24 heures (11/12/2026). Un échec ici
+  // n'empêche pas la remise à zéro des cours.
+  const { error: erreurNettoyage } = await supabase.rpc('cleanup_rate_limits');
+  if (erreurNettoyage) {
+    Sentry.captureException(erreurNettoyage, { tags: { context: 'cron-cleanup-rate-limits' } });
+  }
+
   const { error } = await supabase.rpc('reset_market_previous_close');
 
   if (error) {

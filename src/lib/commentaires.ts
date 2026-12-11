@@ -1,4 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { erreurNom, normaliserNom } from '@/lib/regles-du-compte';
 
 /**
  * Suppression d'un commentaire sans emporter les réponses des autres lecteurs.
@@ -25,6 +26,66 @@ export interface LigneCommentaire {
 }
 
 export type CommentairePublic = LigneCommentaire & { supprime?: true };
+
+/** Le nom d'un lecteur sans nom valable, ou dont le nom imite la rédaction. */
+export const NOM_PAR_DEFAUT = 'Lecteur';
+
+/**
+ * Les mots qu'un lecteur ne peut pas prendre pour nom, comparés sans accents ni
+ * majuscules : signé ainsi, son commentaire passerait pour celui de la rédaction.
+ */
+const MOTS_RESERVES = new Set([
+  'nfi', 'nfireport', 'nigerfin',
+  'redaction', 'redacteur', 'redactrice',
+  'admin', 'administrateur', 'administratrice', 'administration',
+  'moderateur', 'moderatrice', 'moderation',
+  'webmaster', 'staff', 'support',
+]);
+
+function imiteLaRedaction(nom: string): boolean {
+  const mots = nom
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .split(/[^a-z]+/)
+    .filter(Boolean);
+  const colles = mots.join('');
+  return (
+    mots.some((mot) => MOTS_RESERVES.has(mot))
+    || colles === 'nfi'
+    || colles.includes('nfireport')
+    || colles.includes('nigerfin')
+  );
+}
+
+/** Ce que le profil dit de l'auteur d'un commentaire. */
+export interface ProfilAuteur {
+  first_name?: string | null;
+  last_name?: string | null;
+  full_name?: string | null;
+  role?: string | null;
+}
+
+/**
+ * Le nom affiché sous un commentaire : le prénom et le nom du profil, que
+ * « Mon compte » valide, et jamais ce que le lecteur peut réécrire seul dans sa
+ * session, ni le début de son adresse mail. Un nom absent ou non valable, ou qui
+ * imite la rédaction, devient « Lecteur » ; l'administrateur garde le sien.
+ */
+export function nomPublic(profil: ProfilAuteur | null | undefined): string {
+  const prenom = normaliserNom(profil?.first_name ?? '');
+  const nom = normaliserNom(profil?.last_name ?? '');
+  const complet = normaliserNom(profil?.full_name ?? '');
+  let retenu = '';
+  if (prenom && nom && !erreurNom(prenom, 'Le prénom') && !erreurNom(nom, 'Le nom')) {
+    retenu = `${prenom} ${nom}`;
+  } else if (complet && !erreurNom(complet, 'Le nom')) {
+    retenu = complet;
+  }
+  if (!retenu) return NOM_PAR_DEFAUT;
+  if (profil?.role !== 'admin' && imiteLaRedaction(retenu)) return NOM_PAR_DEFAUT;
+  return retenu;
+}
 
 /** Ce que voit le public : un commentaire vidé ne montre ni nom ni texte. */
 export function versPublic(commentaire: LigneCommentaire): CommentairePublic {

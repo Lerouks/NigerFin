@@ -41,6 +41,13 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Un visiteur anonyme apprend seulement que le site répond : le contrôle des
+  // sources interroge une dizaine de services extérieurs, et n'importe qui
+  // pouvait le relancer à volonté (11/12/2026).
+  if (!isCron && !isAdmin) {
+    return NextResponse.json({ status: 'ok', timestamp: new Date().toISOString() });
+  }
+
   try {
     const healthResults = await dataOrchestrator.healthCheck();
 
@@ -49,12 +56,6 @@ export async function GET(request: NextRequest) {
     const services = Object.entries(healthResults);
     const resume = resumerSante(healthResults);
     const { healthy, total, notConnected } = resume;
-
-    // Reponse slim pour visiteurs non authentifies (probes externes / curieux).
-    // Retourne juste un statut global, pas la liste des services internes.
-    if (!isCron && !isAdmin) {
-      return NextResponse.json({ status: resume.status, timestamp: new Date().toISOString() });
-    }
 
     // Get 24h success rate from Supabase
     const successRate24h: Record<string, number> = {};

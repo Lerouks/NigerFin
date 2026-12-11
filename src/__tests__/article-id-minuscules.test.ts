@@ -55,6 +55,7 @@ vi.mock('@/lib/supabase', () => ({
   createServiceClient: vi.fn(() => client),
 }));
 vi.mock('@/lib/admin-auth', () => ({
+  sessionVerifiee: vi.fn(async () => true),
   requireAdmin: vi.fn(async () => ({ user: { id: ADMIN }, serviceClient: client })),
 }));
 vi.mock('@/lib/audit', () => ({ logAuditEvent: vi.fn(async () => undefined) }));
@@ -110,6 +111,7 @@ describe('les commentaires', () => {
     repondre = (appel) => {
       if (appel.table === 'comments' && a(appel, 'insert')) return { data: { id: 'nouveau' }, error: null };
       if (appel.table === 'comments' && a(appel, 'single')) return { data: { id: PARENT, article_id: MINUSCULES }, error: null };
+      if (appel.table === 'articles') return { data: { id: MINUSCULES }, error: null };
       return { data: null, error: null };
     };
     const { POST } = await import('@/app/api/comments/route');
@@ -122,12 +124,14 @@ describe('les commentaires', () => {
     expect(insertions('comments')).toEqual([
       { article_id: MINUSCULES, user_id: LECTEUR, user_name: 'Lecteur', content: 'Très clair', parent_comment_id: PARENT },
     ]);
+    expect(filtres('articles', 'id')).toEqual([MINUSCULES]);
   });
 
   it('une réponse à un ancien commentaire gardé en majuscules reste acceptée', async () => {
     repondre = (appel) => {
       if (appel.table === 'comments' && a(appel, 'insert')) return { data: { id: 'nouveau' }, error: null };
       if (appel.table === 'comments' && a(appel, 'single')) return { data: { id: PARENT, article_id: MAJUSCULES }, error: null };
+      if (appel.table === 'articles') return { data: { id: MINUSCULES }, error: null };
       return { data: null, error: null };
     };
     const { POST } = await import('@/app/api/comments/route');
@@ -152,6 +156,7 @@ describe('les j’aime', () => {
   });
 
   it('un j’aime reçu en majuscules est cherché puis enregistré en minuscules', async () => {
+    repondre = (appel) => (appel.table === 'articles' ? { data: { id: MINUSCULES }, error: null } : { data: null, error: null, count: 0 });
     const { POST } = await import('@/app/api/likes/route');
 
     const reponse = await POST(post('http://localhost/api/likes', { article_id: MAJUSCULES }));
@@ -160,6 +165,7 @@ describe('les j’aime', () => {
     expect(await reponse.json()).toEqual({ liked: true });
     expect(filtres('article_likes', 'article_id')).toEqual([MINUSCULES]);
     expect(insertions('article_likes')).toEqual([{ article_id: MINUSCULES, user_id: LECTEUR }]);
+    expect(filtres('articles', 'id')).toEqual([MINUSCULES]);
   });
 });
 

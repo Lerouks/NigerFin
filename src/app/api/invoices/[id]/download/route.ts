@@ -3,6 +3,7 @@ import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase'
 import { downloadInvoicePdf } from '@/lib/invoices/storage';
 import { isValidUUID } from '@/lib/validation';
 import { serverError } from '@/lib/api-error';
+import { sessionVerifiee } from '@/lib/admin-auth';
 
 interface Params {
   id: string;
@@ -51,7 +52,8 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
       .single();
 
     const isOwner = invoice.user_id === user.id;
-    const isAdmin = profile?.role === 'admin';
+    // La facture d'un autre : seulement après la double vérification (11/12/2026).
+    const isAdmin = profile?.role === 'admin' && (await sessionVerifiee(supabase));
     if (!isOwner && !isAdmin) {
       return NextResponse.json({ error: 'Accès refusé' }, { status: 403 });
     }

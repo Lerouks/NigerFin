@@ -7,6 +7,7 @@ import type { Article } from '@/types';
 import { SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
 import { ArticleContent } from './ArticleContent';
 import { sanitizeHtml } from '@/lib/sanitize-html';
+import { safeJsonLd } from '@/lib/seo';
 import { ArticleHeader } from './ArticleHeader';
 import { EncadreCoursDuJour } from '@/components/EncadreCoursDuJour';
 import { rubriqueDuMenu } from '@/lib/navigation';
@@ -158,12 +159,12 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       <script
         type="application/ld+json"
         nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
         nonce={nonce}
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(breadcrumbLd) }}
+        dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
       />
       <ArticleContent
         article={article}

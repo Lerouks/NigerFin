@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { parsePagination, paginatedResponse } from '@/lib/pagination';
 import { isOneOf } from '@/lib/validation';
+import { sessionVerifiee } from '@/lib/admin-auth';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,7 +25,8 @@ export async function GET(request: NextRequest) {
       .eq('id', user.id)
       .single();
 
-    const isAdmin = profile?.role === 'admin';
+    // Tous les paiements : seulement après la double vérification (11/12/2026).
+    const isAdmin = profile?.role === 'admin' && (await sessionVerifiee(supabase));
     const params = parsePagination(request.nextUrl.searchParams);
 
     // Validate status filter

@@ -132,13 +132,27 @@ describe('/api/health', () => {
   const appel = (entetes?: Record<string, string>) =>
     getHealth(new NextRequest(new Request('http://localhost/api/health', { headers: entetes })));
 
-  it('répond « healthy » au visiteur quand seules des sources non branchées manquent', async () => {
+  it('répond « healthy » quand seules des sources non branchées manquent', async () => {
+    vi.stubEnv('CRON_SECRET', 'secret-de-test');
     vi.spyOn(dataOrchestrator, 'healthCheck').mockResolvedValue({ frankfurter: ok, brvm: nonBranchee });
 
-    const corps = await (await appel()).json();
+    const corps = await (await appel({ authorization: 'Bearer secret-de-test' })).json();
 
     expect(corps.status).toBe('healthy');
     expect(Sentry.captureMessage).not.toHaveBeenCalled();
+    vi.unstubAllEnvs();
+  });
+
+  it('dit seulement au visiteur anonyme que le site répond, sans interroger les sources', async () => {
+    const controle = vi.spyOn(dataOrchestrator, 'healthCheck');
+
+    const reponse = await appel();
+    const corps = await reponse.json();
+
+    expect(reponse.status).toBe(200);
+    expect(corps.status).toBe('ok');
+    expect(Object.keys(corps).sort()).toEqual(['status', 'timestamp']);
+    expect(controle).not.toHaveBeenCalled();
   });
 
   it('répond « degraded » sur une vraie panne, et l\'alerte ne nomme qu\'elle', async () => {

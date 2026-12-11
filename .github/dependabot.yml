@@ -21,6 +21,8 @@ updates:
       - ci
       - dependencies
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 7
 
   - package-ecosystem: npm
     directory: /
@@ -36,6 +38,11 @@ updates:
     labels:
       - dependencies
     open-pull-requests-limit: 10
+    # Une version neuve attend 7 jours avant d'être proposée (11/12/2026) : un
+    # paquet piraté est le plus souvent retiré dans ce délai. Les correctifs de
+    # sécurité ne sont pas retardés.
+    cooldown:
+      default-days: 7
     groups:
       next-ecosystem:
         patterns:

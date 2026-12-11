@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
-import { createServerSupabaseClient } from '@/lib/supabase';
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { isValidUUID, normalizeUuid, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
@@ -73,8 +73,25 @@ export async function POST(request: NextRequest) {
     // l'article : la corbeille retrouve ainsi ce j'aime quand l'article part pour de bon.
     const article_id = normalizeUuid(articleIdRecu);
 
+    // Le serveur écrit avec le client de service, une fois tout vérifié ici :
+    // depuis le 11/12/2026, la base ne laisse plus un lecteur écrire lui-même
+    // dans les « j'aime ».
+    const service = createServiceClient();
+    if (!service) {
+      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    }
+
+    const { data: profil } = await service
+      .from('user_profiles')
+      .select('blocked')
+      .eq('id', user.id)
+      .maybeSingle();
+    if (profil?.blocked) {
+      return NextResponse.json({ error: 'Votre compte n’est plus autorisé à réagir aux articles.' }, { status: 403 });
+    }
+
     // Check if already liked
-    const { data: existing } = await supabase
+    const { data: existing } = await service
       .from('article_likes')
       .select('id')
       .eq('article_id', article_id)
@@ -84,10 +101,11 @@ export async function POST(request: NextRequest) {
     if (existing) {
       // Unlike : on capture l'erreur Supabase pour Sentry sinon la suppression
       // peut echouer silencieusement (audit 2026-05-20)
-      const { error: deleteError } = await supabase
+      const { error: deleteError } = await service
         .from('article_likes')
         .delete()
-        .eq('id', existing.id);
+        .eq('id', existing.id)
+        .eq('user_id', user.id);
       if (deleteError) {
         Sentry.captureException(deleteError, {
           tags: { context: 'likes-api', op: 'unlike' },
@@ -97,8 +115,17 @@ export async function POST(request: NextRequest) {
       }
       return NextResponse.json({ liked: false });
     } else {
-      // Like
-      const { error: insertError } = await supabase
+      // Like, sur un article qui existe
+      const { data: article } = await service
+        .from('articles')
+        .select('id')
+        .eq('id', article_id)
+        .maybeSingle();
+      if (!article) {
+        return NextResponse.json({ error: 'Cet article est introuvable.' }, { status: 404 });
+      }
+
+      const { error: insertError } = await service
         .from('article_likes')
         .insert({ article_id, user_id: user.id });
       if (insertError) {

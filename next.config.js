@@ -32,18 +32,25 @@ const nextConfig = {
     imageSizes: [16, 64, 128, 384],
     qualities: [75, 85, 90],
     minimumCacheTTL: 60 * 60 * 24 * 30,
+    // Les seules images externes que le site sert (11/12/2026) : celles de notre
+    // stockage Supabase, et les deux photos de secours du code. Toute autre
+    // adresse est refusée, pour que personne ne fasse retailler ses images à
+    // nos frais.
     remotePatterns: [
       {
         protocol: 'https',
+        hostname: 'golrvonbqivqzywprjoo.supabase.co',
+        pathname: '/storage/v1/object/public/**',
+      },
+      {
+        protocol: 'https',
         hostname: 'images.unsplash.com',
+        pathname: '/photo-1658402834565-80bf66bda0f0',
       },
       {
         protocol: 'https',
-        hostname: '*.supabase.co',
-      },
-      {
-        protocol: 'https',
-        hostname: 'upload.wikimedia.org',
+        hostname: 'images.unsplash.com',
+        pathname: '/photo-1610375461246-83df859d849d',
       },
     ],
   },

@@ -4,7 +4,8 @@ import { serverError } from '@/lib/api-error';
 import { parsePagination, paginatedResponse } from '@/lib/pagination';
 import { isValidUUID, normalizeUuid, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
-import { AUTEUR_SUPPRIME, supprimerCommentaire, versPublic, type LigneCommentaire } from '@/lib/commentaires';
+import { sessionVerifiee } from '@/lib/admin-auth';
+import { AUTEUR_SUPPRIME, nomPublic, supprimerCommentaire, versPublic, type LigneCommentaire } from '@/lib/commentaires';
 
 /** La date d'un commentaire telle que la base la renvoie (2026-12-04T10:15:30.123456+00:00). */
 const HORODATAGE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})?$/;
@@ -120,6 +121,37 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'parent_comment_id invalide (UUID requis)' }, { status: 400 });
     }
 
+    // Le serveur écrit le commentaire avec le client de service, une fois tout
+    // vérifié ici : depuis le 11/12/2026, la base ne laisse plus un lecteur
+    // écrire lui-même dans les commentaires. Le nom vient du profil.
+    const service = createServiceClient();
+    if (!service) {
+      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    }
+
+    const { data: profil } = await service
+      .from('user_profiles')
+      .select('first_name, last_name, full_name, role, blocked')
+      .eq('id', user.id)
+      .maybeSingle();
+
+    if (profil?.blocked) {
+      return NextResponse.json(
+        { error: 'Votre compte n’est plus autorisé à commenter. Écrivez-nous si c’est une erreur.' },
+        { status: 403 },
+      );
+    }
+
+    const { data: article } = await service
+      .from('articles')
+      .select('id')
+      .eq('id', articleId)
+      .maybeSingle();
+
+    if (!article) {
+      return NextResponse.json({ error: 'Cet article est introuvable.' }, { status: 404 });
+    }
+
     // Validate parent comment exists and belongs to the same article
     if (parent_comment_id) {
       const { data: parentComment } = await supabase
@@ -139,16 +171,12 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Jamais le début de l'adresse mail : il s'affichait en public quand le
-    // compte n'avait pas de nom (l'inscription et Google en donnent un).
-    const username = String(user.user_metadata?.full_name || user.user_metadata?.name || '').trim() || 'Lecteur';
-
-    const { data, error } = await supabase
+    const { data, error } = await service
       .from('comments')
       .insert({
         article_id: articleId,
         user_id: user.id,
-        user_name: username,
+        user_name: nomPublic(profil),
         content: content.trim(),
         parent_comment_id: parent_comment_id || null,
       })
@@ -213,6 +241,13 @@ export async function DELETE(request: NextRequest) {
 
       if (profile?.role !== 'admin') {
         return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+      }
+      // Supprimer le commentaire d'un autre demande la double vérification.
+      if (!(await sessionVerifiee(supabase))) {
+        return NextResponse.json(
+          { error: 'Double vérification requise : ouvrez le Cockpit, tapez votre code, puis réessayez.', code: 'verification_requise' },
+          { status: 403 },
+        );
       }
     }
 

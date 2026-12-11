@@ -9,6 +9,7 @@ import { phraseErreurAuth } from '@/lib/auth/messages';
 import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
 import { CIVILITES, erreurNom, estCivilite, normaliserNom, NOM_MAX, type Civilite } from '@/lib/regles-du-compte';
 import { isValidEmail } from '@/lib/validation';
+import { typographieFr } from '@/lib/typographie-fr';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import { EtapeCode } from '@/components/compte/EtapeCode';
 
@@ -314,7 +315,8 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
           className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
         />
         <span className="leading-relaxed text-balance">
-          Recevoir la newsletter de NFI{' '}Report sur l’économie du Niger <span className="whitespace-nowrap">(désinscription à tout moment).</span>
+          {typographieFr('Recevoir la newsletter de NFI\u00a0Report sur l’économie du Niger')}{' '}
+          <span className="whitespace-nowrap">(désinscription à tout moment).</span>
         </span>
       </label>
 

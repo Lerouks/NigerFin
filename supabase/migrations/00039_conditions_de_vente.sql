@@ -45,7 +45,7 @@ Si vous avez payé deux fois par erreur, vous choisissez entre garder le second 
 
 Si votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.
 
-Au-delà de 3 jours de panne, vous pouvez vous faire rembourser les jours perdus.
+Au-delà de 3 jours de panne, vous pouvez vous faire rembourser les jours perdus au lieu de les garder.
 
 Pour être remboursé, écrivez à contact@nfireport.com : vous recevez la somme par Mobile Money sous 7 jours.', 8),
   ('Données personnelles', 'Le traitement de vos données personnelles suit la politique de confidentialité du site.', 9),

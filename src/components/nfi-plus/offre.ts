@@ -71,6 +71,6 @@ export const QUESTIONS = [
   },
   {
     q: 'Et si le site tombe en panne ?',
-    r: 'Au-delà de 24 heures, les jours perdus sont ajoutés à votre accès. Au-delà de 3 jours, vous pouvez demander à être remboursé des jours perdus.',
+    r: 'Au-delà de 24 heures, les jours perdus sont ajoutés à votre accès. Au-delà de 3 jours, vous pouvez vous les faire rembourser au lieu de les garder.',
   },
 ];

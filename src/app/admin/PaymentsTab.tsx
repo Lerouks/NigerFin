@@ -206,6 +206,9 @@ function JoursOfferts() {
       <p className="text-[12px] text-gray-600">
         Les jours perdus s’ajoutent d’office à tous les accès NFI+ en cours, comme le prévoient les conditions de vente.
       </p>
+      <p className="text-[12px] text-gray-600">
+        Au-delà de 3 jours, un membre peut préférer le remboursement de ces jours : remboursez-le, puis retirez-les de son accès (Utilisateurs, durée personnalisée).
+      </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
           type="number"

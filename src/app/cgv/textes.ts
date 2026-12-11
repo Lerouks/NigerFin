@@ -29,7 +29,7 @@ export const CGV_SECTIONS: { heading: string; text: string }[] = [
   },
   {
     heading: "Ouverture de l’accès",
-    text: "Votre accès NFI+ s’ouvre dès la confirmation du paiement\u00a0: un mail vous l’annonce, avec sa date de fin.\n\nVous recevez ensuite votre facture certifiée par mail, et elle reste dans votre compte.",
+    text: "Votre accès NFI+ s’ouvre dès la confirmation du paiement\u00a0: un mail vous l’annonce et vous donne sa date de fin. Vous recevez ensuite votre facture certifiée par mail, et elle reste dans votre compte.",
   },
   {
     heading: "Fin de l’accès",
@@ -41,7 +41,7 @@ export const CGV_SECTIONS: { heading: string; text: string }[] = [
   },
   {
     heading: "Annulation et remboursements",
-    text: "En payant, vous demandez l’ouverture immédiate de votre accès NFI+\u202f; une\u00a0fois\u00a0ouvert, il ne peut plus être\u00a0annulé, sauf\u00a0dans les cas suivants.\n\nSi vous avez payé deux fois par erreur, vous choisissez entre garder le second paiement, qui prolonge votre accès, et vous le faire rembourser.\n\nSi votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.\n\nAu-delà de 3\u00a0jours de panne, vous pouvez vous faire rembourser les jours perdus au lieu de les garder.\n\nPour être remboursé, écrivez à contact@nfireport.com\u00a0: vous recevez la somme par Mobile\u00a0Money sous 7\u00a0jours.",
+    text: "En payant, vous demandez l’ouverture immédiate de votre accès NFI+\u202f; une\u00a0fois ouvert, il ne peut plus être\u00a0annulé, sauf\u00a0dans les cas suivants.\n\nSi vous avez payé deux fois par erreur, vous choisissez entre garder le second paiement, qui prolonge votre accès, et vous le faire rembourser.\n\nSi votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.\n\nAu-delà de 3\u00a0jours de panne, vous pouvez vous faire rembourser les jours perdus au lieu de les voir ajoutés à votre accès NFI+.\n\nPour être remboursé, écrivez à contact@nfireport.com\u00a0: vous recevez la somme par Mobile\u00a0Money sous 7\u00a0jours.",
   },
   {
     heading: "Données personnelles",

@@ -32,11 +32,11 @@ export default async function ConfidentialitePage() {
         },
         {
           heading: 'Utilisation des données',
-          text: 'Vos données servent à envoyer la newsletter, à gérer votre compte et votre abonnement, et à améliorer le site.',
+          text: 'Vos données servent à envoyer la newsletter, à gérer votre compte et votre accès NFI+, et à améliorer le site.',
         },
         {
           heading: 'Vos droits',
-          text: 'Conformément à la loi n° 2017-28 du 3 mai 2017 relative à la protection des données à caractère personnel, vous disposez d’un droit d’accès, de rectification, de suppression et de portabilité de vos données. Pour l’exercer, écrivez à contact@nfireport.com.',
+          text: 'Conformément à la loi n° 2017-28 du 3 mai 2017 relative à la protection des données à caractère personnel, vous disposez d’un droit d’accès, de rectification, de suppression et de portabilité de vos données ; pour l’exercer, il suffit d’écrire à contact@nfireport.com.',
         },
       ]}
       annexe={

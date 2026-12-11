@@ -23,13 +23,13 @@ export default async function CookiesPage() {
       initialSections={initialSections}
       introParagraphs={[
         'La présente politique explique l’usage des cookies sur nfireport.com. Un cookie est un petit fichier enregistré par votre navigateur, qui permet à un site de vous reconnaître ou de mesurer son audience.',
-        'Le site utilise des cookies nécessaires à son fonctionnement, par exemple pour vous garder connecté à votre compte. Si vous l’acceptez, il utilise aussi des outils de mesure d’audience et de suivi des erreurs techniques.',
+        'Le site utilise des cookies qui lui sont nécessaires, par exemple pour vous garder connecté à votre compte. Si vous l’acceptez, il utilise aussi des outils de mesure d’audience et de suivi des erreurs techniques.',
         'Vous pouvez accepter ou refuser ces outils lors de votre première visite, puis changer d’avis à tout moment avec le lien “Choix des cookies”, en bas de chaque page.',
       ]}
       fallbackSections={[
         { heading: "Qu'est-ce qu'un cookie ?", text: 'Un cookie est un petit fichier enregistré par votre navigateur lors de votre visite. Il permet au site de vous reconnaître et de mémoriser vos préférences.' },
-        { heading: 'Cookies utilisés', text: 'Le site utilise des cookies nécessaires à son fonctionnement, par exemple pour vous garder connecté à votre compte. Si vous l’acceptez, il utilise aussi des outils de mesure d’audience et de suivi des erreurs techniques.' },
-        { heading: 'Gestion des cookies', text: 'Le lien “Choix des cookies”, en bas de chaque page, rouvre le bandeau pour changer d’avis aussi simplement que la première fois ; les cookies déjà enregistrés se suppriment depuis les paramètres de votre navigateur.' },
+        { heading: 'Cookies utilisés', text: 'Le site utilise des cookies qui lui sont nécessaires, par exemple pour vous garder connecté à votre compte. Si vous l’acceptez, il utilise aussi des outils de mesure d’audience et de suivi des erreurs techniques.' },
+        { heading: 'Gestion des cookies', text: 'Le lien “Choix des cookies”, en bas de chaque page, rouvre le bandeau pour changer d’avis aussi simplement que la première fois ; les cookies déjà enregistrés se suppriment depuis les paramètres de votre navigateur internet.' },
       ]}
     />
   );

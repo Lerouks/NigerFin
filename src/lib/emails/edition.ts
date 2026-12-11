@@ -227,8 +227,13 @@ export function adresseBrute(url: string): string {
 /**
  * Fiche de détails sur fond gris : libellé à gauche, valeur à droite (valeurs
  * déjà échappées). Une seule donnée (une adresse) se pose sous son libellé.
+ *
+ * `pied` : une dernière donnée trop longue pour tenir à côté de son libellé
+ * (la référence d'un paiement, 20 signes qui ne se coupent pas), posée sous son
+ * libellé sur toute la largeur de la fiche. Dans une ligne ordinaire, elle
+ * élargissait le mail à 413 px sur un téléphone de 375 ou 390 px (11/12/2026).
  */
-export function fiche(lignes: Array<[string, string]>): string {
+export function fiche(lignes: Array<[string, string]>, pied?: [string, string]): string {
   const ouvre = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="f-bloc" bgcolor="${C.bloc}" style="background:${C.bloc};border-radius:6px;border-collapse:separate;">`;
   if (lignes.length === 1) {
     const [k, v] = lignes[0] ?? ['', ''];
@@ -242,7 +247,13 @@ export function fiche(lignes: Array<[string, string]>): string {
     return `<tr><td valign="top" class="fl c-doux b-filet" style="padding:13px 12px 13px 20px;${bord}font-family:${SANS};font-size:14px;line-height:21px;color:${C.doux};white-space:nowrap;text-align:left;">${typo(k)}</td>`
       + `<td valign="top" align="right" class="fv c-encre b-filet" style="padding:13px 20px 13px 12px;${bord}font-family:${SANS};font-size:15px;line-height:21px;font-weight:600;color:${C.encre};text-align:right;overflow-wrap:anywhere;word-break:break-word;">${v}</td></tr>`;
   }).join('');
-  return `${ouvre}${r}</table>`;
+  const bas = pied
+    ? `<tr><td colspan="2" align="center" class="fp b-filet" style="padding:13px 20px 14px;border-top:1px solid ${C.filet};text-align:center;">`
+      + `<p class="fpl c-doux" style="margin:0;font-family:${SANS};font-size:14px;line-height:21px;color:${C.doux};">${typo(pied[0])}</p>`
+      + `<p class="c-encre" style="margin:2px 0 0;font-family:${SANS};font-size:15px;line-height:21px;font-weight:600;color:${C.encre};">${pied[1]}</p>`
+      + `</td></tr>`
+    : '';
+  return `${ouvre}${r}${bas}</table>`;
 }
 
 /** Liste numérotée (numéro gris, titre, texte, lien), séparée par des filets fins. */
@@ -438,6 +449,7 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 @media only screen and (max-width:360px){
 .fl{display:block!important;padding:12px 20px 0!important;white-space:normal!important;text-align:center!important}
 .fv{display:block!important;text-align:center!important;padding:2px 20px 12px!important;border-top:0!important}
+.fp{display:block!important}
 .reseau-case{padding:0 4px!important}
 .panneau{padding-left:16px!important;padding-right:16px!important}
 }

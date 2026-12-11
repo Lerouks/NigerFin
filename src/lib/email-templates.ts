@@ -324,8 +324,7 @@ export function paymentConfirmationEmail({
           ['Montant payé', montantXof(amount)],
           ['Date du paiement', typo(dateFr(paidAt))],
           ['Accès jusqu’au', typo(dateFr(expiresAt))],
-          ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`],
-        ])
+        ], ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`])
         + para(t.facture, { marge: '22px 0 0' })
         + intertitre(t.ouvreTitre)
         + listeNumerotee([
@@ -498,8 +497,7 @@ export function invoiceEmail({
           ['Formule', typo(formuleNfiPlus(billingCycle))],
           ['Montant payé', montantXof(amountXof)],
           ['Date du paiement', typo(dateFr(paidAt))],
-          ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`],
-        ])
+        ], ['Référence', `<span style="white-space:nowrap;">${esc(reference)}</span>`])
         + blanc(28) + bouton(t.bouton, downloadUrl)
         + lienFleche(t.toutes, `${SITE_URL}/compte/factures`, '16px 0 0')
         + para(t.conservation, { role: 'doux', taille: 13.5, hauteur: 21, marge: '24px 0 0' })

@@ -24,6 +24,8 @@ function htmlToPlainText(html: string): string {
     .replace(/<!--[\s\S]*?-->/g, '')
     .replace(/<div class="img-sombre"[\s\S]*?<\/div>/gi, '')
     .replace(/<br\s*\/?>/gi, '\n')
+    // Pied de fiche (référence d'un paiement) : « Référence : NFI-… », comme une ligne de la fiche.
+    .replace(/(<p[^>]*\bclass="fpl\b[^>]*>[\s\S]*?)<\/p>\s*/gi, '$1 : ')
     .replace(/<\/p>/gi, '\n\n')
     .replace(/<\/h[1-6]>/gi, '\n\n')
     // Fiche : « Formule : Premium, 1 an », le libellé (cellule fl) puis sa valeur.

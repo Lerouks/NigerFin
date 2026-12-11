@@ -1,26 +1,7 @@
 import { SITE_URL } from '@/lib/config';
 import { NFI_GROUP_ISSUER } from '@/types/invoice';
 import {
-  NB,
-  blanc,
-  ecrireAuContact,
-  bouton,
-  citation,
-  documentEdition,
-  encart,
-  esc,
-  fiche,
-  intertitre,
-  lienFleche,
-  listeNumerotee,
-  para,
-  paraHtml,
-  rangee,
-  signature,
-  soude,
-  titre,
-  titreTypo,
-  typo,
+  blanc, bouton, citation, documentEdition, ecrireAuContact, encart, esc, fiche, intertitre, lienFleche, listeNumerotee, NB, panneauNoir, para, paraHtml, paraPanneau, rangee, rangeeReseaux, signature, soude, titre, titrePanneau, titreTypo, typo, type Reseau,
 } from '@/lib/emails/edition';
 import { TEXTES, dureeFormule } from '@/lib/emails/textes';
 import { defaultSocialLinks } from '@/lib/site-data';
@@ -196,18 +177,15 @@ export function newsletterWelcomeEmail(unsubscribeUrl?: string): { subject: stri
  */
 export function waitlistConfirmationEmail({ whatsappUrl }: { whatsappUrl?: string } = {}): { subject: string; html: string } {
   const t = TEXTES.waitlist_confirmation;
-  const reseaux: Array<[string, string]> = [
-    ['Facebook', defaultSocialLinks.facebook],
-    ['Instagram', defaultSocialLinks.instagram],
-    ['TikTok', defaultSocialLinks.tiktok],
-    ['YouTube', defaultSocialLinks.youtube],
-  ].filter((r): r is [string, string] => Boolean(r[1]))
-    .map(([nom, url]) => [nom, url.split('?')[0] ?? url]);
-  const sep = ' <span class="c-doux" style="color:#6b6f76;">·</span> ';
-  const lienReseau = ([nom, url]: [string, string]) => `<a href="${url}" class="c-encre" style="color:#111111;text-decoration:underline;font-weight:600;">${nom}</a>`;
-  const paires: string[] = [];
-  for (let i = 0; i < reseaux.length; i += 2) paires.push(`<span style="white-space:nowrap;">${reseaux.slice(i, i + 2).map(lienReseau).join(sep)}</span>`);
-  const lignesReseaux = paires.join(sep);
+  // Même ordre que sur la page d'attente.
+  const reseaux = ([
+    ['facebook', defaultSocialLinks.facebook],
+    ['instagram', defaultSocialLinks.instagram],
+    ['youtube', defaultSocialLinks.youtube],
+    ['tiktok', defaultSocialLinks.tiktok],
+  ] as Array<[Reseau, string | undefined]>)
+    .filter((r): r is [Reseau, string] => Boolean(r[1]))
+    .map(([r, url]): [Reseau, string] => [r, url.split('?')[0] ?? url]);
   const partage = `https://wa.me/?text=${encodeURIComponent(t.partageMessage)}`;
   return {
     subject: t.objet,
@@ -224,11 +202,11 @@ export function waitlistConfirmationEmail({ whatsappUrl }: { whatsappUrl?: strin
         + para(t.suite)
         + para(t.contacts, { role: 'doux', taille: 14.5, hauteur: 23 })
         + blanc(30)
-        + encart(
-          `<p class="c-encre" style="margin:0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:18px;line-height:24px;font-weight:700;color:#111111;">${titreTypo(t.attenteTitre)}</p>`
-          + para(whatsappUrl ? t.attenteAvecChaine : t.attente, { taille: 15, hauteur: 24, marge: '8px 0 0' })
-          + (whatsappUrl ? blanc(18) + bouton(t.whatsapp, whatsappUrl) : '')
-          + `<p style="margin:16px 0 0;font-family:Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;font-size:14.5px;line-height:22px;">${lignesReseaux}</p>`,
+        + panneauNoir(
+          titrePanneau(t.attenteTitre)
+          + paraPanneau(whatsappUrl ? t.attenteAvecChaine : t.attente)
+          + (whatsappUrl ? blanc(18) + bouton(t.whatsapp, whatsappUrl, 'noir') : '')
+          + rangeeReseaux(reseaux),
         )
         + para(t.partage, { marge: '28px 0 0' })
         + lienFleche(t.partageLien, partage)

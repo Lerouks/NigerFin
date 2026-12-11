@@ -15,6 +15,10 @@ import { SITE_URL } from '@/lib/config';
  *   NFI REPORT et le slogan gardent un liseré sombre qui les laisse lisibles ;
  * - NFI REPORT et le slogan en images Playfair (Gmail ne charge pas les polices) ;
  * - des tableaux et des styles en ligne, lus par tous les clients mail ;
+ * - un mail centré, comme le veut Raouf sur téléphone (11/12/2026) : bandeau,
+ *   titre, paragraphes, encarts, boutons et signature au milieu ; seuls restent
+ *   alignés à gauche ce que le design commande (citation d'un message reçu,
+ *   libellés et valeurs d'une fiche de plusieurs lignes) ;
  * - une typographie française : espaces insécables, apostrophes courbes, mots
  *   courts soudés au mot suivant, fins de paragraphe et débuts de phrase soudés
  *   pour ne jamais laisser deux ou trois mots seuls sur une ligne.
@@ -24,6 +28,8 @@ export const NB = ' ';
 const SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const TITRE = `'Inter Display',${SANS}`;
 const IMG = `${SITE_URL}/email`;
+/** Texte centré : lignes de longueur égale là où la messagerie le permet (Apple Mail). */
+const CENTRE = 'text-align:center;text-wrap:balance;';
 
 const CLAIR = {
   page: '#efeff0', papier: '#ffffff', bloc: '#f5f5f6', encre: '#111111', texte: '#2b2c30', doux: '#6b6f76', gris: '#8a8e95',
@@ -34,14 +40,15 @@ const SOMBRE = {
   num: '#6b6f76', filet: '#2c2c30', fort: '#e6e7ea', btn: '#f5f5f5', btnTxt: '#0b0b0c', past: '#f5f5f5', pastTxt: '#0b0b0c',
 };
 /** Bandeaux noirs d'ouverture et de fermeture : identiques en mode clair et en mode sombre. */
-const BANDE = { fond: '#0b0b0c', texte: '#8a8e95', lien: '#d4d6da', sep: '#4a4d52', mentions: '#6b6f76', fort: '#d4d6da' };
+const BANDE = { fond: '#0b0b0c', texte: '#8a8e95', lien: '#d4d6da', argent: '#b4b8bf', sep: '#4a4d52', mentions: '#6b6f76', fort: '#d4d6da' };
 const C = CLAIR;
 
 // ─── Typographie française ───────────────────────────────────────────────────
 
 const PETITS =
   'à|a|y|au|aux|de|des|du|la|le|les|un|une|en|et|ou|si|ce|sa|se|ne|il|on|par|pour|dans|sur|avec|sans|entre|chez|vers|sous|' +
-  'cet|cette|ces|son|ses|mon|ma|mes|votre|vos|notre|nos|leur|leurs|moins|aussi|donc|bien|doit|peut|sauf';
+  'cet|cette|ces|son|ses|mon|ma|mes|votre|vos|notre|nos|leur|leurs|moins|aussi|donc|bien|doit|peut|sauf|' +
+  'vous|nous|est|que|qui';
 const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“])(${PETITS}) (?=\\S)`, 'giu');
 
 /** Apostrophes courbes, insécables avant : ; ? ! %, mots courts soudés au mot suivant. */
@@ -55,6 +62,7 @@ export function typo(s: string): string {
   return t
     .replace(/ ([:;?!%])/g, `${NB}$1`)
     .replace(/NFI REPORT/g, `NFI${NB}REPORT`)
+    .replace(/NFI\u00a0REPORT Premium/g, `NFI${NB}REPORT${NB}Premium`)
     // « parce que » ne finit jamais une ligne : il reste avec le mot qui le suit.
     .replace(/(^|[\s\u00a0])(parce) que (?=\S)/giu, `$1$2${NB}que${NB}`)
     .replace(/(^|[\s\u00a0])(parce) qu’/giu, `$1$2${NB}qu’`)
@@ -67,6 +75,8 @@ export function typo(s: string): string {
     .replace(new RegExp(`(\\d) (?!(?:${PETITS})[\\s\\u00a0])(?=\\p{L})`, 'giu'), `$1${NB}`)
     // Un mot composé ne se coupe pas à son trait d'union : « conservez‑la », « Nigeria‑Algérie ».
     .replace(/(\p{L})-(\p{L})/gu, '$1\u2011$2')
+    .replace(/(^|[\s\u00a0])(tout)[ \u00a0]de[ \u00a0]suite\b/giu, `$1$2${NB}de${NB}suite`)
+    .replace(/ (pas|plus|jamais)(?=[,.;:!?])/gu, `${NB}$1`)
     // Le code postal reste avec sa ville : « 8001 Niamey ».
     .replace(/(\d{4}) Niamey/g, `$1${NB}Niamey`)
     // Un libellé court cité entre guillemets ne se coupe pas : “Mot de passe oublié”.
@@ -96,7 +106,7 @@ export function soude(s: string, plafond = 34): string {
     return toks.join(' ');
   }
   let j = n - 1;
-  while (j > 0 && (longueur(toks, j, n - 1) < 18 || mots(toks, j, n - 1) < 4) && longueur(toks, j - 1, n - 1) <= plafond) j--;
+  while (j > 0 && (longueur(toks, j, n - 1) < 24 || mots(toks, j, n - 1) < 4) && longueur(toks, j - 1, n - 1) <= plafond) j--;
   const groupes = new Map<number, number>([[j, n - 1]]);
   for (let i = 1; i < j; i++) {
     if (!/[.!?]$/.test(toks[i - 1] ?? '')) continue;
@@ -152,7 +162,7 @@ export function filet(fort = false, epaisseur = 1): string {
 
 /** Ligne de contenu du mail (bandeau papier, marges latérales). */
 export function rangee(contenu: string, haut = 0, bas = 0): string {
-  return `<tr><td class="px f-papier" style="background:${C.papier};padding:${haut}px 48px ${bas}px;">${contenu}</td></tr>`;
+  return `<tr><td align="center" class="px f-papier" style="background:${C.papier};padding:${haut}px 48px ${bas}px;text-align:center;">${contenu}</td></tr>`;
 }
 
 /**
@@ -177,7 +187,7 @@ export function titreRendu(s: string): string {
 }
 
 export function titre(s: string): string {
-  return `<h1 class="h1 c-encre" style="margin:0;font-family:${TITRE};font-size:32px;line-height:38px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};">${titreRendu(s)}</h1>`;
+  return `<h1 class="h1 c-encre" style="margin:0;font-family:${TITRE};font-size:32px;line-height:38px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};${CENTRE}">${titreRendu(s)}</h1>`;
 }
 
 type Role = 'encre' | 'texte' | 'doux';
@@ -192,22 +202,26 @@ export function para(s: string, o: OptionsPara = {}): string {
 export function paraHtml(html: string, o: OptionsPara = {}): string {
   const role = o.role ?? 'texte';
   const it = o.italique ? 'font-style:italic;' : '';
-  return `<p class="c-${role}" style="margin:${o.marge ?? '16px 0 0'};font-family:${SANS};font-size:${o.taille ?? 16}px;line-height:${o.hauteur ?? 26}px;font-weight:${o.graisse ?? 400};color:${C[role]};${it}">${html}</p>`;
+  return `<p class="c-${role}" style="margin:${o.marge ?? '16px 0 0'};font-family:${SANS};font-size:${o.taille ?? 16}px;line-height:${o.hauteur ?? 26}px;font-weight:${o.graisse ?? 400};color:${C[role]};${it}${CENTRE}">${html}</p>`;
 }
 
-export function bouton(libelle: string, href: string): string {
-  return `<table role="presentation" cellpadding="0" cellspacing="0" class="bouton-plein"><tr><td class="f-btn" bgcolor="${C.btn}" style="border-radius:6px;background:${C.btn};">`
-    + `<a href="${href}" class="c-btn" style="display:inline-block;padding:15px 30px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${C.btnTxt};border-radius:6px;">${titreTypo(libelle)}</a>`
+/** Bouton noir sur le papier ; `sur: 'noir'` le pose en blanc sur le panneau noir, sans bascule en mode sombre. */
+export function bouton(libelle: string, href: string, sur: 'papier' | 'noir' = 'papier'): string {
+  const noir = sur === 'noir';
+  const fond = noir ? '#ffffff' : C.btn;
+  const texte = noir ? BANDE.fond : C.btnTxt;
+  return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" class="bouton-plein" style="margin:0 auto;"><tr><td${noir ? '' : ' class="f-btn"'} bgcolor="${fond}" style="border-radius:6px;background:${fond};">`
+    + `<a href="${href}"${noir ? '' : ' class="c-btn"'} style="display:inline-block;padding:15px 30px;font-family:${SANS};font-size:15px;line-height:20px;font-weight:600;color:${texte};border-radius:6px;">${titreTypo(libelle)}</a>`
     + `</td></tr></table>`;
 }
 
 export function lienFleche(libelle: string, href: string, marge = '10px 0 0'): string {
-  return `<p style="margin:${marge};font-family:${SANS};font-size:15px;line-height:22px;font-weight:600;"><a href="${href}" class="c-encre" style="color:${C.encre};text-decoration:underline;">${typo(libelle)}${NB}→</a></p>`;
+  return `<p style="margin:${marge};font-family:${SANS};font-size:15px;line-height:22px;font-weight:600;text-align:center;"><a href="${href}" class="c-encre" style="color:${C.encre};text-decoration:underline;">${typo(libelle)}${NB}→</a></p>`;
 }
 
 /** Adresse de secours sous un bouton (lien copiable). */
 export function adresseBrute(url: string): string {
-  return `<p style="margin:6px 0 0;font-family:${SANS};font-size:13px;line-height:19px;word-break:break-all;"><a href="${url}" class="c-encre" style="color:${C.encre};text-decoration:underline;">${url}</a></p>`;
+  return `<p style="margin:6px 0 0;font-family:${SANS};font-size:13px;line-height:19px;word-break:break-all;text-align:center;"><a href="${url}" class="c-encre" style="color:${C.encre};text-decoration:underline;">${url}</a></p>`;
 }
 
 /**
@@ -218,14 +232,14 @@ export function fiche(lignes: Array<[string, string]>): string {
   const ouvre = `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="f-bloc" bgcolor="${C.bloc}" style="background:${C.bloc};border-radius:6px;border-collapse:separate;">`;
   if (lignes.length === 1) {
     const [k, v] = lignes[0] ?? ['', ''];
-    return `${ouvre}<tr><td style="padding:14px 20px 15px;">`
+    return `${ouvre}<tr><td align="center" style="padding:14px 20px 15px;text-align:center;">`
       + `<p class="c-doux" style="margin:0;font-family:${SANS};font-size:13px;line-height:18px;color:${C.doux};">${typo(k)}</p>`
       + `<p class="c-encre" style="margin:3px 0 0;font-family:${SANS};font-size:16px;line-height:22px;font-weight:600;color:${C.encre};overflow-wrap:anywhere;word-break:break-word;">${v}</p>`
       + `</td></tr></table>`;
   }
   const r = lignes.map(([k, v], i) => {
     const bord = i === 0 ? '' : `border-top:1px solid ${C.filet};`;
-    return `<tr><td valign="top" class="fl c-doux b-filet" style="padding:13px 12px 13px 20px;${bord}font-family:${SANS};font-size:14px;line-height:21px;color:${C.doux};white-space:nowrap;">${typo(k)}</td>`
+    return `<tr><td valign="top" class="fl c-doux b-filet" style="padding:13px 12px 13px 20px;${bord}font-family:${SANS};font-size:14px;line-height:21px;color:${C.doux};white-space:nowrap;text-align:left;">${typo(k)}</td>`
       + `<td valign="top" align="right" class="fv c-encre b-filet" style="padding:13px 20px 13px 12px;${bord}font-family:${SANS};font-size:15px;line-height:21px;font-weight:600;color:${C.encre};text-align:right;overflow-wrap:anywhere;word-break:break-word;">${v}</td></tr>`;
   }).join('');
   return `${ouvre}${r}</table>`;
@@ -240,24 +254,57 @@ export function fiche(lignes: Array<[string, string]>): string {
 export const PLAFOND_LISTE = 28;
 
 export function listeNumerotee(items: Array<{ titre: string; texte: string; lien?: [string, string] }>): string {
-  const r = items.map((it, i) => `<tr><td style="padding:20px 0 0;">${filet()}</td></tr><tr><td style="padding:18px 0 0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>`
-    + `<td valign="top" width="32" class="c-num" style="width:32px;font-family:${TITRE};font-size:18px;line-height:24px;font-weight:700;color:${C.num};">${i + 1}</td>`
-    + `<td valign="top"><p class="c-encre" style="margin:0;font-family:${TITRE};font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.01em;color:${C.encre};">${titreTypo(it.titre)}</p>`
+  const r = items.map((it, i) => `<tr><td style="padding:20px 0 0;">${filet()}</td></tr><tr><td align="center" style="padding:18px 0 0;text-align:center;">`
+    // Le numéro gris au-dessus du titre, dans le même paragraphe : la version texte du mail lit « 1 Les articles Premium ».
+    + `<p class="c-encre" style="margin:0;font-family:${TITRE};font-size:18px;line-height:24px;font-weight:700;letter-spacing:-0.01em;color:${C.encre};${CENTRE}"><span class="c-num" style="display:block;padding-bottom:4px;color:${C.num};">${i + 1}</span> ${titreTypo(it.titre)}</p>`
     + para(it.texte, { taille: 15, hauteur: 24, marge: '6px 0 0', plafond: PLAFOND_LISTE })
     + (it.lien ? lienFleche(it.lien[0], it.lien[1]) : '')
-    + `</td></tr></table></td></tr>`).join('');
+    + `</td></tr>`).join('');
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${r}</table>`;
 }
 
 /** Encart sur fond gris (appel Premium, message). */
 export function encart(contenu: string): string {
-  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="f-bloc" bgcolor="${C.bloc}" style="background:${C.bloc};border-radius:6px;border-collapse:separate;"><tr><td style="padding:24px 26px 26px;">${contenu}</td></tr></table>`;
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="f-bloc" bgcolor="${C.bloc}" style="background:${C.bloc};border-radius:6px;border-collapse:separate;"><tr><td align="center" style="padding:24px 26px 26px;text-align:center;">${contenu}</td></tr></table>`;
+}
+
+/**
+ * Panneau noir au milieu du mail (le noir du bandeau), choisi par Raouf le
+ * 11/12/2026 pour le bloc des réseaux (« B. Panneau noir ») : identique en mode
+ * clair et en mode sombre, titre blanc, texte argent.
+ */
+export function panneauNoir(contenu: string): string {
+  return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="${BANDE.fond}" style="background:${BANDE.fond};border-radius:6px;border-collapse:separate;"><tr><td align="center" class="panneau" style="padding:28px 22px 30px;text-align:center;">${contenu}</td></tr></table>`;
+}
+
+/** Titre du panneau noir. */
+export function titrePanneau(s: string): string {
+  return `<p style="margin:0;font-family:${SANS};font-size:18px;line-height:24px;font-weight:700;color:#ffffff;${CENTRE}">${titreTypo(s)}</p>`;
+}
+
+/** Texte du panneau noir (typographie et fins de ligne comme `para`). */
+export function paraPanneau(s: string, marge = '8px 0 0'): string {
+  return `<p style="margin:${marge};font-family:${SANS};font-size:15px;line-height:24px;color:${BANDE.argent};${CENTRE}">${soude(s)}</p>`;
+}
+
+export type Reseau = 'facebook' | 'instagram' | 'youtube' | 'tiktok';
+const NOMS_RESEAUX: Record<Reseau, string> = { facebook: 'Facebook', instagram: 'Instagram', youtube: 'YouTube', tiktok: 'TikTok' };
+
+/**
+ * Logos des réseaux, à leurs couleurs d'origine sur une pastille blanche
+ * (public/email/reseau-*.png, 3x), centrés, 44 px à toucher.
+ */
+export function rangeeReseaux(reseaux: Array<[Reseau, string]>, marge = '20px auto 0'): string {
+  const cases = reseaux.map(([r, url]) => `<td class="reseau-case" style="padding:0 7px;"><a href="${url}" style="display:block;">`
+    + `<img src="${IMG}/reseau-${r}.png" width="44" height="44" alt="${NOMS_RESEAUX[r]}" style="display:block;width:44px;height:44px;border:0;font-family:${SANS};font-size:12px;font-weight:600;color:${BANDE.lien};">`
+    + `</a></td>`).join('');
+  return `<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:${marge};"><tr>${cases}</tr></table>`;
 }
 
 /** Citation d'un message reçu (filet vertical à gauche). */
 export function citation(html: string): string {
   return `<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td width="3" class="f-past" style="width:3px;background:${C.past};font-size:0;line-height:0;">&nbsp;</td>`
-    + `<td class="c-texte" style="padding:2px 0 2px 18px;font-family:${SANS};font-size:15.5px;line-height:25px;color:${C.texte};">${html}</td></tr></table>`;
+    + `<td class="c-texte" style="padding:2px 0 2px 18px;font-family:${SANS};font-size:15.5px;line-height:25px;color:${C.texte};text-align:left;">${html}</td></tr></table>`;
 }
 
 export function signature(salut?: string, signataire = 'L’équipe NFI REPORT'): string {
@@ -267,7 +314,7 @@ export function signature(salut?: string, signataire = 'L’équipe NFI REPORT')
 
 /** Intertitre d'une section du mail (« Ce que votre accès vous ouvre »). */
 export function intertitre(s: string, marge = '34px 0 0'): string {
-  return `<p class="c-encre" style="margin:${marge};font-family:${SANS};font-size:18px;line-height:24px;font-weight:700;color:${C.encre};">${titreTypo(s)}</p>`;
+  return `<p class="c-encre" style="margin:${marge};font-family:${SANS};font-size:18px;line-height:24px;font-weight:700;color:${C.encre};${CENTRE}">${titreTypo(s)}</p>`;
 }
 
 // ─── Images (titre, slogan, logo) ────────────────────────────────────────────
@@ -356,11 +403,11 @@ export function documentEdition(d: DocumentEdition): string {
       + bande(liens, `padding:16px 40px 0;${texteBande(13, BANDE.lien)}`)
       + bande(mentions, `padding:16px 40px 38px;${texteBande(12, BANDE.mentions)}`);
 
-  const tete = bande(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>`
+  const tete = bande(`<table role="presentation" align="center" cellpadding="0" cellspacing="0" style="margin:0 auto;"><tr>`
     + `<td valign="middle" width="46" style="width:46px;">${image('logo.png', null, 46, '', false)}</td>`
     + `<td valign="middle" style="padding-left:12px;">${image('wm-bandeau.png', null, 128, 'NFI REPORT', false, '#ffffff')}</td>`
-    + `<td valign="middle" align="right" class="rubrique" style="font-family:${SANS};font-size:13px;line-height:18px;color:${BANDE.texte};white-space:nowrap;">${typo(d.folio[0])}</td>`
-    + `</tr></table>`, 'padding:22px 40px;', false);
+    + `</tr></table>`
+    + `<p class="rubrique" style="margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:18px;color:${BANDE.texte};text-align:center;">${typo(d.folio[0])}</p>`, 'padding:22px 40px 20px;');
 
   return `<!DOCTYPE html>
 <html lang="fr" xmlns="http://www.w3.org/1999/xhtml" xmlns:v="urn:schemas-microsoft-com:vml" xmlns:o="urn:schemas-microsoft-com:office:office">
@@ -389,11 +436,10 @@ a[x-apple-data-detectors]{color:inherit!important;text-decoration:none!important
 .bouton-plein a{display:block!important;text-align:center!important}
 }
 @media only screen and (max-width:360px){
-.fl{display:block!important;padding:12px 20px 0!important;white-space:normal!important}
-.fv{display:block!important;text-align:left!important;padding:2px 20px 12px!important;border-top:0!important}
-}
-@media only screen and (max-width:340px){
-.rubrique{display:none!important}
+.fl{display:block!important;padding:12px 20px 0!important;white-space:normal!important;text-align:center!important}
+.fv{display:block!important;text-align:center!important;padding:2px 20px 12px!important;border-top:0!important}
+.reseau-case{padding:0 4px!important}
+.panneau{padding-left:16px!important;padding-right:16px!important}
 }
 ${cssSombre()}
 </style>

@@ -16,6 +16,8 @@
  * Les insécables sont écrites en échappements, jamais en caractères bruts.
  */
 
+import { souderLocutions } from '@/lib/typographie';
+
 const INSECABLE = '\u00a0';
 const FINE_INSECABLE = '\u202f';
 const TRAIT_INSECABLE = '\u2011';
@@ -108,7 +110,7 @@ export function ponctuationFr(texte: string): string {
 
 export function typographieFr(texte: string): string {
   if (!texte) return texte;
-  return souderMotsOutils(ponctuationFr(texte));
+  return souderLocutions(souderMotsOutils(ponctuationFr(texte)));
 }
 
 /** « 1 450 » : nombre à la française, milliers en fine insécable. */

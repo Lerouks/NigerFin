@@ -625,9 +625,9 @@ export function PaymentContent() {
                   className="-my-1 w-full py-1 text-center text-[14px] text-gray-500"
                 >
                   {authMode === 'login' ? (
-                    <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer un compte</span></>
+                    <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer&nbsp;un&nbsp;compte</span></>
                   ) : (
-                    <>Déjà un compte ? <span className="text-[#111] font-semibold hover:underline">Se connecter</span></>
+                    <>Déjà un compte ? <span className="text-[#111] font-semibold hover:underline">Se&nbsp;connecter</span></>
                   )}
                 </button>
               </div>

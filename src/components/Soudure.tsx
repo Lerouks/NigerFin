@@ -18,14 +18,16 @@ import { Fragment } from 'react';
  * À ne pas employer sous un régleur qui mesure les lignes (TexteJustifie,
  * ReglageLignes, AjusteurLignes) : il lit les espaces insécables du texte.
  */
-const ENTRE_DEUX_MOTS = /(?<=[\p{L}’'.,;!?)»”]) (?=[\p{L}«(“])/gu;
+// Sans lookbehind : les vieux Safari d'iPhone, encore nombreux au Niger, refusent
+// tout le script qui en contient un. La lettre d'avant est prise, puis remise.
+const ENTRE_DEUX_MOTS = /([\p{L}’'.,;!?)»”]) (?=[\p{L}«(“])/gu;
 
 export function Soudure({ texte }: { texte: string }) {
   const morceaux = texte.split(' ');
   return (
     <>
       {morceaux.map((m, i) => {
-        const libre = m.replace(ENTRE_DEUX_MOTS, ' ');
+        const libre = m.replace(ENTRE_DEUX_MOTS, '$1 ');
         return (
           <Fragment key={i}>
             {i > 0 ? ' ' : null}

@@ -18,6 +18,14 @@ describe('typographier', () => {
     expect(typographier('« Niger »')).toBe(`«${INSECABLE}Niger${INSECABLE}»`);
   });
 
+  it('ne coupe jamais « à tout moment », quelle que soit sa casse', () => {
+    expect(typographier('NFI Report peut les modifier à tout moment.')).toBe(
+      `NFI Report peut les modifier à${INSECABLE}tout${INSECABLE}moment.`,
+    );
+    expect(typographier('À tout moment, vous pouvez partir.')).toBe(`À${INSECABLE}tout${INSECABLE}moment, vous pouvez partir.`);
+    expect(typographier('à tout momentané')).toBe('à tout momentané');
+  });
+
   it('ne touche pas à une adresse web ni à un texte vide', () => {
     expect(typographier('https://nfireport.com')).toBe('https://nfireport.com');
     expect(typographier('')).toBe('');
@@ -50,6 +58,12 @@ describe('finSoudee et paragrapheFr : jamais une dernière ligne de deux ou troi
     const { paragrapheFr } = await import('@/lib/typographie-fr');
     const une = paragrapheFr('Part de chaque secteur dans le PIB 2025');
     expect(paragrapheFr(une)).toBe(une);
+  });
+  it('soude \u00ab \u00e0 tout moment \u00bb aussi dans les textes de l\u2019\u00e9cran, sans perdre l\u2019idempotence', async () => {
+    const { typographieFr } = await import('@/lib/typographie-fr');
+    const une = typographieFr('Vous pouvez vous d\u00e9sinscrire \u00e0 tout moment.');
+    expect(une).toContain('\u00e0\u00a0tout\u00a0moment.');
+    expect(typographieFr(une)).toBe(une);
   });
   it('laisse un texte d\u2019un seul morceau tel quel', async () => {
     const { finSoudee } = await import('@/lib/typographie-fr');

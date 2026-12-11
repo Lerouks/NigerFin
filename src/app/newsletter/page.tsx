@@ -31,12 +31,12 @@ export const metadata: Metadata = {
 // site, en texte lisible : 16 à 17 px, interligne 1,75 (Raouf, 07/12/2026). La partie « Vos données, votre contrôle » est retirée
 // à sa demande : la désinscription à tout moment figure déjà sous « Gratuite ».
 const POINTS = [
-  { titre: 'Des analyses', texte: 'Les sujets qui comptent pour l’économie du Niger, expliqués simplement.' },
+  { titre: 'Des analyses', texte: 'Les sujets qui comptent pour l’économie du Niger, expliqués en termes simples.' },
   {
     titre: 'Le Niger en premier',
     texte: 'Économie, finances publiques, bourse et entreprises : le Niger d’abord, puis la sous-région.',
   },
-  { titre: 'Gratuite', texte: 'L’inscription est gratuite, et vous pouvez vous désinscrire à tout moment.' },
+  { titre: 'Gratuite', texte: 'Elle est gratuite, et vous pouvez vous désinscrire à tout moment.' },
 ];
 
 // Deux phrases, chacune à partir d'une nouvelle ligne (texte centré).

@@ -21,7 +21,7 @@ export default async function CGUPage() {
       introParagraphs={[
         'Les présentes conditions générales d’utilisation régissent l’accès et l’usage du site NFI Report (nfireport.com), média d’information économique et financière consacré au Niger et à l’Afrique de l’Ouest, édité par NFI Group SARL. En utilisant le site, l’utilisateur accepte les présentes conditions.',
         'Elles s’appliquent à l’ensemble des services du site\u00a0: les articles, les simulateurs, les cours, la newsletter et les commentaires.',
-        'NFI Report peut modifier les présentes conditions à tout moment. La version en vigueur est celle publiée sur le site.',
+        'NFI Report peut modifier les présentes conditions à tout moment ; la version en vigueur est celle publiée sur le site.',
       ]}
       fallbackSections={[
         { heading: 'Objet', text: "Les présentes conditions générales d'utilisation régissent l'accès et l'utilisation du site NFI Report. En accédant au site, vous acceptez les présentes conditions." },

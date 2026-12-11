@@ -8,6 +8,7 @@ import { Eye, EyeOff, Lock, CheckCircle, XCircle } from 'lucide-react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
+import { Soudure } from '@/components/Soudure';
 
 /**
  * Page de definition d'un nouveau mot de passe apres un lien recu par courriel.
@@ -113,7 +114,7 @@ export default function NouveauMotDePassePage() {
       <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
         <div className="text-center mb-8">
           <h1 className="text-2xl font-bold mb-3">Nouveau mot de passe</h1>
-          <p className="text-gray-500 text-sm">Choisissez le mot de passe qui remplacera l’ancien.</p>
+          <p className="text-gray-500 text-sm">Il remplacera l’ancien.</p>
         </div>
 
         {sessionPrete === false && (
@@ -193,7 +194,7 @@ export default function NouveauMotDePassePage() {
             disabled={!envoyable}
             className="w-full bg-[#111] text-white px-4 py-3.5 rounded-xl hover:bg-[#222] transition-all duration-200 disabled:opacity-50 text-[15px] font-medium active:scale-[0.98]"
           >
-            {enCours ? 'Enregistrement…' : 'Enregistrer le nouveau\u00a0mot\u00a0de\u00a0passe'}
+            {enCours ? 'Enregistrement…' : <Soudure texte={'Enregistrer le\u00a0nouveau\u00a0mot\u00a0de\u00a0passe'} />}
           </button>
         </form>
 

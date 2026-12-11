@@ -179,7 +179,7 @@ function ConnexionContent() {
         <div className="text-center mb-10">
           <h1 className="text-3xl font-bold mb-3">Connexion</h1>
           <p className="text-gray-500 text-base">
-            Accédez à votre compte NFI&nbsp;Report
+            Accédez à votre compte
           </p>
         </div>
 

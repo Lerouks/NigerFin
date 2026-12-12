@@ -28,7 +28,7 @@ export default async function ConfidentialitePage() {
       fallbackSections={[
         {
           heading: 'Responsable du traitement et collecte des données',
-          text: 'Le responsable du traitement des données personnelles recueillies sur le site NFI Report est NFI Group SARL, dont le siège est à Niamey (Niger). NFI Group SARL recueille l’adresse e-mail des inscrits à la newsletter, des données de navigation pour mesurer l’audience du site et les informations de compte des lecteurs et des membres NFI+.',
+          text: 'Le responsable du traitement des données personnelles recueillies sur le site NFI Report est NFI Group SARL, dont le siège est à Niamey (Niger). NFI Group SARL recueille l’adresse e-mail des inscrits à la newsletter, des données de navigation pour mesurer l’audience du site et les informations de compte des lecteurs et des membres\u00a0NFI+.',
         },
         {
           heading: 'Utilisation des données',

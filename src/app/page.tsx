@@ -263,11 +263,13 @@ export default async function HomePage() {
             <h2 id="home-marches-heading" className={TITRE_SECTION}>
               Le pouls économique
             </h2>
-            {/* Passée au régleur des lignes : à 320 px, une coupure fixe laissait une ligne à 49 % (12/12/2026). */}
+            {/* Passée au régleur des lignes : à 320 px, une coupure fixe laissait une ligne à 49 % (12/12/2026).
+                « cours de la BRVM » plutôt que « cours BRVM » : à 360 px, la ligne du milieu tombait à
+                47 % ; avec ces deux mots, aucune ligne ne descend sous 54 % de 320 à 430 px (12/12/2026). */}
             <ReglageLignes>
               <p
                 className="mt-1.5 max-w-2xl text-[15px] md:text-[16px] leading-normal text-gray-600"
-                dangerouslySetInnerHTML={titreRegle('Les chiffres à suivre au quotidien : cours BRVM, devises, matières premières et indices.')}
+                dangerouslySetInnerHTML={titreRegle('Les chiffres à suivre au quotidien : cours de la BRVM, devises, matières premières et indices.')}
               />
             </ReglageLignes>
           </header>

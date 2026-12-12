@@ -14,7 +14,8 @@ export const metadata: Metadata = {
 // fonction annoncée qui n'existe pas. Le lien « Choix des cookies » du pied de
 // page existe depuis le 25/11/2026 (il rouvre le bandeau) : le texte le cite.
 // La section « Gestion des cookies » affichée vient de la base (legal_sections) ;
-// la version de secours ci-dessous porte le même texte.
+// la version de secours ci-dessous porte le même texte. L'introduction ne reprend pas
+// la section « Cookies utilisés » (doublon retiré le 12/12/2026).
 export default async function CookiesPage() {
   const initialSections = await fetchLegalSections('cookies');
   return (
@@ -23,7 +24,6 @@ export default async function CookiesPage() {
       initialSections={initialSections}
       introParagraphs={[
         'La présente politique explique l’usage des cookies sur nfireport.com. Un cookie est un petit fichier enregistré par votre navigateur, qui permet à un site de vous reconnaître ou de mesurer son audience.',
-        'Le site utilise des cookies qui lui sont nécessaires, par exemple pour vous garder connecté à votre compte. Si vous l’acceptez, il utilise aussi des outils de mesure d’audience et de suivi des erreurs techniques.',
         'Vous pouvez accepter ou refuser ces outils lors de votre première visite, puis changer d’avis à tout moment avec le lien “Choix des cookies”, en bas de chaque page.',
       ]}
       fallbackSections={[

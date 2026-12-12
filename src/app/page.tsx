@@ -14,7 +14,7 @@ import { getAllArticles, getLatestBySection } from '@/lib/articles';
 import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 import { getSiteFeatures } from '@/lib/site-data';
-import { paragrapheFr, souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
+import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
 import { NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
 import type { Article } from '@/types';
 
@@ -217,9 +217,12 @@ export default async function HomePage() {
                       </div>
                       <div className="flex-1 min-w-0 max-[319px]:mt-3">
                         <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(a)}</p>
-                        <h3 className="text-[16px] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors line-clamp-3">
-                          {paragrapheFr(a.title, 14)}
-                        </h3>
+                        <ReglageLignes>
+                          <h3
+                            className="text-[16px] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors line-clamp-3"
+                            dangerouslySetInnerHTML={titreRegle(a.title)}
+                          />
+                        </ReglageLignes>
                       </div>
                     </Link>
                   </li>
@@ -260,9 +263,13 @@ export default async function HomePage() {
             <h2 id="home-marches-heading" className={TITRE_SECTION}>
               Le pouls économique
             </h2>
-            <p className="mt-1.5 max-w-2xl text-[15px] md:text-[16px] leading-normal text-gray-600">
-              {paragrapheFr('Les chiffres à suivre au quotidien : cours BRVM, devises, matières premières et indices.')}
-            </p>
+            {/* Passée au régleur des lignes : à 320 px, une coupure fixe laissait une ligne à 49 % (12/12/2026). */}
+            <ReglageLignes>
+              <p
+                className="mt-1.5 max-w-2xl text-[15px] md:text-[16px] leading-normal text-gray-600"
+                dangerouslySetInnerHTML={titreRegle('Les chiffres à suivre au quotidien : cours BRVM, devises, matières premières et indices.')}
+              />
+            </ReglageLignes>
           </header>
           <EncadreCoursDuJour />
         </div>

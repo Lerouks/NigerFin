@@ -10,7 +10,10 @@
   Sans césure : la largeur de chaque ligne se prévoit alors au pixel près, et
   le régleur (src/lib/justifie/regleur.ts, lancé par ReglageJustifie) recoupe
   d'un coup chaque paragraphe qui a une fin de ligne fautive, en choisissant
-  les blancs les plus égaux quand le texte est justifié. Jamais
+  les blancs les plus égaux quand le texte est justifié. Sur téléphone, les
+  lignes restent celles du navigateur, pleines, sauf pour éviter une dernière
+  ligne de un à trois mots ou un début de phrase abandonné en bout de ligne
+  (12/12/2026). Jamais
   « text-wrap: pretty » ici : le régleur part des coupures ligne à ligne du
   navigateur, que pretty déplacerait.
 */

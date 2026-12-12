@@ -65,8 +65,10 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
         </section>
 
         <section className="py-16 md:py-20">
-          <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
-            <ReglageJustifie key={cleTexte} className="bg-white rounded-xl p-5 sm:p-7 md:p-10 border border-black/6">
+          {/* Sur téléphone, 29 px du bord de l'écran au texte (12 + 1 + 16), comme les grands sites
+              (Stripe 32, New York Times 31) : 37 px serraient le texte (Raouf, 12/12/2026). */}
+          <div className="max-w-3xl mx-auto px-3 sm:px-6 lg:px-8">
+            <ReglageJustifie key={cleTexte} className="bg-white rounded-xl p-4 sm:p-7 md:p-10 border border-black/6">
               {introParagraphs && introParagraphs.length > 0 && (
                 <LegalIntroBlock paragraphs={introParagraphs} />
               )}

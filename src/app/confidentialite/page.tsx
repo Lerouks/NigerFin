@@ -45,7 +45,7 @@ export default async function ConfidentialitePage() {
         // voulu ici plutôt que sous la photo (05/12/2026) ; le lien
         // « Politique de confidentialité » de la page d'attente y mène.
         <section>
-          <h2 className="text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
+          <h2 className="text-center lg:text-left text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
           <p className={`${classeJustifie} text-gray-600 text-[15px] leading-[1.8]`} data-justifie="">
             {texteJustifie('La photo du fleuve Niger à Niamey, en page d’accueil, est de')}{' '}
             <a

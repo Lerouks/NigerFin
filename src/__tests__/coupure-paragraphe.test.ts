@@ -21,17 +21,27 @@ const lignes = (u: Unite[], debuts: number[]) => debuts.map((d, l) => u.slice(d,
 const PAIEMENTS = 'Les paiements sont traités par un prestataire de paiement spécialisé et les tarifs sont indiqués en francs CFA pour tous les lecteurs du site.';
 
 describe('coupures d’un paragraphe calculées d’un coup', () => {
-  it('sur téléphone, ne laisse ni mot-outil en bout de ligne ni dernière ligne de moins de quatre mots', () => {
+  it('sur téléphone, garde les lignes pleines et une dernière ligne d’au moins quatre mots', () => {
     const u = unites(PAIEMENTS);
     const mise: Mise = { colonne: 300, suite: false };
-    // Le navigateur laisse « un » et « et » en bout de ligne.
-    expect(defautsDe(u, espaces(u), mise, glouton(u, 300)).defauts).toBeGreaterThan(0);
     const coupe = couper(u, espaces(u), mise)!;
     expect(coupe.defauts).toBe(0);
     const L = lignes(u, coupe.debuts);
-    for (const ligne of L.slice(0, -1)) expect(FIN_INTERDITE.has(ligne[ligne.length - 1]!.toLowerCase())).toBe(false);
     expect(L[L.length - 1]!.length).toBeGreaterThanOrEqual(4);
     coupe.debuts.forEach((d, l) => expect(largeur(u, d, (coupe.debuts[l + 1] ?? u.length) - 1)).toBeLessThanOrEqual(299));
+    // Plus de grand blanc à droite : chaque ligne, sauf la dernière, remplit au moins 70 % de la colonne.
+    coupe.debuts.slice(0, -1).forEach((d, l) => expect(largeur(u, d, coupe.debuts[l + 1]! - 1)).toBeGreaterThanOrEqual(210));
+  });
+
+  it('permet un mot-outil en bout de ligne sur téléphone, jamais en justifié', () => {
+    const u = unites(PAIEMENTS);
+    const naturel = glouton(u, 300);
+    // Le navigateur laisse « un » et « et » en bout de ligne.
+    const finsOutils = lignes(u, naturel).slice(0, -1).filter((l) => FIN_INTERDITE.has(l[l.length - 1]!.toLowerCase())).length;
+    expect(finsOutils).toBeGreaterThan(0);
+    const telephone = defautsDe(u, espaces(u), { colonne: 300, suite: false }, naturel);
+    const justifie = defautsDe(u, espaces(u), { colonne: 300, suite: false, blancMax: 1e3 }, naturel);
+    expect(justifie.defauts - telephone.defauts).toBe(finsOutils);
   });
 
   it('ne laisse pas une phrase commencer par un à trois mots en bout de ligne', () => {

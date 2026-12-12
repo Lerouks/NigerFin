@@ -6,10 +6,13 @@
  *
  * Chaque fin de ligne fautive coûte un poids. Les règles de Raouf (mémoire
  * « jamais de fin de ligne courte ») pèsent 3 : dernière ligne de trois mots
- * ou moins (3,5 pour deux, 4 pour un seul), mot-outil en bout de ligne, début
- * de phrase abandonné en bout de ligne, ponctuation en tête de ligne, et en
- * justifié un blanc trop grand entre deux mots (davantage à mesure qu'il
- * grandit). Sur téléphone (drapeau), une
+ * ou moins (3,5 pour deux, 4 pour un seul), début de phrase abandonné en bout
+ * de ligne, ponctuation en tête de ligne, et en justifié un mot-outil en bout
+ * de ligne et un blanc trop grand entre deux mots (davantage à mesure qu'il
+ * grandit). Sur téléphone (drapeau), le mot-outil en bout de ligne est permis
+ * depuis le 12/12/2026, comme chez les grands sites : l'éviter coupait les
+ * lignes trop tôt (79 % de remplissage moyen et une ligne sur cinq sous 70 %
+ * à 390 px, contre 90 % et aucune après). Toujours sur téléphone, une
  * ligne vide aux deux tiers pèse 2,5 et une ligne creuse (sous la moitié de
  * la colonne) pèse 1 : elle se voit moins qu'un mot abandonné, et une
  * première ligne courte est permise. À poids égal, le drapeau le plus régulier
@@ -99,7 +102,10 @@ function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise
     /** Défauts d'une ligne qui n'est pas la dernière (unités a à b ; la suivante commence en b + 1). */
     ligne(a: number, b: number): Bilan {
       const bilan = { defauts: 0, poids: 0 };
-      if (FIN_INTERDITE.has(dernier(unites[b]!).toLowerCase())) compter(bilan, GRAVE);
+      // Mot-outil en bout de ligne : interdit en justifié (tablette, ordinateur). Sur téléphone,
+      // permis, comme chez les grands sites (Stripe, New York Times) : l'éviter obligeait à
+      // couper les lignes trop tôt, d'où de grands blancs à droite (Raouf, 12/12/2026).
+      if (blancMax !== undefined && FIN_INTERDITE.has(dernier(unites[b]!).toLowerCase())) compter(bilan, GRAVE);
       for (let x = b; x > a; x -= 1) {
         if (!ouvre[x]) continue;
         const mots = vrais[b + 1]! - vrais[x]!;

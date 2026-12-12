@@ -5,7 +5,9 @@
  * Le texte est aligné à gauche sur téléphone et justifié à partir de 640 px,
  * sans césure (TexteJustifie.module.css, décision de Raouf du 08/12/2026). Une
  * bonne fin de ligne, c'est :
- * - jamais un mot-outil en bout de ligne (« de », « les », « pour »…) ;
+ * - en justifié (tablette et ordinateur), jamais un mot-outil en bout de ligne
+ *   (« de », « les », « pour »…) ; sur téléphone, il est permis, comme chez
+ *   les grands sites, pour que les lignes restent pleines (12/12/2026) ;
  * - jamais un début de phrase de un à trois mots en bout de ligne ;
  * - jamais une ponctuation en tête de ligne ;
  * - jamais une dernière ligne de paragraphe de un à trois mots, ni à moitié

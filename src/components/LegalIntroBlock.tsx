@@ -10,7 +10,7 @@ interface LegalIntroBlockProps {
  */
 export function LegalIntroBlock({ paragraphs }: LegalIntroBlockProps) {
   return (
-    <div className="space-y-5 text-[15px] leading-[1.8] text-gray-600 mb-12 pb-12 border-b border-black/4">
+    <div className="space-y-5 text-[15px] leading-[1.8] text-gray-600 mb-8 pb-8 sm:mb-12 sm:pb-12 border-b border-black/4">
       {/* La classe sur chaque paragraphe : la règle de base « p { text-wrap: pretty } » l'emporterait sur celle du parent,
           et pretty déplace les coupures que le régleur prévoit (vu dans Safari le 08/12/2026). */}
       {paragraphs.map((p) => (

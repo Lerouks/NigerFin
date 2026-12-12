@@ -7,10 +7,10 @@
 do $$
 declare n int;
 begin
-  update public.legal_sections set text = replace(text, $t$de votre accès NFI+ ; une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$, $t$de votre accès NFI+ ; une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$), updated_at = now()
-    where page_slug = 'cgv' and position($t$de votre accès NFI+ ; une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$ in text) > 0;
+  update public.legal_sections set text = replace(text, $t$de votre accès NFI+. Une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$, $t$de votre accès NFI+ ; une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$), updated_at = now()
+    where page_slug = 'cgv' and position($t$de votre accès NFI+. Une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.$t$ in text) > 0;
   get diagnostics n = row_count;
-  if n <> 1 then raise exception 'page cgv : % ligne(s) pour « de votre accès NFI+ ; une fois ouvert, i »', n; end if;
+  if n <> 1 then raise exception 'page cgv : % ligne(s) pour « de votre accès NFI+. Une fois ouvert, il »', n; end if;
   update public.legal_sections set text = replace(text, $t$les jours perdus au lieu de les voir ajoutés à votre accès NFI+.$t$, $t$les jours perdus au lieu de les garder.$t$), updated_at = now()
     where page_slug = 'cgv' and position($t$les jours perdus au lieu de les voir ajoutés à votre accès NFI+.$t$ in text) > 0;
   get diagnostics n = row_count;

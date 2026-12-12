@@ -53,6 +53,7 @@ function Block({ heading, body, dropCap = false }: { heading: string; body: stri
           </Text>
           {dropCap && firstChar ? (
             <Text
+              data-colonne="235"
               style={{
                 margin: 0,
                 color: colors.inkSoft,
@@ -81,6 +82,7 @@ function Block({ heading, body, dropCap = false }: { heading: string; body: stri
             </Text>
           ) : (
             <Text
+              data-colonne="235"
               style={{
                 margin: 0,
                 color: colors.inkSoft,
@@ -135,7 +137,7 @@ export function HeadlineCard({
             ) : null}
             <td style={{ verticalAlign: 'top' }}>
               {eyebrow ? (
-                <Text
+                <Text data-colonne="172"
                   style={{
                     margin: '0 0 8px',
                     color: colors.gold,
@@ -149,7 +151,7 @@ export function HeadlineCard({
                   {eyebrow}
                 </Text>
               ) : null}
-              <Text
+              <Text data-colonne="172"
                 style={{
                   margin: 0,
                   color: colors.ink,

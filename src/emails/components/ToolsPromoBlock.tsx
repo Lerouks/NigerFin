@@ -124,7 +124,7 @@ export function ToolsPromoBlock({
                         </td>
                       ) : null}
                       <td className="nfi-outil-texte" style={{ verticalAlign: 'top' }}>
-                        <Text
+                        <Text data-colonne="215"
                           style={{
                             margin: '0 0 3px',
                             color: colors.ink,
@@ -136,7 +136,7 @@ export function ToolsPromoBlock({
                         >
                           {item.title}
                         </Text>
-                        <Text
+                        <Text data-colonne="215"
                           style={{
                             margin: 0,
                             color: colors.inkSoft,

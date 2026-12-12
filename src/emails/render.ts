@@ -5,6 +5,7 @@ import type { NewsletterIssue } from './types';
 import { getLiveMarketRows, getMarketSourceLine } from '@/lib/newsletter/market-sync';
 import { formatPct } from './components/MarketTable';
 import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { reglerLignes } from './regleur-lignes';
 
 /**
  * Rend la newsletter en HTML.
@@ -18,7 +19,8 @@ export async function renderPremiumBriefingHtml(props: PremiumBriefingProps): Pr
   const html = await render(React.createElement(PremiumBriefing, { ...props, issue }), {
     pretty: false,
   });
-  return html;
+  // Fins de ligne réglées sur le rendu final, paragraphe par paragraphe (voir regleur-lignes.ts).
+  return reglerLignes(html);
 }
 
 async function maybeSyncMarketRows(issue: NewsletterIssue): Promise<NewsletterIssue> {

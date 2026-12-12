@@ -39,7 +39,7 @@ export function DigestList({ sectionNumeral, eyebrow = 'En bref', title = 'Le di
             </td>
           ) : null}
           <td style={{ verticalAlign: 'top' }}>
-            <Text
+            <Text data-colonne="172"
               style={{
                 margin: '0 0 6px',
                 color: colors.gold,
@@ -52,7 +52,7 @@ export function DigestList({ sectionNumeral, eyebrow = 'En bref', title = 'Le di
             >
               {eyebrow}
             </Text>
-            <Text
+            <Text data-colonne="172"
               style={{
                 margin: 0,
                 color: colors.ink,
@@ -71,7 +71,7 @@ export function DigestList({ sectionNumeral, eyebrow = 'En bref', title = 'Le di
       {items.map((item, idx) => {
         const isLast = idx === items.length - 1;
         const titleNode = (
-          <Text
+          <Text data-colonne="205"
             style={{
               margin: '0 0 6px',
               color: colors.ink,
@@ -122,7 +122,7 @@ export function DigestList({ sectionNumeral, eyebrow = 'En bref', title = 'Le di
               </td>
               <td style={{ padding: '20px 0' }}>
                 {titleNode}
-                <Text
+                <Text data-colonne="205"
                   style={{
                     margin: 0,
                     color: colors.inkSoft,

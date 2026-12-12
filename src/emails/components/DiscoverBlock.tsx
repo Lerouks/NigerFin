@@ -61,7 +61,7 @@ export function DiscoverBlock({
             </td>
           ) : null}
           <td style={{ verticalAlign: 'top' }}>
-            <Text
+            <Text data-colonne="165"
               style={{
                 margin: '0 0 10px',
                 color: colors.gold,
@@ -74,7 +74,7 @@ export function DiscoverBlock({
             >
               {eyebrow}
             </Text>
-            <Text
+            <Text data-colonne="165"
               style={{
                 margin: 0,
                 color: colors.ink,
@@ -88,7 +88,7 @@ export function DiscoverBlock({
               {title}
             </Text>
             {caption ? (
-              <Text
+              <Text data-colonne="165"
                 style={{
                   margin: '8px 0 0',
                   color: colors.inkMuted,
@@ -132,7 +132,7 @@ export function DiscoverBlock({
                         </td>
                       ) : null}
                       <td style={{ verticalAlign: 'top' }}>
-                        <Text
+                        <Text data-colonne="184"
                           style={{
                             margin: '0 0 4px',
                             color: colors.gold,
@@ -145,7 +145,7 @@ export function DiscoverBlock({
                         >
                           {item.rubric}
                         </Text>
-                        <Text
+                        <Text data-colonne="184"
                           style={{
                             margin: '0 0 6px',
                             color: colors.ink,
@@ -158,7 +158,7 @@ export function DiscoverBlock({
                         >
                           {item.title}
                         </Text>
-                        <Text
+                        <Text data-colonne="184"
                           style={{
                             margin: '0 0 10px',
                             color: colors.inkSoft,

@@ -79,9 +79,16 @@ describe('PremiumBriefing render', () => {
   });
 
   it('renders both headlines and the digest items', () => {
-    expect(html).toContain('Pourquoi ça compte');
-    expect(html).toContain('Ce que ça veut dire');
-    expect(html).toContain('Mobile money');
+    // Les fins de ligne sont réglées par des espaces insécables : on lit le texte sans elles.
+    const texte = html.replace(/\u00a0/g, ' ');
+    expect(texte).toContain('Pourquoi ça compte');
+    expect(texte).toContain('Ce que ça veut dire');
+    expect(texte).toContain('Mobile money');
+  });
+
+  it('règle les fins de ligne sans laisser de trace dans le mail envoyé', () => {
+    expect(html).toContain('\u00a0');
+    expect(html).not.toContain('data-colonne');
   });
 
   it('produces a plain-text fallback', () => {

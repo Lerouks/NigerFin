@@ -38,7 +38,7 @@ export function Radar({ sectionNumeral, eyebrow = 'À retenir', title = 'Sur not
             </td>
           ) : null}
           <td style={{ verticalAlign: 'top' }}>
-            <Text
+            <Text data-colonne="172"
               style={{
                 margin: '0 0 6px',
                 color: colors.gold,
@@ -51,7 +51,7 @@ export function Radar({ sectionNumeral, eyebrow = 'À retenir', title = 'Sur not
             >
               {eyebrow}
             </Text>
-            <Text
+            <Text data-colonne="172"
               style={{
                 margin: 0,
                 color: colors.ink,
@@ -99,7 +99,7 @@ export function Radar({ sectionNumeral, eyebrow = 'À retenir', title = 'Sur not
                 </span>
               </td>
               <td style={{ paddingTop: '4px', paddingBottom: '18px', verticalAlign: 'top' }}>
-                <Text
+                <Text data-colonne="198"
                   style={{
                     margin: '0 0 4px',
                     color: colors.ink,
@@ -119,7 +119,7 @@ export function Radar({ sectionNumeral, eyebrow = 'À retenir', title = 'Sur not
                   )}
                 </Text>
                 {item.hint ? (
-                  <Text
+                  <Text data-colonne="198"
                     style={{
                       margin: 0,
                       color: colors.inkMuted,

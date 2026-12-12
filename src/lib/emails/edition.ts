@@ -54,7 +54,9 @@ const PETITS =
   'mais|ni|puis|ils|elle|elles|je|tu|ton|ta|tes|chaque|plusieurs|quelques|aucun|aucune|certains|certaines|' +
   'quel|quelle|quels|quelles|après|avant|contre|depuis|pendant|parmi|durant|malgré|hormis|dès|envers|hors|via|' +
   'jusqu’à|jusqu’au|car|comme|dont|où|quand|lorsque|puisque|plus|très|trop|assez';
-const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“])(${PETITS}) (?=\\S)`, 'giu');
+// Les caractères privés (U+E000 à U+F8FF) tiennent la place d'une balise quand la newsletter
+// règle un texte HTML (src/emails/regleur-lignes.ts) : « <a>de</a> la » se soude aussi.
+const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“\\ue000-\\uf8ff])(${PETITS}) (?=\\S)`, 'giu');
 
 /** Apostrophes courbes, insécables avant : ; ? ! %, mots courts soudés au mot suivant. */
 export function typo(s: string): string {

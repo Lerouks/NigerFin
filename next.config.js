@@ -5,6 +5,7 @@ const { withSentryConfig } = require('@sentry/nextjs/config');
 const withBundleAnalyzer = require('@next/bundle-analyzer')({
   enabled: process.env.ANALYZE === 'true',
 });
+const { cspStatique, MOTIF_HORS_SECTIONS_A_NONCE } = require('./src/lib/politique-securite.js');
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -121,10 +122,16 @@ const nextConfig = {
     ];
   },
   async headers() {
-    // La CSP est maintenant generee dynamiquement avec un nonce par requete
-    // dans src/proxy.ts (middleware). Voir la fonction buildCspHeader.
-    // Cette configuration ne gere plus que les headers statiques sans nonce.
+    // Politique de sécurité (src/lib/politique-securite.js) : la politique fixe
+    // pour toutes les pages hors sections sensibles, qui peuvent ainsi être
+    // gardées en cache ; les sections sensibles (admin, compte, paiement,
+    // connexion…) reçoivent du proxy une politique à nonce, à chaque visite.
+    const dev = process.env.NODE_ENV === 'development';
     return [
+      {
+        source: MOTIF_HORS_SECTIONS_A_NONCE,
+        headers: [{ key: 'Content-Security-Policy', value: cspStatique(dev) }],
+      },
       {
         source: '/api/:path*',
         headers: [
@@ -166,8 +173,6 @@ const nextConfig = {
             key: 'Permissions-Policy',
             value: 'camera=(), microphone=(), geolocation=()',
           },
-          // Content-Security-Policy gere dynamiquement avec un nonce par
-          // requete dans src/proxy.ts (middleware) pour CSP nonce-based.
         ],
       },
     ];

@@ -2,6 +2,11 @@ import type { Metadata } from 'next';
 import { HabillagePreLancement } from '@/components/coming-soon/HabillagePreLancement';
 import { FournisseurGoogle } from '@/components/auth/FournisseurGoogle';
 
+// Section sensible : calculée à chaque visite, jamais gardée en cache, avec la
+// politique de sécurité à nonce (src/lib/politique-securite.js). Une page en
+// cache n'aurait pas le nonce sur ses scripts et ne fonctionnerait plus.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Connexion',
   description: 'Connectez-vous à votre compte NFI Report pour accéder aux analyses économiques, articles NFI+ et simulateurs financiers.',

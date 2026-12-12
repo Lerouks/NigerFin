@@ -100,6 +100,7 @@ export function Header() {
 
   const lienRubrique = (entry: NavigationEntry, isActive: boolean) => (
     <Link
+      prefetch={false}
       href={entry.path}
       className={`group flex flex-col justify-center border-b-2 px-3.5 transition-colors ${
         isActive
@@ -130,7 +131,7 @@ export function Header() {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link href="/" className="flex min-h-11 items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-104px)] lg:max-w-none" aria-label="NFI Report, accueil">
+            <Link prefetch={false} href="/" className="flex min-h-11 items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-104px)] lg:max-w-none" aria-label="NFI Report, accueil">
               <span className="font-[family-name:var(--font-playfair)] text-[16px] min-[260px]:text-[18px] min-[360px]:text-[20px] sm:text-[22px] md:text-[26px] tracking-[0.01em] font-bold truncate">
                 NFI&nbsp;REPORT
               </span>
@@ -157,6 +158,7 @@ export function Header() {
                   </button>
                 ) : (
                   <Link
+                    prefetch={false}
                     href="/connexion"
                     className="hidden min-[700px]:inline-flex items-center min-h-[44px] px-2 -mx-2 text-[14px] text-[#111] hover:text-black/60 transition-colors whitespace-nowrap"
                   >
@@ -173,6 +175,7 @@ export function Header() {
                       <p className="mt-0.5 truncate text-[13px] text-[#5f636b]">{user?.email}</p>
                     </div>
                     <Link
+                      prefetch={false}
                       href="/compte"
                       className={`${LIGNE_MENU_COMPTE} text-[#111]`}
                       onClick={() => setUserMenuOpen(false)}
@@ -181,6 +184,7 @@ export function Header() {
                     </Link>
                     {userRole === 'admin' && (
                       <Link
+                        prefetch={false}
                         href="/admin"
                         className={`${LIGNE_MENU_COMPTE} text-[#111]`}
                         onClick={() => setUserMenuOpen(false)}
@@ -206,6 +210,7 @@ export function Header() {
                   « Se connecter » n'entre dans l'en-tête qu'à 700 px : à 640 px, il touchait le logo. */}
               {!isAuthLoading && !isSignedIn && (
                 <Link
+                  prefetch={false}
                   href="/plus"
                   className="hidden min-[360px]:inline-flex items-center justify-center min-h-[44px] px-4 sm:px-5 bg-[#111] text-white text-[13px] sm:text-[14px] font-medium rounded-[4px] hover:bg-black transition-colors whitespace-nowrap border border-[#111]"
                 >
@@ -290,6 +295,7 @@ export function Header() {
                   if (!estSousMenu(entry.key)) {
                     return (
                       <Link
+                        prefetch={false}
                         key={entry.path}
                         href={entry.path}
                         className="flex items-center justify-between min-h-[44px] py-3 px-3 hover:bg-black/3 rounded-lg transition-colors"
@@ -326,6 +332,7 @@ export function Header() {
                           {liens.map((lien) => (
                             <li key={lien.href}>
                               <Link
+                                prefetch={false}
                                 href={lien.href}
                                 onClick={() => setMobileMenuOpen(false)}
                                 tabIndex={mobileMenuOpen ? 0 : -1}
@@ -340,6 +347,7 @@ export function Header() {
                           ))}
                           <li>
                             <Link
+                              prefetch={false}
                               href={entry.path}
                               onClick={() => setMobileMenuOpen(false)}
                               tabIndex={mobileMenuOpen ? 0 : -1}
@@ -369,6 +377,7 @@ export function Header() {
               </button>
               {!isAuthLoading && !isSignedIn && (
                 <Link
+                  prefetch={false}
                   href="/connexion"
                   className="min-[700px]:hidden flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
@@ -380,6 +389,7 @@ export function Header() {
               )}
               {!isAuthLoading && !isSignedIn && (
                 <Link
+                  prefetch={false}
                   href="/plus"
                   className="flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] font-semibold text-foreground bg-gold/15 hover:bg-gold/25 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
@@ -391,6 +401,7 @@ export function Header() {
               )}
               {!isAuthLoading && isSignedIn && (
                 <Link
+                  prefetch={false}
                   href="/compte"
                   className="flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}

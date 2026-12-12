@@ -1,6 +1,6 @@
 'use client';
 
-import { Fragment, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ClavierReact } from 'react';
+import { Fragment, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent as ClavierReact } from 'react';
 import { useSearchParams } from 'next/navigation';
 import { ChevronDown, ChevronLeft, ChevronRight, X } from 'lucide-react';
 import { ArticleCard } from '@/components/ArticleCard';
@@ -133,19 +133,44 @@ function GroupeDeChoix<T extends string | null>({
   );
 }
 
-export function SectionArticlesFiltered({
+/** Paramètres de l'adresse, tels que les rend useSearchParams. */
+type ParametresAdresse = ReturnType<typeof useSearchParams>;
+
+/**
+ * Liste des articles d'une rubrique, avec tri, filtres et pages.
+ *
+ * Les rubriques sont gardées en cache, préparées une fois pour tous les
+ * lecteurs, sans l'adresse (?sujet=…&tri=…&page=…) : la version préparée
+ * montre la liste par défaut, et le navigateur applique ensuite les choix
+ * présents dans l'adresse. Next.js l'impose par ce Suspense : sans lui, lire
+ * l'adresse empêche de préparer la page d'avance.
+ */
+export function SectionArticlesFiltered(props: SectionArticlesFilteredProps) {
+  return (
+    <Suspense fallback={<ListeFiltree {...props} parametres={null} />}>
+      <ListeDepuisAdresse {...props} />
+    </Suspense>
+  );
+}
+
+function ListeDepuisAdresse(props: SectionArticlesFilteredProps) {
+  const parametres = useSearchParams();
+  return <ListeFiltree {...props} parametres={parametres} />;
+}
+
+function ListeFiltree({
   articles,
   total: _total,
   sectionLabel: _sectionLabel,
   viewRanking = AUCUN_CLASSEMENT,
   facets = AUCUNE_FACETTE,
   colonneEtroite = false,
-}: SectionArticlesFilteredProps) {
+  parametres,
+}: SectionArticlesFilteredProps & { parametres: ParametresAdresse | null }) {
   // Tri, filtres et page vivent dans l'adresse (?sujet=…&tri=…&page=…) : un
   // retour arrière depuis un article retrouve la liste telle qu'on l'a
   // laissée. L'état local suit l'adresse quand elle change sans nous (retour
   // arrière, lien d'étiquette « Marchés » qui ouvre Finance déjà filtrée).
-  const parametres = useSearchParams();
   const cleAdresse = parametres?.toString() ?? '';
   const depuisAdresse = useMemo(() => choixDepuisAdresse(parametres, facets), [parametres, facets]);
   const [etat, setEtat] = useState(depuisAdresse);

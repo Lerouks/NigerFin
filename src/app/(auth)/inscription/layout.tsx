@@ -1,6 +1,11 @@
 import type { Metadata } from 'next';
 import { FournisseurGoogle } from '@/components/auth/FournisseurGoogle';
 
+// Section sensible : calculée à chaque visite, jamais gardée en cache, avec la
+// politique de sécurité à nonce (src/lib/politique-securite.js). Une page en
+// cache n'aurait pas le nonce sur ses scripts et ne fonctionnerait plus.
+export const dynamic = 'force-dynamic';
+
 export const metadata: Metadata = {
   title: 'Créer un compte',
   description: 'Inscrivez-vous gratuitement sur NFI Report pour suivre l\'actualité économique et financière du Niger et de l\'Afrique.',

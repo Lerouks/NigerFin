@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { getAllArticles, getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
 import { apercuDeLArticle, ARTICLES_DU_TELEPHONE } from '@/lib/newsletter/apercu-telephone';
@@ -74,11 +73,6 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   if (!result) {
     notFound();
   }
-
-  // A11y M-1 : nonce CSP transmis par proxy.ts (x-nonce header). Permet
-  // au <script type=application/ld+json> de passer la CSP strict-dynamic
-  // sans 'unsafe-inline'.
-  const nonce = (await headers()).get('x-nonce') || undefined;
 
   const { article, htmlBody } = result;
 
@@ -158,12 +152,10 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     <>
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
       />
       <ArticleContent

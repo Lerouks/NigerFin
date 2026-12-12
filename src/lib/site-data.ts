@@ -62,7 +62,10 @@ let lastKnownFeatures: SiteFeatures | null = null;
  * Server-only fetcher for site-wide feature toggles. Table site_features
  * a une seule row (id=1). En cas d'erreur ou de table manquante, rejoue le
  * dernier etat connu, sinon le repli sur — voir FALLBACK_FEATURES.
- * Cache 60s, invalide via revalidateTag('site-features').
+ * Cache d'une heure, invalidé à chaque enregistrement par l'admin
+ * (revalidateTag('site-features') et revalidatePath('/', 'layout')). Une
+ * durée courte ferait recalculer toutes les pages gardées en cache, car le
+ * layout racine lit ce réglage.
  */
 export const getSiteFeatures = unstable_cache(
   async (): Promise<SiteFeatures> => {
@@ -93,13 +96,15 @@ export const getSiteFeatures = unstable_cache(
     }
   },
   ['site-features-v1'],
-  { revalidate: 60, tags: ['site-features'] },
+  { revalidate: 3600, tags: ['site-features'] },
 );
 
 /**
  * Server-only fetcher for the flash banner. Uses the anon Supabase client
  * (no cookies) so the result is shared across requests and cacheable.
- * Cached for 60 seconds; admin updates should call revalidateTag('flash-banner', 'max').
+ * Cache d'une heure, invalidé à chaque enregistrement par l'admin
+ * (revalidateTag('flash-banner', 'max')). Le layout racine le lit : une durée
+ * courte ferait recalculer toutes les pages gardées en cache.
  */
 export const getFlashBanner = unstable_cache(
   async (): Promise<FlashBannerData> => {
@@ -136,5 +141,5 @@ export const getFlashBanner = unstable_cache(
     }
   },
   ['flash-banner-v1'],
-  { revalidate: 60, tags: ['flash-banner'] },
+  { revalidate: 3600, tags: ['flash-banner'] },
 );

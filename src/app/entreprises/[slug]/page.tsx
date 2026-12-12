@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { createServiceClient } from '@/lib/supabase';
 import { SITE_URL, truncateSeoDescription } from '@/lib/config';
@@ -159,7 +158,6 @@ export default async function EnterprisePage({ params }: EnterprisePageProps) {
     ...(photoAbsolue && { image: photoAbsolue }),
   };
 
-  const nonce = (await headers()).get('x-nonce') || undefined;
   // Fil d'Ariane : les fiches vivent dans la rubrique Niger depuis que l'Atlas
   // /entreprises y a été fondu (24/11/2026).
   const breadcrumbLd = {
@@ -174,19 +172,12 @@ export default async function EnterprisePage({ params }: EnterprisePageProps) {
 
   return (
     <>
-      {/* suppressHydrationWarning : le navigateur efface l'attribut nonce après
-          lecture (sécurité CSP), React voit donc une différence entre serveur et
-          client. Différence attendue, schéma officiel de Next.js. */}
       <script
         type="application/ld+json"
-        nonce={nonce}
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: safeJsonLd(jsonLd) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
       />
       <EnterpriseContent fiche={fiche} autres={autres} articles={relatedArticles} />

@@ -98,6 +98,7 @@ export function Footer() {
               {FOOTER_ENTRIES.map((entry) => (
                 <li key={entry.path}>
                   <Link
+                    prefetch={false}
                     href={entry.path}
                     className="inline-block py-1 text-white/60 hover:text-white transition-colors"
                   >
@@ -114,22 +115,22 @@ export function Footer() {
             </h4>
             <ul className="space-y-0.5 text-[13px]">
               <li>
-                <Link href="/about" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
+                <Link prefetch={false} href="/about" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
                   Qui sommes-nous
                 </Link>
               </li>
               <li>
-                <Link href="/contact" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
+                <Link prefetch={false} href="/contact" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
                   Contact
                 </Link>
               </li>
               <li>
-                <Link href="/publicite" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
+                <Link prefetch={false} href="/publicite" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
                   Publicité
                 </Link>
               </li>
               <li>
-                <Link href="/mentions-legales" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
+                <Link prefetch={false} href="/mentions-legales" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
                   Mentions légales
                 </Link>
               </li>
@@ -219,22 +220,22 @@ export function Footer() {
                   puis par deux, au lieu de laisser « Plan du site » seul sur sa ligne.
                   « Choix des cookies » rouvre le bandeau pour changer d'avis. */}
               <span className="flex flex-wrap justify-center gap-x-6">
-                <Link href="/confidentialite" className="inline-block py-1 hover:text-white/85 transition-colors">
+                <Link prefetch={false} href="/confidentialite" className="inline-block py-1 hover:text-white/85 transition-colors">
                   Confidentialité
                 </Link>
-                <Link href="/cookies" className="inline-block py-1 hover:text-white/85 transition-colors">
+                <Link prefetch={false} href="/cookies" className="inline-block py-1 hover:text-white/85 transition-colors">
                   Cookies
                 </Link>
                 <BoutonChoixCookies className="cursor-pointer whitespace-nowrap py-1 hover:text-white/85 transition-colors" />
               </span>
               <span className="flex flex-wrap justify-center gap-x-6">
-                <Link href="/cgu" className="inline-block py-1 hover:text-white/85 transition-colors">
+                <Link prefetch={false} href="/cgu" className="inline-block py-1 hover:text-white/85 transition-colors">
                   CGU
                 </Link>
-                <Link href="/cgv" className="inline-block py-1 hover:text-white/85 transition-colors">
+                <Link prefetch={false} href="/cgv" className="inline-block py-1 hover:text-white/85 transition-colors">
                   CGV
                 </Link>
-                <Link href="/plan-du-site" className="inline-block py-1 hover:text-white/85 transition-colors">
+                <Link prefetch={false} href="/plan-du-site" className="inline-block py-1 hover:text-white/85 transition-colors">
                   Plan du site
                 </Link>
               </span>

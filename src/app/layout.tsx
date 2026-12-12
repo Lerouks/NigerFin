@@ -1,17 +1,10 @@
 import type { Metadata, Viewport } from 'next';
 import localFont from 'next/font/local';
 import { Playfair_Display } from 'next/font/google';
-import { headers } from 'next/headers';
 import { Providers } from './providers';
-import { MainLayoutShell } from '@/components/MainLayoutShell';
-import { ViewTracker } from '@/components/ViewTracker';
-import { CookieBanner } from '@/components/CookieBanner';
-import { CivilityPrompt } from '@/components/CivilityPrompt';
+import { HabillageDuSite } from '@/components/coming-soon/HabillageDuSite';
 import { NOM_DU_SITE, SITE_URL, TITRE_DU_SITE } from '@/lib/config';
 import { getFlashBanner, getSiteFeatures } from '@/lib/site-data';
-import { isAdminViewer } from '@/lib/viewer';
-import { PAGE_ATTENTE, estPageOuverte } from '@/lib/pre-lancement';
-import { ComingSoon } from '@/components/coming-soon/ComingSoon';
 import './globals.css';
 
 // Inter en police variable (toutes les graisses de 100 à 900 dans un seul
@@ -157,67 +150,47 @@ const websiteJsonLd = {
   },
 };
 
+// Le layout racine ne lit ni les en-têtes ni les cookies de la visite : toutes
+// les pages publiques peuvent ainsi être gardées en cache et servies telles
+// quelles à chaque lecteur (étape 9, 12/12/2026). Il ne lit que des réglages
+// communs à tous, eux-mêmes gardés en cache (site-data.ts).
+//
+// Mode pré-lancement. La porte est tenue par src/proxy.ts : toute page fermée
+// y est réécrite vers la page d'attente pour un visiteur, navigations internes
+// comprises. L'habillage (menu du site ou non) est choisi dans le navigateur
+// par HabillageDuSite, d'après la page affichée et le rôle du lecteur.
+//
+// Les données structurées (JSON-LD) sont des blocs de données, jamais
+// exécutés : la politique de sécurité ne les concerne pas, elles n'ont pas
+// besoin de nonce.
 export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
-  const headerList = await headers();
-  // Recupere le nonce CSP injecte par src/proxy.ts pour les scripts inline.
-  const nonce = headerList.get('x-nonce') ?? undefined;
-  const pathname = headerList.get('x-pathname') ?? '/';
-
-  // Mode pré-lancement. La porte elle-même est tenue par src/proxy.ts : toute
-  // page fermée y est réécrite vers la page d'attente, navigations internes
-  // comprises. Ici, on ne choisit que l'habillage, et il ne dépend que du
-  // lecteur, jamais de la page : un layout racine n'est pas réexécuté lors
-  // d'une navigation interne, donc un habillage choisi selon la page resterait
-  // collé à la suivante (c'est par là que « Retour à l'accueil », depuis la
-  // politique de confidentialité, ouvrait tout le site jusqu'au 23/11/2026).
-  // - visiteur : aucun menu du site ; la page d'attente occupe l'écran et les
-  //   pages ouvertes (légales, connexion, désabonnement) portent leur propre
-  //   habillage (HabillagePreLancement) ;
-  // - admin, ou site lancé : le site complet.
-  const { prelaunchEnabled } = await getSiteFeatures();
-  const visiteur = prelaunchEnabled && !(await isAdminViewer());
-  // Filet de sécurité si le proxy laissait passer une page fermée (panne,
-  // erreur de configuration) : la page d'attente la remplace.
-  const pageFermee = visiteur && pathname !== PAGE_ATTENTE && !estPageOuverte(pathname);
-  // La page d'attente s'affiche toujours seule, y compris pour un admin qui
-  // ouvre /attente pour la regarder.
-  const sansMenu = visiteur || pathname === PAGE_ATTENTE;
-
-  const initialFlashBanner = sansMenu ? { enabled: false as const, items: [] } : await getFlashBanner();
+  const [{ prelaunchEnabled }, initialFlashBanner] = await Promise.all([
+    getSiteFeatures(),
+    getFlashBanner(),
+  ]);
 
   return (
     <html lang="fr" dir="ltr" className={`${inter.variable} ${playfair.variable}`} suppressHydrationWarning>
       <head>
         <script
           type="application/ld+json"
-          nonce={nonce}
-          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <script
           type="application/ld+json"
-          nonce={nonce}
-          suppressHydrationWarning
           dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteJsonLd) }}
         />
       </head>
       <body className="min-h-screen flex flex-col">
-        {pageFermee ? (
-          <ComingSoon />
-        ) : sansMenu ? (
-          <Providers>{children}</Providers>
-        ) : (
-          <Providers>
-            <ViewTracker />
-            <MainLayoutShell initialFlashBanner={initialFlashBanner}>{children}</MainLayoutShell>
-            <CookieBanner />
-            <CivilityPrompt />
-          </Providers>
-        )}
+        <Providers>
+          <HabillageDuSite preLancement={prelaunchEnabled} initialFlashBanner={initialFlashBanner}>
+            {children}
+          </HabillageDuSite>
+        </Providers>
       </body>
     </html>
   );

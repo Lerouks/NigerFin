@@ -8,45 +8,7 @@ import {
   estInfrastructure,
   type DecisionPorte,
 } from '@/lib/pre-lancement';
-
-/**
- * Construit une CSP nonce-based dynamique. Le nonce est unique par requete
- * et applique aux scripts inline via React + Next.js (via headers().get('x-nonce')).
- * 'strict-dynamic' autorise les scripts charges PAR un script noncee a charger
- * d'autres scripts sans nonce (hydration React, Sentry, PostHog).
- *
- * En dev on garde 'unsafe-eval' pour React Hot Reload + DevTools.
- */
-function buildCspHeader(nonce: string): string {
-  const isDev = process.env.NODE_ENV === 'development';
-  const directives = [
-    "default-src 'self'",
-    `script-src 'self' 'nonce-${nonce}' 'strict-dynamic' 'wasm-unsafe-eval'${isDev ? " 'unsafe-eval'" : ''}`,
-    "style-src 'self' 'unsafe-inline'",
-    // LOW-SEC-4 : on restreint au bucket Supabase reel (extrait de
-    // NEXT_PUBLIC_SUPABASE_URL) plutot que d'autoriser tous les sous-domaines
-    // *.supabase.co. Reduit la surface si un autre client Supabase fait
-    // fuiter un URL d'image vers nos pages.
-    "img-src 'self' data: blob: https://images.unsplash.com https://golrvonbqivqzywprjoo.supabase.co",
-    "font-src 'self'",
-    // Sec M-2 : iPayMoney (SDK checkout.js). Domaine reel = i-pay.money (pas
-    // ipaymoney.com). Le SDK fait un fetch POST vers
-    // https://i-pay.money/api/sdk/payment_pages (=> connect-src) ET affiche la
-    // page de paiement dans une iframe i-pay.money (=> frame-src). Sans ces deux
-    // autorisations, le paiement echoue silencieusement en CSP stricte.
-    `connect-src 'self' data: https://*.supabase.co https://*.sentry.io https://*.posthog.com https://i-pay.money https://*.ipaymoney.com https://*.ifutur.com${isDev ? ' ws://localhost:* http://localhost:*' : ''}`,
-    // Turnstile, le contrôle anti-robots de Cloudflare, affiche sa vérification
-    // dans une fenêtre intégrée challenges.cloudflare.com ; son script, injecté
-    // par le nôtre, passe déjà par 'strict-dynamic'.
-    "frame-src https://i-pay.money https://*.ipaymoney.com https://*.ifutur.com https://challenges.cloudflare.com",
-    "object-src 'none'",
-    "base-uri 'self'",
-    "form-action 'self'",
-    "frame-ancestors 'none'",
-  ];
-  if (!isDev) directives.push('upgrade-insecure-requests');
-  return directives.join('; ');
-}
+import { cspAvecNonce, cspStatique, estSectionANonce } from '@/lib/politique-securite';
 
 /**
  * Réglage « pré-lancement » lu en base, gardé 30 secondes par instance. Une
@@ -134,7 +96,6 @@ function appliquerPorte(
 
   let reponse: NextResponse;
   if (decision === 'attente') {
-    requestHeaders.set('x-pathname', PAGE_ATTENTE);
     reponse = NextResponse.rewrite(new URL(PAGE_ATTENTE, request.url), {
       request: { headers: requestHeaders },
     });
@@ -169,25 +130,23 @@ export async function proxy(request: NextRequest) {
     return NextResponse.redirect(target, 308);
   }
 
-  // Generation d'un nonce CSP par requete. Utilise pour les scripts inline
-  // (JSON-LD dans layout, scripts d'hydration React via Next.js).
-  const nonce = Buffer.from(crypto.randomUUID()).toString('base64');
-  const cspHeader = buildCspHeader(nonce);
+  // Politique de sécurité (src/lib/politique-securite.js). Un nonce neuf par
+  // visite, seulement pour les pages sensibles, calculées à chaque visite :
+  // Next.js le lit dans l'en-tête Content-Security-Policy posé ici (recopié sur
+  // la requête) et l'ajoute à ses scripts. Les pages publiques, gardées en
+  // cache, reçoivent la politique fixe de next.config.js.
+  const dev = process.env.NODE_ENV === 'development';
+  const nonce = estSectionANonce(pathname)
+    ? Buffer.from(crypto.randomUUID()).toString('base64')
+    : null;
 
   const requestHeaders = new Headers(request.headers);
-  requestHeaders.set('x-nonce', nonce);
-  // Expose le chemin courant au layout racine (allow-list du mode pré-lancement).
-  requestHeaders.set('x-pathname', request.nextUrl.pathname);
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
-  // Court-circuit perf : si aucun cookie Supabase n'est present (visiteur
-  // anonyme, ~90% du trafic Niger), on skip TOTALEMENT le refresh auth.
-  // Sans cookie write, la reponse reste cacheable au Edge Vercel ce qui
-  // debloque l'ISR (revalidate=3600) et evite le round-trip
-  // Niger -> Paris -> us-west-1 sur chaque visite.
-  // Gain estime LCP -1 a -1.5s sur 3G Niger.
+  // Court-circuit : sans cookie Supabase (visiteur anonyme, l'essentiel du
+  // trafic), aucune vérification de session, donc aucun appel réseau ici.
   const hasSupabaseSession = request.cookies
     .getAll()
     .some((c) => c.name.startsWith('sb-'));
@@ -232,10 +191,11 @@ export async function proxy(request: NextRequest) {
   // dans le layout racine, parce que le proxy voit toutes les requêtes : les
   // navigations internes, les préchargements, les API, le plan du site.
   let response = supabaseResponse;
+  let decision: DecisionPorte = 'passer';
   if (!estInfrastructure(pathname)) {
     const preLancement = url && key ? await lirePreLancement(url, key) : PRE_LANCEMENT_PAR_DEFAUT;
     const admin = preLancement && userId ? await estAdmin(userId) : false;
-    const decision = decidePorte({
+    decision = decidePorte({
       chemin: pathname,
       preLancement,
       admin,
@@ -244,7 +204,15 @@ export async function proxy(request: NextRequest) {
     response = appliquerPorte(decision, request, requestHeaders, supabaseResponse);
   }
 
-  response.headers.set('Content-Security-Policy', cspHeader);
+  // Politique à nonce pour une section sensible servie telle quelle. Politique
+  // fixe pour la page d'attente, gardée en cache, quelle que soit l'adresse
+  // demandée (/compte compris), et pour les redirections et réponses 404 des
+  // sections sensibles. Les autres adresses la reçoivent de next.config.js.
+  if (nonce && decision === 'passer') {
+    response.headers.set('Content-Security-Policy', cspAvecNonce(nonce, dev));
+  } else if (nonce || decision === 'attente') {
+    response.headers.set('Content-Security-Policy', cspStatique(dev));
+  }
   return response;
 }
 

@@ -4,6 +4,11 @@ import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase'
 import { PAGE_VERIFICATION, sessionVerifiee } from '@/lib/admin-auth';
 import { AdminShell } from './AdminShell';
 
+// Section sensible : calculée à chaque visite, jamais gardée en cache, avec la
+// politique de sécurité à nonce (src/lib/politique-securite.js). Une page en
+// cache n'aurait pas le nonce sur ses scripts et ne fonctionnerait plus.
+export const dynamic = 'force-dynamic';
+
 // Metadata PWA scope /admin : permet l installation sur ecran d accueil iPhone
 // + Android avec icone, splash screen et fenetre standalone.
 export const metadata: Metadata = {

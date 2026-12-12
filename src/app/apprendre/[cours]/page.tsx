@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { headers } from 'next/headers';
 import { notFound, permanentRedirect } from 'next/navigation';
 import { ArrowLeft } from 'lucide-react';
 import { AjusteurLignes } from '@/components/apprendre/AjusteurLignes';
@@ -53,7 +52,6 @@ export default async function CoursPage({ params }: Props) {
   }
   const { cours, lecons } = donnees;
 
-  const nonce = (await headers()).get('x-nonce') || undefined;
   const donneesStructurees = {
     '@context': 'https://schema.org',
     '@graph': [
@@ -81,7 +79,6 @@ export default async function CoursPage({ params }: Props) {
     <div className="min-h-screen bg-background">
       <script
         type="application/ld+json"
-        nonce={nonce}
         dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesStructurees).replace(/</g, '\\u003c') }}
       />
       <div className="mx-auto max-w-7xl px-4 pb-20 pt-1.5 sm:px-6 sm:pt-4 lg:px-8 lg:pb-24 lg:pt-6">

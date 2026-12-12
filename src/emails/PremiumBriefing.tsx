@@ -194,11 +194,20 @@ export function PremiumBriefing({
             marchés resserre ses marges (333 px à 320). Sous 400 px, l'en-tête se resserre aussi pour
             que « NFI REPORT », la mention et la date tiennent chacun sur une ligne. Sous 360 px, la date et la durée de
             lecture resserrent leurs lettres : avec la police de l'iPhone, elles élargissaient le mail de 4 px
-            sur un écran de 320 (12/12/2026). */}
+            sur un écran de 320 (12/12/2026). Avec les vrais cours (« BRVM Composite », « 483,06 points »,
+            « 72 969 FCFA »), le tableau des marchés imposait 458 px au mail sur tous les téléphones : sous
+            480 px, la petite courbe sur 7 jours disparaît (Gmail ne l'affiche jamais) et la variation passe
+            sous le chiffre, comme dans « Les cours du jour » du site sur téléphone ; le trait entre deux
+            marchés est alors porté par la ligne entière (porté par deux cellules, il faisait une marche
+            d'un pixel au milieu). Le filet qui remplace
+            les chiffres clés prenait 100 % de la largeur plus sa marge, soit 32 px de trop : il prend
+            désormais la largeur restante (12/12/2026). */}
         <style
           dangerouslySetInnerHTML={{
             __html:
-              '@media only screen and (max-width:480px){table.nfi-kpi{margin-left:0!important;margin-right:0!important;border-spacing:0!important}td.nfi-kpi-cell{display:block!important;width:auto!important;padding-bottom:18px!important}td.nfi-outil-icone{display:none!important}td.nfi-outil-texte,td.nfi-outil-bouton{display:block!important;width:auto!important}td.nfi-outil-bouton{padding:10px 0 0!important;text-align:left!important}table.nfi-marche{padding-left:16px!important;padding-right:16px!important}td.nfi-marche-nom{padding-left:10px!important}td.nfi-marche-courbe{padding-right:10px!important}}@media only screen and (max-width:400px){td.nfi-une{padding-left:16px!important;padding-right:16px!important}.nfi-une-titre{font-size:26px!important;letter-spacing:4px!important;white-space:nowrap!important}.nfi-une-mention{letter-spacing:2px!important;white-space:nowrap!important}td.nfi-une-filet{width:20px!important}td.nfi-meta{padding-left:16px!important;padding-right:16px!important}.nfi-meta-texte{letter-spacing:1.5px!important;white-space:nowrap!important}}@media only screen and (max-width:360px){.nfi-meta-texte{letter-spacing:1.2px!important}}',
+              '@media only screen and (max-width:480px){table.nfi-kpi{margin-left:0!important;margin-right:0!important;border-spacing:0!important}td.nfi-kpi-cell{display:block!important;width:auto!important;padding-bottom:18px!important}td.nfi-outil-icone{display:none!important}td.nfi-outil-texte,td.nfi-outil-bouton{display:block!important;width:auto!important}td.nfi-outil-bouton{padding:10px 0 0!important;text-align:left!important}table.nfi-marche{padding-left:16px!important;padding-right:16px!important}td.nfi-marche-nom{padding-left:10px!important}td.nfi-marche-courbe{display:none!important}td.nfi-marche-valeur,td.nfi-marche-variation{display:block!important;width:auto!important;text-align:right!important}td.nfi-marche-valeur{padding:12px 10px 3px 4px!important;border-bottom:none!important}td.nfi-marche-variation{padding:0 10px 12px 4px!important}td.nfi-marche-nom,td.nfi-marche-variation{border-bottom:none!important}tr.nfi-marche-ligne{border-bottom:1px solid ' +
+              colors.divider +
+              '}hr.nfi-filet{margin-left:16px!important;margin-right:16px!important}}@media only screen and (max-width:400px){td.nfi-une{padding-left:16px!important;padding-right:16px!important}.nfi-une-titre{font-size:26px!important;letter-spacing:4px!important;white-space:nowrap!important}.nfi-une-mention{letter-spacing:2px!important;white-space:nowrap!important}td.nfi-une-filet{width:20px!important}td.nfi-meta{padding-left:16px!important;padding-right:16px!important}.nfi-meta-texte{letter-spacing:1.5px!important;white-space:nowrap!important}}@media only screen and (max-width:360px){.nfi-meta-texte{letter-spacing:1.2px!important}}',
           }}
         />
       </Head>
@@ -275,7 +284,7 @@ export function PremiumBriefing({
                   items={issue.nigerKpi.items}
                 />
               ) : (
-                <Hr style={{ borderColor: colors.divider, margin: '8px 32px' }} />
+                <Hr className="nfi-filet" style={{ borderColor: colors.divider, margin: '8px 32px', width: 'auto' }} />
               )}
 
               {headlines[0] ? (

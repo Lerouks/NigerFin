@@ -34,7 +34,10 @@ import { fontSizes } from './components/tokens';
  * Les balises en ligne (gras, italique, liens) sont mises de côté le temps du
  * réglage : ni elles ni leurs attributs ne sont jamais touchés. Un bloc posé à
  * côté d'autre chose (chiffre romain d'une rubrique, pastille d'une liste)
- * déclare sa colonne avec `data-colonne`, retiré du mail envoyé.
+ * déclare sa colonne avec `data-colonne`, retiré du mail envoyé. Un libellé de
+ * tableau (nom d'un marché, chiffre) porte `data-regleur="non"` : ce n'est pas de
+ * la prose, et sa cellule est bien plus étroite que la colonne. Soudé, « BRVM
+ * Composite » ne passait plus à la ligne et élargissait le mail (12/12/2026).
  */
 
 /**
@@ -310,6 +313,7 @@ function styleDesPaliers(ecrans: Set<number>): string {
 export function reglerLignes(html: string): string {
   const ecrans = new Set<number>();
   const regle = html.replace(BLOC, (_tout, nom: string, attributs: string, contenu: string) => {
+    if (/\sdata-regleur="non"/i.test(attributs)) return `<${nom}${attributs.replace(/\s*data-regleur="non"/i, '')}>${contenu}</${nom}>`;
     const style = /style="([^"]*)"/i.exec(attributs)?.[1] ?? '';
     const colonne = Number(/data-colonne="(\d+)"/i.exec(attributs)?.[1] ?? COLONNE_PX);
     const mesure = mesureDuBloc(style);

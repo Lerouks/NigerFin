@@ -89,6 +89,7 @@ describe('PremiumBriefing render', () => {
   it('règle les fins de ligne sans laisser de trace dans le mail envoyé', () => {
     expect(html).toContain('\u00a0');
     expect(html).not.toContain('data-colonne');
+    expect(html).not.toContain('data-regleur');
   });
 
   it('produces a plain-text fallback', () => {
@@ -106,5 +107,46 @@ describe('PremiumBriefing render', () => {
   it('escapes raw HTML in plain text fallback', () => {
     expect(plainText).not.toContain('<strong>');
     expect(plainText).not.toContain('<br>');
+  });
+});
+
+// Le 12/12/2026, le premier envoi d'essai d'un vrai numéro débordait de l'écran de tous les
+// téléphones (458 px, puis 504 px une fois « BRVM Composite » soudé). Les lignes ci-dessous
+// reprennent les libellés et les unités des cours du site ; sans chiffres clés du Niger, un
+// filet les remplace.
+describe('PremiumBriefing, tableau des marchés avec les libellés de la production', () => {
+  let mail = '';
+  beforeAll(async () => {
+    const { nigerKpi: _sansChiffresCles, ...numero } = issue001Demo;
+    const lignes = [
+      { label: 'Dollar', value: '606', unit: 'FCFA', changePercent: 0.32 },
+      { label: '100 nairas', value: '43,51', unit: 'FCFA', changePercent: 0.12 },
+      { label: 'BRVM Composite', value: '483,06', unit: 'points', changePercent: -0.14 },
+      { label: 'BOA Niger, l’action', value: '4 480', unit: 'FCFA', changePercent: 0 },
+      { label: 'Pétrole, le baril', value: '84,77', unit: 'dollars', changePercent: -6 },
+    ];
+    mail = await renderPremiumBriefingHtml({
+      issue: { ...numero, market: { ...numero.market, autoSync: false, rows: lignes } },
+      siteUrl: SITE_URL,
+      managePreferencesUrl: `${SITE_URL}/compte`,
+      unsubscribeUrl: `${SITE_URL}/compte`,
+      socials: {},
+    });
+  });
+
+  it('ne soude jamais un nom de marché : il doit pouvoir passer à la ligne', () => {
+    expect(mail).toMatch(/>BRVM Composite<\/p>/);
+    // Seul le mot-outil reste soudé au mot suivant.
+    expect(mail).toMatch(/>Pétrole, le\u00a0baril<\/p>/);
+  });
+
+  it('sur téléphone, masque la petite courbe et passe la variation sous le chiffre', () => {
+    expect(mail).toContain('td.nfi-marche-courbe{display:none!important}');
+    expect(mail).toContain('td.nfi-marche-valeur,td.nfi-marche-variation{display:block!important;width:auto!important;text-align:right!important}');
+    expect(mail).toContain('tr.nfi-marche-ligne{border-bottom:1px solid');
+  });
+
+  it('pose le filet sur la largeur restante, sans déborder de sa marge', () => {
+    expect(mail).toMatch(/<hr[^>]*class="nfi-filet"[^>]*style="width:auto;/);
   });
 });

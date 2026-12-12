@@ -106,4 +106,9 @@ describe('reglerLignes : fins de ligne de la newsletter des membres', () => {
     // Aucune soudure ne passe d'un paragraphe à l'autre.
     expect(sortie).toMatch(/semaine\.(<\/span>)?<\/p><p>Second /);
   });
+
+  it('laisse intact un libellé de tableau marqué data-regleur="non", et retire la marque', () => {
+    const html = '<p data-regleur="non" style="font-size:11px">BRVM Composite</p><p data-regleur="non">483,06 points</p>';
+    expect(reglerLignes(html)).toBe('<p style="font-size:11px">BRVM Composite</p><p>483,06 points</p>');
+  });
 });

@@ -2,6 +2,7 @@ import * as React from 'react';
 import { Section, Text } from '@react-email/components';
 import { colors, fonts, fontSizes, letterSpacing, lineHeights } from './tokens';
 import { Sparkline } from './Sparkline';
+import { souderMotsOutils } from '@/lib/typographie-fr';
 
 export interface MarketRow {
   label: string;
@@ -105,7 +106,7 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
             const arrow = isFlat ? '◆' : isUp ? '▲' : '▼';
 
             return (
-              <tr key={i}>
+              <tr key={i} className={isLast ? undefined : 'nfi-marche-ligne'}>
                 {/* SYMBOL */}
                 <td
                   className="nfi-marche-nom"
@@ -116,7 +117,12 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
                     width: '40%',
                   }}
                 >
+                  {/* Libellé de tableau, pas de la prose : le régleur des fins de ligne n'y
+                      touche pas (data-regleur="non"). Soudé, « BRVM Composite » ne pouvait plus
+                      passer à la ligne et élargissait le mail au-delà de l'écran du téléphone.
+                      Seuls les mots-outils restent soudés au mot suivant (« le baril »). */}
                   <Text
+                    data-regleur="non"
                     style={{
                       margin: 0,
                       color: colors.ink,
@@ -128,12 +134,13 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
                       lineHeight: 1.2,
                     }}
                   >
-                    {row.label}
+                    {souderMotsOutils(row.label)}
                   </Text>
                 </td>
 
                 {/* VALUE */}
                 <td
+                  className="nfi-marche-valeur"
                   align="right"
                   style={{
                     padding: '12px 8px',
@@ -144,6 +151,7 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
                   }}
                 >
                   <Text
+                    data-regleur="non"
                     style={{
                       margin: 0,
                       color: colors.ink,
@@ -172,6 +180,7 @@ export function MarketTable({ title = 'Marchés au dernier point', caption, rows
 
                 {/* CHANGE PILL */}
                 <td
+                  className="nfi-marche-variation"
                   align="right"
                   style={{
                     padding: '12px 8px',

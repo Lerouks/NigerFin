@@ -91,6 +91,47 @@ async function buildAllEntries(): Promise<EmailEntry[]> {
     trigger: 'Envoyée chaque lundi à 7h GMT aux abonnés Premium (numéro de démonstration).',
   });
 
+  // Le numéro de démonstration seul ne montrait pas que le tableau des marchés débordait de
+  // l'écran des téléphones (12/12/2026) : ce second rendu reprend les libellés et les unités
+  // des cours du site, avec des valeurs d'exemple, et sans chiffres clés du Niger (un filet
+  // les remplace), comme un vrai numéro.
+  const { nigerKpi: _sansChiffresCles, ...numeroCommeEnProduction } = issue001Demo;
+  const newsletterCoursHtml = await renderPremiumBriefingHtml({
+    issue: {
+      ...numeroCommeEnProduction,
+      market: {
+        ...numeroCommeEnProduction.market,
+        autoSync: false,
+        rows: [
+          { label: 'Dollar', value: '606', unit: 'FCFA', changePercent: 0.32, spark: [603, 604, 604, 605, 605, 606, 606] },
+          { label: '100 nairas', value: '43,51', unit: 'FCFA', changePercent: 0.12, spark: [43.2, 43.3, 43.3, 43.4, 43.4, 43.5, 43.5] },
+          { label: 'BRVM Composite', value: '483,06', unit: 'points', changePercent: -0.14, spark: [484, 486, 485, 485, 484, 483, 483] },
+          { label: 'BOA Niger, l’action', value: '4 480', unit: 'FCFA', changePercent: 0, spark: [4480, 4480, 4480, 4480, 4480, 4480, 4480] },
+          { label: 'Or, le gramme', value: '72 969', unit: 'FCFA', changePercent: 0.27, spark: [72500, 72600, 72700, 72800, 72900, 72900, 72969] },
+          { label: 'Pétrole, le baril', value: '84,77', unit: 'dollars', changePercent: -6, spark: [90, 89, 88, 88, 87, 86, 84.8] },
+          { label: 'Euro', value: '655,957', unit: 'FCFA', changePercent: 0 },
+        ],
+      },
+    },
+    siteUrl: SITE_URL,
+    managePreferencesUrl: `${SITE_URL}/compte/preferences-newsletter`,
+    unsubscribeUrl: `${SITE_URL}/api/newsletter/unsubscribe?token=DEMO`,
+    socials: {
+      instagram: 'https://instagram.com/nfireport',
+      facebook: 'https://facebook.com/nfireport',
+      tiktok: 'https://tiktok.com/@nfireport',
+    },
+  });
+
+  entries.push({
+    filename: '01b-newsletter-cours-comme-en-production.html',
+    label: 'Newsletter, tableau des marchés comme en production',
+    category: 'Newsletter',
+    subject: issue001Demo.subject,
+    html: newsletterCoursHtml,
+    trigger: 'Même numéro, avec les libellés des cours du site et sans chiffres clés du Niger.',
+  });
+
   const t1 = welcomeSignupEmail(SAMPLE_NAME);
   entries.push({
     filename: '02-welcome-signup.html',

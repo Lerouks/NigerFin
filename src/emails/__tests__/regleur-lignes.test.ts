@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { reglerLignes } from '../regleur-lignes';
+import { espacerLesMilliers, reglerLignes } from '../regleur-lignes';
 
 const NB = ' ';
 const texte = (html: string) => html.replace(/<[^>]+>/g, '');
@@ -105,6 +105,18 @@ describe('reglerLignes : fins de ligne de la newsletter des membres', () => {
     expect(sortie.match(/<p>/g)).toHaveLength(2);
     // Aucune soudure ne passe d'un paragraphe à l'autre.
     expect(sortie).toMatch(/semaine\.(<\/span>)?<\/p><p>Second /);
+  });
+
+  it('ne laisse jamais le dernier mot d’un titre seul sur sa ligne', () => {
+    // Titre du tableau des marchés vu sur un iPhone de 320 px : « Marchés au dernier ⏎ point ».
+    const sortie = reglerLignes('<p style="font-size:28px;font-weight:800;letter-spacing:-0.6px">Marchés au dernier point</p>');
+    expect(sortie).toContain(`Marchés au${NB}dernier${NB}point`);
+    expect(sortie).not.toContain('nfi-s');
+  });
+
+  it('sépare les milliers par une insécable ordinaire, pas par l’espace fine de la ponctuation', () => {
+    const sortie = espacerLesMilliers('<p>4\u202f480 FCFA, 72&#x202F;969 FCFA et 1\u202f250\u202f000 ; « Oui\u202f! »</p>');
+    expect(sortie).toBe('<p>4\u00a0480 FCFA, 72\u00a0969 FCFA et 1\u00a0250\u00a0000 ; « Oui\u202f! »</p>');
   });
 
   it('laisse intact un libellé de tableau marqué data-regleur="non", et retire la marque', () => {

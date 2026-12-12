@@ -244,6 +244,15 @@ function souder(texte: string, colonne: number, o: Outils, ecrans: Set<number>):
     break;
   }
   const debutFin = etendre(n - 1, -1, 0, cible, PART_FIN);
+  // Jamais un mot seul en dernière ligne. Quand aucune fin soudée ne tient à 320 px (titre en
+  // grande taille dont le dernier mot suit un mot-outil déjà soudé, « au dernier point »), les deux
+  // derniers morceaux restent ensemble partout où ils tiennent dans la colonne : « Marchés au
+  // dernier ⏎ point » devient « Marchés ⏎ au dernier point » sur un iPhone de 320 px (12/12/2026).
+  if (!lie[n - 2] && largeur(n - 2, n - 1) <= PART_MAX * colonne) {
+    lie[n - 2] = true;
+    // Un groupe soudé à partir d'un écran plus large, s'il ne couvrait que ces deux morceaux, n'a plus lieu d'être.
+    for (let k = paliers.length - 1; k >= 0; k--) if ((paliers[k]?.[0] ?? -1) >= n - 2) paliers.splice(k, 1);
+  }
 
   // 2. Les débuts de phrase : les quatre premiers mots descendent ensemble.
   for (let i = 1; i < debutFin; i++) {
@@ -307,6 +316,17 @@ function styleDesPaliers(ecrans: Set<number>): string {
     .sort((a, b) => a - b)
     .map((e) => `@media only screen and (min-width:${e}px){.nfi-s${e}{white-space:nowrap!important}}`)
     .join('');
+}
+
+/**
+ * Milliers séparés par une espace insécable ordinaire plutôt que par l'espace fine de
+ * Intl (U+202F) : dans la police système de l'iPhone, en gras, l'espace fine ne fait que
+ * 1,4 px et « 4 480 FCFA » se lisait « 4480 » (envoi d'essai du 12/12/2026) ; l'insécable
+ * ordinaire en fait 3,5 (4,7 en Roboto sur Android). Les espaces fines de la ponctuation
+ * (« Oui ! », guillemets) ne changent pas.
+ */
+export function espacerLesMilliers(html: string): string {
+  return html.replace(/(\d)(?:\u202f|&#x202f;|&#8239;)(?=\d{3}(?!\d))/gi, '$1\u00a0');
 }
 
 /** Règle les fins de ligne de chaque paragraphe, titre et élément de liste du mail. */

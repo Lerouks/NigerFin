@@ -1,5 +1,4 @@
 import type { Metadata } from 'next';
-import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import { SITE_URL } from '@/lib/config';
 import { safeJsonLd } from '@/lib/seo';
@@ -65,7 +64,6 @@ export default async function ToolPage({ params }: ToolPageProps) {
   const tool = toolsMeta[slug];
   if (!tool) notFound();
 
-  const nonce = (await headers()).get('x-nonce') || undefined;
   // SEO M-3 : SoftwareApplication schema. Sert a Google pour les rich results
   // sur les outils financiers (mensualites, simulateurs).
   const softwareLd = {
@@ -102,19 +100,16 @@ export default async function ToolPage({ params }: ToolPageProps) {
 
   return (
     <>
-      {/* suppressHydrationWarning : le browser efface l'attribut nonce apres
-          lecture pour la securite CSP. safeJsonLd pour bloquer XSS via
-          champs admin-edited (HIGH-1 audit security-reviewer 2026-05-27). */}
+      {/* Données structurées : blocs de données jamais exécutés, sans nonce,
+          pour que la page reste gardée en cache (étape 9, accord de Raouf du
+          12/12/2026). safeJsonLd pour bloquer XSS via champs admin-edited
+          (HIGH-1 audit security-reviewer 2026-05-27). */}
       <script
         type="application/ld+json"
-        nonce={nonce}
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: safeJsonLd(softwareLd) }}
       />
       <script
         type="application/ld+json"
-        nonce={nonce}
-        suppressHydrationWarning
         dangerouslySetInnerHTML={{ __html: safeJsonLd(breadcrumbLd) }}
       />
       <ToolContent

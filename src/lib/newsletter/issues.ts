@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase';
 import type { NewsletterIssue } from '@/emails/types';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { briefVide } from '@/emails/brief/types';
 
 export type NewsletterAudience = 'premium' | 'all' | 'free';
 export type NewsletterStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'cancelled';
@@ -55,6 +56,8 @@ export function emptyContent(slug: string, number: number): NewsletterIssue {
     market: { rows: [], autoSync: true },
     headlines: [],
     nextIssueLabel: nextNextMondayShort().replace(/^./, (c) => c.toUpperCase()),
+    // Depuis le 14/12/2026, un nouveau numéro est un Brief NFI.
+    brief: briefVide(),
   };
 }
 

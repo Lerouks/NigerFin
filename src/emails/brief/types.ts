@@ -1,0 +1,119 @@
+/**
+ * Le contenu d'un numéro du Brief NFI, la newsletter du lundi.
+ *
+ * Design validé par Raouf le 14/12/2026 (« Je valide »), « la quintessence des trois » :
+ * ce que Morning Brew, Finimize et Aktionnaire font de mieux, sur la une retravaillée.
+ * Rangé dans `content.brief` de la table newsletter_issues ; un numéro qui l'a est rendu
+ * par src/emails/brief/rendu.ts, les anciens numéros gardent l'ancien gabarit.
+ *
+ * Tous les textes sont du texte simple : le rendu se charge de la typographie
+ * (insécables, fins de ligne, une phrase par ligne) et de l'échappement HTML.
+ */
+
+/** Une image du numéro : adresse publique (bucket newsletter-assets), description et crédit. */
+export interface BriefPhoto {
+  url: string;
+  /** Ce que montre l'image, lu quand la messagerie bloque les images. */
+  alt: string;
+  /** « Photo : DGI », « Image : RTN ». Vide si la source n'est pas connue. */
+  credit?: string;
+}
+
+/** Une case des marchés : le chiffre de clôture du vendredi et sa variation sur une semaine. */
+export interface BriefTuile {
+  /** Ce que mesure le chiffre : « BRVM Composite ». */
+  nom: string;
+  /** La précision dessous : « Bourse d’Abidjan », « action, en FCFA ». */
+  sous: string;
+  /** Le chiffre tel qu'il s'affiche, écrit à la française : « 483,06 ». */
+  valeur: string;
+  /** Variation sur une semaine, en pour cent. null quand on ne la connaît pas : pas de pastille. */
+  variation: number | null;
+}
+
+export interface BriefContenu {
+  version: 1;
+
+  /** La citation du lundi : la même phrase, le même texte et le même portrait que le post du jour. */
+  citation: {
+    texte: string;
+    auteur: string;
+    /** Le texte du post, sous la citation. */
+    commentaire: string;
+    /** Le portrait en noir et blanc, fondu dans le noir de la une. */
+    portrait?: BriefPhoto;
+  };
+
+  /** Les deux phrases d'accueil sous « Bonjour. ». */
+  bonjour: string;
+
+  /** « Au programme » : trois titres, ceux du numéro complet. */
+  programme: string[];
+
+  marches: {
+    tuiles: BriefTuile[];
+    /** Quelques phrases courtes qui disent ce que les chiffres veulent dire. */
+    resume: string;
+    /** Date des clôtures et sources, en petit. */
+    note: string;
+  };
+
+  /** L'info de la semaine, traitée en profondeur avec ses intertitres. */
+  info: {
+    photo?: BriefPhoto;
+    titre: string;
+    /** « Les faits », « Ce que ça change », « À retenir ». */
+    parties: Array<{ intertitre: string; texte: string }>;
+  };
+
+  /** « En bref » : les autres infos, une photo, un titre, deux ou trois phrases. */
+  breves: Array<{ photo?: BriefPhoto; titre: string; texte: string }>;
+
+  /** « Ce qui arrive cette semaine ». */
+  agenda: Array<{
+    /** Le chiffre du jour, en noir : « 16 et 17 ». */
+    jours: string;
+    /** Le mois, en gris : « décembre ». */
+    mois: string;
+    titre: string;
+    texte: string;
+  }>;
+
+  /** « Le mot de la semaine » : un mot ou un concept, expliqué simplement. */
+  mot?: {
+    mot: string;
+    definition: string;
+    /** Le lien avec l'actualité de la semaine. */
+    actualite?: string;
+  };
+}
+
+/** Un numéro vide, prêt à remplir dans l'éditeur de l'admin. */
+export function briefVide(): BriefContenu {
+  return {
+    version: 1,
+    citation: { texte: '', auteur: '', commentaire: '' },
+    bonjour: '',
+    programme: ['', '', ''],
+    marches: {
+      tuiles: [
+        { nom: 'BRVM Composite', sous: 'Bourse d’Abidjan', valeur: '', variation: null },
+        { nom: 'BOA Niger', sous: 'action, en FCFA', valeur: '', variation: null },
+        { nom: 'S&P 500', sous: 'Wall Street', valeur: '', variation: null },
+        { nom: 'Dollar', sous: 'en FCFA', valeur: '', variation: null },
+      ],
+      resume: '',
+      note: '',
+    },
+    info: {
+      titre: '',
+      parties: [
+        { intertitre: 'Les faits', texte: '' },
+        { intertitre: 'Ce que ça change', texte: '' },
+        { intertitre: 'À retenir', texte: '' },
+      ],
+    },
+    breves: [],
+    agenda: [],
+  };
+}

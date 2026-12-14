@@ -8,6 +8,7 @@ import type { SponsorProps } from './components/Sponsor';
 import type { NigerKpiItem } from './components/NigerKpiBlock';
 import type { ToolPromoItem } from './components/ToolsPromoBlock';
 import type { DiscoverItem } from './components/DiscoverBlock';
+import type { BriefContenu } from './brief/types';
 
 /**
  * Forme typée d'un numéro de la newsletter.
@@ -106,4 +107,10 @@ export interface NewsletterIssue {
 
   /** Date du prochain envoi en clair (footer). */
   nextIssueLabel?: string;
+
+  /**
+   * Le Brief NFI (design validé par Raouf le 14/12/2026). Présent : le numéro est rendu par
+   * src/emails/brief/rendu.ts et les blocs ci-dessus ne servent plus. Absent : ancien gabarit.
+   */
+  brief?: BriefContenu;
 }

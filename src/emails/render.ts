@@ -6,6 +6,8 @@ import { getLiveMarketRows, getMarketSourceLine } from '@/lib/newsletter/market-
 import { formatPct } from './components/MarketTable';
 import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import { espacerLesMilliers, reglerLignes } from './regleur-lignes';
+import { renderBriefHtml } from './brief/rendu';
+import { renderBriefText } from './brief/texte';
 
 /**
  * Rend la newsletter en HTML.
@@ -13,6 +15,11 @@ import { espacerLesMilliers, reglerLignes } from './regleur-lignes';
  * (Gmail, Outlook 365, Apple Mail, iOS Mail, Yahoo).
  */
 export async function renderPremiumBriefingHtml(props: PremiumBriefingProps): Promise<string> {
+  // Le Brief NFI (14/12/2026) a son propre gabarit, sa typographie et ses chiffres figés dans le numéro.
+  if (props.issue.brief) {
+    const { brief } = props.issue;
+    return renderBriefHtml({ issue: { ...props.issue, brief }, siteUrl: props.siteUrl, unsubscribeUrl: props.unsubscribeUrl, audience: props.audience });
+  }
   // Si l'issue a active autoSync sur les marches, on remplace les rows par les
   // cours du jour du site (page Finance), memes sources officielles.
   const issue = await maybeSyncMarketRows(props.issue);
@@ -57,6 +64,7 @@ export function renderPremiumBriefingText(
   siteUrl: string,
   audience: 'premium' | 'free' = 'premium',
 ): string {
+  if (issue.brief) return renderBriefText({ ...issue, brief: issue.brief }, siteUrl, audience);
   const lines: string[] = [];
   lines.push('NFI REPORT - LA NEWSLETTER');
   lines.push(`Édition n°${String(issue.number).padStart(2, '0')} - ${issue.issueDateLabel}`);

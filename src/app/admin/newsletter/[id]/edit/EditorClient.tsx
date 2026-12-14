@@ -12,6 +12,8 @@ import type { NewsletterIssue } from '@/emails/types';
 import { FormSection, Field, RepeatableSection } from './EditorFormParts';
 import { EditorDiscoverSection } from './EditorDiscoverSection';
 import { envoiAdmin } from '@/app/admin/lib/appel-admin';
+import { briefVide } from '@/emails/brief/types';
+import { EditorBrief } from './EditorBrief';
 
 interface EditorClientProps {
   issue: NewsletterIssueRow;
@@ -50,7 +52,10 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         preheader: issue.preheader,
         audience: issue.audience,
         slug: issue.slug,
-        content,
+        // Le mail lit l'objet et le texte d'aperçu dans le contenu ; l'admin les tape dans
+        // la ligne du numéro. Sans cette copie, l'aperçu gris de la boîte de réception
+        // restait vide (corrigé le 14/12/2026).
+        content: { ...content, subject: issue.subject, preheader: issue.preheader ?? '' },
         scheduled_at: issue.scheduled_at,
       });
       if (!resultat.ok) {
@@ -133,9 +138,9 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   }, [issue.id, router]);
 
   return (
-    <div className="min-h-screen bg-muted pb-24">
+    <div className="min-h-screen bg-muted md:pb-24">
       <header className="sticky top-0 z-20 border-b border-foreground/10 bg-white shadow-xs">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-3">
+        <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           <Link href="/admin/newsletter" className="text-xs text-foreground/55 hover:text-foreground">← Retour</Link>
           <span className="text-xs font-bold uppercase tracking-wider text-gold">N°{String(issue.number).padStart(2, '0')}</span>
           <span className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs font-semibold uppercase">{issue.status}</span>
@@ -158,7 +163,18 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-5xl space-y-8 px-6 py-8">
+      {/* Le Brief NFI (14/12/2026) a son propre formulaire ; les barres du haut et du bas restent les mêmes. */}
+      {content.brief ? (
+        <EditorBrief issue={issue} setIssue={setIssue} content={content} brief={content.brief} patchContent={patchContent} />
+      ) : <main className="mx-auto max-w-5xl space-y-8 px-6 py-8">
+        {issue.status === 'draft' ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-white p-4 text-sm">
+            <span className="text-foreground/70">Ce brouillon a encore l’ancien gabarit.</span>
+            <button type="button" onClick={() => patchContent({ brief: briefVide() })} className="rounded-md bg-foreground px-3 py-1.5 text-xs font-semibold text-white">
+              Passer au gabarit du Brief NFI
+            </button>
+          </div>
+        ) : null}
         {/* META */}
         <FormSection title="Métadonnées">
           <Field label="Sujet de l'email">
@@ -741,17 +757,18 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         {/* DISCOVER (autres rubriques du site) - extrait dans EditorDiscoverSection.tsx (QUAL-H4) */}
         <EditorDiscoverSection content={content} patchContent={patchContent} />
 
-      </main>
+      </main>}
 
-      {/* STICKY ACTION BAR */}
-      <footer className="fixed inset-x-0 bottom-0 z-20 border-t border-foreground/10 bg-white shadow-lg">
-        <div className="mx-auto flex max-w-5xl flex-wrap items-center gap-3 px-6 py-3">
+      {/* STICKY ACTION BAR : fixée à partir des tablettes ; sur téléphone, elle prenait près
+          de la moitié de l'écran et se range en fin de page (contrôle des écrans, 14/12/2026). */}
+      <footer className="border-t border-foreground/10 bg-white shadow-lg md:fixed md:inset-x-0 md:bottom-0 md:z-20">
+        <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           <input
             type="email"
             placeholder="email du destinataire test (vide = vous)"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            className="w-72 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-sm"
+            className="w-72 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base"
           />
           <button type="button" onClick={sendTest} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">
             <Mail className="h-3.5 w-3.5" /> Envoi test
@@ -761,7 +778,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             type="datetime-local"
             value={issue.scheduled_at ? new Date(issue.scheduled_at).toISOString().slice(0, 16) : ''}
             onChange={(e) => setIssue((s) => ({ ...s, scheduled_at: e.target.value ? new Date(e.target.value).toISOString() : null }))}
-            className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-sm"
+            className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base"
           />
           <button type="button" onClick={() => setStatus('scheduled')} disabled={pending || !issue.scheduled_at} className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-primary disabled:opacity-50">
             <Calendar className="h-3.5 w-3.5" /> Programmer

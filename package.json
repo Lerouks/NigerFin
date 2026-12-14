@@ -43,7 +43,7 @@
     "react": "^19.2.6",
     "react-dom": "^19.2.6",
     "react-markdown": "^10.1.0",
-    "recharts": "^3.10.1",
+    "recharts": "^3.11.3",
     "rehype-raw": "^7.0.0",
     "resend": "^6.42.0",
     "sanitize-html": "^2.18.1",

@@ -61,13 +61,15 @@ export function Footer() {
             lignes, adresse mail au ras du bord à 768 px. */}
         <div className="grid grid-cols-2 gap-x-6 gap-y-10 lg:grid-cols-4 lg:gap-10 mb-10">
           <div className="col-span-2 lg:col-span-1">
-            <div className="flex items-center justify-center gap-2.5 mb-1 lg:justify-start">
-              {/* Copie de 72 × 52 px (trois fois la taille affichée) : l'original de 597 × 428 px pesait 18 Ko pour 24 px de large. */}
+            <div className="flex items-center justify-center gap-3 mb-1 lg:justify-start">
+              {/* 44 px de large (14/12/2026) : à 24 px, les traits fins du logo se fondaient en gris
+                  (Raouf : « le logo n'est pas clair »). Copie de 132 × 100 px, trois fois la taille
+                  affichée, tirée du logo maître détouré, nette sur iPhone comme sur Mac. */}
               <Image
                 src="/logo-pied.png"
                 alt="NFI Report"
-                width={24}
-                height={17}
+                width={44}
+                height={33}
                 className="shrink-0"
                 unoptimized
               />

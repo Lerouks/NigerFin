@@ -21,7 +21,10 @@ export function CreateDraftButton() {
       // Une création n'est jamais rejouée toute seule : deux clics sur un réseau
       // qui coupe créeraient deux numéros. envoiAdmin ne rejoue pas les envois.
       const resultat = await envoiAdmin<BrouillonCree>('/api/admin/newsletter', 'POST', {
-        audience: 'premium',
+        // Un numéro va à tous les abonnés : complet aux membres NFI+, coupé aux autres
+        // (règle de Raouf du 23/11/2026). Avant, « premium » seul : avant l'ouverture,
+        // personne ne l'aurait reçu (corrigé le 14/12/2026).
+        audience: 'all',
         subject: 'Nouveau numéro',
       });
 

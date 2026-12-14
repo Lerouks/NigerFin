@@ -18,7 +18,7 @@ export async function POST(request: NextRequest) {
     const body = (await safeParseJSON(request)) as { audience?: string; subject?: string } | null;
     const audience = body?.audience && VALID_AUDIENCES.includes(body.audience as NewsletterAudience)
       ? (body.audience as NewsletterAudience)
-      : 'premium';
+      : 'all';
 
     const draft = await createDraft({ audience, subject: body?.subject });
 

@@ -105,7 +105,7 @@ export async function createDraft(input: {
     .insert({
       slug,
       subject,
-      audience: input.audience ?? 'premium',
+      audience: input.audience ?? 'all',
       content: content as unknown as Record<string, unknown>,
       status: 'draft',
     })

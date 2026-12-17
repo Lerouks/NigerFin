@@ -85,6 +85,8 @@ export default async function ArticleOgImage({
               fontWeight: 800,
               lineHeight: 1.1,
               letterSpacing: '-0.02em',
+              // Jamais un mot seul sur la dernière ligne (« pétrole » le 17/12/2026).
+              textWrap: 'pretty',
             }}
           >
             {truncateSeoDescription(title, 120)}

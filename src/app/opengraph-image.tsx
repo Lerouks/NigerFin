@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { policesDesImagesDePartage } from '@/lib/polices-images-partage';
 
 export const runtime = 'nodejs';
 
@@ -11,6 +12,7 @@ export const size = {
 export const contentType = 'image/png';
 
 export default async function Image() {
+  const fonts = await policesDesImagesDePartage();
   return new ImageResponse(
     (
       <div
@@ -22,6 +24,7 @@ export default async function Image() {
           alignItems: 'center',
           justifyContent: 'center',
           backgroundColor: '#111111',
+          fontFamily: 'Inter',
           position: 'relative',
           overflow: 'hidden',
         }}
@@ -155,7 +158,7 @@ export default async function Image() {
               display: 'flex',
             }}
           >
-            Niger & Afrique de l&#39;Ouest
+            Niger & Afrique de l’Ouest
           </div>
         </div>
 
@@ -177,6 +180,7 @@ export default async function Image() {
     ),
     {
       ...size,
+      fonts,
     }
   );
 }

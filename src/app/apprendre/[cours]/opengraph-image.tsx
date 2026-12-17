@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { policesDesImagesDePartage } from '@/lib/polices-images-partage';
 import { visuelPartage } from '@/components/apprendre/image-partage';
 import { getCoursParSlug } from '@/lib/apprendre/donnees';
 
@@ -14,5 +15,6 @@ export default async function ImageCours({ params }: { params: Promise<{ cours: 
   const titre = cours?.titre ?? 'Apprendre';
   const n = cours?.lecons.length ?? 0;
   const ligne = cours ? `${n} leçon${n > 1 ? 's' : ''} · ${cours.minutes} min` : 'Des cours d’économie et de finance';
-  return new ImageResponse(visuelPartage({ titre, ligne }), { ...size });
+  const fonts = await policesDesImagesDePartage();
+  return new ImageResponse(visuelPartage({ titre, ligne }), { ...size, fonts });
 }

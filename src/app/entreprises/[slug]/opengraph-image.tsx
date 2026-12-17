@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { policesDesImagesDePartage } from '@/lib/polices-images-partage';
 import { createServiceClient } from '@/lib/supabase';
 import { SITE_URL } from '@/lib/config';
 import { typographieFr } from '@/lib/typographie-fr';
@@ -101,6 +102,7 @@ export default async function EnterpriseOgImage({ params }: { params: Promise<{ 
   const largeurCarte = 470;
   const hauteurCarte = Math.round((largeurCarte * hauteur) / largeur);
 
+  const fonts = await policesDesImagesDePartage();
   return new ImageResponse(
     (
       <div
@@ -110,7 +112,7 @@ export default async function EnterpriseOgImage({ params }: { params: Promise<{ 
           display: 'flex',
           background: '#0b0b0c',
           padding: '64px 72px',
-          fontFamily: 'sans-serif',
+          fontFamily: 'Inter',
         }}
       >
         <div style={{ display: 'flex', flexDirection: 'column', justifyContent: 'space-between', flex: 1, minWidth: 0 }}>
@@ -168,6 +170,6 @@ export default async function EnterpriseOgImage({ params }: { params: Promise<{ 
         ) : null}
       </div>
     ),
-    { ...size },
+    { ...size, fonts },
   );
 }

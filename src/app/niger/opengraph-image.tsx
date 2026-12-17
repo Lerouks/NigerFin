@@ -1,4 +1,5 @@
 import { ImageResponse } from 'next/og';
+import { policesDesImagesDePartage } from '@/lib/polices-images-partage';
 
 export const runtime = 'nodejs';
 export const revalidate = 86400;
@@ -7,7 +8,8 @@ export const alt = 'Niger : chiffres clés et entreprises';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-export default function NigerOgImage() {
+export default async function NigerOgImage() {
+  const fonts = await policesDesImagesDePartage();
   return new ImageResponse(
     (
       <div
@@ -19,7 +21,7 @@ export default function NigerOgImage() {
           justifyContent: 'space-between',
           background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%)',
           padding: '80px',
-          fontFamily: 'sans-serif',
+          fontFamily: 'Inter',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -53,6 +55,6 @@ export default function NigerOgImage() {
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, fonts },
   );
 }

@@ -2,6 +2,7 @@ import { ImageResponse } from 'next/og';
 import { getArticleBySlug } from '@/lib/articles';
 import { SECTION_META } from '@/lib/sections';
 import { NOM_DU_SITE, TITRE_DU_SITE, truncateSeoDescription } from '@/lib/config';
+import { policesDesImagesDePartage } from '@/lib/polices-images-partage';
 
 export const runtime = 'nodejs';
 export const revalidate = 3600;
@@ -31,6 +32,7 @@ export default async function ArticleOgImage({
     ? SECTION_META[article.sections?.[0] ?? article.category]?.label ?? NOM_DU_SITE
     : NOM_DU_SITE;
   const excerpt = result?.article.excerpt || '';
+  const fonts = await policesDesImagesDePartage();
 
   return new ImageResponse(
     (
@@ -43,7 +45,7 @@ export default async function ArticleOgImage({
           justifyContent: 'space-between',
           background: 'linear-gradient(135deg, #0a0a0a 0%, #1a1a1a 100%)',
           padding: '80px',
-          fontFamily: 'sans-serif',
+          fontFamily: 'Inter',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -131,6 +133,6 @@ export default async function ArticleOgImage({
         </div>
       </div>
     ),
-    { ...size },
+    { ...size, fonts },
   );
 }

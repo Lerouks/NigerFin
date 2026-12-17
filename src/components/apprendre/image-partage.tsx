@@ -15,7 +15,7 @@ export function visuelPartage({ titre, ligne }: { titre: string; ligne: string }
         justifyContent: 'space-between',
         background: '#111111',
         padding: '72px 80px',
-        fontFamily: 'sans-serif',
+        fontFamily: 'Inter',
       }}
     >
       <div style={{ display: 'flex', alignItems: 'baseline', gap: '18px' }}>

@@ -115,3 +115,24 @@ describe('Les images de partage montrent la page partagée', () => {
     expect(contenu).not.toContain('Cours 1');
   });
 });
+
+describe('Les images de partage sont écrites avec Inter, la police du site', () => {
+  // Sans police donnée, le moteur des images prenait sa police par défaut, qui
+  // espaçait mal certains mots (« ACTUALITÉS  ÉCONOMIQUES », 17/12/2026).
+  it.each([
+    ['accueil', () => import('@/app/opengraph-image').then((m) => m.default())],
+    ['Niger', () => import('@/app/niger/opengraph-image').then((m) => m.default())],
+    ['Tarifs', () => import('@/app/plus/tarifs/opengraph-image').then((m) => m.default())],
+    ['article', () => ArticleOgImage({ params: Promise.resolve({ slug: 'budget-2027' }) })],
+    ['cours', () => ImageCours({ params: Promise.resolve({ cours: 'bases-finance' }) })],
+    ['entreprise', () => import('@/app/entreprises/[slug]/opengraph-image').then((m) => m.default({ params: Promise.resolve({ slug: 'sonidep' }) }))],
+  ])('%s', async (_nom, dessiner) => {
+    const image = (await dessiner()) as unknown as {
+      element: { props: { style?: { fontFamily?: string } } };
+      options: { fonts?: { name: string; data: Buffer }[] };
+    };
+    expect(image.options.fonts?.map((f) => f.name)).toEqual(['Inter']);
+    expect(image.options.fonts?.[0]?.data.length).toBeGreaterThan(30_000);
+    expect(image.element.props.style?.fontFamily).toBe('Inter');
+  });
+});

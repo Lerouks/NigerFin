@@ -3,7 +3,7 @@ import { notFound } from 'next/navigation';
 import { getAllArticles, getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
 import { apercuDeLArticle, ARTICLES_DU_TELEPHONE } from '@/lib/newsletter/apercu-telephone';
 import type { Article } from '@/types';
-import { SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
+import { NOM_DU_SITE, SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
 import { ArticleContent } from './ArticleContent';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { safeJsonLd } from '@/lib/seo';
@@ -16,6 +16,12 @@ export const revalidate = 3600;
 
 interface ArticlePageProps {
   params: Promise<{ slug: string }>;
+}
+
+/** Vrai quand l'article est signé par la rédaction (« NFI Report », vide…). */
+function auteurEstLaRedaction(nom: string | null | undefined): boolean {
+  const n = (nom ?? '').trim().toLowerCase();
+  return n === '' || n === NOM_DU_SITE.toLowerCase();
 }
 
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
@@ -109,13 +115,14 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     // SEO H-2 : Google re-crawl seulement quand dateModified change. Sans
     // updated_at, les corrections post-publication ne sont jamais reprises.
     dateModified: article.updatedAt || article.publishedAt,
-    author: {
-      '@type': 'Person',
-      name: article.author.name,
-    },
+    // Un article signé par la rédaction a pour auteur le média lui-même : Google
+    // demande une Organization, jamais une Person qui porterait le nom du média.
+    author: auteurEstLaRedaction(article.author.name)
+      ? { '@type': 'Organization', name: NOM_DU_SITE, url: siteUrl }
+      : { '@type': 'Person', name: article.author.name },
     publisher: {
       '@type': 'Organization',
-      name: 'NFI REPORT',
+      name: NOM_DU_SITE,
       url: siteUrl,
     },
     mainEntityOfPage: {

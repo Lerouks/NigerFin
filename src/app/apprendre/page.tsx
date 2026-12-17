@@ -5,6 +5,7 @@ import { DamierThemes } from '@/components/apprendre/DamierThemes';
 import { QuiFaitQuoi } from '@/components/finance/QuiFaitQuoi';
 import { getThemes } from '@/lib/apprendre/donnees';
 import { lireInstitutionsAffichees, TEXTES_QUI_FAIT_QUOI } from '@/lib/institutions-affichees';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 3600;
 
@@ -15,7 +16,12 @@ export const metadata: Metadata = {
   title: 'Apprendre : cours d’économie et de finance',
   description: DESCRIPTION,
   alternates: { canonical: '/apprendre' },
-  openGraph: { title: 'Apprendre | NFI REPORT', description: DESCRIPTION, type: 'website' },
+  openGraph: {
+    title: 'Apprendre | NFI REPORT',
+    description: DESCRIPTION,
+    type: 'website',
+    images: [IMAGE_DE_PARTAGE],
+  },
 };
 
 export default async function ApprendrePage() {

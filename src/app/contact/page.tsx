@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { EnTetePage } from '@/components/page/EnTetePage';
 import { ContactForm } from './ContactForm';
 import { ContactSeoBlock } from './ContactSeoBlock';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 86400;
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
     title: 'Contact : questions, partenariats, presse',
     description: 'Contactez l\'équipe NFI Report. Questions, partenariats, suggestions ou demandes presse.',
     type: 'website',
-    images: ['/og-image.png'],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

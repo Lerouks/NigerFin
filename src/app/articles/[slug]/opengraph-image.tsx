@@ -1,6 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { getArticleBySlug } from '@/lib/articles';
 import { SECTION_META } from '@/lib/sections';
+import { NOM_DU_SITE, TITRE_DU_SITE, truncateSeoDescription } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const revalidate = 3600;
@@ -22,13 +23,13 @@ export default async function ArticleOgImage({
 
   const title =
     result?.article.title ||
-    'NFI Report · Actualités économiques et financières du Niger';
+    TITRE_DU_SITE;
   // Même libellé que les badges du site (accents compris) : la valeur brute en
   // base est une clé de rubrique, « economie », que l'image affichait telle quelle.
   const article = result?.article;
   const category = article
-    ? SECTION_META[article.sections?.[0] ?? article.category]?.label ?? 'NFI Report'
-    : 'NFI Report';
+    ? SECTION_META[article.sections?.[0] ?? article.category]?.label ?? NOM_DU_SITE
+    : NOM_DU_SITE;
   const excerpt = result?.article.excerpt || '';
 
   return new ImageResponse(
@@ -84,7 +85,7 @@ export default async function ArticleOgImage({
               letterSpacing: '-0.02em',
             }}
           >
-            {title.length > 120 ? `${title.slice(0, 117)}…` : title}
+            {truncateSeoDescription(title, 120)}
           </div>
           {excerpt && (
             <div
@@ -95,7 +96,7 @@ export default async function ArticleOgImage({
                 maxWidth: '960px',
               }}
             >
-              {excerpt.length > 140 ? `${excerpt.slice(0, 137)}…` : excerpt}
+              {truncateSeoDescription(excerpt, 140)}
             </div>
           )}
         </div>
@@ -117,7 +118,7 @@ export default async function ArticleOgImage({
               letterSpacing: '-0.01em',
             }}
           >
-            NFI Report
+            {NOM_DU_SITE}
           </div>
           <div
             style={{

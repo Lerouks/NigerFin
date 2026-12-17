@@ -5,6 +5,7 @@ import { CarteDuree } from '@/components/nfi-plus/CarteDuree';
 import { DeuxTons, Iphone, Phrases, Questions } from '@/components/nfi-plus/elements';
 import { DejaMembre } from '@/components/nfi-plus/EtatDuLecteur';
 import { DUREES, OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 3600;
 
@@ -19,7 +20,7 @@ export const metadata: Metadata = {
       'Les articles réservés, la newsletter en entier, les simulateurs avancés et les leçons réservées de NFI REPORT. Dès 5 000 FCFA pour un mois.',
     type: 'website',
     url: '/plus',
-    images: ['/og-image.png'],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

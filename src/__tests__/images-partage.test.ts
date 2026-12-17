@@ -13,7 +13,18 @@ const { getArticleBySlug, eq, getCoursParSlug } = vi.hoisted(() => ({
   getArticleBySlug: vi.fn(async (slug: string) =>
     slug === 'budget-2027'
       ? { article: { title: 'Budget 2027 : ce qui change', category: 'economie', sections: ['economie'], excerpt: 'Les grandes lignes.' }, htmlBody: '' }
-      : null,
+      : slug === 'resume-long'
+        ? {
+            article: {
+              title: 'Marchés sous tension',
+              category: 'bourse',
+              sections: ['bourse'],
+              excerpt:
+                'À la veille de l’expiration de l’ultimatum lancé par Donald Trump à l’Iran concernant le détroit d’Ormuz, les marchés financiers basculent dans le rouge. Les indices américains reculent.',
+            },
+            htmlBody: '',
+          }
+        : null,
   ),
   eq: vi.fn(),
   getCoursParSlug: vi.fn(async (slug: string) =>
@@ -78,8 +89,19 @@ describe('Les images de partage montrent la page partagée', () => {
   it('article introuvable : le titre par défaut, sans erreur', async () => {
     const image = await ArticleOgImage({ params: Promise.resolve({ slug: 'inconnu' }) });
     expect(texte((image as unknown as { element: unknown }).element)).toContain(
-      'NFI Report · Actualités économiques et financières du Niger',
+      'NFI REPORT\u00a0: actualités économiques et financières du Niger',
     );
+  });
+
+  it('résumé trop long : coupé après un mot entier, jamais au milieu (« basculen… », 17/12/2026)', async () => {
+    const image = await ArticleOgImage({ params: Promise.resolve({ slug: 'resume-long' }) });
+    const contenu = texte((image as unknown as { element: unknown }).element);
+
+    expect(contenu).toContain('les marchés financiers basculent…');
+    expect(contenu).not.toContain('basculen…');
+    // La marque en majuscules, comme partout ailleurs (décision du 23/11/2026).
+    expect(contenu).toContain('NFI REPORT');
+    expect(contenu).not.toContain('NFI Report');
   });
 
   it('Apprendre : le cours demandé, cherché par son adresse', async () => {

@@ -3,7 +3,7 @@ import localFont from 'next/font/local';
 import { Playfair_Display } from 'next/font/google';
 import { Providers } from './providers';
 import { HabillageDuSite } from '@/components/coming-soon/HabillageDuSite';
-import { NOM_DU_SITE, SITE_URL, TITRE_DU_SITE } from '@/lib/config';
+import { IMAGE_DE_PARTAGE, NOM_DU_SITE, SITE_URL, TITRE_DU_SITE } from '@/lib/config';
 import { getFlashBanner, getSiteFeatures } from '@/lib/site-data';
 import './globals.css';
 
@@ -75,14 +75,7 @@ const baseMetadata: Metadata = {
     type: 'website',
     locale: 'fr_FR',
     siteName: NOM_DU_SITE,
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: TITRE_DU_SITE,
-      },
-    ],
+    images: [IMAGE_DE_PARTAGE],
   },
   twitter: {
     card: 'summary_large_image',

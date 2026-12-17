@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CategoryHero } from '@/components/CategoryHero';
 import { HubFooter } from '@/components/HubFooter';
 import { PracticalTools } from '@/components/PracticalTools';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 3600;
 
@@ -13,7 +14,7 @@ export const metadata: Metadata = {
     title: 'Simulateurs\u00a0: salaire, emprunt, épargne et budget au Niger',
     description: 'Simulateurs financiers adaptés au Niger et à l\'UEMOA\u00a0: salaire net, emprunt, intérêts, budget familial.',
     type: 'website',
-    images: ['/og-image.png'],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

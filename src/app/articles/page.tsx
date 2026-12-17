@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import { CategoryHero } from '@/components/CategoryHero';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getAllArticles, getArticleViewRanking } from '@/lib/articles';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 3600;
 
@@ -20,14 +21,7 @@ export const metadata: Metadata = {
     locale: 'fr_FR',
     siteName: 'NFI REPORT',
     url: '/articles',
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: 'NFI REPORT\u00a0: actualités économiques et financières du Niger',
-      },
-    ],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

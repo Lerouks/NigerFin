@@ -3,6 +3,7 @@ import { BandeauAPropos } from './BandeauAPropos';
 import { AProposCorps } from './AProposCorps';
 import { AboutSeoBlock } from './AboutSeoBlock';
 import { fetchLegalSections } from '@/lib/legal-sections';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 86400;
 
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     title: 'À propos : notre mission et notre équipe',
     description: "Découvrez NFI Report, votre source d'information économique et financière pour le Niger et l'Afrique de l'Ouest.",
     type: 'website',
-    images: ['/og-image.png'],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

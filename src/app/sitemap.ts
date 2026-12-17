@@ -26,7 +26,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
         .eq('is_visible', true)
     : Promise.resolve({ data: [] as { slug: string; updated_at: string | null }[] });
 
-  // Apprendre : les cours ouverts et leurs leçons publiées, rien de caché.
+  // Apprendre : les cours ouverts (leçons publiées), rien de caché.
   const coursPromise = getCours().catch(() => []);
 
   const [articlesResult, enterprisesResult, cours] = await Promise.all([
@@ -68,7 +68,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     '/publicite',
   ].map((path) => ({
     url: `${SITE_URL}${path}`,
-    lastModified: new Date(),
     changeFrequency: path === '' ? 'daily' : 'weekly',
     priority: path === '' ? 1 : 0.8,
   }));
@@ -82,7 +81,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     'budget-familial',
   ].map((slug) => ({
     url: `${SITE_URL}/simulateurs/${slug}`,
-    lastModified: new Date(),
     changeFrequency: 'monthly',
     priority: 0.7,
   }));
@@ -94,27 +92,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.9,
   }));
 
-  const pagesApprendre: MetadataRoute.Sitemap = cours.flatMap((c) => [
-    {
-      url: `${SITE_URL}${c.href}`,
-      lastModified: new Date(Math.max(...c.lecons.map((l) => Date.parse(l.publieeLe)))),
-      changeFrequency: 'weekly' as const,
-      priority: 0.7,
-    },
-    ...c.lecons.map((l) => ({
-      url: `${SITE_URL}${l.href}`,
-      lastModified: new Date(l.publieeLe),
-      changeFrequency: 'monthly' as const,
-      priority: 0.7,
-    })),
-  ]);
+  // Une leçon s'ouvre dans la page de son cours depuis le 26/11/2026 (adresse
+  // du cours suivie de #leçon) : Google ignore ce qui suit #, chaque leçon
+  // listée doublait donc l'adresse du cours. Seuls les cours figurent au plan.
+  const pagesApprendre: MetadataRoute.Sitemap = cours.map((c) => ({
+    url: `${SITE_URL}${c.href}`,
+    lastModified: new Date(Math.max(...c.lecons.map((l) => Date.parse(l.publieeLe)))),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
 
   // Individual enterprise pages
   const enterprisePages: MetadataRoute.Sitemap = enterpriseRows
     .filter((e: { slug: string }) => e.slug)
     .map((e: { slug: string; updated_at: string | null }) => ({
       url: `${SITE_URL}/entreprises/${e.slug}`,
-      lastModified: e.updated_at ? new Date(e.updated_at) : new Date(),
+      ...(e.updated_at ? { lastModified: new Date(e.updated_at) } : {}),
       changeFrequency: 'monthly' as const,
       priority: 0.7,
     }));

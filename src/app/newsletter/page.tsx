@@ -5,6 +5,7 @@ import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { phrasesCentrees, regleCentre } from '@/components/page/texte-regle';
 import { typographieFr } from '@/lib/typographie-fr';
 import { PHRASE_NEWSLETTER, TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
+import { IMAGE_DE_PARTAGE } from '@/lib/config';
 
 export const revalidate = 3600;
 
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
     title: 'Newsletter NFI REPORT',
     description: PRESENTATION,
     type: 'website',
-    images: ['/og-image.png'],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

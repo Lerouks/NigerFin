@@ -15,6 +15,20 @@ export const NOM_DU_SITE = 'NFI REPORT';
 export const TITRE_DU_SITE = `${NOM_DU_SITE}\u00a0: actualités économiques et financières du Niger`;
 
 /**
+ * Image de partage par défaut (WhatsApp, Facebook, X), 1200 × 630, dessinée par
+ * src/app/opengraph-image.tsx avec la marque en majuscules. L'ancienne
+ * public/og-image.png écrivait « NFI Report ». Largeur et hauteur sont déclarées
+ * pour que Facebook montre l'image dès le premier partage d'une adresse.
+ */
+export const IMAGE_DE_PARTAGE = {
+  url: '/opengraph-image',
+  width: 1200,
+  height: 630,
+  alt: TITRE_DU_SITE,
+  type: 'image/png',
+};
+
+/**
  * Truncate a title for the HTML <title> tag (SEO).
  * Cuts at the last word boundary before maxLen, preserves meaning.
  * Adds an ellipsis only if truncated.

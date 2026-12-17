@@ -15,7 +15,7 @@ import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 import { getSiteFeatures } from '@/lib/site-data';
 import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
-import { NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
+import { IMAGE_DE_PARTAGE, NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
 import type { Article } from '@/types';
 
 export const metadata: Metadata = {
@@ -33,14 +33,7 @@ export const metadata: Metadata = {
     title: TITRE_DU_SITE,
     description:
       "Magazine économique dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
-    images: [
-      {
-        url: '/og-image.png',
-        width: 1200,
-        height: 630,
-        alt: TITRE_DU_SITE,
-      },
-    ],
+    images: [IMAGE_DE_PARTAGE],
   },
 };
 

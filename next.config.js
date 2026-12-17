@@ -142,6 +142,13 @@ const nextConfig = {
         ],
       },
       {
+        // L'adresse technique de Vercel sert le même site : seul nfireport.com
+        // doit entrer dans Google (le lien canonique de chaque page y mène déjà).
+        source: '/:path*',
+        has: [{ type: 'host', value: 'nfireport.vercel.app' }],
+        headers: [{ key: 'X-Robots-Tag', value: 'noindex' }],
+      },
+      {
         source: '/(.*)',
         headers: [
           {

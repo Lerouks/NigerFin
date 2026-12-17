@@ -13,7 +13,9 @@ import { PHRASE_BOURSE } from './textes';
 
 export const revalidate = 3600;
 export const metadata: Metadata = {
-  title: 'Bourse : la BRVM, le franc CFA et les marchés du monde',
+  // Sans « | NFI REPORT » : avec, le titre dépassait 60 signes et Google le
+  // coupait. Google affiche déjà le nom du site au-dessus du titre.
+  title: { absolute: 'Bourse : la BRVM, le franc CFA et les marchés du monde' },
   description:
     'Les cours du jour au Niger : la séance de la BRVM, le franc CFA face aux grandes monnaies, l’or, le Brent et les grandes Bourses du monde.',
   alternates: { canonical: '/bourse' },

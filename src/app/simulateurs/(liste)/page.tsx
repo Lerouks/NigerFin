@@ -7,7 +7,9 @@ import { IMAGE_DE_PARTAGE } from '@/lib/config';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'Simulateurs\u00a0: salaire, emprunt, épargne et budget au Niger',
+  // Sans « | NFI REPORT » : avec, le titre dépassait 60 signes et Google le
+  // coupait. Google affiche déjà le nom du site au-dessus du titre.
+  title: { absolute: 'Simulateurs\u00a0: salaire, emprunt, épargne et budget au Niger' },
   description: 'Simulateurs financiers adaptés au Niger et à l\'UEMOA\u00a0: salaire net, emprunt, intérêts simples et composés, budget familial et indicateurs économiques, en francs CFA.',
   alternates: { canonical: '/simulateurs' },
   openGraph: {

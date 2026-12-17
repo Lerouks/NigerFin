@@ -10,7 +10,9 @@ import { IMAGE_DE_PARTAGE } from '@/lib/config';
 export const revalidate = 3600;
 
 export const metadata: Metadata = {
-  title: 'NFI+ : articles, newsletter, simulateurs et leçons',
+  // Sans « | NFI REPORT » : avec, le titre dépassait 60 signes et Google le
+  // coupait. Google affiche déjà le nom du site au-dessus du titre.
+  title: { absolute: 'NFI+\u00a0: articles, newsletter, simulateurs et leçons' },
   description:
     'Les articles réservés, la newsletter en entier, les simulateurs avancés et les leçons réservées de NFI REPORT. Dès 5 000 FCFA pour un mois.',
   alternates: { canonical: '/plus' },

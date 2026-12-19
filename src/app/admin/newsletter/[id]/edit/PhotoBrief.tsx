@@ -136,7 +136,8 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
     }
   }
 
-  const etatDuCredit = !avecCredit || !valeur?.url || !credit
+  // Pendant qu'une nouvelle photo se prépare, l'état de l'ancienne ne la concerne plus.
+  const etatDuCredit = !avecCredit || image || !valeur?.url || !credit
     ? null
     : valeur.urlCreditGrave
       ? { texte: 'Crédit gravé en bas à droite de la photo.', echec: false }

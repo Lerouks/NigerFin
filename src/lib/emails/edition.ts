@@ -70,9 +70,9 @@ export function typo(s: string): string {
     .replace(/ ([:;?!%])/g, `${NB}$1`)
     .replace(/NFI REPORT/g, `NFI${NB}REPORT`)
     .replace(/NFI\u00a0REPORT Premium/g, `NFI${NB}REPORT${NB}Premium`)
-    // Le nom de la newsletter ne se coupe jamais : « Le Brief NFI », « au Brief NFI » (14/12/2026).
-    .replace(/Brief[ \u00a0]NFI/g, `Brief${NB}NFI`)
-    .replace(/(^|[\s\u00a0])(Le|le|au|du)[ \u00a0]Brief/g, `$1$2${NB}Brief`)
+    // Le nom de la newsletter ne se coupe jamais : « Le Relevé NFI », « au Relevé NFI » (19/12/2026).
+    .replace(/Relevé[ \u00a0]NFI/g, `Relevé${NB}NFI`)
+    .replace(/(^|[\s\u00a0])(Le|le|au|du)[ \u00a0]Relevé/g, `$1$2${NB}Relevé`)
     // « parce que » ne finit jamais une ligne : il reste avec le mot qui le suit.
     .replace(/(^|[\s\u00a0])(parce) que (?=\S)/giu, `$1$2${NB}que${NB}`)
     .replace(/(^|[\s\u00a0])(parce) qu’/giu, `$1$2${NB}qu’`)

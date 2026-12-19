@@ -15,7 +15,7 @@ import { renderBriefText } from './brief/texte';
  * (Gmail, Outlook 365, Apple Mail, iOS Mail, Yahoo).
  */
 export async function renderPremiumBriefingHtml(props: PremiumBriefingProps): Promise<string> {
-  // Le Brief NFI (14/12/2026) a son propre gabarit, sa typographie et ses chiffres figés dans le numéro.
+  // Le Relevé NFI (14/12/2026, renommé le 19/12) a son propre gabarit, sa typographie et ses chiffres figés dans le numéro.
   if (props.issue.brief) {
     const { brief } = props.issue;
     return renderBriefHtml({ issue: { ...props.issue, brief }, siteUrl: props.siteUrl, unsubscribeUrl: props.unsubscribeUrl, audience: props.audience });

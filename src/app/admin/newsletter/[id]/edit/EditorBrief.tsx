@@ -18,7 +18,7 @@ interface EditorBriefProps {
   content: NewsletterIssue;
   brief: BriefContenu;
   patchContent: (partial: Partial<NewsletterIssue>) => void;
-  /** Change le Brief à partir de son état le plus récent (photos envoyées, crédits gravés). */
+  /** Change le Relevé à partir de son état le plus récent (photos envoyées, crédits gravés). */
   patchBrief: (modifier: (b: BriefContenu) => BriefContenu) => void;
 }
 
@@ -45,13 +45,13 @@ export function lireVariation(s: string): number | null {
 }
 
 /**
- * Le formulaire du Brief NFI, dans l'ordre du mail : la une, « Bonjour. », les marchés,
+ * Le formulaire du Relevé NFI, dans l'ordre du mail : la une, « Bonjour. », les marchés,
  * l'info de la semaine, les brèves, l'agenda, le mot de la semaine. L'aperçu se met à
  * jour pendant la frappe ; « Enregistrer », le test et l'envoi restent dans les barres.
  */
 export function EditorBrief({ issue, setIssue, content, brief, patchContent, patchBrief }: EditorBriefProps) {
   const maj = (partiel: Partial<BriefContenu>) => patchContent({ brief: { ...brief, ...partiel } });
-  // Les photos changent toujours le Brief tel qu'il est au moment où elles arrivent.
+  // Les photos changent toujours le Relevé tel qu'il est au moment où elles arrivent.
   const photoUne = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, citation: { ...b.citation, portrait: f(b.citation.portrait) } }));
   const photoInfo = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, info: { ...b.info, photo: f(b.info.photo) } }));
   const photoBreve = (i: number) => (f: ModifierPhoto) => patchBrief((b) => ({ ...b, breves: b.breves.map((y, j) => (j === i ? { ...y, photo: f(y.photo) } : y)) }));
@@ -85,14 +85,14 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
     <main className="mx-auto max-w-7xl px-6 py-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-8">
       <div className="space-y-8">
         <p className="text-sm text-foreground/70">
-          Le Brief NFI se remplit de haut en bas, dans l’ordre du mail. Le texte s’écrit tel quel : les guillemets, les
+          Le Relevé NFI se remplit de haut en bas, dans l’ordre du mail. Le texte s’écrit tel quel : les guillemets, les
           espaces insécables et les retours à la ligne sont posés tout seuls.{' '}
           <a href="#apercu" className="font-semibold underline lg:hidden">Voir l’aperçu</a>
         </p>
 
         <FormSection title="L’envoi">
           <Field label="Objet du mail" hint={`Ce que l’abonné lit en premier · ${issue.subject.length} signes, 60 au plus`}>
-            <Ligne value={issue.subject} onChange={(v) => setIssue((s) => ({ ...s, subject: v.slice(0, 200) }))} placeholder="Le Brief NFI du 21 décembre 2026" />
+            <Ligne value={issue.subject} onChange={(v) => setIssue((s) => ({ ...s, subject: v.slice(0, 200) }))} placeholder="Le Relevé NFI du 21 décembre 2026" />
           </Field>
           <Field label="Texte d’aperçu" hint="La ligne grise sous l’objet, dans la boîte de réception">
             <Ligne value={issue.preheader ?? ''} onChange={(v) => setIssue((s) => ({ ...s, preheader: v.slice(0, 200) }))} placeholder="La Fed relève ses taux, Dargol sort son premier lingot d’or…" />

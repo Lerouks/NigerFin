@@ -47,7 +47,7 @@ function Curseur({ libelle, min, max, pas, valeur, onChange }: { libelle: string
 }
 
 /**
- * Une photo du Brief : choisie sur le Mac, préparée dans le navigateur (format, et pour
+ * Une photo du Relevé : choisie sur le Mac, préparée dans le navigateur (format, et pour
  * la une le noir et blanc fondu dans le noir), réglée aux curseurs, puis envoyée. Le crédit
  * d'une photo « info » se grave tout seul en bas à droite (choix de Raouf du 19/12/2026).
  */

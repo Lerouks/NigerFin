@@ -42,7 +42,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   const patchContent = useCallback((partial: Partial<NewsletterIssue>) => {
     setContent((c) => ({ ...c, ...partial }));
   }, []);
-  // Le Brief changé à partir de son dernier état : une photo qui arrive après l'envoi
+  // Le Relevé changé à partir de son dernier état : une photo qui arrive après l'envoi
   // n'efface pas ce qui a été tapé entre-temps.
   const patchBrief = useCallback((modifier: (b: BriefContenu) => BriefContenu) => {
     setContent((c) => (c.brief ? { ...c, brief: modifier(c.brief) } : c));
@@ -168,7 +168,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         </div>
       </header>
 
-      {/* Le Brief NFI (14/12/2026) a son propre formulaire ; les barres du haut et du bas restent les mêmes. */}
+      {/* Le Relevé NFI (le Brief NFI du 14/12/2026, renommé le 19/12) a son propre formulaire ; les barres du haut et du bas restent les mêmes. */}
       {content.brief ? (
         <EditorBrief issue={issue} setIssue={setIssue} content={content} brief={content.brief} patchContent={patchContent} patchBrief={patchBrief} />
       ) : <main className="mx-auto max-w-5xl space-y-8 px-6 py-8">
@@ -176,7 +176,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
           <div className="flex flex-wrap items-center gap-3 rounded-2xl border border-foreground/10 bg-white p-4 text-sm">
             <span className="text-foreground/70">Ce brouillon a encore l’ancien gabarit.</span>
             <button type="button" onClick={() => patchContent({ brief: briefVide() })} className="rounded-md bg-foreground px-3 py-1.5 text-xs font-semibold text-white">
-              Passer au gabarit du Brief NFI
+              Passer au gabarit du Relevé NFI
             </button>
           </div>
         ) : null}

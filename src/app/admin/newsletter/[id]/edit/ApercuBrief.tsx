@@ -97,7 +97,7 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
     <iframe
       ref={cadre}
       srcDoc={html}
-      title="Aperçu du Brief NFI"
+      title="Aperçu du Relevé NFI"
       sandbox="allow-same-origin"
       onLoad={() => cadre.current?.contentWindow?.scrollTo(0, defilement.current)}
       className="mx-auto block rounded-md border border-foreground/10 bg-white"

@@ -1,8 +1,8 @@
 import { describe, it, expect, vi } from 'vitest';
 
-// Le Brief fige ses chiffres dans le numéro : aucun appel aux cours du jour pendant le rendu.
+// Le Relevé fige ses chiffres dans le numéro : aucun appel aux cours du jour pendant le rendu.
 vi.mock('@/lib/newsletter/market-sync', () => ({
-  getLiveMarketRows: async () => { throw new Error('le Brief ne lit pas les cours du jour au rendu'); },
+  getLiveMarketRows: async () => { throw new Error('le Relevé ne lit pas les cours du jour au rendu'); },
   getMarketSourceLine: async () => '',
 }));
 import { renderPremiumBriefingHtml, renderPremiumBriefingText } from '../render';
@@ -19,7 +19,7 @@ const rendre = (audience: 'premium' | 'free', brief: BriefContenu = NUMERO_EXEMP
 /** Le texte visible, sans balises ni insécables, pour chercher des phrases. */
 const visible = (html: string) => html.replace(/<style[\s\S]*?<\/style>/g, ' ').replace(/<[^>]+>/g, ' ').replace(/&amp;/g, '&').replace(/[\u00a0\u202f\u2011]/g, (c) => (c === '\u2011' ? '-' : ' ')).replace(/\s+/g, ' ');
 
-describe('Le Brief NFI, version complète', () => {
+describe('Le Relevé NFI, version complète', () => {
   it('suit l’ordre validé le 14/12/2026, avec les trois rubriques choisies le 19/12', async () => {
     const v = visible(await rendre('premium'));
     const ordre = ['La citation de la semaine', 'Bonjour.', 'Au programme', 'Les marchés', 'Ce que signifient ces chiffres', 'L’info de la semaine', 'Les faits', 'Ce que ça change', 'À retenir', 'Le Niger en bref', 'L’Afrique de l’Ouest en bref', 'Le monde en bref', 'Ce qui arrive cette semaine', 'Le mot de la semaine', 'Cet e-mail vous a été transféré ?'];
@@ -73,7 +73,7 @@ describe('Le Brief NFI, version complète', () => {
   });
 });
 
-describe('Le Brief NFI, choix du 19/12/2026', () => {
+describe('Le Relevé NFI, choix du 19/12/2026', () => {
   it('range les brèves en trois rubriques : le Niger, l’Afrique de l’Ouest, puis le monde', async () => {
     const v = visible(await rendre('premium'));
     const ordre = ['Le Niger en bref', 'Le Niger a une nouvelle mine d’or', 'Le gaz domestique manque par endroits', 'L’Afrique de l’Ouest en bref', 'Le Mali recueille', 'Le naira recule', 'Le monde en bref', 'La Fed relève', 'Le pétrole tombe', 'Ce qui arrive cette semaine'];
@@ -129,7 +129,7 @@ describe('Le Brief NFI, choix du 19/12/2026', () => {
   });
 });
 
-describe('Le Brief NFI, version gratuite', () => {
+describe('Le Relevé NFI, version gratuite', () => {
   it('s’arrête après l’info de la semaine, sur les titres de la suite et le mur NFI+', async () => {
     const v = visible(await rendre('free'));
     expect(v).toContain('L’info de la semaine');
@@ -149,7 +149,7 @@ describe('Le Brief NFI, version gratuite', () => {
   });
 });
 
-describe('Le Brief NFI, contenu saisi dans l’admin', () => {
+describe('Le Relevé NFI, contenu saisi dans l’admin', () => {
   it('échappe le HTML tapé dans un champ', async () => {
     const b = structuredClone(NUMERO_EXEMPLE.brief);
     b.info.titre = 'Un <script>alert(1)</script> titre';
@@ -183,7 +183,7 @@ describe('Le Brief NFI, contenu saisi dans l’admin', () => {
   });
 });
 
-describe('Le Brief NFI, version texte', () => {
+describe('Le Relevé NFI, version texte', () => {
   it('donne tout le numéro aux membres NFI+', () => {
     const txt = renderPremiumBriefingText(NUMERO_EXEMPLE, SITE, 'premium');
     for (const x of ['LE BRIEF NFI', 'AU PROGRAMME', 'LES MARCHÉS', 'L’INFO DE LA SEMAINE', 'CE QUI ARRIVE CETTE SEMAINE', 'LE MOT DE LA SEMAINE : Taux directeur', `${SITE}/bourse`]) expect(txt).toContain(x);

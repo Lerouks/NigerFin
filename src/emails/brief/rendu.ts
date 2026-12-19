@@ -1,5 +1,6 @@
 /**
- * Rendu HTML du Brief NFI, la newsletter du lundi.
+ * Rendu HTML du Relevé NFI, la newsletter du lundi (nommée « Le Brief NFI » jusqu'au 19/12/2026 ;
+ * le code garde le mot brief).
  *
  * Design validé par Raouf le 14/12/2026 sur la maquette « la quintessence des trois » :
  * la une retravaillée (logo, nom, date, temps de lecture, portrait et citation du post du
@@ -200,8 +201,8 @@ function document(o: { objet: string; apercu: string; tete: string; corps: strin
     + (o.gratuit ? '' : bande(`<img src="${esc(o.siteUrl)}/email/slogan-bandeau.png" width="250" alt="La connaissance, votre meilleur capital." style="display:block;width:250px;max-width:100%;height:auto;border:0;margin:0 auto;font-family:${SANS};font-size:15px;color:${BANDE.lien};">`, 'padding:36px 48px 0;'))
     // « Was this email forwarded to you? » (Morning Brew), « Cet email vous a été transféré ? » (Aktionnaire).
     + bande(`<p style="margin:0;">${t('Cet e-mail vous a été transféré ?')}</p><p style="margin:0;"><a href="${esc(`${o.siteUrl}/newsletter`)}" style="color:${BANDE.lien};text-decoration:underline;">${t('Inscrivez-vous, c’est gratuit.')}</a></p>`, `padding:${o.gratuit ? 36 : 24}px 48px 0;${texteBande(14, BANDE.fort)}font-weight:600;${CENTRE}`)
-    + bande(esc(soude('Vous recevez ce message parce que cette adresse est inscrite au Brief NFI, la newsletter de NFI REPORT.')), `padding:22px 48px 0;${texteBande(13, BANDE.texte)}${CENTRE}`)
-    + bande([liens, o.unsubscribeUrl ? lien('Se désabonner du Brief NFI', o.unsubscribeUrl) : ''].filter(Boolean).join('<br>'), `padding:16px 40px 0;${texteBande(13, BANDE.lien)}`)
+    + bande(esc(soude('Vous recevez ce message parce que cette adresse est inscrite au Relevé NFI, la newsletter de NFI REPORT.')), `padding:22px 48px 0;${texteBande(13, BANDE.texte)}${CENTRE}`)
+    + bande([liens, o.unsubscribeUrl ? lien('Se désabonner du Relevé NFI', o.unsubscribeUrl) : ''].filter(Boolean).join('<br>'), `padding:16px 40px 0;${texteBande(13, BANDE.lien)}`)
     + bande(`<p style="margin:0;">${t(`© ${new Date().getFullYear()} NFI REPORT. Tous droits réservés.`)}</p><p style="margin:0;">${t('Quartier Plateau, 8001 Niamey, Niger')}</p>`, `padding:16px 40px 38px;${texteBande(12, BANDE.mentions)}`);
   return `<!DOCTYPE html>
 <html lang="fr">
@@ -286,11 +287,11 @@ export function renderBriefHtml({ issue, siteUrl, unsubscribeUrl, audience = 'pr
   const gratuit = audience === 'free';
   const img = (f: string) => `${esc(siteUrl)}/email/${f}`;
 
-  // Une : logo, nom du Brief, date, numéro et temps de lecture, puis le portrait et la citation.
+  // Une : logo, nom du Relevé, date, numéro et temps de lecture, puis le portrait et la citation.
   const tete = (lecture: number) => noir(
     `<img src="${img('logo-une.png')}" width="76" alt="NFI REPORT" style="display:block;width:76px;height:auto;border:0;margin:0 auto;font-family:${SANS};font-size:14px;font-weight:700;color:#ffffff;">`
     + `<div style="height:16px;line-height:16px;font-size:0;">&nbsp;</div>`
-    + `<img src="${img('brief-une.png')}" width="330" alt="Le Brief NFI" style="display:block;width:330px;max-width:100%;height:auto;border:0;margin:0 auto;font-family:${SANS};font-size:22px;font-weight:700;color:#ffffff;">`
+    + `<img src="${img('releve-une.png')}" width="370" alt="Le Relevé NFI" style="display:block;width:370px;max-width:100%;height:auto;border:0;margin:0 auto;font-family:${SANS};font-size:22px;font-weight:700;color:#ffffff;">`
     + p(`${t(issue.issueDateLabel)}${NB}·${NB}Numéro${NB}${issue.number}<br>${lecture}${NB}minute${lecture > 1 ? 's' : ''} de${NB}lecture`, `margin:10px 0 0;font-family:${SANS};font-size:13px;line-height:19px;color:${BANDE.texte};text-align:center;`),
     'padding:34px 40px 0;text-align:center;', 'px');
   const portrait = b.citation.portrait && rempli(b.citation.portrait.url)

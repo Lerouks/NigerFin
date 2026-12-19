@@ -1,5 +1,5 @@
 /**
- * Préparation des photos du Brief NFI dans le navigateur, avant leur envoi au serveur.
+ * Préparation des photos du Relevé NFI dans le navigateur, avant leur envoi au serveur.
  *
  * - « portrait » : la une, en 1200 × 800. La recette du portrait de Franklin validé par
  *   Raouf le 14/12/2026 : noir et blanc, contraste ×1,08, le point noir de la photo ramené

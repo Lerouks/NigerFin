@@ -1,5 +1,5 @@
 /**
- * Le numéro d'exemple du Brief NFI : le numéro complet des maquettes choisies par Raouf le
+ * Le numéro d'exemple du Relevé NFI : le numéro complet des maquettes choisies par Raouf le
  * 19/12/2026 (semaine du 7 au 11 décembre 2026, faits vérifiés), sur le gabarit validé le 14/12.
  * Sert aux tests et aux aperçus locaux, jamais à un envoi. Les photos pointent vers des adresses
  * d'exemple ; celles qui ont un crédit ont aussi leur version au crédit gravé.
@@ -23,7 +23,7 @@ export const BRIEF_EXEMPLE: BriefContenu = {
     commentaire: `La chance tombe rarement par hasard. Elle récompense souvent des efforts que personne n’a vus. Travailler un peu chaque jour, c’est${NB}multiplier ses rendez-vous avec la chance.`,
     portrait: { url: `${PHOTO}/franklin-une.jpg`, alt: 'Benjamin Franklin, portrait par Joseph-Siffred Duplessis' },
   },
-  bonjour: `Voici le premier numéro du Brief NFI. Chaque lundi à 8${NB}h, il vous donne l’essentiel de l’économie, du Niger à Wall Street.`,
+  bonjour: `Voici le premier numéro du Relevé NFI. Chaque lundi à 8${NB}h, il vous donne l’essentiel de l’économie, du Niger à Wall Street.`,
   programme: [
     'Ce que la facture certifiée change pour les entreprises',
     'Le Mali recueille plus de 100 milliards FCFA d’engagements',
@@ -102,7 +102,7 @@ export const BRIEF_EXEMPLE: BriefContenu = {
 export const NUMERO_EXEMPLE: NewsletterIssue & { brief: BriefContenu } = {
   number: 1,
   slug: 'brief-exemple',
-  subject: 'Le Brief NFI du 14 décembre 2026',
+  subject: 'Le Relevé NFI du 14 décembre 2026',
   preheader: 'La DGI rappelle les règles de la facture certifiée, le Mali recueille plus de 100 milliards d’engagements, le pétrole tombe à son plus bas depuis août.',
   issueDateLabel: 'Lundi 14 décembre 2026',
   editionType: 'standard',

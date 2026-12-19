@@ -1,5 +1,6 @@
 /**
- * Le contenu d'un numéro du Brief NFI, la newsletter du lundi.
+ * Le contenu d'un numéro du Relevé NFI, la newsletter du lundi. Raouf l'a renommée le 19/12/2026
+ * (« Le Brief » est déjà le nom d'une newsletter de Jeune Afrique) ; le code garde le mot brief.
  *
  * Design validé par Raouf le 14/12/2026 (« Je valide »), « la quintessence des trois » :
  * ce que Morning Brew, Finimize et Aktionnaire font de mieux, sur la une retravaillée.

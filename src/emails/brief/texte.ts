@@ -1,5 +1,5 @@
 /**
- * Version texte du Brief NFI : essentielle pour la délivrabilité (filtres anti-spam) et pour
+ * Version texte du Relevé NFI : essentielle pour la délivrabilité (filtres anti-spam) et pour
  * les messageries sans HTML. Pour un abonné gratuit, elle s'arrête au même endroit que le
  * HTML : l'info de la semaine, les titres de la suite, puis l'invitation à rejoindre NFI+.
  */
@@ -63,6 +63,6 @@ export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }
 
   l.push(SEP, '');
   bloc('Cet e-mail vous a été transféré ? Inscrivez-vous, c’est gratuit :', `${siteUrl}/newsletter`);
-  bloc('Vous recevez ce message parce que cette adresse est inscrite au Brief NFI, la newsletter de NFI REPORT.', `NFI REPORT, Quartier Plateau, 8001 Niamey, Niger. ${siteUrl}`);
+  bloc('Vous recevez ce message parce que cette adresse est inscrite au Relevé NFI, la newsletter de NFI REPORT.', `NFI REPORT, Quartier Plateau, 8001 Niamey, Niger. ${siteUrl}`);
   return l.join('\n').replace(/[\u00a0\u202f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }

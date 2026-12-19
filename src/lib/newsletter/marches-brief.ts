@@ -3,7 +3,7 @@ import { lireBoursesMonde } from '@/lib/bourses-monde';
 import { briefVide, type BriefTuile } from '@/emails/brief/types';
 
 /**
- * Les cases « Les marchés » du Brief NFI, remplies par le bouton de l'éditeur avec les
+ * Les cases « Les marchés » du Relevé NFI, remplies par le bouton de l'éditeur avec les
  * cours que le site relève déjà (aucun chiffre tapé à la main) : la clôture du dernier
  * vendredi et sa variation sur une semaine, vendredi contre vendredi. Un cours qu'on ne
  * trouve pas laisse sa case vide, et le rendu ne l'affiche pas : source fiable ou rien.

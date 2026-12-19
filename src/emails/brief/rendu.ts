@@ -8,13 +8,27 @@
  * mails du site. La version gratuite s'arrête après l'info de la semaine, sur les titres
  * de toute la suite, puis le mur NFI+.
  *
+ * Choix de Raouf du 19/12/2026, sur les maquettes du 17/12 : les brèves en trois rubriques
+ * (le Niger, l'Afrique de l'Ouest, le monde), les titres en deux tons sur une seule ligne,
+ * la photo de l'info de la semaine sur toute la largeur puis une photo par rubrique, et le
+ * crédit gravé en bas à droite de la photo.
+ *
  * Même famille que les mails du site (src/lib/emails/edition.ts) : tableaux, styles en
  * ligne, couleurs du mode sombre par classes, texte centré, une phrase par ligne.
  */
 import { typo, soude, titreTypo, esc, NB, ecrireAuContact } from '@/lib/emails/edition';
 import { OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import type { NewsletterIssue } from '../types';
-import type { BriefContenu, BriefPhoto, BriefTuile } from './types';
+import { ZONES, type BriefBreve, type BriefContenu, type BriefPhoto, type BriefTuile, type ZoneBreve } from './types';
+
+/** Le nom des rubriques de brèves, en noir dans leur titre ; le gris dit « en bref ». */
+export const RUBRIQUES: Record<ZoneBreve, string> = {
+  niger: 'Le Niger',
+  afrique: 'L’Afrique de l’Ouest',
+  monde: 'Le monde',
+};
+/** Le nom des rubriques dans une phrase : « les brèves du Niger ». */
+export const DE_LA_RUBRIQUE: Record<ZoneBreve, string> = { niger: 'du Niger', afrique: 'de l’Afrique de l’Ouest', monde: 'du monde' };
 
 const SANS = "Inter,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif";
 const TITRE = `'Inter Display',${SANS}`;
@@ -61,25 +75,60 @@ const rempli = (s: string | undefined | null): s is string => !!s && s.trim().le
 const p = (html: string, st: string, cls = '') => `<p${cls ? ` class="${cls}"` : ''} style="margin:0;${st}">${html}</p>`;
 const txt = (s: string, o: { t?: number; h?: number; m?: string; c?: 'texte' | 'doux' } = {}) =>
   p(phrases(s), `margin:${o.m ?? '0'};font-family:${SANS};font-size:${o.t ?? 16}px;line-height:${o.h ?? 26}px;color:${C[o.c ?? 'texte']};${CENTRE}`, `c-${o.c ?? 'texte'}`);
+/** Une rangée dans les marges du mail. */
 const ligne = (contenu: string, haut: number, bas: number) =>
   `<tr><td align="center" class="px f-papier" style="background:${C.papier};padding:${haut}px 48px ${bas}px;text-align:center;">${contenu}</td></tr>`;
 const noir = (contenu: string, style: string, cls = '') =>
   `<tr><td align="center"${cls ? ` class="${cls}"` : ''} bgcolor="${BANDE.fond}" style="background:${BANDE.fond};${style}">${contenu}</td></tr>`;
 const blocGris = (contenu: string, pad = '24px 26px 26px') =>
   `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" class="f-bloc" bgcolor="${C.bloc}" style="background:${C.bloc};border-radius:6px;border-collapse:separate;"><tr><td align="center" class="pad-bloc" style="padding:${pad};text-align:center;">${contenu}</td></tr></table>`;
-/** Titre en deux tons, comme sur le site : le noir, puis le gris dessous. */
-const deuxTons = (noirTxt: string, grisTxt: string) =>
-  `<h2 class="c-encre h2" style="margin:0;font-family:${TITRE};font-size:26px;line-height:32px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};${CENTRE}">${esc(titreTypo(noirTxt))}<br><span class="c-gris" style="color:${C.gris};">${esc(titreTypo(grisTxt))}</span></h2>`;
+/**
+ * Titre de rubrique en deux tons, comme sur le site, sur une seule ligne (choix du 19/12/2026) :
+ * le noir, puis le gris. Chaque ton reste d'un seul tenant : quand la ligne est trop courte, le
+ * titre passe sur deux lignes au changement de ton, comme le titre validé le 14/12, jamais
+ * au milieu de « L'Afrique de l'Ouest ».
+ */
+function titreRubrique(noirTxt: string, grisTxt: string): string {
+  const dUnTenant = (s: string) => esc(typo(s.trim())).replace(/ /g, NB);
+  return `<h2 class="c-encre h2" style="margin:0;font-family:${TITRE};font-size:26px;line-height:32px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};${CENTRE}">${dUnTenant(noirTxt)} <span class="c-gris" style="color:${C.gris};">${dUnTenant(grisTxt)}</span></h2>`;
+}
 const intertitre = (s: string, m: string) => p(t(s), `margin:${m};font-family:${SANS};font-size:14px;line-height:20px;font-weight:700;color:${C.encre};${CENTRE}`, 'c-encre');
 
-/** Photo d'une info, arrondie, et son crédit dessous quand on le connaît. */
-function photo(ph: BriefPhoto | undefined, marge: string): string {
-  if (!ph || !rempli(ph.url)) return '';
-  return `<img src="${esc(ph.url)}" width="504" alt="${esc(ph.alt ?? '')}" style="display:block;width:504px;max-width:100%;height:auto;border:0;border-radius:6px;margin:${marge} auto 0;font-family:${SANS};font-size:14px;color:${C.doux};">`
-    + (rempli(ph.credit) ? p(t(ph.credit), `margin:7px 0 0;font-family:${SANS};font-size:11px;line-height:15px;color:${C.doux};text-align:center;`, 'c-doux') : '');
+/** L'image d'une photo, son crédit gravé quand l'admin l'a fait : bord à bord, ou dans les marges et arrondie. */
+function imagePhoto(ph: BriefPhoto, pleine: boolean): string {
+  const src = rempli(ph.urlCreditGrave) ? ph.urlCreditGrave : ph.url;
+  const commun = `height:auto;border:0;margin:0 auto;font-family:${SANS};font-size:14px;color:${C.doux};`;
+  return pleine
+    ? `<img src="${esc(src)}" width="600" alt="${esc(ph.alt ?? '')}" style="display:block;width:100%;max-width:600px;${commun}">`
+    : `<img src="${esc(src)}" width="504" alt="${esc(ph.alt ?? '')}" style="display:block;width:504px;max-width:100%;border-radius:6px;${commun}">`;
 }
-const titreInfo = (s: string, ph: BriefPhoto | undefined, taille: number, h: number, sansPhoto: string) =>
-  p(titreSoude(s), `margin:${ph && rempli(ph.url) ? (rempli(ph.credit) ? '12px' : '18px') : sansPhoto} 0 0;font-family:${TITRE};font-size:${taille}px;line-height:${h}px;font-weight:700;letter-spacing:-0.01em;color:${C.encre};${CENTRE}`, 'c-encre');
+/**
+ * Le crédit sous la photo, aligné à droite, seulement quand il n'est pas gravé dedans : une
+ * photo d'avant le 19/12/2026, ou un crédit que l'admin n'a pas pu graver.
+ */
+function creditSous(ph: BriefPhoto): string {
+  if (!rempli(ph.credit) || rempli(ph.urlCreditGrave)) return '';
+  return p(t(ph.credit), `margin:7px 0 0;font-family:${SANS};font-size:11px;line-height:15px;color:${C.doux};text-align:right;`, 'c-doux');
+}
+
+/**
+ * Un article en rangées (l'info de la semaine, une brève) : la photo, le titre, le texte. La
+ * photo bord à bord a sa rangée sans marges, le reste garde les marges du mail.
+ */
+function article(o: { titre: string; photo?: BriefPhoto; pleine: boolean; taille: number; h: number; corps: string; haut: number }): string {
+  const ph = o.photo && rempli(o.photo.url) ? o.photo : undefined;
+  const titre = (marge: number) =>
+    ligne(p(titreSoude(o.titre), `font-family:${TITRE};font-size:${o.taille}px;line-height:${o.h}px;font-weight:700;letter-spacing:-0.01em;color:${C.encre};${CENTRE}`, 'c-encre'), marge, 0);
+  const credit = ph ? creditSous(ph) : '';
+  const photo = (marge: number) => {
+    if (!ph) return '';
+    return o.pleine
+      ? `<tr><td class="f-papier" style="background:${C.papier};padding:${marge}px 0 0;">${imagePhoto(ph, true)}</td></tr>` + (credit ? ligne(credit, 0, 0) : '')
+      : ligne(imagePhoto(ph, false) + credit, marge, 0);
+  };
+  const corps = o.corps ? ligne(o.corps, 0, 0) : '';
+  return ph ? photo(o.haut) + titre(credit ? 12 : 18) + corps : titre(o.haut) + corps;
+}
 
 /** Bloc gris à filets : « Au programme », « Dans la suite de ce numéro ». */
 const listeGrise = (titre: string, items: string[]) => ligne(blocGris(
@@ -204,11 +253,23 @@ ${pied}
 /** Les cases des marchés qui ont un chiffre : une case vide ne s'affiche pas (source fiable ou rien). */
 export const tuilesAffichees = (b: BriefContenu) => b.marches.tuiles.filter((m) => rempli(m.nom) && rempli(m.valeur));
 
+/**
+ * Les brèves rangées par rubrique : le Niger, l'Afrique de l'Ouest, puis le monde. Une brève
+ * sans rubrique (brouillon d'avant le 19/12/2026) va dans « En bref », à la fin.
+ */
+export function brevesParRubrique(b: BriefContenu): Array<{ noir: string; gris: string; items: BriefBreve[] }> {
+  const breves = b.breves.filter((x) => rempli(x.titre));
+  return [
+    ...ZONES.map((z) => ({ noir: RUBRIQUES[z], gris: 'en bref', items: breves.filter((x) => x.zone === z) })),
+    { noir: 'En bref', gris: 'les autres infos', items: breves.filter((x) => !x.zone || !ZONES.includes(x.zone)) },
+  ].filter((g) => g.items.length);
+}
+
 /** Les titres de ce que la version gratuite ne montre pas, dans l'ordre du numéro complet. */
 export function titresDeLaSuite(b: BriefContenu): string[] {
   return [
     ...(tuilesAffichees(b).length ? ['Les marchés de la semaine'] : []),
-    ...b.breves.filter((x) => rempli(x.titre)).map((x) => x.titre),
+    ...brevesParRubrique(b).flatMap((g) => g.items.map((x) => x.titre)),
     ...b.agenda.filter((a) => rempli(a.titre)).map((a) => a.titre),
     ...(b.mot && rempli(b.mot.mot) ? ['Le mot de la semaine'] : []),
   ];
@@ -253,10 +314,11 @@ export function renderBriefHtml({ issue, siteUrl, unsubscribeUrl, audience = 'pr
 
   // L'info de la semaine, en profondeur : les faits, ce que ça change, à retenir.
   const parties = b.info.parties.filter((x) => rempli(x.texte));
+  const corpsInfo = parties.map((x, i) => (rempli(x.intertitre) ? intertitre(x.intertitre, i ? '20px 0 0' : '16px 0 0') : '') + txt(x.texte, { m: rempli(x.intertitre) ? '4px 0 0' : '16px 0 0' })).join('');
+  // Sa photo sur toute la largeur du mail.
   const info = rempli(b.info.titre)
-    ? ligne(deuxTons('L’info', 'de la semaine'), 56, 0)
-      + ligne(photo(b.info.photo, '22px') + titreInfo(b.info.titre, b.info.photo, 23, 29, '22px')
-        + parties.map((x, i) => (rempli(x.intertitre) ? intertitre(x.intertitre, i ? '20px 0 0' : '16px 0 0') : '') + txt(x.texte, { m: rempli(x.intertitre) ? '4px 0 0' : '16px 0 0' })).join(''), 0, 0)
+    ? ligne(titreRubrique('L’info', 'de la semaine'), 56, 0)
+      + article({ titre: b.info.titre, photo: b.info.photo, pleine: true, taille: 23, h: 29, corps: corpsInfo, haut: 22 })
     : '';
 
   if (gratuit) {
@@ -269,22 +331,26 @@ export function renderBriefHtml({ issue, siteUrl, unsubscribeUrl, audience = 'pr
   // Les marchés, juste après le programme, puis quelques phrases qui disent ce qu'ils veulent dire.
   const tuiles = tuilesAffichees(b);
   if (tuiles.length) {
-    corps += ligne(deuxTons('Les marchés', 'du Niger à Wall Street'), 56, 0) + ligne(grille(tuiles), 22, 0)
+    corps += ligne(titreRubrique('Les marchés', 'du Niger à Wall Street'), 56, 0) + ligne(grille(tuiles), 22, 0)
       + ligne((rempli(b.marches.resume) ? txt(b.marches.resume, { m: '18px 0 0' }) : '')
         + (rempli(b.marches.note) ? txt(b.marches.note, { t: 12, h: 18, m: '14px 0 0', c: 'doux' }) : '')
         + p(`<a href="${esc(`${siteUrl}/bourse`)}" class="c-encre" style="color:${C.encre};text-decoration:underline;">Ce que signifient ces${NB}chiffres</a>`, `margin:8px 0 0;font-family:${SANS};font-size:13px;line-height:18px;font-weight:600;${CENTRE}`), 0, 0);
   }
   corps += info;
 
-  const breves = b.breves.filter((x) => rempli(x.titre));
-  if (breves.length) {
-    corps += ligne(deuxTons('En bref', 'les autres infos'), 60, 0)
-      + ligne(breves.map((x, i) => photo(x.photo, i ? '44px' : '22px') + titreInfo(x.titre, x.photo, 19, 25, i ? '40px' : '22px') + (rempli(x.texte) ? txt(x.texte, { m: '8px 0 0' }) : '')).join(''), 0, 0);
+  // Les brèves, rubrique par rubrique, du Niger au monde. Seule la première brève d'une
+  // rubrique montre sa photo : une photo par rubrique.
+  for (const g of brevesParRubrique(b)) {
+    corps += ligne(titreRubrique(g.noir, g.gris), 60, 0) + g.items.map((x, i) => {
+      const ph = i === 0 && x.photo && rempli(x.photo.url) ? x.photo : undefined;
+      const corpsBreve = rempli(x.texte) ? txt(x.texte, { m: '8px 0 0' }) : '';
+      return article({ titre: x.titre, photo: ph, pleine: false, taille: 19, h: 25, corps: corpsBreve, haut: i ? 40 : 22 });
+    }).join('');
   }
 
   const agenda = b.agenda.filter((a) => rempli(a.titre));
   if (agenda.length) {
-    corps += ligne(deuxTons('Ce qui arrive', 'cette semaine'), 60, 0)
+    corps += ligne(titreRubrique('Ce qui arrive', 'cette semaine'), 60, 0)
       + ligne(agenda.map((a, i) =>
         p(`${t(a.jours)} <span class="c-gris" style="color:${C.gris};">${t(a.mois)}</span>`, `margin:${i ? '34px' : '24px'} 0 0;font-family:${TITRE};font-size:32px;line-height:36px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};${CENTRE}`, 'c-encre')
         + p(esc(titreTypo(a.titre)), `margin:8px 0 0;font-family:${SANS};font-size:17px;line-height:24px;font-weight:700;color:${C.encre};${CENTRE}`, 'c-encre')
@@ -292,7 +358,7 @@ export function renderBriefHtml({ issue, siteUrl, unsubscribeUrl, audience = 'pr
   }
 
   if (b.mot && rempli(b.mot.mot)) {
-    corps += ligne(deuxTons('Le mot', 'de la semaine'), 60, 0)
+    corps += ligne(titreRubrique('Le mot', 'de la semaine'), 60, 0)
       + ligne(blocGris(p(esc(titreTypo(b.mot.mot)), `font-family:${TITRE};font-size:30px;line-height:36px;font-weight:700;letter-spacing:-0.02em;color:${C.encre};${CENTRE}`, 'c-encre')
         + (rempli(b.mot.definition) ? txt(b.mot.definition, { m: '12px 0 0' }) : '')
         + (rempli(b.mot.actualite) ? txt(b.mot.actualite, { m: '12px 0 0' }) : ''), '26px 26px 28px'), 22, 0);

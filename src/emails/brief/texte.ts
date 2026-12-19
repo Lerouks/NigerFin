@@ -6,7 +6,7 @@
 import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import type { NewsletterIssue } from '../types';
 import type { BriefContenu } from './types';
-import { tuilesAffichees, titresDeLaSuite, variationFr } from './rendu';
+import { brevesParRubrique, tuilesAffichees, titresDeLaSuite, variationFr } from './rendu';
 
 const rempli = (s: string | undefined | null): s is string => !!s && s.trim().length > 0;
 const SEP = '-----------------';
@@ -43,11 +43,11 @@ export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }
       bloc(rempli(b.marches.resume) && b.marches.resume.trim(), rempli(b.marches.note) && b.marches.note.trim(), `Ce que signifient ces chiffres : ${siteUrl}/bourse`);
     }
     info();
-    const breves = b.breves.filter((x) => rempli(x.titre));
-    if (breves.length) {
+    // Les trois rubriques de brèves, du Niger au monde, comme dans le HTML.
+    for (const g of brevesParRubrique(b)) {
       l.push(SEP, '');
-      l.push('EN BREF', '');
-      for (const x of breves) bloc(x.titre.trim(), rempli(x.texte) && x.texte.trim());
+      l.push(`${g.noir} ${g.gris}`.toUpperCase(), '');
+      for (const x of g.items) bloc(x.titre.trim(), rempli(x.texte) && x.texte.trim());
     }
     const agenda = b.agenda.filter((a) => rempli(a.titre));
     if (agenda.length) {

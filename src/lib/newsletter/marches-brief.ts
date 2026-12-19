@@ -7,6 +7,10 @@ import { briefVide, type BriefTuile } from '@/emails/brief/types';
  * cours que le site relève déjà (aucun chiffre tapé à la main) : la clôture du dernier
  * vendredi et sa variation sur une semaine, vendredi contre vendredi. Un cours qu'on ne
  * trouve pas laisse sa case vide, et le rendu ne l'affiche pas : source fiable ou rien.
+ *
+ * Six cases depuis le choix de Raouf du 19/12/2026 : la BRVM, BOA Niger, le S&P 500 et le
+ * dollar, puis l'or (en FCFA le gramme) et le pétrole (le baril de Brent, en dollars), les
+ * mêmes cours que la page Bourse du site.
  */
 
 const JOUR_MS = 86_400_000;
@@ -58,6 +62,10 @@ export interface SeriesDuBrief {
   boan: PointDeCours[] | null;
   sp500: PointDeCours[] | null;
   dollar: PointDeCours[] | null;
+  /** L'or en FCFA le gramme, converti avec le dollar du jour. */
+  or: PointDeCours[] | null;
+  /** Le baril de Brent, en dollars. */
+  brent: PointDeCours[] | null;
   /** D'où vient le cours du dollar ce jour-là. */
   sourceDollar: 'BCEAO' | 'BCE' | null;
 }
@@ -81,6 +89,8 @@ const CASES = [
   { cle: 'boan', decimales: 0, dit: 'BOA Niger', source: 'BRVM' },
   { cle: 'sp500', decimales: 2, dit: 'le S&P 500', source: 'S&P Dow Jones Indices' },
   { cle: 'dollar', decimales: 2, dit: 'le dollar', source: null },
+  { cle: 'or', decimales: 0, dit: 'l’or', source: 'COMEX' },
+  { cle: 'brent', decimales: 2, dit: 'le pétrole', source: 'NYMEX' },
 ] as const;
 
 /** Le calcul seul, sans lecture des sources : testé avec des séries d'exemple. */
@@ -116,8 +126,11 @@ export function calculerMarches(series: SeriesDuBrief, aujourdhui: Date): Marche
   return { vendredi, jour: jourEnLettres(vendredi), tuiles, note: noteDesMarches(dates, sources), manquants, sansVariation };
 }
 
+/** « BRVM, BCE et COMEX » : une liste à la française. */
+const listeFr = (x: string[]) => (x.length < 2 ? x.join('') : `${x.slice(0, -1).join(', ')} et ${x.at(-1)}`);
+
 /**
- * « Clôtures du vendredi 11 décembre et variation sur une semaine. Sources : BRVM, BCE. »
+ * « Clôtures du vendredi 11 décembre et variation sur une semaine. Sources : BRVM et BCE. »
  * Une case close un autre jour (séance manquée) le dit entre parenthèses.
  */
 export function noteDesMarches(dates: Array<{ date: string; dit: string }>, sources: string[]): string {
@@ -126,7 +139,7 @@ export function noteDesMarches(dates: Array<{ date: string; dit: string }>, sour
   for (const d of dates) compte.set(d.date, (compte.get(d.date) ?? 0) + 1);
   const principale = [...compte.entries()].sort((a, b) => b[1] - a[1] || b[0].localeCompare(a[0]))[0]![0];
   const autres = dates.filter((d) => d.date !== principale).map((d) => `${jourEnLettres(d.date)} pour ${d.dit}`);
-  return `Clôtures du ${jourEnLettres(principale)}${autres.length ? ` (${autres.join(', ')})` : ''} et variation sur une semaine. Sources : ${sources.join(', ')}.`;
+  return `Clôtures du ${jourEnLettres(principale)}${autres.length ? ` (${autres.join(', ')})` : ''} et variation sur une semaine. Sources : ${listeFr(sources)}.`;
 }
 
 /** Lit les cours du site et calcule les cases ; une source en panne laisse sa case vide. */
@@ -149,6 +162,8 @@ export async function marchesDuBrief(aujourdhui = new Date()): Promise<MarchesDu
       boan: serie('boan'),
       sp500: bourses.find((b) => b.libelle === 'S&P 500')?.serie ?? null,
       dollar: dollar?.serie ?? null,
+      or: serie('or'),
+      brent: serie('brent'),
       sourceDollar: dollar ? (dollar.source === SOURCES.dollarBce ? 'BCE' : 'BCEAO') : null,
     },
     aujourdhui,

@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
-import { renderBriefHtml } from '@/emails/brief/rendu';
-import type { BriefContenu } from '@/emails/brief/types';
+import { DE_LA_RUBRIQUE, renderBriefHtml } from '@/emails/brief/rendu';
+import { ZONES, type BriefContenu } from '@/emails/brief/types';
 import type { NewsletterIssue } from '@/emails/types';
 import { SITE_URL } from '@/lib/config';
 
@@ -31,6 +31,13 @@ export function aVerifier(issue: { subject: string; preheader: string | null }, 
     vide(b.info.titre) ? 'Le titre de l’info de la semaine' : '',
     ...b.marches.tuiles.filter((t) => vide(t.valeur)).map((t) => `Le chiffre de la case ${t.nom}`),
     b.marches.tuiles.some((t) => !vide(t.valeur)) && vide(b.marches.note) ? 'La date et les sources sous les marchés' : '',
+    !vide(b.info.titre) && !b.info.photo?.url ? 'La photo de l’info de la semaine' : '',
+    // Trois rubriques chaque semaine, une photo par rubrique (choix du 19/12/2026).
+    ...ZONES.flatMap((z) => {
+      const breves = b.breves.filter((x) => x.zone === z && !vide(x.titre));
+      if (!breves.length) return [`Les brèves ${DE_LA_RUBRIQUE[z]}`];
+      return breves[0]!.photo?.url ? [] : [`La photo des brèves ${DE_LA_RUBRIQUE[z]}`];
+    }),
     ...[b.info.photo, ...b.breves.map((x) => x.photo)].filter((p) => p?.url && vide(p.alt)).map(() => 'La description d’une photo'),
   ].filter(Boolean);
 }

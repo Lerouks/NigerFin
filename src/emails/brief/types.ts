@@ -6,6 +6,11 @@
  * Rangé dans `content.brief` de la table newsletter_issues ; un numéro qui l'a est rendu
  * par src/emails/brief/rendu.ts, les anciens numéros gardent l'ancien gabarit.
  *
+ * Choix de Raouf du 19/12/2026, sur les maquettes du 17/12 : après l'info de la semaine,
+ * trois rubriques de brèves chaque semaine (le Niger, puis l'Afrique de l'Ouest, puis le
+ * monde), six cases de marchés avec l'or et le pétrole, une photo par rubrique, et le crédit
+ * gravé en bas à droite de la photo.
+ *
  * Tous les textes sont du texte simple : le rendu se charge de la typographie
  * (insécables, fins de ligne, une phrase par ligne) et de l'échappement HTML.
  */
@@ -17,6 +22,26 @@ export interface BriefPhoto {
   alt: string;
   /** « Photo : DGI », « Image : RTN ». Vide si la source n'est pas connue. */
   credit?: string;
+  /**
+   * La même photo, le crédit gravé en bas à droite (choix du 19/12/2026) : l'admin la
+   * fabrique seul dès qu'un crédit est tapé. Sans elle, le crédit s'écrit sous la photo.
+   */
+  urlCreditGrave?: string;
+}
+
+/** La rubrique d'une brève. Dans le mail : le Niger, puis l'Afrique de l'Ouest, puis le monde. */
+export type ZoneBreve = 'niger' | 'afrique' | 'monde';
+
+/** Les rubriques dans l'ordre du mail, du plus proche au plus lointain (choix du 19/12/2026). */
+export const ZONES: readonly ZoneBreve[] = ['niger', 'afrique', 'monde'];
+
+/** Une brève : sa rubrique, un titre, deux ou trois phrases ; la première de sa rubrique a la photo. */
+export interface BriefBreve {
+  /** Absente dans un brouillon d'avant le 19/12/2026 : la brève va alors dans « En bref », en fin de liste. */
+  zone?: ZoneBreve;
+  photo?: BriefPhoto;
+  titre: string;
+  texte: string;
 }
 
 /** Une case des marchés : le chiffre de clôture du vendredi et sa variation sur une semaine. */
@@ -66,8 +91,11 @@ export interface BriefContenu {
     parties: Array<{ intertitre: string; texte: string }>;
   };
 
-  /** « En bref » : les autres infos, une photo, un titre, deux ou trois phrases. */
-  breves: Array<{ photo?: BriefPhoto; titre: string; texte: string }>;
+  /**
+   * Les brèves des trois rubriques, deux ou trois chacune. Seule la première brève d'une
+   * rubrique montre sa photo : une photo par rubrique.
+   */
+  breves: BriefBreve[];
 
   /** « Ce qui arrive cette semaine ». */
   agenda: Array<{
@@ -101,6 +129,8 @@ export function briefVide(): BriefContenu {
         { nom: 'BOA Niger', sous: 'action, en FCFA', valeur: '', variation: null },
         { nom: 'S&P 500', sous: 'Wall Street', valeur: '', variation: null },
         { nom: 'Dollar', sous: 'en FCFA', valeur: '', variation: null },
+        { nom: 'Or', sous: 'le gramme, en FCFA', valeur: '', variation: null },
+        { nom: 'Pétrole', sous: 'le baril, en dollars', valeur: '', variation: null },
       ],
       resume: '',
       note: '',

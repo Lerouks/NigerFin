@@ -8,6 +8,11 @@
  *
  * Les réglages choisissent la partie gardée (taille, position) et, pour la une, la
  * profondeur des noirs : 30 est la valeur du portrait validé.
+ *
+ * Crédit gravé (choix de Raouf du 19/12/2026) : le crédit d'une photo « info » s'écrit en
+ * petit et en blanc dans son coin en bas à droite, sur un léger voile, comme la mention
+ * « Images RTN » des vidéos NFI. Le serveur garde la photo propre et la photo gravée : un
+ * crédit corrigé se regrave sur la photo propre.
  */
 
 export type FormePhoto = 'portrait' | 'info';
@@ -131,6 +136,76 @@ function fondreLePortrait(c: HTMLCanvasElement, noirs: number): void {
     }
   }
   x.putImageData(image, 0, 0);
+}
+
+/** La police du crédit gravé : celle du site (Inter), en demi-gras, à 2,6 % de la largeur (31 px sur 1200). */
+function policeDuCredit(largeur: number): string {
+  const famille = (typeof document !== 'undefined' && getComputedStyle(document.body).fontFamily) || 'Inter, Helvetica, Arial, sans-serif';
+  return `600 ${Math.round(largeur * 0.026)}px ${famille}`;
+}
+
+/** Attend la police du crédit : sans elle, la gravure partirait dans une police de secours. */
+export async function policeDuCreditPrete(): Promise<void> {
+  try {
+    await document.fonts.load(policeDuCredit(1200), 'Photo : DGI');
+  } catch {
+    // La police de secours (Helvetica, Arial) reste lisible : on grave quand même.
+  }
+}
+
+/**
+ * Le crédit gravé en bas à droite, sur une copie de la photo : voile sombre en demi-ellipse
+ * sous le texte (la photo garde sa lumière partout ailleurs), texte blanc légèrement ombré.
+ * La recette des maquettes du 17/12/2026, choisie le 19/12.
+ */
+export function graverCredit(c: HTMLCanvasElement, credit: string): HTMLCanvasElement {
+  const texte = credit.trim().replace(/ :/g, '\u00a0:');
+  const [d, x] = toile(c.width, c.height);
+  x.drawImage(c, 0, 0);
+  if (!texte) return d;
+  const taille = Math.round(c.width * 0.026);
+  const marge = Math.round(c.width * 0.02);
+  x.font = policeDuCredit(c.width);
+  const largeur = x.measureText(texte).width;
+  const ry = taille * 3.4;
+  const rx = largeur + marge * 3;
+  x.save();
+  x.translate(c.width, c.height);
+  x.scale(rx / ry, 1);
+  const voile = x.createRadialGradient(0, 0, 0, 0, 0, ry);
+  voile.addColorStop(0, 'rgba(0,0,0,0.46)');
+  voile.addColorStop(0.55, 'rgba(0,0,0,0.22)');
+  voile.addColorStop(1, 'rgba(0,0,0,0)');
+  x.fillStyle = voile;
+  x.fillRect(-ry, -ry, ry, ry);
+  x.restore();
+  x.shadowColor = 'rgba(0,0,0,0.6)';
+  x.shadowBlur = Math.round(taille * 0.28);
+  x.shadowOffsetY = 1;
+  x.fillStyle = 'rgba(255,255,255,0.93)';
+  x.textAlign = 'right';
+  x.textBaseline = 'alphabetic';
+  x.fillText(texte, c.width - marge, c.height - marge);
+  return d;
+}
+
+/** Une photo déjà envoyée, relue pour y graver un crédit (le stockage autorise cette lecture). */
+export function chargerPhotoEnvoyee(url: string): Promise<HTMLCanvasElement> {
+  return new Promise((ok, ko) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => {
+      try {
+        const [c, x] = toile(img.naturalWidth, img.naturalHeight);
+        x.drawImage(img, 0, 0);
+        ok(c);
+      } catch (e) {
+        ko(e instanceof Error ? e : new Error('La photo envoyée ne se relit pas.'));
+      }
+    };
+    img.onerror = () => ko(new Error('La photo envoyée ne se relit pas.'));
+    img.src = url;
+  });
 }
 
 /** La photo prête, sur une toile : l'aperçu du formulaire et le fichier envoyé en viennent. */

@@ -2,7 +2,8 @@
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { Loader2, RefreshCw } from 'lucide-react';
-import type { BriefContenu, BriefTuile } from '@/emails/brief/types';
+import { ZONES, type BriefContenu, type BriefPhoto, type BriefTuile, type ZoneBreve } from '@/emails/brief/types';
+import { DE_LA_RUBRIQUE, RUBRIQUES } from '@/emails/brief/rendu';
 import type { NewsletterIssue } from '@/emails/types';
 import type { NewsletterAudience, NewsletterIssueRow } from '@/lib/newsletter/issues';
 import type { MarchesDuBrief } from '@/lib/newsletter/marches-brief';
@@ -17,7 +18,12 @@ interface EditorBriefProps {
   content: NewsletterIssue;
   brief: BriefContenu;
   patchContent: (partial: Partial<NewsletterIssue>) => void;
+  /** Change le Brief à partir de son état le plus récent (photos envoyées, crédits gravés). */
+  patchBrief: (modifier: (b: BriefContenu) => BriefContenu) => void;
 }
+
+type ModifierPhoto = (photo: BriefPhoto | undefined) => BriefPhoto | undefined;
+
 
 // 16 px : en dessous, l'iPhone et l'iPad zooment sur le champ touché (contrôle des écrans, 14/12/2026).
 const CHAMP = 'w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-base';
@@ -43,8 +49,13 @@ export function lireVariation(s: string): number | null {
  * l'info de la semaine, les brèves, l'agenda, le mot de la semaine. L'aperçu se met à
  * jour pendant la frappe ; « Enregistrer », le test et l'envoi restent dans les barres.
  */
-export function EditorBrief({ issue, setIssue, content, brief, patchContent }: EditorBriefProps) {
+export function EditorBrief({ issue, setIssue, content, brief, patchContent, patchBrief }: EditorBriefProps) {
   const maj = (partiel: Partial<BriefContenu>) => patchContent({ brief: { ...brief, ...partiel } });
+  // Les photos changent toujours le Brief tel qu'il est au moment où elles arrivent.
+  const photoUne = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, citation: { ...b.citation, portrait: f(b.citation.portrait) } }));
+  const photoInfo = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, info: { ...b.info, photo: f(b.info.photo) } }));
+  const photoBreve = (i: number) => (f: ModifierPhoto) => patchBrief((b) => ({ ...b, breves: b.breves.map((y, j) => (j === i ? { ...y, photo: f(y.photo) } : y)) }));
+  const sansRubrique = brief.breves.map((x, i) => ({ x, i })).filter(({ x }) => !x.zone || !ZONES.includes(x.zone));
   const [marches, setMarches] = useState<{ attente: boolean; message: string | null; echec: boolean }>({ attente: false, message: null, echec: false });
 
   const majTuile = (i: number, partiel: Partial<BriefTuile>) =>
@@ -118,7 +129,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent }: E
           <Field label="Le texte du post" hint="Chaque phrase commence une nouvelle ligne">
             <Zone value={brief.citation.commentaire} onChange={(v) => maj({ citation: { ...brief.citation, commentaire: v } })} />
           </Field>
-          <PhotoBrief forme="portrait" libelle="Portrait" valeur={brief.citation.portrait} onChange={(portrait) => maj({ citation: { ...brief.citation, portrait } })} />
+          <PhotoBrief forme="portrait" libelle="Portrait" valeur={brief.citation.portrait} onChange={photoUne} />
         </FormSection>
 
         <FormSection title="Bonjour">
@@ -140,7 +151,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent }: E
               {marches.attente ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Remplir avec les clôtures de vendredi
             </button>
-            <span className="text-xs text-foreground/55">Les cours du site : BRVM, BOA Niger, S&amp;P 500, dollar.</span>
+            <span className="text-xs text-foreground/55">Les cours du site : BRVM, BOA Niger, S&amp;P 500, dollar, or et pétrole.</span>
           </div>
           {marches.message ? (
             <p role={marches.echec ? 'alert' : undefined} className={`text-xs ${marches.echec ? 'font-semibold text-amber-800' : 'text-foreground/70'}`}>{marches.message}</p>
@@ -174,7 +185,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent }: E
         </FormSection>
 
         <FormSection title="L’info de la semaine">
-          <PhotoBrief forme="info" libelle="Photo" valeur={brief.info.photo} onChange={(photo) => maj({ info: { ...brief.info, photo } })} />
+          <PhotoBrief forme="info" libelle="Photo" aide="sur toute la largeur du mail" valeur={brief.info.photo} onChange={photoInfo} />
           <Field label="Titre">
             <Ligne value={brief.info.titre} onChange={(v) => maj({ info: { ...brief.info, titre: v } })} placeholder="La DGI rappelle les règles de la facture certifiée" />
           </Field>
@@ -195,24 +206,50 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent }: E
           />
         </FormSection>
 
-        <FormSection title="En bref : les autres infos">
-          <RepeatableSection
-            label="Brèves"
-            items={brief.breves}
-            onAdd={() => maj({ breves: [...brief.breves, { titre: '', texte: '' }] })}
-            onRemove={(i) => maj({ breves: brief.breves.filter((_, j) => j !== i) })}
-            renderItem={(x, i) => {
-              const majBreve = (p: Partial<typeof x>) => maj({ breves: brief.breves.map((y, j) => (j === i ? { ...y, ...p } : y)) });
-              return (
-                <div className="space-y-2">
-                  <PhotoBrief forme="info" libelle="Photo (facultative)" valeur={x.photo} onChange={(photo) => majBreve({ photo })} />
-                  <Ligne className={`${PETIT} font-semibold`} value={x.titre} onChange={(v) => majBreve({ titre: v })} placeholder="Titre" />
-                  <Zone value={x.texte} onChange={(v) => majBreve({ texte: v })} placeholder="Deux ou trois phrases" />
-                </div>
-              );
-            }}
-          />
-        </FormSection>
+        {/* Trois rubriques chaque semaine, dans l'ordre du mail (choix de Raouf du 19/12/2026). */}
+        {ZONES.map((z) => {
+          const items = brief.breves.map((x, i) => ({ x, i })).filter(({ x }) => x.zone === z);
+          return (
+            <FormSection key={z} title={`${RUBRIQUES[z]} en bref`}>
+              <RepeatableSection
+                label={`Brèves ${DE_LA_RUBRIQUE[z]} : deux ou trois`}
+                items={items}
+                onAdd={() => maj({ breves: [...brief.breves, { zone: z, titre: '', texte: '' }] })}
+                onRemove={(k) => maj({ breves: brief.breves.filter((_, j) => j !== items[k]!.i) })}
+                renderItem={({ x, i }, k) => {
+                  const majBreve = (p: Partial<typeof x>) => maj({ breves: brief.breves.map((y, j) => (j === i ? { ...y, ...p } : y)) });
+                  return (
+                    <div className="space-y-2">
+                      {k === 0 ? <PhotoBrief forme="info" libelle="Photo de la rubrique" aide="au-dessus de cette première brève" valeur={x.photo} onChange={photoBreve(i)} /> : null}
+                      <Ligne className={`${PETIT} font-semibold`} value={x.titre} onChange={(v) => majBreve({ titre: v })} placeholder="Titre" />
+                      <Zone value={x.texte} onChange={(v) => majBreve({ texte: v })} placeholder="Deux ou trois phrases" />
+                    </div>
+                  );
+                }}
+              />
+            </FormSection>
+          );
+        })}
+
+        {sansRubrique.length ? (
+          <FormSection title="Brèves sans rubrique">
+            <p className="text-xs text-foreground/70">Ces brèves datent d’avant les trois rubriques. Choisissez la rubrique de chacune : sinon, elles passent à la fin, sous « En bref ».</p>
+            {sansRubrique.map(({ x, i }) => (
+              <div key={i} className="flex flex-wrap items-center gap-2 rounded-md border border-foreground/10 bg-muted/30 p-3">
+                <span className="min-w-0 flex-1 text-sm font-semibold">{x.titre || 'Brève sans titre'}</span>
+                <select
+                  value=""
+                  aria-label={`Rubrique de la brève « ${x.titre} »`}
+                  onChange={(e) => maj({ breves: brief.breves.map((y, j) => (j === i ? { ...y, zone: e.target.value as ZoneBreve } : y)) })}
+                  className={PETIT.replace('w-full ', 'w-auto ')}
+                >
+                  <option value="" disabled>Choisir sa rubrique</option>
+                  {ZONES.map((z) => <option key={z} value={z}>{RUBRIQUES[z]}</option>)}
+                </select>
+              </div>
+            ))}
+          </FormSection>
+        ) : null}
 
         <FormSection title="Ce qui arrive cette semaine">
           <RepeatableSection

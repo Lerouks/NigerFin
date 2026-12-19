@@ -16,7 +16,7 @@ export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }
   const l: string[] = [];
   const bloc = (...x: Array<string | false | undefined>) => { l.push(...x.filter((y): y is string => typeof y === 'string')); l.push(''); };
 
-  bloc('LE BRIEF NFI', `${issue.issueDateLabel} · Numéro ${issue.number}`);
+  bloc('LE RELEVÉ NFI', `${issue.issueDateLabel} · Numéro ${issue.number}`);
   if (rempli(b.citation.texte)) bloc('LA CITATION DE LA SEMAINE', `“${b.citation.texte.trim()}”`, rempli(b.citation.auteur) && b.citation.auteur.trim(), rempli(b.citation.commentaire) && b.citation.commentaire.trim());
   bloc('Bonjour.', rempli(b.bonjour) && b.bonjour.trim());
 

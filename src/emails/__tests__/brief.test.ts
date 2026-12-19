@@ -184,9 +184,16 @@ describe('Le Relevé NFI, contenu saisi dans l’admin', () => {
 });
 
 describe('Le Relevé NFI, version texte', () => {
+  it('ne garde nulle part l’ancien nom « Le Brief NFI » (renommé le 19/12/2026)', async () => {
+    for (const audience of ['premium', 'free'] as const) {
+      expect(renderPremiumBriefingText(NUMERO_EXEMPLE, SITE, audience), audience).not.toMatch(/Brief|BRIEF/);
+      expect(await rendre(audience), audience).not.toMatch(/Brief|BRIEF/);
+    }
+  });
+
   it('donne tout le numéro aux membres NFI+', () => {
     const txt = renderPremiumBriefingText(NUMERO_EXEMPLE, SITE, 'premium');
-    for (const x of ['LE BRIEF NFI', 'AU PROGRAMME', 'LES MARCHÉS', 'L’INFO DE LA SEMAINE', 'CE QUI ARRIVE CETTE SEMAINE', 'LE MOT DE LA SEMAINE : Taux directeur', `${SITE}/bourse`]) expect(txt).toContain(x);
+    for (const x of ['LE RELEVÉ NFI', 'AU PROGRAMME', 'LES MARCHÉS', 'L’INFO DE LA SEMAINE', 'CE QUI ARRIVE CETTE SEMAINE', 'LE MOT DE LA SEMAINE : Taux directeur', `${SITE}/bourse`]) expect(txt).toContain(x);
     expect(txt).not.toContain('\u00a0');
   });
 

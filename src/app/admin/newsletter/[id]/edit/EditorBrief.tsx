@@ -50,7 +50,7 @@ export function lireVariation(s: string): number | null {
  * jour pendant la frappe ; « Enregistrer », le test et l'envoi restent dans les barres.
  */
 export function EditorBrief({ issue, setIssue, content, brief, patchContent, patchBrief }: EditorBriefProps) {
-  const maj = (partiel: Partial<BriefContenu>) => patchContent({ brief: { ...brief, ...partiel } });
+  const maj = (partiel: Partial<BriefContenu>) => patchBrief((b) => ({ ...b, ...partiel }));
   // Les photos changent toujours le Relevé tel qu'il est au moment où elles arrivent.
   const photoUne = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, citation: { ...b.citation, portrait: f(b.citation.portrait) } }));
   const photoInfo = (f: ModifierPhoto) => patchBrief((b) => ({ ...b, info: { ...b.info, photo: f(b.info.photo) } }));
@@ -69,7 +69,9 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
       return;
     }
     const m = r.donnees;
-    maj({ marches: { ...brief.marches, tuiles: m.tuiles, note: m.note } });
+    // Les cases rejoignent le Relevé tel qu'il est à l'arrivée des cours : ce qui a été tapé pendant
+    // le chargement reste (relecture du 19/12/2026).
+    patchBrief((b) => ({ ...b, marches: { ...b.marches, tuiles: m.tuiles, note: m.note } }));
     setMarches({
       attente: false,
       echec: m.manquants.length > 0,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition, useCallback, useEffect } from 'react';
+import { useState, useTransition, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { Save, Eye, Send, Trash2, Calendar, Mail } from 'lucide-react';
@@ -21,6 +21,10 @@ interface EditorClientProps {
 
 /** Ce que les routes d'administration renvoient quand tout va bien. */
 type ReponseNumero = { issue?: NewsletterIssueRow } | null;
+
+/** Le numéro renvoyé par le serveur, sans écraser ce que l'admin a tapé dans la ligne du numéro depuis l'appel. */
+const garderLaSaisie = (numero: NewsletterIssueRow, s: NewsletterIssueRow): NewsletterIssueRow =>
+  ({ ...numero, subject: s.subject, preheader: s.preheader, audience: s.audience, slug: s.slug, scheduled_at: s.scheduled_at });
 type ReponseTest = { sentTo?: string } | null;
 type ReponseEnvoi = { recipientsCount?: number } | null;
 
@@ -34,10 +38,21 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   const [previewOpen, setPreviewOpen] = useState(false);
   const [testEmail, setTestEmail] = useState('');
 
-  // Auto-save indicator
-  const [dirty, setDirty] = useState(false);
-  useEffect(() => { setDirty(true); }, [content, issue.subject, issue.preheader, issue.audience, issue.scheduled_at, issue.slug]);
-  useEffect(() => { setDirty(false); }, [initialIssue]);
+  // « Modifications non enregistrées » : l'écran diffère de ce qui est enregistré. Calculé, et non plus posé
+  // par un effet qui se rallumait dès que l'enregistrement renvoyait le numéro (19/12/2026).
+  const [enregistre, setEnregistre] = useState({ issue: initialIssue, content: initialIssue.content });
+  // Quand la page se recharge (après un envoi), ce qui est à l'écran compte comme enregistré.
+  const [initialVu, setInitialVu] = useState(initialIssue);
+  if (initialVu !== initialIssue) {
+    setInitialVu(initialIssue);
+    setEnregistre({ issue, content });
+  }
+  const dirty = content !== enregistre.content
+    || issue.subject !== enregistre.issue.subject
+    || (issue.preheader ?? '') !== (enregistre.issue.preheader ?? '')
+    || issue.audience !== enregistre.issue.audience
+    || issue.scheduled_at !== enregistre.issue.scheduled_at
+    || issue.slug !== enregistre.issue.slug;
 
   const patchContent = useCallback((partial: Partial<NewsletterIssue>) => {
     setContent((c) => ({ ...c, ...partial }));
@@ -51,6 +66,9 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   const save = useCallback(() => {
     setSaveMessage(null);
     setMessageEstUnEchec(false);
+    // Ce qui part au serveur, pour reconnaître ce qui bouge pendant l'enregistrement.
+    const issueEnvoye = issue;
+    const contenuEnvoye = content;
     startTransition(async () => {
       const resultat = await envoiAdmin<ReponseNumero>(`/api/admin/newsletter/${issue.id}`, 'PATCH', {
         subject: issue.subject,
@@ -74,9 +92,11 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         setSaveMessage("Le serveur n'a pas renvoyé le numéro enregistré. Rechargez la page pour vérifier ce qui a été gardé.");
         return;
       }
-      setIssue(numero);
-      setContent(numero.content);
-      setDirty(false);
+      // Une frappe ou une photo arrivée pendant l'enregistrement reste à l'écran : la réponse ne remplace
+      // que ce qui n'a pas bougé, et le reste est signalé « non enregistré » (19/12/2026).
+      setEnregistre({ issue: numero, content: numero.content });
+      setIssue((s) => (s === issueEnvoye ? numero : garderLaSaisie(numero, s)));
+      setContent((c) => (c === contenuEnvoye ? numero.content : c));
       setSaveMessage('Enregistré ✓');
       setTimeout(() => setSaveMessage(null), 2000);
     });
@@ -121,7 +141,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         setSaveMessage("Le serveur n'a pas confirmé le nouveau statut. Rechargez la page pour vérifier.");
         return;
       }
-      setIssue(numero);
+      setIssue((s) => garderLaSaisie(numero, s));
       setSaveMessage(`Statut → ${newStatus}`);
       setTimeout(() => setSaveMessage(null), 2000);
     });

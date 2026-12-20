@@ -13,6 +13,7 @@ import { FormSection, Field, RepeatableSection } from './EditorFormParts';
 import { EditorDiscoverSection } from './EditorDiscoverSection';
 import { envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { briefVide, type BriefContenu } from '@/emails/brief/types';
+import { souder } from '@/lib/soudure-lignes';
 import { EditorBrief } from './EditorBrief';
 
 interface EditorClientProps {
@@ -175,7 +176,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   }, [issue.id, router]);
 
   return (
-    <div className="min-h-screen bg-muted md:pb-24">
+    <div className="min-h-screen bg-muted">
       <header className="sticky top-0 z-20 border-b border-foreground/10 bg-white shadow-xs">
         <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           <Link href="/admin/newsletter" className="text-xs text-foreground/55 hover:text-foreground">← Retour</Link>
@@ -187,7 +188,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
               role={messageEstUnEchec ? 'alert' : undefined}
               className={messageEstUnEchec ? 'text-xs font-semibold text-red-700' : 'text-xs text-foreground/70'}
             >
-              {saveMessage}
+              {souder(saveMessage, 32)}
             </span>
           ) : null}
           {dirty ? <span className="text-xs italic text-amber-700">Modifications non enregistrées</span> : null}
@@ -796,19 +797,23 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
 
       </main>}
 
-      {/* STICKY ACTION BAR : fixée à partir des tablettes ; sur téléphone, elle prenait près
-          de la moitié de l'écran et se range en fin de page (contrôle des écrans, 14/12/2026). */}
-      <footer className="border-t border-foreground/10 bg-white shadow-lg md:fixed md:inset-x-0 md:bottom-0 md:z-20">
+      {/* Barre d'envoi : collée au bas de l'écran sur ordinateur, dans la colonne du contenu ;
+          sur téléphone et tablette, rangée en fin de page. Sur téléphone, fixée, elle prenait
+          près de la moitié de l'écran (14/12/2026). Fixée à toute la largeur, elle passait sous
+          le menu de gauche de l'admin sur ordinateur, et sous son menu du bas sur tablette, qui
+          cachait « Envoyer » (contrôle des écrans dans le vrai cadre de l'admin, 20/12/2026). */}
+      <footer className="border-t border-foreground/10 bg-white shadow-lg lg:sticky lg:bottom-0 lg:z-20">
         <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           {issue.envoi_erreur ? (
-            <p role="alert" className="w-full text-sm font-semibold text-red-700">Dernier envoi : {issue.envoi_erreur}</p>
+            <p role="alert" className="w-full text-sm font-semibold text-red-700">{souder(`Dernier envoi : ${issue.envoi_erreur}`, 32)}</p>
           ) : null}
           <input
             type="email"
-            placeholder="email du destinataire test (vide = vous)"
+            aria-label="Adresse qui reçoit le test"
+            placeholder="Adresse du test (vide : la vôtre)"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
-            className="w-72 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base"
+            className="w-full rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base sm:w-72"
           />
           <button type="button" onClick={sendTest} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">
             <Mail className="h-3.5 w-3.5" /> Envoi test
@@ -816,16 +821,18 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
           <span className="ml-auto" />
           {issue.status === 'draft' || issue.status === 'scheduled' ? (
             <>
-              <label className="inline-flex items-center gap-2 text-sm text-foreground/70">
-                Départ le
+              {/* Sur un petit téléphone, « vers 8 h à Niamey » passe sous la date au lieu d'écraser
+                  le champ, qui gardait « 07/01/20 » (contrôle des écrans, 20/12/2026). */}
+              <label className="inline-flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-foreground/70">
+                <span className="whitespace-nowrap">Départ le</span>
                 {/* Le site passe une fois par jour, à 7 h GMT : seul le jour se choisit. */}
                 <input
                   type="date"
                   value={issue.scheduled_at?.slice(0, 10) ?? ''}
                   onChange={(e) => setIssue((s) => ({ ...s, scheduled_at: e.target.value ? `${e.target.value}T07:00:00.000Z` : null }))}
-                  className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base text-foreground"
+                  className="min-w-40 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base text-foreground"
                 />
-                vers 8&nbsp;h à Niamey
+                <span className="whitespace-nowrap">vers 8&nbsp;h à Niamey</span>
               </label>
               <button type="button" onClick={programmer} disabled={pending || !issue.scheduled_at || (issue.status === 'scheduled' && !dirty)} className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-primary disabled:opacity-50">
                 <Calendar className="h-3.5 w-3.5" /> {issue.status === 'scheduled' ? 'Programmé' : 'Programmer'}
@@ -856,7 +863,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
 
       {/* PREVIEW MODAL */}
       {previewOpen ? (
-        <div className="fixed inset-0 z-30 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewOpen(false)}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewOpen(false)}>
           <div className="relative h-[90vh] w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={() => setPreviewOpen(false)} className="absolute right-2 top-2 z-10 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm">Fermer</button>
             <iframe src={`/api/admin/newsletter/${issue.id}/preview`} title="Aperçu newsletter" className="h-full w-full border-0" />

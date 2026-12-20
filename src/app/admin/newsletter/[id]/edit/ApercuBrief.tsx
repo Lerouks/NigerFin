@@ -6,6 +6,7 @@ import { DE_LA_RUBRIQUE, renderBriefHtml } from '@/emails/brief/rendu';
 import { ZONES, type BriefContenu } from '@/emails/brief/types';
 import type { NewsletterIssue } from '@/emails/types';
 import { SITE_URL } from '@/lib/config';
+import { souder } from '@/lib/soudure-lignes';
 
 type Version = 'premium' | 'free';
 type Mode = 'clair' | 'sombre';
@@ -42,6 +43,14 @@ export function aVerifier(issue: { subject: string; preheader: string | null }, 
   ].filter(Boolean);
 }
 
+/**
+ * Le mail tient sans déborder à partir de 313 px de contenu (mesuré le 19/12/2026). Dans un
+ * cadre plus étroit (l'éditeur sur iPhone SE : 272 px), l'aperçu coupait le titre du mail :
+ * il le rend alors à 330 px (bordure du cadre et barre de défilement de Safari comprises),
+ * puis le réduit à la largeur du cadre (contrôle des écrans, 20/12/2026).
+ */
+const LARGEUR_MIN = 330;
+
 interface ApercuBriefProps {
   content: NewsletterIssue;
   brief: BriefContenu;
@@ -57,6 +66,18 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
   const cadre = useRef<HTMLIFrameElement>(null);
   const defilement = useRef(0);
   const premier = useRef(true);
+  const boite = useRef<HTMLDivElement>(null);
+  const [echelle, setEchelle] = useState(1);
+
+  useEffect(() => {
+    const el = boite.current;
+    if (!el) return;
+    const mesurer = () => setEchelle(el.clientWidth ? Math.min(1, el.clientWidth / LARGEUR_MIN) : 1);
+    mesurer();
+    const suivi = new ResizeObserver(mesurer);
+    suivi.observe(el);
+    return () => suivi.disconnect();
+  }, [grand]);
 
   const rendu = useMemo(
     () => pageDApercu(
@@ -94,15 +115,20 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
     </div>
   );
   const iframe = (largeur: string, hauteur: string) => (
-    <iframe
-      ref={cadre}
-      srcDoc={html}
-      title="Aperçu du Relevé NFI"
-      sandbox="allow-same-origin"
-      onLoad={() => cadre.current?.contentWindow?.scrollTo(0, defilement.current)}
-      className="mx-auto block rounded-md border border-foreground/10 bg-white"
-      style={{ width: largeur, height: hauteur }}
-    />
+    // Réduction par transform : Safari n'applique pas « zoom » au contenu d'un cadre.
+    <div ref={boite} className="h-full w-full" style={echelle < 1 ? { height: hauteur, overflow: 'hidden' } : undefined}>
+      <iframe
+        ref={cadre}
+        srcDoc={html}
+        title="Aperçu du Relevé NFI"
+        sandbox="allow-same-origin"
+        onLoad={() => cadre.current?.contentWindow?.scrollTo(0, defilement.current)}
+        className="mx-auto block rounded-md border border-foreground/10 bg-white"
+        style={echelle < 1
+          ? { width: LARGEUR_MIN, height: `calc(${hauteur} / ${echelle})`, transform: `scale(${echelle})`, transformOrigin: 'top left' }
+          : { width: largeur, height: hauteur }}
+      />
+    </div>
   );
 
   return (
@@ -118,15 +144,17 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
       <div className={`rounded-md px-3 py-2 text-xs ${manque.length ? 'border border-amber-200 bg-amber-50 text-amber-900' : 'border border-green-200 bg-green-50 text-green-900'}`}>
         {manque.length ? (
           <>
-            <p className="font-semibold">Encore à remplir avant l’envoi :</p>
-            <ul className="mt-1 list-disc pl-4">{[...new Set(manque)].map((m) => <li key={m}>{m}</li>)}</ul>
+            <p className="font-semibold">{souder('Encore à remplir avant l’envoi :', 32)}</p>
+            <ul className="mt-1 list-disc pl-4">{[...new Set(manque)].map((m) => <li key={m}>{souder(m, 32)}</li>)}</ul>
           </>
         ) : (
-          <p className="font-semibold">Tout est rempli. Relisez l’aperçu, puis envoyez-vous un test.</p>
+          // Trait d'union insécable : « envoyez- » restait seul en fin de ligne (contrôle des écrans, 20/12/2026).
+          <p className="font-semibold">{souder('Tout est rempli. Relisez l’aperçu, puis envoyez\u2011vous un test.', 32)}</p>
         )}
       </div>
       {grand ? (
-        <div className="fixed inset-0 z-30 flex flex-col items-center gap-3 bg-black/70 p-4" onClick={() => setGrand(false)}>
+        // Au-dessus des menus de l'admin (z-30), qui recouvraient le bas de l'aperçu agrandi sur téléphone (20/12/2026).
+        <div className="fixed inset-0 z-40 flex flex-col items-center gap-3 bg-black/70 p-4" onClick={() => setGrand(false)}>
           <div className="flex w-full max-w-[700px] items-center justify-between gap-2 rounded-md bg-white p-2" onClick={(e) => e.stopPropagation()}>
             {reglages}
             <button type="button" onClick={() => setGrand(false)} className="inline-flex items-center gap-1 rounded-md border border-foreground/15 bg-white px-2.5 py-1 text-xs font-semibold">

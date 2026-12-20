@@ -12,6 +12,8 @@
  * signature, le destinataire et le nonce.
  */
 
+import { safeNextPath } from '@/lib/validation';
+
 export const GOOGLE_AUTORISATION = 'https://accounts.google.com/o/oauth2/v2/auth';
 export const GOOGLE_JETONS = 'https://oauth2.googleapis.com/token';
 export const COOKIE_GOOGLE = 'nfi_google';
@@ -48,12 +50,16 @@ export function encoderEtat(etat: EtatGoogle): string {
   return Buffer.from(JSON.stringify(etat), 'utf8').toString('base64url');
 }
 
+/**
+ * Le cookie revient du navigateur, qui peut l'avoir changé : la page de suite
+ * est contrôlée de nouveau, pour ne jamais renvoyer hors du site.
+ */
 export function decoderEtat(brut: string | undefined): EtatGoogle | null {
   if (!brut) return null;
   try {
     const v = JSON.parse(Buffer.from(brut, 'base64url').toString('utf8')) as Partial<EtatGoogle> | null;
     if (v && typeof v.etat === 'string' && typeof v.nonce === 'string' && typeof v.suite === 'string') {
-      return { etat: v.etat, nonce: v.nonce, suite: v.suite };
+      return { etat: v.etat, nonce: v.nonce, suite: safeNextPath(v.suite) };
     }
   } catch {
     // cookie illisible : traité comme absent

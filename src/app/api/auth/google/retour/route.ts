@@ -3,6 +3,7 @@ import { createServerClient } from '@supabase/ssr';
 import * as Sentry from '@sentry/nextjs';
 import { createServiceClient } from '@/lib/supabase';
 import { envoyerBienvenueSiNouveau } from '@/lib/auth/bienvenue';
+import { googleDisponible } from '@/lib/auth/google-disponible';
 import {
   CHEMIN_COOKIE_GOOGLE,
   CHEMIN_RETOUR_GOOGLE,
@@ -45,6 +46,9 @@ export async function GET(request: NextRequest) {
   if (!identifiants || !depart || !code || !memesChaines(depart.etat, searchParams.get('state') ?? '')) {
     return echec();
   }
+  // Le même contrôle qu'au départ : sans lui, un retour fabriqué à la main
+  // ouvrirait un compte pendant le pré-lancement (20/12/2026).
+  if (!(await googleDisponible())) return redirection(origin, '/connexion');
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

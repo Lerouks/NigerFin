@@ -157,6 +157,23 @@ describe('/api/auth/google/retour, retour de Google', () => {
     expect(signInWithIdToken).not.toHaveBeenCalled();
   });
 
+  it('fermé (pré-lancement, visiteur) : un retour fabriqué à la main n’ouvre aucun compte', async () => {
+    googleDisponible.mockResolvedValue(false);
+    const fetchGoogle = vi.fn();
+    vi.stubGlobal('fetch', fetchGoogle);
+    const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat(ETAT)));
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion`);
+    expect(fetchGoogle).not.toHaveBeenCalled();
+    expect(signInWithIdToken).not.toHaveBeenCalled();
+  });
+
+  it.each(['//evil.example', 'https://evil.example', '@evil.example', '/\\evil.example'])('un cookie changé à la main ne renvoie jamais hors du site (%s)', async (suite) => {
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id_token: jetonIdentite({}) }), { status: 200 })));
+    signInWithIdToken.mockResolvedValue({ data: { user: { id: 'u1', email: 'awa@example.com', created_at: '2026-01-05T10:00:00Z' } }, error: null });
+    const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat({ ...ETAT, suite })));
+    expect(destination(res).href).toBe(`${ORIGINE}/`);
+  });
+
   it('Google refuse le code : échec', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 })));
     const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat(ETAT)));

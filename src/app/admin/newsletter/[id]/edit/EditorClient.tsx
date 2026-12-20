@@ -26,7 +26,18 @@ type ReponseNumero = { issue?: NewsletterIssueRow } | null;
 const garderLaSaisie = (numero: NewsletterIssueRow, s: NewsletterIssueRow): NewsletterIssueRow =>
   ({ ...numero, subject: s.subject, preheader: s.preheader, audience: s.audience, slug: s.slug, scheduled_at: s.scheduled_at });
 type ReponseTest = { sentTo?: string } | null;
-type ReponseEnvoi = { recipientsCount?: number } | null;
+type ReponseEnvoi = { recipientsCount?: number; refuses?: number; dejaEnvoye?: boolean } | null;
+
+/** L'envoi répond une fois le numéro parti : la mise à jour de la liste chez Resend peut prendre quelques minutes. */
+const DELAI_ENVOI_MS = 290_000;
+
+const STATUTS: Record<NewsletterStatus, string> = {
+  draft: 'Brouillon',
+  scheduled: 'Programmé',
+  sending: 'Envoi non terminé',
+  sent: 'Envoyé',
+  cancelled: 'Annulé',
+};
 
 export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   const router = useRouter();
@@ -41,17 +52,18 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   // « Modifications non enregistrées » : l'écran diffère de ce qui est enregistré. Calculé, et non plus posé
   // par un effet qui se rallumait dès que l'enregistrement renvoyait le numéro (19/12/2026).
   const [enregistre, setEnregistre] = useState({ issue: initialIssue, content: initialIssue.content });
-  // Quand la page se recharge (après un envoi), ce qui est à l'écran compte comme enregistré.
+  // La page se recharge après un envoi : le numéro prend son nouveau statut, sans toucher à ce qui a été tapé.
   const [initialVu, setInitialVu] = useState(initialIssue);
   if (initialVu !== initialIssue) {
     setInitialVu(initialIssue);
-    setEnregistre({ issue, content });
+    setIssue(garderLaSaisie(initialIssue, issue));
   }
   const dirty = content !== enregistre.content
     || issue.subject !== enregistre.issue.subject
     || (issue.preheader ?? '') !== (enregistre.issue.preheader ?? '')
     || issue.audience !== enregistre.issue.audience
-    || issue.scheduled_at !== enregistre.issue.scheduled_at
+    // Au jour près : la base réécrit la même heure sous une autre forme (« +00:00 » au lieu de « Z »).
+    || issue.scheduled_at?.slice(0, 10) !== enregistre.issue.scheduled_at?.slice(0, 10)
     || issue.slug !== enregistre.issue.slug;
 
   const patchContent = useCallback((partial: Partial<NewsletterIssue>) => {
@@ -63,89 +75,89 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
     setContent((c) => (c.brief ? { ...c, brief: modifier(c.brief) } : c));
   }, []);
 
-  const save = useCallback(() => {
-    setSaveMessage(null);
+  /** Lance une action, affiche `pendant`, puis la phrase rendue par l'action (null : elle a déjà affiché son échec). */
+  const agir = useCallback((action: () => Promise<string | null>, { pendant = null, reste = false }: { pendant?: string | null; reste?: boolean } = {}) => {
+    setSaveMessage(pendant);
     setMessageEstUnEchec(false);
+    startTransition(async () => {
+      const message = await action();
+      if (message === null) return;
+      setSaveMessage(message);
+      if (!reste) setTimeout(() => setSaveMessage((m) => (m === message ? null : m)), 4000);
+    });
+  }, []);
+
+  const echouer = useCallback((message: string): null => {
+    setMessageEstUnEchec(true);
+    setSaveMessage(message);
+    return null;
+  }, []);
+
+  /** Enregistre ce qui est à l'écran, avec un nouveau statut éventuel. Faux si le serveur a refusé (le message est affiché). */
+  const enregistrer = useCallback(async (statut?: NewsletterStatus): Promise<boolean> => {
     // Ce qui part au serveur, pour reconnaître ce qui bouge pendant l'enregistrement.
     const issueEnvoye = issue;
     const contenuEnvoye = content;
-    startTransition(async () => {
-      const resultat = await envoiAdmin<ReponseNumero>(`/api/admin/newsletter/${issue.id}`, 'PATCH', {
-        subject: issue.subject,
-        preheader: issue.preheader,
-        audience: issue.audience,
-        slug: issue.slug,
-        // Le mail lit l'objet et le texte d'aperçu dans le contenu ; l'admin les tape dans
-        // la ligne du numéro. Sans cette copie, l'aperçu gris de la boîte de réception
-        // restait vide (corrigé le 14/12/2026).
-        content: { ...content, subject: issue.subject, preheader: issue.preheader ?? '' },
-        scheduled_at: issue.scheduled_at,
-      });
-      if (!resultat.ok) {
-        setMessageEstUnEchec(true);
-        setSaveMessage(resultat.message);
-        return;
-      }
-      const numero = resultat.donnees?.issue;
-      if (!numero) {
-        setMessageEstUnEchec(true);
-        setSaveMessage("Le serveur n'a pas renvoyé le numéro enregistré. Rechargez la page pour vérifier ce qui a été gardé.");
-        return;
-      }
-      // Une frappe ou une photo arrivée pendant l'enregistrement reste à l'écran : la réponse ne remplace
-      // que ce qui n'a pas bougé, et le reste est signalé « non enregistré » (19/12/2026).
-      setEnregistre({ issue: numero, content: numero.content });
-      setIssue((s) => (s === issueEnvoye ? numero : garderLaSaisie(numero, s)));
-      setContent((c) => (c === contenuEnvoye ? numero.content : c));
-      setSaveMessage('Enregistré ✓');
-      setTimeout(() => setSaveMessage(null), 2000);
+    const resultat = await envoiAdmin<ReponseNumero>(`/api/admin/newsletter/${issue.id}`, 'PATCH', {
+      subject: issue.subject,
+      preheader: issue.preheader,
+      audience: issue.audience,
+      slug: issue.slug,
+      // Le mail lit l'objet et le texte d'aperçu dans le contenu ; l'admin les tape dans
+      // la ligne du numéro. Sans cette copie, l'aperçu gris de la boîte de réception
+      // restait vide (corrigé le 14/12/2026).
+      content: { ...content, subject: issue.subject, preheader: issue.preheader ?? '' },
+      scheduled_at: issue.scheduled_at,
+      ...(statut ? { status: statut } : {}),
     });
-  }, [issue, content]);
+    if (!resultat.ok) {
+      echouer(resultat.message);
+      return false;
+    }
+    const numero = resultat.donnees?.issue;
+    if (!numero) {
+      echouer("Le serveur n'a pas renvoyé le numéro enregistré. Rechargez la page pour vérifier ce qui a été gardé.");
+      return false;
+    }
+    // Une frappe ou une photo arrivée pendant l'enregistrement reste à l'écran : la réponse ne remplace
+    // que ce qui n'a pas bougé, et le reste est signalé « non enregistré » (19/12/2026).
+    setEnregistre({ issue: numero, content: numero.content });
+    setIssue((s) => (s === issueEnvoye ? numero : garderLaSaisie(numero, s)));
+    setContent((c) => (c === contenuEnvoye ? numero.content : c));
+    return true;
+  }, [issue, content, echouer]);
 
-  const sendTest = useCallback(() => {
-    setSaveMessage(null);
-    setMessageEstUnEchec(false);
-    startTransition(async () => {
-      const resultat = await envoiAdmin<ReponseTest>(
-        `/api/admin/newsletter/${issue.id}/test`,
-        'POST',
-        { to: testEmail || undefined },
-      );
-      if (!resultat.ok) {
-        setMessageEstUnEchec(true);
-        setSaveMessage(resultat.message);
-        return;
-      }
-      setSaveMessage(`Test envoyé à ${resultat.donnees?.sentTo ?? 'votre adresse'} ✓`);
-      setTimeout(() => setSaveMessage(null), 4000);
-    });
-  }, [issue.id, testEmail]);
+  const save = () => agir(async () => ((await enregistrer()) ? 'Enregistré ✓' : null));
 
-  const setStatus = useCallback((newStatus: NewsletterStatus) => {
-    setSaveMessage(null);
-    setMessageEstUnEchec(false);
-    startTransition(async () => {
-      const resultat = await envoiAdmin<ReponseNumero>(
-        `/api/admin/newsletter/${issue.id}`,
-        'PATCH',
-        { status: newStatus },
-      );
-      if (!resultat.ok) {
-        setMessageEstUnEchec(true);
-        setSaveMessage(resultat.message);
-        return;
-      }
-      const numero = resultat.donnees?.issue;
-      if (!numero) {
-        setMessageEstUnEchec(true);
-        setSaveMessage("Le serveur n'a pas confirmé le nouveau statut. Rechargez la page pour vérifier.");
-        return;
-      }
-      setIssue((s) => garderLaSaisie(numero, s));
-      setSaveMessage(`Statut → ${newStatus}`);
-      setTimeout(() => setSaveMessage(null), 2000);
-    });
-  }, [issue.id]);
+  // Le test et l'envoi partent de la version enregistrée : ce qui est à l'écran est donc enregistré d'abord (20/12/2026).
+  const sendTest = () => agir(async () => {
+    if (dirty && !(await enregistrer())) return null;
+    const resultat = await envoiAdmin<ReponseTest>(`/api/admin/newsletter/${issue.id}/test`, 'POST', { to: testEmail || undefined });
+    if (!resultat.ok) return echouer(resultat.message);
+    return `Test envoyé à ${resultat.donnees?.sentTo ?? 'votre adresse'} ✓`;
+  });
+
+  // La date et le statut partent ensemble : avant, « Programmer » sans « Enregistrer » laissait le numéro
+  // sans date, et il ne partait jamais (20/12/2026).
+  const programmer = () => agir(async () => ((await enregistrer('scheduled')) ? 'Programmé ✓' : null));
+  const deprogrammer = () => agir(async () => ((await enregistrer('draft')) ? 'Programmation annulée : le numéro est redevenu un brouillon.' : null));
+
+  const envoyer = () => {
+    const question = issue.status === 'sending'
+      ? "Reprendre l'envoi\u202f? Seule la partie qui n'est pas encore partie sera envoyée."
+      : "Envoyer maintenant à toute l'audience choisie\u202f? Cette action est irréversible.";
+    if (!confirm(question)) return;
+    agir(async () => {
+      if (dirty && !(await enregistrer())) return null;
+      const resultat = await envoiAdmin<ReponseEnvoi>(`/api/admin/newsletter/${issue.id}/send`, 'POST', undefined, DELAI_ENVOI_MS);
+      router.refresh();
+      if (!resultat.ok) return echouer(resultat.message);
+      const { recipientsCount = 0, refuses = 0, dejaEnvoye = false } = resultat.donnees ?? {};
+      if (dejaEnvoye) return "Ce numéro était déjà parti : rien n'a été renvoyé.";
+      const s = (n: number) => (n > 1 ? 's' : '');
+      return `Envoyé à ${recipientsCount} destinataire${s(recipientsCount)} ✓${refuses ? ` (${refuses} adresse${s(refuses)} refusée${s(refuses)} par Resend)` : ''}`;
+    }, { pendant: 'Envoi en cours, gardez cette page ouverte…', reste: true });
+  };
 
   const deleteIssue = useCallback(() => {
     if (!confirm('Mettre ce brouillon à la corbeille\u202f? Vous pourrez l’y remettre en place pendant 30\u00a0jours, depuis Contenu, Corbeille.')) return;
@@ -168,7 +180,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           <Link href="/admin/newsletter" className="text-xs text-foreground/55 hover:text-foreground">← Retour</Link>
           <span className="text-xs font-bold uppercase tracking-wider text-gold">N°{String(issue.number).padStart(2, '0')}</span>
-          <span className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs font-semibold uppercase">{issue.status}</span>
+          <span className="rounded-full bg-foreground/10 px-2 py-0.5 text-xs font-semibold">{STATUTS[issue.status]}</span>
           <span className="ml-auto" />
           {saveMessage ? (
             <span
@@ -788,6 +800,9 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
           de la moitié de l'écran et se range en fin de page (contrôle des écrans, 14/12/2026). */}
       <footer className="border-t border-foreground/10 bg-white shadow-lg md:fixed md:inset-x-0 md:bottom-0 md:z-20">
         <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
+          {issue.envoi_erreur ? (
+            <p role="alert" className="w-full text-sm font-semibold text-red-700">Dernier envoi : {issue.envoi_erreur}</p>
+          ) : null}
           <input
             type="email"
             placeholder="email du destinataire test (vide = vous)"
@@ -799,37 +814,37 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             <Mail className="h-3.5 w-3.5" /> Envoi test
           </button>
           <span className="ml-auto" />
-          <input
-            type="datetime-local"
-            value={issue.scheduled_at ? new Date(issue.scheduled_at).toISOString().slice(0, 16) : ''}
-            onChange={(e) => setIssue((s) => ({ ...s, scheduled_at: e.target.value ? new Date(e.target.value).toISOString() : null }))}
-            className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base"
-          />
-          <button type="button" onClick={() => setStatus('scheduled')} disabled={pending || !issue.scheduled_at} className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-primary disabled:opacity-50">
-            <Calendar className="h-3.5 w-3.5" /> Programmer
-          </button>
+          {issue.status === 'draft' || issue.status === 'scheduled' ? (
+            <>
+              <label className="inline-flex items-center gap-2 text-sm text-foreground/70">
+                Départ le
+                {/* Le site passe une fois par jour, à 7 h GMT : seul le jour se choisit. */}
+                <input
+                  type="date"
+                  value={issue.scheduled_at?.slice(0, 10) ?? ''}
+                  onChange={(e) => setIssue((s) => ({ ...s, scheduled_at: e.target.value ? `${e.target.value}T07:00:00.000Z` : null }))}
+                  className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base text-foreground"
+                />
+                vers 8&nbsp;h à Niamey
+              </label>
+              <button type="button" onClick={programmer} disabled={pending || !issue.scheduled_at || (issue.status === 'scheduled' && !dirty)} className="inline-flex items-center gap-1 rounded-md bg-gold px-3 py-1.5 text-sm font-semibold text-primary disabled:opacity-50">
+                <Calendar className="h-3.5 w-3.5" /> {issue.status === 'scheduled' ? 'Programmé' : 'Programmer'}
+              </button>
+            </>
+          ) : null}
+          {issue.status === 'scheduled' ? (
+            <button type="button" onClick={deprogrammer} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-sm font-semibold text-foreground hover:bg-muted disabled:opacity-50">
+              Annuler la programmation
+            </button>
+          ) : null}
           <button
             type="button"
-            onClick={() => {
-              if (!confirm("Envoyer maintenant à toute l'audience cible ? Cette action est irréversible.")) return;
-              setSaveMessage(null);
-              setMessageEstUnEchec(false);
-              startTransition(async () => {
-                const resultat = await envoiAdmin<ReponseEnvoi>(`/api/admin/newsletter/${issue.id}/send`, 'POST');
-                if (!resultat.ok) {
-                  setMessageEstUnEchec(true);
-                  setSaveMessage(resultat.message);
-                  return;
-                }
-                setSaveMessage(`Envoyé à ${resultat.donnees?.recipientsCount ?? '?'} destinataires ✓`);
-                router.refresh();
-              });
-            }}
-            disabled={pending || issue.status === 'sent'}
-            title="Envoie à tous les abonnés actifs filtrés selon l'audience choisie."
+            onClick={envoyer}
+            disabled={pending || issue.status === 'sent' || issue.status === 'cancelled'}
+            title="Envoie à tous les abonnés actifs, selon l'audience choisie."
             className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            <Send className="h-3.5 w-3.5" /> {issue.status === 'sent' ? 'Déjà envoyé' : 'Envoyer maintenant'}
+            <Send className="h-3.5 w-3.5" /> {issue.status === 'sent' ? 'Déjà envoyé' : issue.status === 'sending' ? "Reprendre l'envoi" : 'Envoyer maintenant'}
           </button>
           {issue.status === 'draft' ? (
             <button type="button" onClick={deleteIssue} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">

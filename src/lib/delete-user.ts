@@ -6,9 +6,11 @@ import { sendTransactionalEmail } from '@/lib/email';
 import { accountDeletedEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { normalizeEmail } from '@/lib/validation';
+import { apiResend } from '@/lib/newsletter/resend-api';
+import { retirerContact } from '@/lib/newsletter/liste-resend';
 import * as Sentry from '@sentry/nextjs';
 
-type EtapeAbonnement = 'par-compte' | 'lecture-du-compte' | 'par-adresse';
+type EtapeAbonnement = 'par-compte' | 'lecture-du-compte' | 'par-adresse' | 'chez-resend';
 
 /**
  * Le compte a des factures, que la loi impose de garder dix ans (OHADA), et la
@@ -180,6 +182,14 @@ export async function deleteUserCompletely(
       if (error) signalerAbonnement('par-adresse', userId, error);
     } catch (err) {
       signalerAbonnement('par-adresse', userId, err);
+    }
+    // Et chez Resend, qui garde la liste des lecteurs du Relevé NFI. Un seul
+    // essai : un contact resté là part de toute façon avant le prochain numéro.
+    try {
+      const api = apiResend();
+      if (api) await retirerContact(api, { email: adresse }, { sansReprise: true });
+    } catch (err) {
+      signalerAbonnement('chez-resend', userId, err);
     }
   }
 

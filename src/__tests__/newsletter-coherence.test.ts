@@ -45,6 +45,12 @@ function table(nom: string) {
   };
   const requete = {
     select: () => requete,
+    order: () => requete,
+    // La page suivante d'une lecture : ces essais tiennent tous sur une seule page.
+    gt: () => {
+      filtres.push(['id', '(aucune)']);
+      return requete;
+    },
     eq: (c: string, v: unknown) => {
       filtres.push([c, v]);
       return requete;
@@ -103,7 +109,6 @@ vi.mock('@/lib/email-templates', () => ({
 vi.mock('@/lib/emails/overrides', () => ({ applyOverridesTo: vi.fn(async (_type: string, email: unknown) => email) }));
 vi.mock('resend', () => ({ Resend: vi.fn() }));
 vi.mock('@/emails/render', () => ({ renderPremiumBriefingHtml: vi.fn(), renderPremiumBriefingText: vi.fn() }));
-vi.mock('@/lib/newsletter/issues', () => ({ updateIssue: vi.fn() }));
 
 import { rattacherAuCompte, upsertNewsletterSubscriber } from '@/lib/newsletter/subscribers';
 import { resolveRecipients } from '@/lib/newsletter/send';
@@ -233,7 +238,7 @@ describe('la version complète de la newsletter va aux abonnés Premium', () => 
       { id: 's6', email: 'parti@exemple.test', status: 'unsubscribed', source: 'form_home', user_id: null },
     ];
 
-    const { premium, free } = await resolveRecipients('all');
+    const { premium, free } = await resolveRecipients();
 
     expect(premium.map((r) => r.id).sort()).toEqual(['s1', 's2']);
     expect(free.map((r) => r.id).sort()).toEqual(['s3', 's4']);

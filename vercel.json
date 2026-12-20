@@ -30,7 +30,7 @@
     },
     {
       "path": "/api/cron/send-scheduled-newsletters",
-      "schedule": "0 7 * * 1"
+      "schedule": "0 7 * * *"
     }
   ],
   "headers": [

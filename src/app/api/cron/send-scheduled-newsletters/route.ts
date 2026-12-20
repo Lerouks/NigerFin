@@ -4,10 +4,14 @@ import { verifyBearerSecret } from '@/lib/secret-compare';
 import { createServiceClient } from '@/lib/supabase';
 import { sendNewsletterIssue } from '@/lib/newsletter/send';
 
+/** Comme l'envoi à la main : la préparation de la liste peut prendre quelques minutes. */
+export const maxDuration = 300;
+
 /**
  * GET /api/cron/send-scheduled-newsletters
- * Vercel Cron daily 7h GMT.
- * Process toutes les issues `status='scheduled' AND scheduled_at <= now`.
+ * Passage de Vercel chaque matin à 7 h GMT, soit 8 h à Niamey.
+ * Envoie les numéros programmés dont l'heure est arrivée. Un envoi interrompu
+ * n'est pas repris ici : c'est l'admin qui décide, dans l'éditeur.
  */
 export async function GET(req: NextRequest) {
   // Vercel Cron envoie le header Authorization: Bearer ${CRON_SECRET}

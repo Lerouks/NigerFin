@@ -4,7 +4,9 @@ import { isValidUUID, safeParseJSON } from '@/lib/validation';
 import { serverError } from '@/lib/api-error';
 import { mettreALaCorbeille } from '@/lib/corbeille';
 import {
+  ceQuiManque,
   getIssue,
+  NumeroParti,
   updateIssue,
   type NewsletterAudience,
   type NewsletterStatus,
@@ -13,7 +15,8 @@ import {
 import type { NewsletterIssue } from '@/emails/types';
 
 const VALID_AUDIENCES: NewsletterAudience[] = ['premium', 'all', 'free'];
-const VALID_STATUSES: NewsletterStatus[] = ['draft', 'scheduled', 'sending', 'sent', 'cancelled'];
+/** « sending » et « sent » n'appartiennent qu'à l'envoi : ils ne se posent pas à la main. */
+const VALID_STATUSES: NewsletterStatus[] = ['draft', 'scheduled', 'cancelled'];
 
 interface Params { id: string; }
 
@@ -64,16 +67,42 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
     if (typeof body.status === 'string' && VALID_STATUSES.includes(body.status as NewsletterStatus)) {
       patch.status = body.status as NewsletterStatus;
     }
-    if (body.scheduled_at === null || typeof body.scheduled_at === 'string') {
-      patch.scheduled_at = body.scheduled_at as string | null;
+    if (body.scheduled_at === null) patch.scheduled_at = null;
+    if (typeof body.scheduled_at === 'string') {
+      const depart = new Date(body.scheduled_at);
+      if (Number.isNaN(depart.getTime())) {
+        return NextResponse.json({ error: 'La date de départ est illisible.' }, { status: 400 });
+      }
+      patch.scheduled_at = depart.toISOString();
     }
     if (body.content && typeof body.content === 'object') {
       patch.content = body.content as NewsletterIssue;
     }
 
+    // Un numéro programmé part sans que personne ne le relise : on refuse tout
+    // de suite ce qui l'empêcherait de partir, ou le ferait partir vide.
+    const actuel = await getIssue(id);
+    if (!actuel) return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+    const voulu = { ...actuel, ...patch };
+    if (voulu.status === 'scheduled') {
+      const depart = voulu.scheduled_at ? Date.parse(voulu.scheduled_at) : null;
+      if (depart === null) {
+        return NextResponse.json({ error: 'Choisissez une date de départ, ou annulez la programmation.' }, { status: 400 });
+      }
+      const nouveauDepart = actuel.status !== 'scheduled' || !actuel.scheduled_at || depart !== Date.parse(actuel.scheduled_at);
+      if (nouveauDepart && depart <= Date.now()) {
+        return NextResponse.json({ error: 'Ce départ est déjà passé. Choisissez une autre date.' }, { status: 400 });
+      }
+      const manque = ceQuiManque(voulu);
+      if (manque) {
+        return NextResponse.json({ error: `Il manque ${manque}. Complétez le numéro avant de le programmer.` }, { status: 422 });
+      }
+    }
+
     const issue = await updateIssue(id, patch);
     return NextResponse.json({ issue });
   } catch (err) {
+    if (err instanceof NumeroParti) return NextResponse.json({ error: err.message }, { status: 409 });
     return serverError(err, 'admin-newsletter-update');
   }
 }

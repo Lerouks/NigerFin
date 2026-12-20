@@ -3,27 +3,34 @@ import { NextRequest, NextResponse } from 'next/server';
 import * as Sentry from '@sentry/nextjs';
 import { createServiceClient } from '@/lib/supabase';
 import { lireEtiquette, type EtiquettesResend } from '@/lib/emails/etiquettes-resend';
+import { desabonnerDepuisResend, enregistrerAvis, type TypeAvis } from '@/lib/newsletter/avis-resend';
 
 interface ResendEvent {
-  type: string; // 'email.delivered' | 'email.opened' | 'email.clicked' | 'email.bounced' | 'email.complained' | 'email.delivery_delayed'
+  type: string; // 'email.delivered' | 'email.opened' | 'email.clicked' | 'email.bounced' | 'email.complained' | 'contact.updated'
   created_at: string;
   data: {
     email_id?: string;
     to?: string[];
     // Objet dans les avis de Resend ({ nfi_email_type: 'facture' }), tableau dans l'API d'envoi.
     tags?: EtiquettesResend;
-    subject?: string;
+    /** Envoi groupé (Broadcast) dont vient le mail : un numéro du Relevé NFI. */
+    broadcast_id?: string;
+    click?: { link?: string };
+    bounce?: { type?: string };
+    /** Pour contact.updated : le contact, son adresse et son choix. */
+    id?: string;
+    email?: string;
+    unsubscribed?: boolean;
     [k: string]: unknown;
   };
 }
 
-const TYPE_MAP: Record<string, 'delivered' | 'opened' | 'clicked' | 'bounced' | 'complained' | 'unsubscribed' | null> = {
+const TYPE_MAP: Record<string, TypeAvis | undefined> = {
   'email.delivered': 'delivered',
   'email.opened': 'opened',
   'email.clicked': 'clicked',
   'email.bounced': 'bounced',
   'email.complained': 'complained',
-  'email.unsubscribed': 'unsubscribed',
   // Ignored : email.sent, email.delivery_delayed, etc.
 };
 
@@ -103,7 +110,10 @@ function verifyLegacySharedSecret(req: NextRequest): boolean {
 
 /**
  * POST /api/webhooks/resend
- * Reçoit les événements de delivery Resend et les ingère dans newsletter_events.
+ * Reçoit les avis de Resend : le suivi des numéros du Relevé NFI
+ * (newsletter_events), celui des mails du site (transactional_email_events) et
+ * les désabonnements faits avec le bouton de la messagerie (contact.updated).
+ * Une erreur répond 500 : Resend redonne l'avis plus tard.
  *
  * Authentification (par ordre de préférence) :
  *  1. Signature Svix native (headers Svix-Id + Svix-Timestamp + Svix-Signature)
@@ -141,120 +151,62 @@ export async function POST(req: NextRequest) {
 
   try {
     const event = JSON.parse(rawBody) as ResendEvent;
+
+    // Un contact de la liste du Relevé NFI a changé. Seul un désabonnement nous
+    // regarde : la préparation de chaque numéro met aussi les contacts à jour,
+    // et Resend nous le redit contact par contact.
+    if (event.type === 'contact.updated') {
+      const { id, email, unsubscribed } = event.data ?? {};
+      if (unsubscribed !== true || !id || !email) return NextResponse.json({ ignored: true });
+      await desabonnerDepuisResend({ id, email });
+      return NextResponse.json({ ok: true, kind: 'unsubscribe' });
+    }
+
     const eventType = TYPE_MAP[event.type];
     if (!eventType) {
       return NextResponse.json({ ignored: true });
     }
 
+    // Un numéro du Relevé NFI, parti en envoi groupé.
+    const envoiId = event.data?.broadcast_id;
+    if (typeof envoiId === 'string' && envoiId) {
+      const resultat = await enregistrerAvis({
+        type: eventType,
+        envoiId,
+        avisId: req.headers.get('svix-id'),
+        adresse: Array.isArray(event.data.to) && typeof event.data.to[0] === 'string' ? event.data.to[0] : null,
+        emailId: event.data.email_id ?? null,
+        lien: event.data.click?.link,
+        rebond: event.data.bounce?.type,
+      });
+      return NextResponse.json({ ok: true, kind: 'newsletter', resultat });
+    }
+
+    // Transactionnel (Phase 3) : tag nfi_email_type.
+    // On enregistre l'evenement dans transactional_email_events (suivi par type).
     const tags = event.data?.tags;
-    const issueId = lireEtiquette(tags, 'nfi_issue_id');
-    const subscriberId = lireEtiquette(tags, 'nfi_subscriber_id');
     const emailType = lireEtiquette(tags, 'nfi_email_type');
-    const taggedUserId = lireEtiquette(tags, 'nfi_user_id');
+    if (!emailType) {
+      return NextResponse.json({ ignored: true, reason: 'Missing nfi tags' });
+    }
 
     const supabase = createServiceClient();
     if (!supabase) return NextResponse.json({ error: 'Service unavailable' }, { status: 503 });
 
-    // Transactionnel (Phase 3) : tag nfi_email_type, pas d'issue newsletter.
-    // On enregistre l'evenement dans transactional_email_events (suivi par type).
-    if (emailType && !issueId) {
-      const { error: txError } = await supabase.from('transactional_email_events').insert({
-        email_type: emailType,
-        user_id: taggedUserId ?? null,
-        event_type: eventType,
-        recipient: Array.isArray(event.data?.to) ? event.data.to[0] : null,
-        meta: { resend_id: event.data?.email_id },
-      });
-      if (txError) {
-        Sentry.captureException(txError, {
-          tags: { context: 'resend-webhook', op: 'insert-transactional-event' },
-          extra: { emailType, eventType },
-        });
-      }
-      return NextResponse.json({ ok: true, kind: 'transactional' });
-    }
-
-    if (!issueId || !subscriberId) {
-      return NextResponse.json({ ignored: true, reason: 'Missing nfi tags' });
-    }
-
-    // Insert event. On capture les erreurs Supabase pour Sentry sinon les
-    // events bounce/complain restent silencieux (audit securite 2026-05-20,
-    // critique pour la deliverability newsletter).
-    const { error: insertEventError } = await supabase.from('newsletter_events').insert({
-      issue_id: issueId,
-      subscriber_id: subscriberId,
+    const { error: txError } = await supabase.from('transactional_email_events').insert({
+      email_type: emailType,
+      user_id: lireEtiquette(tags, 'nfi_user_id') ?? null,
       event_type: eventType,
-      meta: { resend_id: event.data?.email_id, raw: event.data },
+      recipient: Array.isArray(event.data?.to) ? event.data.to[0] : null,
+      meta: { resend_id: event.data?.email_id },
     });
-    if (insertEventError) {
-      Sentry.captureException(insertEventError, {
-        tags: { context: 'resend-webhook', op: 'insert-newsletter-event' },
-        extra: { issueId, subscriberId, eventType },
+    if (txError) {
+      Sentry.captureException(txError, {
+        tags: { context: 'resend-webhook', op: 'insert-transactional-event' },
+        extra: { emailType, eventType },
       });
     }
-
-    // Side effects on the subscriber
-    if (eventType === 'bounced' || eventType === 'complained') {
-      const { data: updated, error: subUpdateError } = await supabase
-        .from('newsletter_subscribers')
-        .update({ status: eventType, unsubscribed_at: new Date().toISOString() })
-        .eq('id', subscriberId)
-        .select('user_id')
-        .maybeSingle();
-      if (subUpdateError) {
-        Sentry.captureException(subUpdateError, {
-          tags: { context: 'resend-webhook', op: 'update-subscriber-bounced-complained' },
-          extra: { subscriberId, eventType },
-        });
-      }
-      // Sync flag profil pour cohérence single-source-of-truth.
-      if (updated?.user_id) {
-        await supabase
-          .from('user_profiles')
-          .update({ newsletter_subscribed: false, updated_at: new Date().toISOString() })
-          .eq('id', updated.user_id);
-      }
-    }
-    if (eventType === 'unsubscribed') {
-      const { data: updated, error: unsubError } = await supabase
-        .from('newsletter_subscribers')
-        .update({ status: 'unsubscribed', unsubscribed_at: new Date().toISOString() })
-        .eq('id', subscriberId)
-        .select('user_id')
-        .maybeSingle();
-      if (unsubError) {
-        Sentry.captureException(unsubError, {
-          tags: { context: 'resend-webhook', op: 'update-subscriber-unsubscribed' },
-          extra: { subscriberId },
-        });
-      }
-      if (updated?.user_id) {
-        await supabase
-          .from('user_profiles')
-          .update({ newsletter_subscribed: false, updated_at: new Date().toISOString() })
-          .eq('id', updated.user_id);
-      }
-    }
-
-    // Increment denormalized counter on the issue (bestEffort)
-    const counterField =
-      eventType === 'opened' ? 'opened_count' :
-      eventType === 'clicked' ? 'clicked_count' :
-      eventType === 'bounced' ? 'bounced_count' :
-      eventType === 'unsubscribed' ? 'unsubscribed_count' :
-      null;
-    if (counterField) {
-      await supabase.rpc('increment_newsletter_counter', { p_issue_id: issueId, p_field: counterField })
-        .then(({ error }) => {
-          // RPC may not exist yet ; ignore silently
-          if (error && !String(error.message).includes('does not exist')) {
-            Sentry.captureException(error, { tags: { context: 'webhook-resend-counter' } });
-          }
-        });
-    }
-
-    return NextResponse.json({ ok: true });
+    return NextResponse.json({ ok: true, kind: 'transactional' });
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'webhook-resend' } });
     return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });

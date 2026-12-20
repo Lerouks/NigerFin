@@ -95,7 +95,7 @@ const RESULTAT_ABANDONNE = {
  */
 export async function appelAdmin<T = unknown>(
   url: string,
-  options?: RequestInit & { tentatives?: number },
+  options?: RequestInit & { tentatives?: number; delaiMs?: number },
 ): Promise<Resultat<T>> {
   const maxi = options?.tentatives ?? TENTATIVES;
   // L'appelant peut abandonner sa propre demande : une recherche a la frappe
@@ -120,7 +120,7 @@ export async function appelAdmin<T = unknown>(
     }
 
     const abandon = new AbortController();
-    const minuteur = setTimeout(() => abandon.abort(), DELAI_MS);
+    const minuteur = setTimeout(() => abandon.abort(), options?.delaiMs ?? DELAI_MS);
     const relayerAbandon = () => abandon.abort();
     abandonAppelant?.addEventListener('abort', relayerAbandon);
     try {
@@ -212,6 +212,7 @@ export function envoiAdmin<T = unknown>(
   url: string,
   methode: 'POST' | 'PUT' | 'PATCH' | 'DELETE',
   corps?: unknown,
+  delaiMs?: number,
 ): Promise<Resultat<T>> {
   return appelAdmin<T>(url, {
     method: methode,
@@ -220,5 +221,6 @@ export function envoiAdmin<T = unknown>(
     // Un envoi n'est jamais rejoue tout seul : rejouer une creation ou une
     // suppression risquerait de la faire deux fois.
     tentatives: 1,
+    delaiMs,
   });
 }

@@ -63,8 +63,9 @@ export function renderPremiumBriefingText(
   issue: NewsletterIssue,
   siteUrl: string,
   audience: 'premium' | 'free' = 'premium',
+  unsubscribeUrl?: string,
 ): string {
-  if (issue.brief) return renderBriefText({ ...issue, brief: issue.brief }, siteUrl, audience);
+  if (issue.brief) return renderBriefText({ ...issue, brief: issue.brief }, siteUrl, audience, unsubscribeUrl);
   const lines: string[] = [];
   lines.push('NFI REPORT - LA NEWSLETTER');
   lines.push(`Édition n°${String(issue.number).padStart(2, '0')} - ${issue.issueDateLabel}`);
@@ -98,6 +99,7 @@ export function renderPremiumBriefingText(
     lines.push('-----------------');
     lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
     lines.push('Cet e-mail vous est envoyé en tant qu’abonné à la newsletter de NFI REPORT.');
+    if (unsubscribeUrl) lines.push(`Se désabonner : ${unsubscribeUrl}`);
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
   }
 
@@ -169,6 +171,7 @@ export function renderPremiumBriefingText(
   lines.push('-----------------');
   lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
   lines.push('Cet e-mail vous est envoyé en tant que membre NFI+.');
+  if (unsubscribeUrl) lines.push(`Se désabonner : ${unsubscribeUrl}`);
 
   return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
 }

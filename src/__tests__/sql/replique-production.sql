@@ -4,7 +4,8 @@
 -- seule sur le catalogue de la production (aucune donnée lue), le 3 novembre
 -- 2026. À régénérer si le schéma de production change : le test
 -- corbeille-sql vérifie aussi qu'elle couvre toutes les colonnes des types
--- générés (src/types/supabase.generated.ts).
+-- générés (src/types/supabase.generated.ts). Les tables de la newsletter y sont
+-- telles que les laisse la migration 00047 (envoi du Relevé NFI).
 --
 -- Ce qu'elle reproduit : colonnes et types, clés primaires et uniques,
 -- vérifications, clés étrangères et leur règle ON DELETE (en particulier :
@@ -208,7 +209,11 @@ CREATE TABLE public.newsletter_issues (
   bounced_count integer DEFAULT 0 NOT NULL,
   unsubscribed_count integer DEFAULT 0 NOT NULL,
   created_at timestamp with time zone DEFAULT now() NOT NULL,
-  updated_at timestamp with time zone DEFAULT now() NOT NULL
+  updated_at timestamp with time zone DEFAULT now() NOT NULL,
+  envoi_premium_id text,
+  envoi_free_id text,
+  envoi_debut_at timestamp with time zone,
+  envoi_erreur text
 );
 
 CREATE TABLE public.newsletter_subscribers (
@@ -231,7 +236,8 @@ CREATE TABLE public.newsletter_events (
   subscriber_id uuid,
   event_type text NOT NULL,
   meta jsonb,
-  occurred_at timestamp with time zone DEFAULT now() NOT NULL
+  occurred_at timestamp with time zone DEFAULT now() NOT NULL,
+  avis_id text
 );
 
 ALTER TABLE public.article_likes ADD CONSTRAINT article_likes_pkey PRIMARY KEY (id);
@@ -253,6 +259,9 @@ ALTER TABLE public.articles ADD CONSTRAINT articles_slug_key UNIQUE (slug);
 ALTER TABLE public.education_categories ADD CONSTRAINT education_categories_slug_key UNIQUE (slug);
 ALTER TABLE public.learning_path_steps ADD CONSTRAINT learning_path_steps_path_id_lesson_id_key UNIQUE (path_id, lesson_id);
 ALTER TABLE public.learning_paths ADD CONSTRAINT learning_paths_slug_key UNIQUE (slug);
+ALTER TABLE public.newsletter_events ADD CONSTRAINT newsletter_events_avis_id_key UNIQUE (avis_id);
+ALTER TABLE public.newsletter_issues ADD CONSTRAINT newsletter_issues_envoi_free_id_key UNIQUE (envoi_free_id);
+ALTER TABLE public.newsletter_issues ADD CONSTRAINT newsletter_issues_envoi_premium_id_key UNIQUE (envoi_premium_id);
 ALTER TABLE public.newsletter_issues ADD CONSTRAINT newsletter_issues_number_key UNIQUE (number);
 ALTER TABLE public.newsletter_issues ADD CONSTRAINT newsletter_issues_slug_key UNIQUE (slug);
 ALTER TABLE public.newsletter_subscribers ADD CONSTRAINT newsletter_subscribers_email_key UNIQUE (email);
@@ -406,18 +415,17 @@ GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON
 
 ALTER TABLE public.newsletter_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_events FROM PUBLIC, anon, authenticated, service_role;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_events TO authenticated;
+GRANT SELECT ON public.newsletter_events TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_events TO service_role;
 
 ALTER TABLE public.newsletter_issues ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_issues FROM PUBLIC, anon, authenticated, service_role;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_issues TO anon;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_issues TO authenticated;
+GRANT SELECT ON public.newsletter_issues TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_issues TO service_role;
 
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_subscribers FROM PUBLIC, anon, authenticated, service_role;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_subscribers TO authenticated;
+GRANT SELECT ON public.newsletter_subscribers TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_subscribers TO service_role;
 
 ALTER TABLE public.strategic_enterprises ENABLE ROW LEVEL SECURITY;

@@ -23,9 +23,18 @@ export interface NewsletterIssueRow {
   clicked_count: number;
   bounced_count: number;
   unsubscribed_count: number;
+  /** Les deux envois du numéro chez Resend, notés avant leur départ (migration 00047). */
+  envoi_premium_id: string | null;
+  envoi_free_id: string | null;
+  /** Début de l'envoi en cours. Vide avec status = sending : envoi interrompu, à reprendre. */
+  envoi_debut_at: string | null;
+  /** Pourquoi le dernier essai d'envoi a échoué. */
+  envoi_erreur: string | null;
   created_at: string;
   updated_at: string;
 }
+
+const SUJET_PAR_DEFAUT = 'Nouveau numéro';
 
 function nextMondayLabel(): string {
   const d = new Date();
@@ -87,7 +96,7 @@ export async function createDraft(input: {
   const supabase = createServiceClient();
   if (!supabase) throw new Error('Supabase service client unavailable');
 
-  const subject = input.subject?.trim() || 'Nouveau numéro';
+  const subject = input.subject?.trim() || SUJET_PAR_DEFAUT;
 
   // Predict next number to seed slug + content. Final number assigned by DB trigger.
   const { data: maxRow } = await supabase
@@ -144,6 +153,14 @@ export interface UpdateIssueInput {
   slug?: string;
 }
 
+/** Le numéro est parti, ou en train de partir : seul l'envoi change encore son statut. */
+export class NumeroParti extends Error {
+  constructor() {
+    super('Ce numéro est déjà parti, ou en train de partir. Rechargez la page.');
+    this.name = 'NumeroParti';
+  }
+}
+
 export async function updateIssue(
   id: string,
   input: UpdateIssueInput,
@@ -160,17 +177,26 @@ export async function updateIssue(
   if (input.scheduled_at !== undefined) patch.scheduled_at = input.scheduled_at;
   if (input.slug !== undefined) patch.slug = input.slug;
 
-  const { data, error } = await supabase
-    .from('newsletter_issues')
-    .update(patch)
-    .eq('id', id)
+  // Un numéro parti remis en brouillon partirait deux fois (20/12/2026). La
+  // condition est dans la même demande que l'écriture : un envoi qui démarre
+  // au même moment ne passe pas entre les deux.
+  const maj = supabase.from('newsletter_issues').update(patch).eq('id', id);
+  const { data, error } = await (input.status === undefined ? maj : maj.in('status', ['draft', 'scheduled', 'cancelled']))
     .select('*')
-    .single();
+    .maybeSingle();
 
-  if (error || !data) {
-    throw new Error(`Failed to update issue: ${error?.message ?? 'unknown'}`);
-  }
+  if (error) throw new Error(`Failed to update issue: ${error.message}`);
+  if (!data) throw input.status === undefined ? new Error('Failed to update issue: not found') : new NumeroParti();
   return rowToTyped(data);
+}
+
+/** Ce qui manque à un numéro pour partir, ou null. Un envoi ne se rattrape pas. */
+export function ceQuiManque(issue: Pick<NewsletterIssueRow, 'subject' | 'content'>): string | null {
+  const objet = issue.subject.trim();
+  if (!objet || objet === SUJET_PAR_DEFAUT) return 'l’objet du mail';
+  const { brief } = issue.content;
+  if (brief && !brief.info.titre.trim()) return 'le titre de l’info de la semaine';
+  return null;
 }
 
 // La suppression d'un numéro passe par la corbeille (mettreALaCorbeille dans
@@ -213,6 +239,10 @@ interface RawRow {
   clicked_count: number;
   bounced_count: number;
   unsubscribed_count: number;
+  envoi_premium_id: string | null;
+  envoi_free_id: string | null;
+  envoi_debut_at: string | null;
+  envoi_erreur: string | null;
   created_at: string;
   updated_at: string;
 }

@@ -544,6 +544,30 @@ export async function unsubscribeBy(
   return { found: true, alreadyUnsubscribed: false };
 }
 
+/**
+ * Ce que Resend apprend d'une adresse : désabonnée avec le bouton de Gmail ou
+ * de l'iPhone, en rebond (elle n'existe plus), ou qui nous a classés en
+ * indésirable. Elle ne reçoit plus la newsletter.
+ *
+ * Une plainte l'emporte sur tout, car elle empêche aussi la réinscription par
+ * un formulaire. Les deux autres motifs ne touchent qu'une inscription active.
+ * L'adresse ne figure jamais dans l'erreur levée.
+ */
+export async function sortirDeLaListe(email: string, motif: 'unsubscribed' | 'bounced' | 'complained'): Promise<void> {
+  const supabase = createServiceClient();
+  if (!supabase) throw new Error('Supabase service client unavailable');
+
+  const maj = supabase
+    .from('newsletter_subscribers')
+    .update({ status: motif, unsubscribed_at: new Date().toISOString() })
+    .eq('email', normalizeEmail(email));
+  const { data, error } = await (motif === 'complained' ? maj.neq('status', 'complained') : maj.eq('status', 'active'))
+    .select('user_id')
+    .maybeSingle();
+  if (error) throw new Error(`Failed to remove subscriber (${error.code ?? 'no code'})`);
+  if (data?.user_id) await syncProfileNewsletterFlag(data.user_id, false);
+}
+
 /** Ce que la page de désabonnement montre d'un abonnement désigné par son jeton. */
 export interface AbonnementParJeton {
   email: string;

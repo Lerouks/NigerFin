@@ -831,6 +831,7 @@ export type Database = {
       }
       newsletter_events: {
         Row: {
+          avis_id: string | null
           event_type: string
           id: string
           issue_id: string | null
@@ -839,6 +840,7 @@ export type Database = {
           subscriber_id: string | null
         }
         Insert: {
+          avis_id?: string | null
           event_type: string
           id?: string
           issue_id?: string | null
@@ -847,6 +849,7 @@ export type Database = {
           subscriber_id?: string | null
         }
         Update: {
+          avis_id?: string | null
           event_type?: string
           id?: string
           issue_id?: string | null
@@ -879,6 +882,10 @@ export type Database = {
           content: Json
           created_at: string
           delivered_count: number
+          envoi_debut_at: string | null
+          envoi_erreur: string | null
+          envoi_free_id: string | null
+          envoi_premium_id: string | null
           id: string
           number: number
           opened_count: number
@@ -899,6 +906,10 @@ export type Database = {
           content: Json
           created_at?: string
           delivered_count?: number
+          envoi_debut_at?: string | null
+          envoi_erreur?: string | null
+          envoi_free_id?: string | null
+          envoi_premium_id?: string | null
           id?: string
           number: number
           opened_count?: number
@@ -919,6 +930,10 @@ export type Database = {
           content?: Json
           created_at?: string
           delivered_count?: number
+          envoi_debut_at?: string | null
+          envoi_erreur?: string | null
+          envoi_free_id?: string | null
+          envoi_premium_id?: string | null
           id?: string
           number?: number
           opened_count?: number

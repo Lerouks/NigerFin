@@ -11,7 +11,7 @@ import { brevesParRubrique, tuilesAffichees, titresDeLaSuite, variationFr } from
 const rempli = (s: string | undefined | null): s is string => !!s && s.trim().length > 0;
 const SEP = '-----------------';
 
-export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }, siteUrl: string, audience: 'premium' | 'free' = 'premium'): string {
+export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }, siteUrl: string, audience: 'premium' | 'free' = 'premium', unsubscribeUrl?: string): string {
   const b = issue.brief;
   const l: string[] = [];
   const bloc = (...x: Array<string | false | undefined>) => { l.push(...x.filter((y): y is string => typeof y === 'string')); l.push(''); };
@@ -63,6 +63,6 @@ export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }
 
   l.push(SEP, '');
   bloc('Cet e-mail vous a été transféré ? Inscrivez-vous, c’est gratuit :', `${siteUrl}/newsletter`);
-  bloc('Vous recevez ce message parce que cette adresse est inscrite au Relevé NFI, la newsletter de NFI REPORT.', `NFI REPORT, Quartier Plateau, 8001 Niamey, Niger. ${siteUrl}`);
+  bloc('Vous recevez ce message parce que cette adresse est inscrite au Relevé NFI, la newsletter de NFI REPORT.', !!unsubscribeUrl && `Se désabonner du Relevé NFI : ${unsubscribeUrl}`, `NFI REPORT, Quartier Plateau, 8001 Niamey, Niger. ${siteUrl}`);
   return l.join('\n').replace(/[\u00a0\u202f]/g, ' ').replace(/\n{3,}/g, '\n\n').trim();
 }

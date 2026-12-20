@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { FauxResend } from './helpers/faux-resend';
 
 vi.mock('next/cache', () => ({ revalidatePath: vi.fn(), revalidateTag: vi.fn(), unstable_cache: (fn: unknown) => fn }));
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
@@ -136,6 +137,46 @@ describe('deleteUserCompletely et la corbeille', () => {
     expect(JSON.stringify(vi.mocked(Sentry.captureException).mock.calls)).not.toMatch(/lectrice@exemple\.test|boum/i);
     expect(ordre).toContain('auth.deleteUser');
     expect(sendTransactionalEmail).toHaveBeenCalledTimes(1);
+  });
+
+  describe('la liste du Relevé NFI chez Resend', () => {
+    let resend: FauxResend;
+    beforeEach(() => {
+      resend = new FauxResend();
+      vi.stubGlobal('fetch', vi.fn(resend.fetch));
+      process.env.RESEND_API_KEY = 're_essai';
+    });
+    afterEach(() => {
+      delete process.env.RESEND_API_KEY;
+      vi.unstubAllGlobals();
+    });
+
+    it('le contact du lecteur en est effacé, et lui seul', async () => {
+      resend.poserContact('lectrice@exemple.test', null);
+      resend.poserContact('autre@exemple.test', null);
+      await deleteUserCompletely(clientQuiNote().client, LECTRICE, 'lectrice@exemple.test', 'Lectrice', ADMIN);
+      expect(resend.contacts.map((c) => c.email)).toEqual(['autre@exemple.test']);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    it('un lecteur qui n’y est pas : rien à signaler', async () => {
+      await deleteUserCompletely(clientQuiNote().client, LECTRICE, 'lectrice@exemple.test', 'Lectrice', ADMIN);
+      expect(Sentry.captureException).not.toHaveBeenCalled();
+    });
+
+    it('Resend ne répond pas : signalé sans l’adresse, après un seul essai, et le compte est bien supprimé', async () => {
+      resend.panne = () => ({ quand: 'avant', quoi: { statut: 500, name: 'internal_server_error', message: 'lectrice@exemple.test' } });
+      const { client, ordre } = clientQuiNote();
+      await deleteUserCompletely(client, LECTRICE, 'lectrice@exemple.test', 'Lectrice', ADMIN);
+      expect(resend.journal).toHaveLength(1);
+      expect(ordre).toContain('auth.deleteUser');
+      expect(Sentry.captureException).toHaveBeenCalledTimes(1);
+      expect(Sentry.captureException).toHaveBeenCalledWith(
+        expect.anything(),
+        expect.objectContaining({ extra: { userId: LECTRICE, etape: 'chez-resend', code: 'internal_server_error' } }),
+      );
+      expect(JSON.stringify(vi.mocked(Sentry.captureException).mock.calls)).not.toMatch(/lectrice@exemple/);
+    });
   });
 
   it('cherche par l’adresse du compte, jamais par celle du profil, que le lecteur peut réécrire', async () => {

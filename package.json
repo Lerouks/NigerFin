@@ -46,7 +46,7 @@
     "recharts": "^3.11.3",
     "rehype-raw": "^7.0.0",
     "resend": "^6.42.0",
-    "sanitize-html": "^2.18.1",
+    "sanitize-html": "^2.18.2",
     "sharp": "^0.35.6",
     "swr": "^2.5.1",
     "web-push": "^3.6.7",

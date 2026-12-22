@@ -285,6 +285,50 @@ describe('rien ne part deux fois', () => {
     expect(numero().status).toBe('sent');
   });
 
+  it('un départ accepté en silence aboutit pendant la reprise : le même envoi resert, personne ne reçoit deux fois', async () => {
+    // Resend a pris la demande de départ de la version complète, la réponse
+    // s'est perdue, et il ne l'applique qu'au moment de la reprise : jusque-là,
+    // il dit encore « brouillon ».
+    let enRetard: string | null = null;
+    resend.panne = (d) => {
+      const depart = /^POST \/broadcasts\/(.+)\/send$/.exec(d);
+      if (depart && !enRetard) { enRetard = depart[1]!; return { quand: 'avant', quoi: 'coupure' }; }
+      return null;
+    };
+    await echecDe(envoyer());
+    expect(numero()).toMatchObject({ status: 'sending', envoi_debut_at: null });
+    expect(resend.livraisons).toHaveLength(0);
+
+    resend.panne = (d) => {
+      if (enRetard && /^(POST|DELETE) \/broadcasts\/.+/.test(d)) { resend.faireParti(enRetard); enRetard = null; }
+      return null;
+    };
+    expect(await envoyer()).toEqual({ recipientsCount: 3, refuses: 0, dejaEnvoye: false });
+    expect(resend.livraisons.map((l) => l.email).sort()).toEqual(['lecteur@exemple.test', 'membre@exemple.test', 'visiteur@exemple.test']);
+    expect(resend.nombreDe(/^POST \/broadcasts$/)).toBe(2);
+    expect(resend.nombreDe(/^DELETE /)).toBe(0);
+    expect(numero().status).toBe('sent');
+  });
+
+  it('un brouillon qui refuse de s’effacer : le numéro attend une reprise, il ne redevient jamais un brouillon', async () => {
+    resend.panne = (d) => {
+      if (/\/send$/.test(d)) return { quand: 'avant', quoi: { statut: 422, name: 'validation_error' } };
+      if (/^DELETE \/broadcasts\//.test(d)) return { quand: 'avant', quoi: { statut: 500, name: 'internal_server_error' } };
+      return null;
+    };
+    const erreur = await echecDe(envoyer());
+    expect(erreur.message).toContain('Une partie du numéro a pu partir');
+    expect(numero()).toMatchObject({ status: 'sending', envoi_debut_at: null });
+    expect(numero().envoi_premium_id).toBeTruthy();
+    expect(numero().envoi_free_id).toBeTruthy();
+
+    resend.panne = () => null;
+    await envoyer();
+    expect(resend.livraisons.map((l) => l.email).sort()).toEqual(['lecteur@exemple.test', 'membre@exemple.test', 'visiteur@exemple.test']);
+    expect(resend.nombreDe(/^POST \/broadcasts$/)).toBe(2);
+    expect(numero().status).toBe('sent');
+  });
+
   it('le site est coupé en plein envoi : la reprise attend dix minutes, puis finit le travail', async () => {
     // Le numéro tel que le laisse un arrêt net après le premier départ.
     let bloque = true;

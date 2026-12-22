@@ -83,6 +83,14 @@ describe('le statut d’un numéro parti ne se change pas à la main', () => {
     expect(numero().status).toBe(statut);
   });
 
+  it.each(['sent', 'sending'])('%s : le texte ne se retouche plus, il ne serait plus celui que les lecteurs ont reçu', async (statut) => {
+    numero().status = statut;
+    const reponse = await modifier({ subject: 'Un autre objet' });
+    expect(reponse.status).toBe(409);
+    expect((await reponse.json()).error).toContain('Rechargez la page');
+    expect(numero()).toMatchObject({ status: statut, subject: 'Le premier numéro' });
+  });
+
   it('« envoyé » et « envoi en cours » ne se posent pas à la main', async () => {
     await modifier({ status: 'sent' });
     await modifier({ status: 'sending' });

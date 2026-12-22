@@ -21,10 +21,18 @@ export class FausseBase {
   rpc = async (nom: string, args: Ligne) => {
     const erreur = this.panne(nom, 'rpc', args);
     if (erreur) return { data: null, error: erreur };
-    if (nom === 'increment_newsletter_counter') {
+    if (nom === 'ranger_avis_newsletter') {
+      // Comme la fonction de 00047 : l'avis et le compteur de son numéro, d'un seul geste.
+      const evenements = this.lignes('newsletter_events');
+      if (args.p_avis_id != null && evenements.some((e) => e.avis_id === args.p_avis_id)) return { data: 'doublon', error: null };
+      evenements.push({
+        id: this.nouvelId(), issue_id: args.p_issue_id, subscriber_id: args.p_subscriber_id,
+        event_type: args.p_event_type, avis_id: args.p_avis_id, meta: args.p_meta ?? {},
+      });
+      const champ = ({ delivered: 'delivered_count', opened: 'opened_count', clicked: 'clicked_count', bounced: 'bounced_count' } as Record<string, string>)[String(args.p_event_type)];
       const ligne = this.lignes('newsletter_issues').find((l) => l.id === args.p_issue_id);
-      const champ = String(args.p_field);
-      if (ligne) ligne[champ] = Number(ligne[champ] ?? 0) + 1;
+      if (champ && ligne) ligne[champ] = Number(ligne[champ] ?? 0) + 1;
+      return { data: 'enregistre', error: null };
     }
     return { data: null, error: null };
   };

@@ -1,4 +1,3 @@
-import * as Sentry from '@sentry/nextjs';
 import { createServiceClient } from '@/lib/supabase';
 import { isValidUUID, normalizeEmail } from '@/lib/validation';
 import { sortirDeLaListe } from '@/lib/newsletter/subscribers';
@@ -23,22 +22,14 @@ export interface AvisNumero {
   /** Identifiant de l'envoi chez Resend (broadcast_id). */
   envoiId: string;
   /** En-tête svix-id : un avis livré deux fois garde le même. */
-  avisId: string | null;
+  avisId: string;
   adresse: string | null;
   emailId: string | null;
   /** Adresse du lien cliqué. */
   lien?: string;
-  /** Type du rebond : « Permanent » ou « Temporary ». */
+  /** Type du rebond : « Permanent », « Transient » ou « Undetermined ». */
   rebond?: string;
 }
-
-const COMPTEUR: Record<TypeAvis, string | null> = {
-  delivered: 'delivered_count',
-  opened: 'opened_count',
-  clicked: 'clicked_count',
-  bounced: 'bounced_count',
-  complained: null,
-};
 
 /** Le lien sans ce qui suit « ? » : il peut porter le jeton personnel d'un lecteur. */
 function sansParametres(lien: string | undefined): string | undefined {
@@ -63,11 +54,12 @@ export async function enregistrerAvis(avis: AvisNumero): Promise<'enregistre' | 
   if (!numero) return 'inconnu';
 
   // Le statut d'abord : rejoué, il ne change rien, alors qu'un avis déjà rangé
-  // s'arrête avant d'arriver jusque-là. Un rebond passager (boîte pleine) ne
-  // retire personne de la liste.
+  // s'arrête avant d'arriver jusque-là. Seul un rebond définitif retire
+  // l'adresse de la liste : ni un rebond passager (boîte pleine), ni un rebond
+  // dont la cause reste inconnue (23/12/2026).
   const adresse = avis.adresse ? normalizeEmail(avis.adresse) : null;
   if (adresse && avis.type === 'complained') await sortirDeLaListe(adresse, 'complained');
-  if (adresse && avis.type === 'bounced' && !/^(temporary|transient)$/i.test(avis.rebond ?? '')) {
+  if (adresse && avis.type === 'bounced' && /^permanent$/i.test(avis.rebond ?? '')) {
     await sortirDeLaListe(adresse, 'bounced');
   }
 
@@ -78,28 +70,23 @@ export async function enregistrerAvis(avis: AvisNumero): Promise<'enregistre' | 
     abonne = data?.id ?? null;
   }
 
-  const { error: refus } = await supabase.from('newsletter_events').insert({
-    issue_id: numero.id,
-    subscriber_id: abonne,
-    event_type: avis.type,
-    avis_id: avis.avisId,
-    meta: {
+  // L'avis et le compteur du numéro (lu par l'app NFI) s'écrivent d'un seul
+  // geste dans la base (00047) : un avis rangé compte toujours, un avis rejoué
+  // ne compte jamais deux fois.
+  const { data: rangement, error: refus } = await supabase.rpc('ranger_avis_newsletter', {
+    p_issue_id: numero.id,
+    p_subscriber_id: abonne,
+    p_event_type: avis.type,
+    p_avis_id: avis.avisId,
+    p_meta: {
       resend_id: avis.emailId,
       version: numero.envoi_premium_id === avis.envoiId ? 'premium' : 'free',
       ...(avis.lien ? { lien: sansParametres(avis.lien) } : {}),
       ...(avis.rebond ? { rebond: avis.rebond } : {}),
     },
   });
-  if (refus?.code === '23505') return 'doublon';
   if (refus) throw new Error(`Avis Resend non enregistré (${refus.code ?? 'sans code'})`);
-
-  // Le compteur affiché dans l'admin ; les avis rangés restent la référence.
-  const compteur = COMPTEUR[avis.type];
-  if (compteur) {
-    const { error } = await supabase.rpc('increment_newsletter_counter', { p_issue_id: numero.id, p_field: compteur });
-    if (error) Sentry.captureException(error, { tags: { context: 'webhook-resend-counter' } });
-  }
-  return 'enregistre';
+  return rangement === 'doublon' ? 'doublon' : 'enregistre';
 }
 
 /**

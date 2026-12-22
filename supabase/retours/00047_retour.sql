@@ -1,6 +1,8 @@
--- Retour arrière de 00047_envoi_du_releve.sql : les colonnes d'envoi et
--- l'identifiant des avis disparaissent, la règle de lecture et les droits
--- d'avant reviennent.
+-- Retour arrière de 00047_envoi_du_releve.sql : les colonnes d'envoi,
+-- l'identifiant des avis et la fonction qui les range disparaissent, la règle
+-- de lecture et les droits d'avant reviennent. Ces droits sont ceux relevés en
+-- production (23/12/2026), plus larges que ce que 00015 écrivait : la RLS
+-- bloquait déjà toute écriture.
 --
 -- À lancer seulement APRÈS avoir remis en ligne le code d'avant, et jamais
 -- pendant un envoi : sans ces colonnes, un envoi interrompu ne saurait plus ce
@@ -18,6 +20,7 @@ begin
 end;
 $garde$;
 
+drop function if exists public.ranger_avis_newsletter(uuid, uuid, text, text, jsonb);
 alter table public.newsletter_events drop column avis_id;
 alter table public.newsletter_issues
   drop column envoi_premium_id,

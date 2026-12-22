@@ -113,13 +113,28 @@ describe('le suivi d’un numéro', () => {
   });
 
   it('la base refuse : réponse 500, pour que Resend redonne l’avis', async () => {
-    base.panne = (t) => (t === 'newsletter_events' ? { code: 'XX000', message: 'panne' } : null);
+    base.panne = (t) => (t === 'ranger_avis_newsletter' ? { code: 'XX000', message: 'panne' } : null);
     expect((await avisDuNumero('email.opened')).status).toBe(500);
+    expect(numero().opened_count).toBe(0);
   });
 
   it('un avis non signé est refusé', async () => {
     const reponse = await POST(new NextRequest('https://nfireport.com/api/webhooks/resend', { method: 'POST', body: '{}' }));
     expect(reponse.status).toBe(403);
+  });
+
+  it('l’ancien secret partagé n’ouvre plus la porte : un avis sans identifiant compterait deux fois', async () => {
+    process.env.RESEND_WEBHOOK_SECRET = 'ancien-secret';
+    try {
+      const corps = JSON.stringify({ type: 'email.opened', created_at: new Date().toISOString(), data: { broadcast_id: ENVOI_GRATUIT, to: ['lecteur@exemple.test'] } });
+      for (const entete of [{ 'x-webhook-secret': 'ancien-secret' }, { authorization: 'Bearer ancien-secret' }] as Record<string, string>[]) {
+        const reponse = await POST(new NextRequest('https://nfireport.com/api/webhooks/resend', { method: 'POST', body: corps, headers: entete }));
+        expect(reponse.status).toBe(403);
+      }
+      expect(evenements()).toHaveLength(0);
+    } finally {
+      delete process.env.RESEND_WEBHOOK_SECRET;
+    }
   });
 });
 
@@ -133,10 +148,11 @@ describe('une adresse qui ne doit plus rien recevoir', () => {
     expect(base.lignes('user_profiles')[0]).toMatchObject({ newsletter_subscribed: false });
   });
 
-  it('une boîte pleine ne retire personne', async () => {
-    await avisDuNumero('email.bounced', { bounce: { type: 'Temporary' } });
+  it.each(['Temporary', 'Transient', 'Undetermined', undefined])('un rebond %s (boîte pleine, cause inconnue) ne retire personne, mais compte', async (type) => {
+    await avisDuNumero('email.bounced', { bounce: { type } });
     expect(abonne()).toMatchObject({ status: 'active' });
     expect(evenements()).toHaveLength(1);
+    expect(numero().bounced_count).toBe(1);
   });
 
   it('une plainte l’emporte sur un désabonnement, un rebond ne l’efface jamais', async () => {

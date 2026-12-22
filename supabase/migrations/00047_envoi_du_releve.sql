@@ -15,6 +15,13 @@
 --    site ne s'en servait. Au passage, visiteurs et lecteurs connectés perdent
 --    leurs droits d'écriture sur les tables de la newsletter, que la RLS
 --    bloquait déjà ; l'admin connecté garde la lecture (00041).
+-- 4. Un avis de Resend se range et se compte d'un seul geste
+--    (ranger_avis_newsletter). Le compteur suivait jusqu'ici dans une seconde
+--    demande : s'il échouait, l'avis déjà rangé revenait comme doublon et ne
+--    comptait jamais. Les compteurs restent ceux que lit l'app NFI ; les avis
+--    rangés font foi. Une fonction, et non un déclencheur : la corbeille
+--    refuse de rendre un numéro dans une table qui a un déclencheur
+--    d'insertion qu'elle n'a pas relu (00032).
 --
 -- À appliquer AVANT de mettre en ligne le code qui l'utilise, avec l'accord de
 -- Raouf :
@@ -57,5 +64,43 @@ revoke all on public.newsletter_issues, public.newsletter_subscribers, public.ne
   from anon, authenticated;
 grant select on public.newsletter_issues, public.newsletter_subscribers, public.newsletter_events
   to authenticated;
+
+-- 4. Un avis se range et se compte d'un seul geste
+create function public.ranger_avis_newsletter(
+  p_issue_id uuid,
+  p_subscriber_id uuid,
+  p_event_type text,
+  p_avis_id text,
+  p_meta jsonb
+)
+returns text
+language plpgsql
+set search_path = public, pg_temp
+as $$
+begin
+  insert into public.newsletter_events (issue_id, subscriber_id, event_type, avis_id, meta)
+  values (p_issue_id, p_subscriber_id, p_event_type, p_avis_id, coalesce(p_meta, '{}'::jsonb))
+  on conflict (avis_id) do nothing;
+  if not found then
+    return 'doublon';
+  end if;
+
+  update public.newsletter_issues set
+    delivered_count = coalesce(delivered_count, 0) + (p_event_type = 'delivered')::int,
+    opened_count = coalesce(opened_count, 0) + (p_event_type = 'opened')::int,
+    clicked_count = coalesce(clicked_count, 0) + (p_event_type = 'clicked')::int,
+    bounced_count = coalesce(bounced_count, 0) + (p_event_type = 'bounced')::int
+  where id = p_issue_id
+    and p_event_type in ('delivered', 'opened', 'clicked', 'bounced');
+  return 'enregistre';
+end;
+$$;
+
+revoke all on function public.ranger_avis_newsletter(uuid, uuid, text, text, jsonb)
+  from public, anon, authenticated;
+grant execute on function public.ranger_avis_newsletter(uuid, uuid, text, text, jsonb)
+  to service_role;
+comment on function public.ranger_avis_newsletter(uuid, uuid, text, text, jsonb) is
+  'Range un avis de Resend et compte-le sur son numéro, d''un seul geste. Rend doublon si l''avis est déjà rangé.';
 
 commit;

@@ -177,16 +177,25 @@ export async function updateIssue(
   if (input.scheduled_at !== undefined) patch.scheduled_at = input.scheduled_at;
   if (input.slug !== undefined) patch.slug = input.slug;
 
-  // Un numéro parti remis en brouillon partirait deux fois (20/12/2026). La
+  // Un numéro parti, ou en train de partir, ne se modifie plus : remis en
+  // brouillon, il partirait deux fois (20/12/2026) ; retouché pendant l'envoi,
+  // il ne serait plus celui que les lecteurs ont reçu (23/12/2026). La
   // condition est dans la même demande que l'écriture : un envoi qui démarre
   // au même moment ne passe pas entre les deux.
-  const maj = supabase.from('newsletter_issues').update(patch).eq('id', id);
-  const { data, error } = await (input.status === undefined ? maj : maj.in('status', ['draft', 'scheduled', 'cancelled']))
+  const { data, error } = await supabase
+    .from('newsletter_issues')
+    .update(patch)
+    .eq('id', id)
+    .in('status', ['draft', 'scheduled', 'cancelled'])
     .select('*')
     .maybeSingle();
 
   if (error) throw new Error(`Failed to update issue: ${error.message}`);
-  if (!data) throw input.status === undefined ? new Error('Failed to update issue: not found') : new NumeroParti();
+  if (!data) {
+    const { data: existe, error: lecture } = await supabase.from('newsletter_issues').select('id').eq('id', id).maybeSingle();
+    if (lecture) throw new Error(`Failed to update issue: ${lecture.message}`);
+    throw existe ? new NumeroParti() : new Error('Failed to update issue: not found');
+  }
   return rowToTyped(data);
 }
 

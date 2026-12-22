@@ -96,6 +96,34 @@ describe('migration 00047 : l’envoi du Relevé NFI', () => {
     expect((await db.query('select id from public.newsletter_events')).rows).toHaveLength(3);
   });
 
+  it('un avis se range et se compte d’un seul geste ; rejoué, il ne compte pas deux fois', async () => {
+    await appliquer(MIGRATION);
+    const ranger = (avis: string, type: string) => commeRole(db, 'service_role', async () => (await db.query<{ r: string }>(
+      `select public.ranger_avis_newsletter('${ENVOYE}', '${ABONNE}', '${type}', '${avis}', '{"version": "free"}') as r`)).rows[0]!.r);
+    expect(await ranger('msg_1', 'opened')).toBe('enregistre');
+    expect(await ranger('msg_1', 'opened')).toBe('doublon');
+    expect(await ranger('msg_2', 'delivered')).toBe('enregistre');
+    expect(await ranger('msg_3', 'complained')).toBe('enregistre');
+    const compte = await db.query(`select delivered_count, opened_count, clicked_count, bounced_count from public.newsletter_issues where id = '${ENVOYE}'`);
+    expect(compte.rows).toEqual([{ delivered_count: 1, opened_count: 1, clicked_count: 0, bounced_count: 0 }]);
+    const ranges = await db.query(`select avis_id, event_type, meta from public.newsletter_events order by avis_id`);
+    expect(ranges.rows).toEqual([
+      { avis_id: 'msg_1', event_type: 'opened', meta: { version: 'free' } },
+      { avis_id: 'msg_2', event_type: 'delivered', meta: { version: 'free' } },
+      { avis_id: 'msg_3', event_type: 'complained', meta: { version: 'free' } },
+    ]);
+  });
+
+  it('seul le serveur peut ranger un avis : ni visiteur ni lecteur connecté', async () => {
+    await appliquer(MIGRATION);
+    for (const role of ['anon', 'authenticated'] as const) {
+      const erreur = await erreurDe(commeRole(db, role, () => db.query(
+        `select public.ranger_avis_newsletter('${ENVOYE}', null, 'opened', 'faux', '{}')`)));
+      expect(erreur.code).toBe('42501');
+    }
+    expect((await db.query('select id from public.newsletter_events')).rows).toHaveLength(0);
+  });
+
   it('un envoi de Resend n’appartient qu’à un seul numéro', async () => {
     await appliquer(MIGRATION);
     await db.exec(`update public.newsletter_issues set envoi_premium_id = 'envoi-1' where id = '${ENVOYE}'`);
@@ -123,6 +151,7 @@ describe('migration 00047 : l’envoi du Relevé NFI', () => {
       colonnes: (await db.query(`select table_name, column_name from information_schema.columns where table_schema = 'public' and table_name like 'newsletter%' order by 1, 2`)).rows,
       droits: (await db.query(`select table_name, grantee, privilege_type from information_schema.role_table_grants where table_schema = 'public' and table_name like 'newsletter%' and grantee in ('anon', 'authenticated') order by 1, 2, 3`)).rows,
       regles: (await db.query(`select tablename, policyname, cmd, roles::text, qual from pg_policies where tablename like 'newsletter%' order by 1, 2`)).rows,
+      fonctions: (await db.query(`select proname from pg_proc where pronamespace = 'public'::regnamespace and proname like '%avis%' order by 1`)).rows,
     });
     const avant = await etat();
     await appliquer(MIGRATION);

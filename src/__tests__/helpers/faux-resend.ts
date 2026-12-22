@@ -78,6 +78,21 @@ export class FauxResend {
     return c;
   }
 
+  /**
+   * Fait partir un envoi encore brouillon, comme Resend le fait d'un départ
+   * demandé : sert aussi à imiter un départ accepté en silence, qui aboutit
+   * plus tard.
+   */
+  faireParti(id: string): void {
+    const envoi = this.envois.find((e) => e.id === id);
+    if (!envoi || envoi.status !== 'draft') return;
+    envoi.status = 'queued';
+    for (const x of this.contacts.filter((y) => y.segments.has(envoi.segment_id) && !y.unsubscribed)) {
+      const remplir = (s: string) => s.replace(/\{\{\{contact\.(\w+)\|(\w*)\}\}\}/g, (_m, cle: string, sinon: string) => x.proprietes[cle] ?? sinon);
+      this.livraisons.push({ envoi: envoi.id, nom: envoi.name, email: x.email, html: remplir(envoi.html), text: remplir(envoi.text) });
+    }
+  }
+
   segment(nom: RegExp): string {
     return this.segments.find((s) => nom.test(s.name))!.id;
   }
@@ -164,11 +179,7 @@ export class FauxResend {
       if (!envoi) return this.refus(404, 'not_found');
       if (b === 'send') {
         if (envoi.status !== 'draft') return this.refus(422, 'validation_error', 'already sent');
-        envoi.status = 'queued';
-        for (const x of this.contacts.filter((y) => y.segments.has(envoi.segment_id) && !y.unsubscribed)) {
-          const remplir = (s: string) => s.replace(/\{\{\{contact\.(\w+)\|(\w*)\}\}\}/g, (_m, cle: string, sinon: string) => x.proprietes[cle] ?? sinon);
-          this.livraisons.push({ envoi: envoi.id, nom: envoi.name, email: x.email, html: remplir(envoi.html), text: remplir(envoi.text) });
-        }
+        this.faireParti(envoi.id);
         return this.ok({ id: envoi.id });
       }
       if (methode === 'DELETE') {

@@ -194,15 +194,21 @@ async function creerBrouillon(api: ApiResend, issue: NewsletterIssueRow, version
   return id;
 }
 
-/** Fait partir un envoi. Sans réponse claire, c'est Resend qui dit s'il est parti. */
+/**
+ * Fait partir un envoi. Après un refus ou une réponse perdue, c'est Resend qui
+ * dit s'il est parti : une reprise redemande le départ d'un envoi dont le
+ * premier départ a pu aboutir, et Resend refuse alors le second.
+ */
 async function partir(api: ApiResend, id: string): Promise<void> {
   try {
     await api.appeler('broadcasts.send', (r, o) => r.broadcasts.send(id, undefined, o), { sansReprise: true });
   } catch (err) {
-    if (!(err instanceof ErreurResend) || !err.incertaine) throw err;
-    for (let essai = 0; essai < 3; essai++) {
-      await api.horloge.attendre(2_000);
-      if ((await etatEnvoi(api, id)) === 'parti') return;
+    if (!(err instanceof ErreurResend)) throw err;
+    for (let essai = 0; essai < (err.incertaine ? 3 : 1); essai++) {
+      if (err.incertaine) await api.horloge.attendre(2_000);
+      // Une lecture ratée ne remplace pas l'erreur du départ, qui seule dit
+      // si la demande a pu aboutir.
+      if ((await etatEnvoi(api, id).catch(() => null)) === 'parti') return;
     }
     throw err;
   }
@@ -255,24 +261,31 @@ export async function sendNewsletterIssue(issueId: string, api: ApiResend | null
       if (etat === 'parti') parties.add(v);
       if (etat === 'brouillon') brouillons.set(v, id);
     }
+    // Resend vient de dire ce que chaque envoi noté est devenu : seuls ceux
+    // qu'il dit partis comptent désormais.
     parti = parties.size > 0;
 
     const restantes = versions.filter((v) => !parties.has(v) && abonnes[v].length > 0);
     if (!parti && !restantes.length) throw new ListeNonConforme('Aucun abonné ne correspond à l’audience choisie.');
 
+    // Pour une version partie lors d'un essai précédent, le nombre est celui des
+    // abonnés d'aujourd'hui : une estimation, que les avis de Resend (reçus,
+    // ouverts) remplacent dans les statistiques du numéro.
     let destinataires = [...parties].reduce((n, v) => n + abonnes[v].length, 0);
     let refuses = 0;
     if (restantes.length) {
       const listes = await preparerListes(api, abonnes, fin);
       refuses = listes.refuses;
       for (const v of restantes) {
-        // Le contenu a pu changer depuis l'essai précédent : on repart d'un brouillon neuf.
-        const ancien = brouillons.get(v);
-        if (ancien) await api.appeler('broadcasts.remove', (r, o) => r.broadcasts.remove(ancien, o));
-        brouillons.delete(v);
-        const id = await creerBrouillon(api, issue, v, listes.segments[v]);
-        brouillons.set(v, id);
-        await ecrire({ [COLONNE[v]]: id });
+        // Un envoi déjà noté resert tel quel, jamais effacé pour un neuf : son
+        // départ a pu être demandé, et Resend ne fait jamais partir deux fois
+        // le même envoi. Son contenu est le bon : un numéro en cours d'envoi
+        // ne se modifie plus (updateIssue).
+        if (!brouillons.has(v)) {
+          const id = await creerBrouillon(api, issue, v, listes.segments[v]);
+          brouillons.set(v, id);
+          await ecrire({ [COLONNE[v]]: id });
+        }
         destinataires += listes.prets[v];
       }
       if (api.horloge.maintenant() > fin) throw new ListeNonConforme('La préparation a pris trop de temps.');
@@ -307,17 +320,25 @@ export async function sendNewsletterIssue(issueId: string, api: ApiResend | null
     }
     return { recipientsCount: destinataires, refuses, dejaEnvoye: false };
   } catch (err) {
+    // Rien n'est parti : les brouillons s'effacent chez Resend. Un brouillon qui
+    // refuse de s'effacer a pu partir (Resend n'efface jamais un envoi parti) :
+    // il reste noté, et le numéro attend une reprise au lieu de redevenir un
+    // brouillon qui repartirait par un envoi neuf.
+    if (!parti) {
+      for (const id of brouillons.values()) {
+        try {
+          await api.appeler('broadcasts.remove', (r, o) => r.broadcasts.remove(id, o));
+        } catch (refus) {
+          if (!(refus instanceof ErreurResend && refus.statut === 404)) parti = true;
+        }
+      }
+    }
     Sentry.captureException(err, { tags: { context: 'newsletter-envoi' }, extra: { issueId, numero: issue.number, parti } });
     const cause = causeEnClair(err);
     const message = parti
       ? `${cause} Une partie du numéro a pu partir : reprenez l’envoi, seul ce qui manque partira.`
       : `${cause} Rien n’est parti.`;
     try {
-      if (!parti) {
-        for (const id of brouillons.values()) {
-          await api.appeler('broadcasts.remove', (r, o) => r.broadcasts.remove(id, o)).catch(() => undefined);
-        }
-      }
       await ecrire(parti
         ? { envoi_debut_at: null, envoi_erreur: message }
         : { status: 'draft', envoi_debut_at: null, envoi_erreur: message, envoi_premium_id: null, envoi_free_id: null });

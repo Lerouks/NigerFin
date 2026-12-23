@@ -2,10 +2,9 @@
 --
 -- Générée par scripts/replique-production.py à partir de requêtes en lecture
 -- seule sur le catalogue de la production (aucune donnée lue), le 3 novembre
--- 2026. À régénérer si le schéma de production change : le test
+-- 2026, puis de nouveau le 23 décembre 2026. À régénérer si le schéma de production change : le test
 -- corbeille-sql vérifie aussi qu'elle couvre toutes les colonnes des types
--- générés (src/types/supabase.generated.ts). Les tables de la newsletter y sont
--- telles que les laisse la migration 00047 (envoi du Relevé NFI).
+-- générés (src/types/supabase.generated.ts).
 --
 -- Ce qu'elle reproduit : colonnes et types, clés primaires et uniques,
 -- vérifications, clés étrangères et leur règle ON DELETE (en particulier :
@@ -269,10 +268,11 @@ ALTER TABLE public.newsletter_subscribers ADD CONSTRAINT newsletter_subscribers_
 ALTER TABLE public.articles ADD CONSTRAINT articles_category_check CHECK ((category = ANY (ARRAY['economie'::text, 'finance'::text, 'marches'::text, 'entreprises'::text, 'education'::text, 'niger'::text])));
 ALTER TABLE public.articles ADD CONSTRAINT articles_content_type_check CHECK ((content_type = ANY (ARRAY['free'::text, 'premium'::text, 'pro'::text])));
 ALTER TABLE public.articles ADD CONSTRAINT articles_status_check CHECK ((status = ANY (ARRAY['draft'::text, 'published'::text, 'archived'::text])));
+ALTER TABLE public.comments ADD CONSTRAINT comments_content_longueur CHECK ((char_length(content) <= 5000));
+ALTER TABLE public.comments ADD CONSTRAINT comments_user_name_longueur CHECK ((char_length(user_name) <= 120));
 ALTER TABLE public.education_lessons ADD CONSTRAINT education_lessons_access_level_check CHECK ((access_level = ANY (ARRAY['free'::text, 'standard'::text, 'premium'::text, 'pro'::text])));
-ALTER TABLE public.education_lessons ADD CONSTRAINT education_lessons_slug_format CHECK (((slug IS NULL) OR (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)));
 ALTER TABLE public.education_lessons ADD CONSTRAINT education_lessons_quiz_tableau CHECK (((quiz IS NULL) OR (jsonb_typeof(quiz) = 'array'::text)));
-CREATE UNIQUE INDEX education_lessons_cours_slug_unique ON public.education_lessons USING btree (category_id, slug) WHERE (slug IS NOT NULL);
+ALTER TABLE public.education_lessons ADD CONSTRAINT education_lessons_slug_format CHECK (((slug IS NULL) OR (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text)));
 ALTER TABLE public.learning_paths ADD CONSTRAINT learning_paths_difficulty_check CHECK ((difficulty = ANY (ARRAY['Debutant'::text, 'Intermediaire'::text, 'Avance'::text])));
 ALTER TABLE public.newsletter_events ADD CONSTRAINT newsletter_events_event_type_check CHECK ((event_type = ANY (ARRAY['delivered'::text, 'opened'::text, 'clicked'::text, 'bounced'::text, 'complained'::text, 'unsubscribed'::text])));
 ALTER TABLE public.newsletter_issues ADD CONSTRAINT newsletter_issues_audience_check CHECK ((audience = ANY (ARRAY['premium'::text, 'all'::text, 'free'::text])));
@@ -301,6 +301,8 @@ CREATE INDEX idx_comments_article ON public.comments USING btree (article_id);
 CREATE INDEX idx_comments_article_id ON public.comments USING btree (article_id);
 CREATE INDEX idx_comments_parent ON public.comments USING btree (parent_comment_id);
 CREATE INDEX idx_comments_parent_id ON public.comments USING btree (parent_comment_id);
+CREATE UNIQUE INDEX education_lessons_cours_slug_unique ON public.education_lessons USING btree (category_id, slug) WHERE (slug IS NOT NULL);
+CREATE INDEX idx_education_lessons_published_at ON public.education_lessons USING btree (published_at) WHERE (published_at IS NOT NULL);
 CREATE INDEX idx_learning_path_steps_path_order ON public.learning_path_steps USING btree (path_id, sort_order);
 CREATE INDEX idx_legal_sections_page_slug ON public.legal_sections USING btree (page_slug, display_order);
 CREATE INDEX idx_newsletter_events_issue ON public.newsletter_events USING btree (issue_id, event_type);
@@ -366,8 +368,8 @@ CREATE TRIGGER trg_user_lesson_progress_updated_at BEFORE UPDATE ON public.user_
 
 ALTER TABLE public.article_likes ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.article_likes FROM PUBLIC, anon, authenticated, service_role;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.article_likes TO anon;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.article_likes TO authenticated;
+GRANT SELECT, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.article_likes TO anon;
+GRANT SELECT, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.article_likes TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.article_likes TO service_role;
 
 ALTER TABLE public.articles ENABLE ROW LEVEL SECURITY;
@@ -379,8 +381,8 @@ GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON
 
 ALTER TABLE public.comments ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.comments FROM PUBLIC, anon, authenticated, service_role;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.comments TO anon;
-GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.comments TO authenticated;
+GRANT SELECT, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.comments TO anon;
+GRANT SELECT, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.comments TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.comments TO service_role;
 
 ALTER TABLE public.education_categories ENABLE ROW LEVEL SECURITY;
@@ -415,18 +417,18 @@ GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON
 
 ALTER TABLE public.newsletter_events ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_events FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON public.newsletter_events TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_events TO service_role;
+GRANT SELECT ON public.newsletter_events TO authenticated;
 
 ALTER TABLE public.newsletter_issues ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_issues FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON public.newsletter_issues TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_issues TO service_role;
+GRANT SELECT ON public.newsletter_issues TO authenticated;
 
 ALTER TABLE public.newsletter_subscribers ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.newsletter_subscribers FROM PUBLIC, anon, authenticated, service_role;
-GRANT SELECT ON public.newsletter_subscribers TO authenticated;
 GRANT INSERT, SELECT, UPDATE, DELETE, TRUNCATE, REFERENCES, TRIGGER, MAINTAIN ON public.newsletter_subscribers TO service_role;
+GRANT SELECT ON public.newsletter_subscribers TO authenticated;
 
 ALTER TABLE public.strategic_enterprises ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.strategic_enterprises FROM PUBLIC, anon, authenticated, service_role;

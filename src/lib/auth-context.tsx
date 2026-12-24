@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
 import { signalerErreur } from '@/lib/sentry-navigateur';
 import { partagerEnCours } from '@/lib/partager-en-cours';
 import { createBrowserSupabaseClient, isSupabaseConfigured } from '@/lib/supabase-browser';
@@ -88,22 +88,30 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
   const [profilEnEchec, setProfilEnEchec] = useState(false);
 
+  // Le compte de la session ouverte. Une lecture du profil partie pour un autre
+  // compte (déconnexion puis connexion pendant qu'elle court) est jetée : sa
+  // réponse ne remplace jamais le profil du compte ouvert.
+  const compteOuvert = useRef<string | null>(null);
+
   /**
-   * Lit le profil, et n'a fini qu'une fois la réponse connue, nouveaux essais
+   * Lit le profil du compte attendu, et n'a fini qu'une fois la réponse connue, nouveaux essais
    * compris : le rôle (membre NFI+, admin) ne se juge qu'après. Avant le
    * 23/12/2026, les essais partaient en arrière-plan et la page se croyait
    * chargée sans profil : un membre NFI+ voyait un instant le mur, « Lecteur »
    * et « Bonjour, ».
    */
-  const lireLeProfil = useCallback(async (): Promise<void> => {
+  const lireLeProfil = useCallback(async (attendu: string): Promise<void> => {
     const attendre = (ms: number) => new Promise((fin) => setTimeout(fin, ms));
+    const toujoursOuvert = () => compteOuvert.current === attendu;
     let refus = 0;
     let pannes = 0;
     for (;;) {
       try {
         const res = await fetch('/api/user/profile');
         if (res.ok) {
-          setProfile(await res.json());
+          const lu = (await res.json()) as UserProfile;
+          if (!toujoursOuvert() || (typeof lu?.id === 'string' && lu.id !== attendu)) return;
+          setProfile(lu);
           setProfilEnEchec(false);
           return;
         }
@@ -113,7 +121,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             await attendre([100, 500, 1500][refus++]!);
             continue;
           }
-          setProfile(null);
+          if (toujoursOuvert()) setProfile(null);
           return;
         }
       } catch {
@@ -124,13 +132,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         await attendre(2000);
         continue;
       }
-      setProfilEnEchec(true);
+      if (toujoursOuvert()) setProfilEnEchec(true);
       return;
     }
   }, []);
 
   // Au chargement, getSession() et l'événement INITIAL_SESSION lisent le
-  // profil en même temps : une seule demande part pour les deux. Avant le
+  // profil du même compte en même temps : une seule demande part pour les
+  // deux ; un autre compte lance la sienne. Avant le
   // 24/12/2026, chaque page vue par un compte connecté demandait son profil
   // deux fois au serveur.
   const fetchProfile = useMemo(() => partagerEnCours(lireLeProfil), [lireLeProfil]);
@@ -138,17 +147,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // Demandé après un changement (paiement validé, civilité, réglages) : une
   // lecture neuve, jamais celle qui était déjà partie avant le changement.
   const refreshProfile = useCallback(async () => {
-    await lireLeProfil();
+    if (compteOuvert.current) await lireLeProfil(compteOuvert.current);
   }, [lireLeProfil]);
 
   useEffect(() => {
     if (!supabase) return;
 
     supabase.auth.getSession().then(async ({ data: { session } }) => {
+      compteOuvert.current = session?.user?.id ?? null;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
-        await fetchProfile();
+        await fetchProfile(session.user.id);
       }
       setIsLoading(false);
     }).catch((err) => {
@@ -159,12 +169,13 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange((_event, session) => {
+      compteOuvert.current = session?.user?.id ?? null;
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {
         // Pas d'attente dans ce rappel (supabase-js l'attend avant de rendre la
         // main) : le chargement ne finit qu'une fois le profil lu.
-        void fetchProfile().finally(() => setIsLoading(false));
+        void fetchProfile(session.user.id).finally(() => setIsLoading(false));
       } else {
         setProfile(null);
         setIsLoading(false);
@@ -179,7 +190,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return;
     const handleVisibility = () => {
       if (document.visibilityState === 'visible' && session?.user) {
-        fetchProfile();
+        void fetchProfile(session.user.id);
       }
     };
     document.addEventListener('visibilitychange', handleVisibility);
@@ -269,6 +280,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const signOut = async () => {
     if (!supabase) return;
     await supabase.auth.signOut({ scope: 'local' });
+    compteOuvert.current = null;
     setProfile(null);
   };
 
@@ -276,6 +288,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     if (!supabase) return { error: 'Service indisponible.' };
     const { error } = await supabase.auth.signOut({ scope: 'global' });
     if (error) return { error: error.message };
+    compteOuvert.current = null;
     setProfile(null);
     return { error: null };
   };

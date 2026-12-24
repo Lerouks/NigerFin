@@ -64,7 +64,7 @@ describe('appelAdmin', () => {
     fetchSimule.mockResolvedValue(corpsCoupe());
     const r = await appelAdmin('/api/admin/sync-market-data', { method: 'POST' });
     expect(r.ok).toBe(false);
-    if (!r.ok) expect(r.message).toContain('si l\'opération a bien été faite');
+    if (!r.ok) expect(r.message).toContain('si l’opération a bien été faite');
     expect(fetchSimule).toHaveBeenCalledTimes(1);
   });
 
@@ -111,7 +111,7 @@ describe('appelAdmin', () => {
     if (!r.ok) {
       expect(r.horsLigne).toBe(true);
       expect(r.message).toContain('Internet');
-      expect(r.message).toContain("Rien n'a été envoyé");
+      expect(r.message).toContain('Rien n’a été envoyé');
     }
   });
 
@@ -159,9 +159,9 @@ describe('appelAdmin', () => {
     const ecriture = await appelAdmin('/api/admin/newsletter', { method: 'POST', tentatives: 1 });
     expect(ecriture.ok).toBe(false);
     if (!ecriture.ok) {
-      expect(ecriture.message).not.toContain("rien n'a été enregistré");
+      expect(ecriture.message).not.toMatch(/rien n['’]a été enregistré/i);
       expect(ecriture.message).toContain('peut-être arrivée');
-      expect(ecriture.cause).toBe("La connexion s'est interrompue.");
+      expect(ecriture.cause).toBe('La connexion s’est interrompue.');
     }
 
     // Une lecture n'ecrit rien : elle peut inviter a reessayer.

@@ -5,18 +5,24 @@ import { regle, regleHtml, regleHtmlCentre } from './texte-regle';
 /** Un bloc de texte long : intertitre, paragraphe (HTML court) ou liste. */
 export type Bloc = { titre: string } | { paragraphe: string } | { liste: readonly string[] };
 
-const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
+/**
+ * Sous 381 px, la taille de l'intertitre suit la largeur de la colonne (18,1 px à
+ * 320 px, 20,7 px à 360 px, 22 px au-delà) : en 22 px fixes, « Comment naviguer
+ * efficacement » (342 px) ne tenait pas dans la colonne de 288 px de l'iPhone SE
+ * ni dans celle de 328 px d'Android 360, et se coupait en deux lignes (23/12/2026).
+ */
+const H2 = 'text-[length:min(22px,calc((100vw-2rem)*0.063))] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
 const TEXTE = 'text-[15px] md:text-[16px] leading-relaxed text-gray-700';
 
 /**
  * Texte long en bas des pages de la société (À propos, Contact, Plan du site),
- * dans la colonne de lecture de la maquette A choisie par Raouf le 02/12/2026 :
+ * dans la colonne de lecture de la maquette A choisie par le propriétaire le 02/12/2026 :
  * aligné à gauche, ou tout centré avec `centre` (À propos, Contact, Plan du site
  * depuis le 03/12/2026), et passé en entier au régleur des lignes (aucune dernière
  * ligne de deux ou trois mots, aucun mot-outil ni début de phrase en bout de ligne),
  * avec les règles du texte centré quand il est au centre (07/12/2026).
  */
-/** Version centrée (B choisie par Raouf le 03/12/2026, « mieux lisible ») : lignes
+/** Version centrée (B choisie par le propriétaire le 03/12/2026, « mieux lisible ») : lignes
  * d'environ 60 signes, texte un peu plus grand, interligne plus aéré. */
 export const COLONNE_CENTREE = 'max-w-[34rem] mx-auto text-center';
 const TEXTE_CENTRE = 'text-[16px] md:text-[17px] leading-[1.75] text-gray-700';

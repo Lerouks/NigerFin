@@ -39,7 +39,7 @@ export async function envoyerBienvenueSiNouveau(userId: string, email?: string, 
     return false;
   }
 
-  const welcome = await applyOverridesTo('welcome_signup', welcomeSignupEmail(fullName || 'Client'));
+  const welcome = await applyOverridesTo('welcome_signup', welcomeSignupEmail(fullName || ''));
   await sendTransactionalEmail({ to: email, ...welcome, emailType: 'welcome_signup', userId });
   return true;
 }

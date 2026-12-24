@@ -7,7 +7,7 @@ import { ListeRubriques } from './ListeRubriques';
 
 /**
  * Page d'erreur (maquette A, 02/12/2026) : « Réessayer », puis les rubriques.
- * En-tête centré comme la 404 depuis le 04/12/2026 (choix de Raouf).
+ * En-tête centré comme la 404 depuis le 04/12/2026 (choix du propriétaire).
  * Elle ne lit rien en base, pour s'afficher même quand la base ne répond pas.
  * Plus de « 500 » ni de promesse (« notre équipe travaille à résoudre le
  * problème ») : Sentry n'est prévenu que si le lecteur a accepté les cookies.

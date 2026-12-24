@@ -5,7 +5,7 @@ import { SITE_URL } from '@/lib/config';
  * Édition n°01, calée pour un envoi "type" du lundi 11 mai 2026.
  *
  * AVERTISSEMENT IMPORTANT POUR LA RÉDACTION :
- * Avant tout envoi réel à des abonnés payants, la rédaction NFI Report
+ * Avant tout envoi réel à des abonnés payants, la rédaction NFI REPORT
  * DOIT VÉRIFIER ET METTRE À JOUR :
  *   - Toutes les valeurs marchés (BRVM Composite, BRVM 30, USD/XOF, Or,
  *     Brent) à la clôture réelle du vendredi précédent
@@ -38,7 +38,7 @@ export const issue001Demo: NewsletterIssue = {
 <p style="margin:0 0 14px;">Quelques mots sur la citation ci-dessus. Schweitzer n'a pas dit "le meilleur moyen", il a dit <em>"le seul"</em>. Les mots ne convainquent personne. Ce qui transforme les autres, c'est ce qu'ils nous voient faire.</p>
 <p style="margin:0 0 14px;">Une équipe ne travaille avec rigueur que si elle voit ses dirigeants la pratiquer. Des enfants n'épargnent que s'ils voient leurs parents le faire. <strong>La cohérence entre ce que l'on dit et ce que l'on fait est la seule monnaie qui compte vraiment.</strong></p>
 <p style="margin:0;">Cette semaine, posons-nous la question pour chaque conseil donné : <em>est-ce que je l'applique moi-même ?</em> Bonne semaine de rigueur et de construction à tous.</p>`,
-    signature: 'La rédaction NFI Report',
+    signature: 'La rédaction NFI REPORT',
   },
 
   intro: {
@@ -216,7 +216,7 @@ export const issue001Demo: NewsletterIssue = {
 
   discover: {
     eyebrow: 'Continuer la lecture',
-    title: 'Aussi cette semaine sur NFI Report',
+    title: 'Aussi cette semaine sur NFI REPORT',
     caption: 'Trois rubriques qu’on vous recommande pour aller plus loin que le briefing de la semaine.',
     items: [
       {

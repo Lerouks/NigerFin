@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { AudienceView } from './AudienceView';
 
 export const metadata: Metadata = {
-  title: 'Audience · NFI Cockpit',
+  title: 'Audience',
   description:
-    'Utilisateurs, messages, statistiques avancées et funnel de conversion.',
+    'Utilisateurs, messages, statistiques avancées et entonnoir de conversion.',
   robots: { index: false },
 };
 

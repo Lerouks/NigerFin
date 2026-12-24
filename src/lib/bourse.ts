@@ -2,13 +2,13 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
 
 /**
  * Calculs de la page Bourse (maquette « S1 · Tableau de bord », choisie par
- * Raouf le 04/12/2026) : les périodes du graphique de la BRVM, ses graduations,
+ * le propriétaire le 04/12/2026) : les périodes du graphique de la BRVM, ses graduations,
  * et le convertisseur du franc CFA. Fonctions pures, testées.
  */
 
 /**
  * Le vert et le rouge des courbes (version « C · en couleur », choisie par
- * Raouf le 04/12/2026) : les mêmes que les variations du site (emerald-700 et
+ * le propriétaire le 04/12/2026) : les mêmes que les variations du site (emerald-700 et
  * red-700 de Tailwind). La couleur dit seulement le sens, jamais un fond.
  */
 export const COULEUR_HAUSSE = '#007a55';
@@ -42,10 +42,18 @@ export function pointsDeLaPeriode(serie: PointDeCours[], jours: number): PointDe
   return serie.filter((p) => p.date >= debut);
 }
 
-/** L'historique couvre-t-il toute la période ? Sinon, son bouton reste grisé. */
+/**
+ * L'historique couvre-t-il toute la période ? Sinon, son bouton reste grisé.
+ * C'est le premier point de la période qui compte, pas celui de tout
+ * l'historique : un relevé qui commence assez tôt mais s'interrompt juste
+ * avant la période la fait partir plus tard. Le 23/12/2026, « 3 mois » partait
+ * du 20 octobre, après un trou du 15 septembre au 20 octobre, et affichait sur
+ * deux mois une baisse donnée « sur trois mois ».
+ */
 export function periodeCouverte(serie: PointDeCours[], jours: number): boolean {
   if (serie.length < 2) return false;
-  return Date.parse(serie[0]!.date) <= Date.parse(debutDePeriode(serie, jours)) + TOLERANCE_JOURS * JOUR_MS;
+  const premier = pointsDeLaPeriode(serie, jours)[0];
+  return premier !== undefined && Date.parse(premier.date) <= Date.parse(debutDePeriode(serie, jours)) + TOLERANCE_JOURS * JOUR_MS;
 }
 
 /** Variation en % du premier au dernier point ; null sans deux points. */
@@ -171,6 +179,19 @@ export function ecrireNombre(valeur: number, decimales: number): string {
  */
 export function ecrireMontantFcfa(valeur: number): string {
   return ecrireNombre(valeur, Math.abs(valeur) < 1000 ? 2 : 0);
+}
+
+/**
+ * Un montant en FCFA écrit en milliards, sans décimale à partir de cent
+ * milliards : « 18 798 milliards de FCFA ». Sous deux, une fois arrondi, le mot
+ * reste au singulier : « 1,9 milliard de FCFA », jamais « 1,9 milliards »
+ * (séance du 22/12/2026, page Bourse).
+ */
+export function ecrireMilliardsFcfa(fcfa: number): string {
+  const milliards = fcfa / 1e9;
+  const decimales = Math.abs(milliards) >= 100 ? 0 : 1;
+  const unite = Number(Math.abs(milliards).toFixed(decimales)) < 2 ? 'milliard' : 'milliards';
+  return `${ecrireNombre(milliards, decimales)}\u00a0${unite} de\u00a0FCFA`;
 }
 
 const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];

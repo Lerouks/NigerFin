@@ -15,6 +15,7 @@ import { envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { briefVide, type BriefContenu } from '@/emails/brief/types';
 import { souder } from '@/lib/soudure-lignes';
 import { EditorBrief } from './EditorBrief';
+import { ApercuParAdresse } from '@/app/admin/lib/ApercuParAdresse';
 
 interface EditorClientProps {
   issue: NewsletterIssueRow;
@@ -117,7 +118,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
     }
     const numero = resultat.donnees?.issue;
     if (!numero) {
-      echouer("Le serveur n'a pas renvoyé le numéro enregistré. Rechargez la page pour vérifier ce qui a été gardé.");
+      echouer("Le serveur n’a pas renvoyé le numéro enregistré. Rechargez la page pour vérifier ce qui a été gardé.");
       return false;
     }
     // Une frappe ou une photo arrivée pendant l'enregistrement reste à l'écran : la réponse ne remplace
@@ -141,12 +142,12 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
   // La date et le statut partent ensemble : avant, « Programmer » sans « Enregistrer » laissait le numéro
   // sans date, et il ne partait jamais (20/12/2026).
   const programmer = () => agir(async () => ((await enregistrer('scheduled')) ? 'Programmé ✓' : null));
-  const deprogrammer = () => agir(async () => ((await enregistrer('draft')) ? 'Programmation annulée : le numéro est redevenu un brouillon.' : null));
+  const deprogrammer = () => agir(async () => ((await enregistrer('draft')) ? 'Programmation annulée\u00a0: le numéro est redevenu un brouillon.' : null));
 
   const envoyer = () => {
     const question = issue.status === 'sending'
-      ? "Reprendre l'envoi\u202f? Seule la partie qui n'est pas encore partie sera envoyée."
-      : "Envoyer maintenant à toute l'audience choisie\u202f? Cette action est irréversible.";
+      ? "Reprendre l’envoi\u202f? Seule la partie qui n’est pas encore partie sera envoyée."
+      : "Envoyer maintenant à toute l’audience choisie\u202f? Cette action est irréversible.";
     if (!confirm(question)) return;
     agir(async () => {
       if (dirty && !(await enregistrer())) return null;
@@ -154,7 +155,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
       router.refresh();
       if (!resultat.ok) return echouer(resultat.message);
       const { recipientsCount = 0, refuses = 0, dejaEnvoye = false } = resultat.donnees ?? {};
-      if (dejaEnvoye) return "Ce numéro était déjà parti : rien n'a été renvoyé.";
+      if (dejaEnvoye) return "Ce numéro était déjà parti\u00a0: rien n’a été renvoyé.";
       const s = (n: number) => (n > 1 ? 's' : '');
       return `Envoyé à ${recipientsCount} destinataire${s(recipientsCount)} ✓${refuses ? ` (${refuses} adresse${s(refuses)} refusée${s(refuses)} par Resend)` : ''}`;
     }, { pendant: 'Envoi en cours, gardez cette page ouverte…', reste: true });
@@ -215,7 +216,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         ) : null}
         {/* META */}
         <FormSection title="Métadonnées">
-          <Field label="Sujet de l'email">
+          <Field label="Sujet de l’email">
             <input
               type="text"
               value={issue.subject}
@@ -239,18 +240,18 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
               value={content.coverHeadline ?? ''}
               onChange={(e) => patchContent({ coverHeadline: e.target.value })}
               maxLength={120}
-              placeholder="Cette semaine : l'or pulvérise son record, la BRVM se réveille."
+              placeholder="Cette semaine&nbsp;: l’or pulvérise son record, la BRVM se réveille."
               className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
             />
           </Field>
           <div className="grid gap-4 sm:grid-cols-3">
-            <Field label="Type d'édition">
+            <Field label="Type d’édition">
               <select
                 value={content.editionType ?? 'standard'}
                 onChange={(e) => patchContent({ editionType: e.target.value as 'standard' | 'special' | 'flash' })}
                 className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
               >
-                <option value="standard">Standard (briefing du lundi)</option>
+                <option value="standard">Standard</option>
                 <option value="special">Édition spéciale</option>
                 <option value="flash">Flash exclusif</option>
               </select>
@@ -276,7 +277,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             </Field>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Date affichée dans l'éd." hint="Auto-rempli au lundi prochain à la création">
+            <Field label="Date affichée dans l’éd." hint="Auto-rempli au lundi prochain à la création">
               <input
                 type="text"
                 value={content.issueDateLabel}
@@ -308,7 +309,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
 
         {/* EDITO NOTE */}
         <FormSection title="Mot du rédacteur (optionnel)">
-          <p className="text-xs text-foreground/55">{"Ouverture chaleureuse de la newsletter. S'affiche entre la cover et la citation."}</p>
+          <p className="text-xs text-foreground/55">{"Ouverture chaleureuse de la newsletter. S’affiche entre la cover et la citation."}</p>
           <Field label="Eyebrow (petit titre or)">
             <input
               type="text"
@@ -331,7 +332,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
               type="text"
               value={content.editoNote?.signature ?? ''}
               onChange={(e) => patchContent({ editoNote: { ...(content.editoNote ?? { body: '' }), signature: e.target.value } })}
-              placeholder="La rédaction NFI Report"
+              placeholder="La rédaction NFI REPORT"
               className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
             />
           </Field>
@@ -355,11 +356,11 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
               className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-base font-semibold"
             />
           </Field>
-          <Field label="Paragraphe d'intro (avec lettrine or auto)" hint="Gras, italique, lien autorisés">
+          <Field label="Paragraphe d’intro (avec lettrine or auto)" hint="Gras, italique, lien autorisés">
             <MiniRichTextEditor
               value={content.intro.paragraph}
               onChange={(html) => patchContent({ intro: { ...content.intro, paragraph: html } })}
-              placeholder="Pendant que le cours de l'or atteint un nouveau record…"
+              placeholder="Pendant que le cours de l’or atteint un nouveau record…"
             />
           </Field>
           <RepeatableSection
@@ -411,7 +412,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             />
             <div className="flex-1 text-sm">
               <span className="font-semibold text-foreground">Synchroniser automatiquement avec les vraies données du site</span>
-              <p className="mt-0.5 text-xs text-foreground/60">{"Si activé, le tableau ci-dessous est ignoré : la newsletter prend les valeurs vivantes depuis la table market_data du dashboard admin (BRVM, EUR/XOF, USD/XOF, Or, Brent, Uranium). Recommandé."}</p>
+              <p className="mt-0.5 text-xs text-foreground/60">{"Si activé, le tableau ci-dessous est ignoré\u00a0: la newsletter prend les valeurs vivantes depuis la table market_data du dashboard admin (BRVM, EUR/XOF, USD/XOF, Or, Brent, Uranium). Recommandé."}</p>
             </div>
           </label>
           <div className="grid gap-4 sm:grid-cols-2">
@@ -423,7 +424,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
               />
             </Field>
-            <Field label="Source (BCEAO, BRVM, …) — ignoré si autoSync">
+            <Field label="Source (BCEAO, BRVM, …), ignorée si la mise à jour automatique est active">
               <input
                 type="text"
                 value={content.market.source ?? ''}
@@ -449,7 +450,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             renderItem={(row, idx) => (
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
                 <input
-                  placeholder="Nom (ex: BRVM Composite)"
+                  placeholder="Nom (ex.&nbsp;: BRVM Composite)"
                   value={row.label}
                   onChange={(e) => patchContent({ market: { ...content.market, rows: content.market.rows.map((r, i) => i === idx ? { ...r, label: e.target.value } : r) } })}
                   className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm"
@@ -497,7 +498,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 type="text"
                 value={content.nigerKpi?.title ?? ''}
                 onChange={(e) => patchContent({ nigerKpi: { ...(content.nigerKpi ?? { items: [] }), title: e.target.value } })}
-                placeholder="L'économie nigérienne, en un coup d'œil"
+                placeholder="L’économie nigérienne, en un coup d’œil"
                 className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
               />
             </Field>
@@ -518,14 +519,14 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             renderItem={(it, idx) => (
               <div className="space-y-2">
                 <input
-                  placeholder="Label (ex: Croissance PIB 2026)"
+                  placeholder="Label (ex.&nbsp;: Croissance PIB 2026)"
                   value={it.label}
                   onChange={(e) => patchContent({ nigerKpi: { ...(content.nigerKpi ?? { items: [] }), items: (content.nigerKpi?.items ?? []).map((x, i) => i === idx ? { ...x, label: e.target.value } : x) } })}
                   className="w-full rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm font-semibold"
                 />
                 <div className="grid grid-cols-2 gap-2">
                   <input
-                    placeholder="Valeur (ex: +6,2)"
+                    placeholder="Valeur (ex.&nbsp;: +6,2)"
                     value={it.value}
                     onChange={(e) => patchContent({ nigerKpi: { ...(content.nigerKpi ?? { items: [] }), items: (content.nigerKpi?.items ?? []).map((x, i) => i === idx ? { ...x, value: e.target.value } : x) } })}
                     className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm font-mono"
@@ -538,13 +539,13 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                   />
                 </div>
                 <input
-                  placeholder="Précision / delta (ex: projection FMI · article IV)"
+                  placeholder="Précision / delta (ex.&nbsp;: projection FMI · article IV)"
                   value={it.delta ?? ''}
                   onChange={(e) => patchContent({ nigerKpi: { ...(content.nigerKpi ?? { items: [] }), items: (content.nigerKpi?.items ?? []).map((x, i) => i === idx ? { ...x, delta: e.target.value } : x) } })}
                   className="w-full rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm"
                 />
                 <input
-                  placeholder="Source (ex: FMI, avril 2026)"
+                  placeholder="Source (ex.&nbsp;: FMI, avril 2026)"
                   value={it.source ?? ''}
                   onChange={(e) => patchContent({ nigerKpi: { ...(content.nigerKpi ?? { items: [] }), items: (content.nigerKpi?.items ?? []).map((x, i) => i === idx ? { ...x, source: e.target.value } : x) } })}
                   className="w-full rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm italic text-foreground/70"
@@ -556,7 +557,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
 
         {/* HEADLINES */}
         <FormSection title="Analyses (cartes principales)">
-          <p className="text-xs text-foreground/55">Idéalement 1 à 3 analyses, structurées en 3 angles : ce qui se passe, ce que ça veut dire, pourquoi ça compte.</p>
+          <p className="text-xs text-foreground/55">Idéalement 1 à 3 analyses, structurées en 3 angles&nbsp;: ce qui se passe, ce que ça veut dire, pourquoi ça compte.</p>
           <RepeatableSection
             label="Analyses"
             items={content.headlines}
@@ -565,11 +566,11 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             renderItem={(h, idx) => (
               <div className="space-y-3">
                 <div className="grid gap-2 sm:grid-cols-3">
-                  <input placeholder="Eyebrow (ex: Analyse · Industrie)" value={h.eyebrow ?? ''} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, eyebrow: e.target.value } : x) })} className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm" />
+                  <input placeholder="Eyebrow (ex.&nbsp;: Analyse · Industrie)" value={h.eyebrow ?? ''} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, eyebrow: e.target.value } : x) })} className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm" />
                   <input placeholder="Emoji (🪙 📈 🌾)" value={h.emoji ?? ''} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, emoji: e.target.value } : x) })} className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm" />
                   <input placeholder="Numéro section (III, IV)" value={h.sectionNumeral ?? ''} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, sectionNumeral: e.target.value } : x) })} className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm font-mono" />
                 </div>
-                <input placeholder="Titre de l'analyse" value={h.title} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, title: e.target.value } : x) })} className="w-full rounded-sm border border-foreground/15 bg-white px-3 py-2 text-base font-semibold" />
+                <input placeholder="Titre de l’analyse" value={h.title} onChange={(e) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, title: e.target.value } : x) })} className="w-full rounded-sm border border-foreground/15 bg-white px-3 py-2 text-base font-semibold" />
                 <Field label="Ce qui se passe" hint="Gras/italique/lien">
                   <MiniRichTextEditor value={h.whatHappening} onChange={(html) => patchContent({ headlines: content.headlines.map((x, i) => i === idx ? { ...x, whatHappening: html } : x) })} />
                 </Field>
@@ -621,7 +622,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             </Field>
           </div>
           <AssetUploader
-            label="Photo de l'auteur (optionnel, ronde dans la newsletter)"
+            label="Photo de l’auteur (optionnel, ronde dans la newsletter)"
             value={content.quote?.authorPhotoUrl}
             onChange={(url) => patchContent({ quote: { ...(content.quote ?? { text: '', author: '' }), authorPhotoUrl: url } })}
           />
@@ -692,7 +693,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         </FormSection>
 
         {/* IMAGE D'ILLUSTRATION (chart) */}
-        <FormSection title="Image / graphique d'illustration (optionnel)">
+        <FormSection title="Image / graphique d’illustration (optionnel)">
           <Field label="Titre du graphique">
             <input
               type="text"
@@ -714,7 +715,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
               className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
             />
           </Field>
-          <Field label="Source (ex: LBMA, données mensuelles)">
+          <Field label="Source (ex.&nbsp;: LBMA, données mensuelles)">
             <input
               type="text"
               value={content.chart?.source ?? ''}
@@ -777,7 +778,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                   />
                 </div>
                 <input
-                  placeholder="1 ligne d'accroche (ex: Mensualités, coût total, capacité d'endettement)"
+                  placeholder="1 ligne d’accroche (ex.&nbsp;: Mensualités, coût total, capacité d’endettement)"
                   value={it.description}
                   onChange={(e) => patchContent({ toolsPromo: { ...(content.toolsPromo ?? { items: [] }), items: (content.toolsPromo?.items ?? []).map((x, i) => i === idx ? { ...x, description: e.target.value } : x) } })}
                   className="w-full rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm"
@@ -785,7 +786,7 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 <ArticlePicker
                   value={it.url}
                   onChange={(url) => patchContent({ toolsPromo: { ...(content.toolsPromo ?? { items: [] }), items: (content.toolsPromo?.items ?? []).map((x, i) => i === idx ? { ...x, url: url ?? '' } : x) } })}
-                  placeholder="Adresse du simulateur (ex : nfireport.com/simulateurs/emprunt)"
+                  placeholder="Adresse du simulateur (ex.&nbsp;: nfireport.com/simulateurs/emprunt)"
                 />
               </div>
             )}
@@ -805,12 +806,12 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
       <footer className="border-t border-foreground/10 bg-white shadow-lg lg:sticky lg:bottom-0 lg:z-20">
         <div className={`mx-auto flex ${content.brief ? 'max-w-7xl' : 'max-w-5xl'} flex-wrap items-center gap-3 px-6 py-3`}>
           {issue.envoi_erreur ? (
-            <p role="alert" className="w-full text-sm font-semibold text-red-700">{souder(`Dernier envoi : ${issue.envoi_erreur}`, 32)}</p>
+            <p role="alert" className="w-full text-sm font-semibold text-red-700">{souder(`Dernier envoi\u00a0: ${issue.envoi_erreur}`, 32)}</p>
           ) : null}
           <input
             type="email"
             aria-label="Adresse qui reçoit le test"
-            placeholder="Adresse du test (vide : la vôtre)"
+            placeholder="Adresse du test (vide&nbsp;: la vôtre)"
             value={testEmail}
             onChange={(e) => setTestEmail(e.target.value)}
             className="w-full rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base sm:w-72"
@@ -848,10 +849,10 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
             type="button"
             onClick={envoyer}
             disabled={pending || issue.status === 'sent' || issue.status === 'cancelled'}
-            title="Envoie à tous les abonnés actifs, selon l'audience choisie."
+            title="Envoie à tous les abonnés actifs, selon l’audience choisie."
             className="inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
           >
-            <Send className="h-3.5 w-3.5" /> {issue.status === 'sent' ? 'Déjà envoyé' : issue.status === 'sending' ? "Reprendre l'envoi" : 'Envoyer maintenant'}
+            <Send className="h-3.5 w-3.5" /> {issue.status === 'sent' ? 'Déjà envoyé' : issue.status === 'sending' ? "Reprendre l’envoi" : 'Envoyer maintenant'}
           </button>
           {issue.status === 'draft' ? (
             <button type="button" onClick={deleteIssue} disabled={pending} className="inline-flex items-center gap-1 rounded-md border border-red-200 bg-white px-3 py-1.5 text-sm font-semibold text-red-700 hover:bg-red-50 disabled:opacity-50">
@@ -861,12 +862,14 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
         </div>
       </footer>
 
-      {/* PREVIEW MODAL */}
+      {/* PREVIEW MODAL. Le mail tient sans déborder à partir de 330 px (aperçu en direct) :
+          dans une fenêtre plus étroite, celle de l'iPhone SE, il est réduit au lieu d'être coupé.
+          Marges des bords de l'iPhone comprises, pour l'admin ouvert depuis l'écran d'accueil (24/12/2026). */}
       {previewOpen ? (
-        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4" onClick={() => setPreviewOpen(false)}>
-          <div className="relative h-[90vh] w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
+        <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/60 p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]" onClick={() => setPreviewOpen(false)}>
+          <div className="relative h-full max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-lg bg-white shadow-2xl" onClick={(e) => e.stopPropagation()}>
             <button type="button" onClick={() => setPreviewOpen(false)} className="absolute right-2 top-2 z-10 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold shadow-sm">Fermer</button>
-            <iframe src={`/api/admin/newsletter/${issue.id}/preview`} title="Aperçu newsletter" className="h-full w-full border-0" />
+            <ApercuParAdresse adresse={`/api/admin/newsletter/${issue.id}/preview`} titre="Aperçu du Relevé NFI" largeurMin={330} hauteur="100%" />
           </div>
         </div>
       ) : null}

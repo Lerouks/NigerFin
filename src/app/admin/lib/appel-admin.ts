@@ -1,5 +1,7 @@
 'use client';
 
+import { ponctuationFr } from '@/lib/typographie-fr';
+
 /**
  * Appel reseau des ecrans d'administration.
  *
@@ -54,27 +56,79 @@ function attendre(ms: number): Promise<void> {
   return new Promise((r) => setTimeout(r, ms));
 }
 
-/** Traduit ce que le serveur repond en une phrase comprehensible. */
-function messagePour(statut: number, corps: unknown): string {
+/**
+ * Mots d'un message anglais ou technique, jamais d'une phrase écrite pour
+ * l'admin. Jusqu'au 23/12/2026, toute phrase du serveur contenant une espace
+ * s'affichait telle quelle : « No file provided », « action required »,
+ * « User not found », ou le texte brut du stockage. Les mots sont comparés un
+ * à un, après découpage : « noté » ne passe pas pour « not ».
+ */
+const MOTS_REFUSES = new Set([
+  'the', 'is', 'was', 'were', 'not', 'no', 'of', 'to', 'for', 'with', 'and', 'by', 'from', 'be', 'has', 'have',
+  'this', 'that', 'only', 'must', 'should', 'could', 'cannot', "can't", "doesn't", "isn't", "don't", 'does',
+  'please', 'try', 'again', 'already', 'exists', 'exist', 'found', 'missing', 'required', 'invalid', 'provided',
+  'error', 'failed', 'failure', 'unknown', 'unexpected', 'unauthorized', 'forbidden', 'denied', 'expired',
+  'unavailable', 'timeout', 'gateway', 'too', 'many', 'request', 'requests', 'bad', 'internal', 'server',
+  'user', 'users', 'data', 'body', 'field', 'value', 'key', 'row', 'column', 'constraint', 'violates',
+  'duplicate', 'policy', 'payload', 'entity', 'token', 'fetch', 'network', 'storage', 'bucket', 'upload',
+  'object', 'syntax',
+  // Vocabulaire technique, même au milieu d'une phrase française.
+  'json', 'uuid', 'null', 'undefined', 'slug', 'subscription',
+]);
+
+/**
+ * Les phrases génériques des gardes communes, « Erreur serveur »
+ * (src/lib/api-error.ts), « Non authentifié », « Accès refusé » ou « Service
+ * indisponible » (src/lib/admin-auth.ts), « Paramètres invalides »
+ * (src/lib/validation.ts) : elles n'en disent pas plus que le statut, dont la
+ * phrase dit en plus quoi faire.
+ */
+const PHRASE_GENERIQUE = /^(?:erreur\b|non authentifié|non autorisé|accès refusé|service indisponible|paramètres invalides)/i;
+
+/**
+ * La phrase du serveur, prête à l'écran, ou null si elle n'est pas écrite en
+ * français pour l'admin. Refusées : une phrase qui commence par une
+ * minuscule (sauf la marque « iPay », qui s'écrit ainsi : « iPay ne répond
+ * pas… », route de vérification des paiements), un mot anglais ou technique,
+ * un nom de colonne (« user_id »), « Veuillez », et les phrases génériques. Une phrase gardée reçoit sa
+ * ponctuation française (insécables, apostrophe ’, « … ») et son point final.
+ */
+export function phraseDuServeur(texte: string): string | null {
+  const phrase = texte.trim();
+  if (!phrase || !/^(?:[\p{Lu}«\d]|iPay\b)/u.test(phrase)) return null;
+  if (PHRASE_GENERIQUE.test(phrase) || /veuillez/i.test(phrase) || /[\p{L}\d]_[\p{L}\d]/u.test(phrase)) return null;
+  const mots = phrase.toLowerCase().replace(/’/g, "'").split(/[^\p{L}\p{N}']+/u);
+  if (mots.some((mot) => MOTS_REFUSES.has(mot))) return null;
+  return ponctuationFr(/[.!?…][»”)]?$/.test(phrase) ? phrase : `${phrase}.`);
+}
+
+/**
+ * Traduit ce que le serveur répond en une phrase compréhensible. Une lecture
+ * n'a rien écrit : elle peut inviter à réessayer. Une écriture en échec a pu
+ * enregistrer une partie de ce qui était demandé : la phrase invite à vérifier.
+ */
+function messagePour(statut: number, corps: unknown, lecture: boolean): string {
   if (corps && typeof corps === 'object') {
     const champ = (corps as Record<string, unknown>).error ?? (corps as Record<string, unknown>).message;
-    if (typeof champ === 'string' && champ.trim() && !/^[a-z_]+$/i.test(champ)) {
-      // Le serveur a deja renvoye une phrase en francais : on la garde.
-      if (/[éèêàçùîôû ]/i.test(champ)) return champ;
-    }
+    const phrase = typeof champ === 'string' ? phraseDuServeur(champ) : null;
+    if (phrase) return phrase;
   }
   switch (statut) {
-    case 400: return "La demande a été refusée : une information est manquante ou mal remplie.";
-    case 401: return "Votre session a expiré. Reconnectez-vous, puis recommencez.";
-    case 403: return "Cette action demande des droits que votre compte n'a pas.";
-    case 404: return "L'élément demandé n'existe plus.";
-    case 409: return "Cet élément a été modifié entre-temps. Rechargez la page avant de réessayer.";
-    case 413: return "Le fichier est trop volumineux.";
-    case 429: return "Trop de demandes d'affilée. Patientez une minute.";
-    case 503: return "Le service est momentanément indisponible. Réessayez dans un instant.";
+    case 400: return 'La demande a été refusée\u00a0: une information est manquante ou mal remplie.';
+    case 401: return 'Votre session a expiré. Reconnectez-vous, puis recommencez.';
+    case 403: return 'Cette action demande des droits que votre compte n’a pas.';
+    case 404: return 'L’élément demandé n’existe plus.';
+    case 409: return 'Cet élément a été modifié entre-temps. Rechargez la page avant de réessayer.';
+    case 413: return 'Le fichier est trop volumineux.';
+    case 429: return 'Trop de demandes d’affilée. Patientez une minute.';
+    case 503: return 'Le service est momentanément indisponible. Réessayez dans un instant.';
     default:
-      if (statut >= 500) return "Le serveur a rencontré une erreur. Rien n'a été enregistré.";
-      return "La demande n'a pas abouti.";
+      if (statut >= 500) {
+        return lecture
+          ? 'Le serveur a rencontré une erreur. Réessayez dans un instant.'
+          : 'Le serveur a rencontré une erreur. Rechargez la page pour voir si l’opération a été faite avant de recommencer.';
+      }
+      return 'La demande n’a pas abouti.';
   }
 }
 
@@ -115,7 +169,7 @@ export async function appelAdmin<T = unknown>(
         horsLigne: true,
         statut: 0,
         rienEnvoye: true,
-        message: "Vous n'êtes pas connecté à Internet. Rien n'a été envoyé : réessayez une fois la connexion revenue.",
+        message: 'Vous n’êtes pas connecté à Internet. Rien n’a été envoyé\u00a0: réessayez une fois la connexion revenue.',
       };
     }
 
@@ -150,8 +204,8 @@ export async function appelAdmin<T = unknown>(
           horsLigne: false,
           statut: reponse.status,
           message: lecture
-            ? "La réponse du serveur est arrivée incomplète. Rechargez la page."
-            : "Le serveur a répondu, mais sa réponse est arrivée incomplète : rechargez la page pour voir si l'opération a bien été faite.",
+            ? 'La réponse du serveur est arrivée incomplète. Rechargez la page.'
+            : 'Le serveur a répondu, mais sa réponse est arrivée incomplète\u00a0: rechargez la page pour voir si l’opération a bien été faite.',
         };
       }
 
@@ -165,8 +219,8 @@ export async function appelAdmin<T = unknown>(
       // Une page HTML la ou du JSON etait attendu, c'est la signature d'une
       // route cassee. Le dire franchement plutot que « erreur inconnue ».
       const messageBrut = corps === null && reponse.status >= 500
-        ? "Cette fonction du site est hors service. Le serveur a renvoyé une page d'erreur au lieu des données."
-        : messagePour(reponse.status, corps);
+        ? 'Cette fonction du site est hors service. Le serveur a renvoyé une page d’erreur au lieu des données.'
+        : messagePour(reponse.status, corps, !options?.method || options.method === 'GET');
 
       return { ok: false, message: messageBrut, horsLigne: false, statut: reponse.status };
     } catch (err) {
@@ -174,8 +228,8 @@ export async function appelAdmin<T = unknown>(
       if (abandonAppelant?.aborted) return RESULTAT_ABANDONNE;
       const interrompu = err instanceof Error && err.name === 'AbortError';
       derniereErreur = interrompu
-        ? "Le serveur a mis trop de temps à répondre."
-        : "La connexion s'est interrompue.";
+        ? 'Le serveur a mis trop de temps à répondre.'
+        : 'La connexion s’est interrompue.';
       if (essai < maxi - 1) {
         await attendre(attenteDeLEssai(essai));
         continue;
@@ -203,7 +257,7 @@ export async function appelAdmin<T = unknown>(
     cause: derniereErreur,
     message: lecture
       ? `${derniereErreur} Réessayez.`
-      : `${derniereErreur} La demande est peut-être arrivée au serveur : rechargez la page pour vérifier avant de recommencer.`,
+      : `${derniereErreur} La demande est peut-être arrivée au serveur\u00a0: rechargez la page pour vérifier avant de recommencer.`,
   };
 }
 

@@ -41,7 +41,7 @@ const ADRESSE_OU_NUMERO = new RegExp(`(${ADRESSE}|${NUMERO})`, 'g');
  */
 const SANS_CESURE = /\b(Report|REPORT)\b/;
 
-const sansCesure = (morceau: string, rang: number | string) =>
+const marque = (morceau: string, rang: string) =>
   morceau.split(SANS_CESURE).map((bout, i) =>
     i % 2 === 1 ? (
       <span key={`${rang}-${i}`} className="[hyphens:none]">
@@ -51,6 +51,53 @@ const sansCesure = (morceau: string, rang: number | string) =>
       bout
     ),
   );
+
+/**
+ * Un mot composé à traits d'union qui porte un chiffre : une référence
+ * (« 2017-28 ») ou un identifiant (RCCM « NE-NIM-01-2026-B12-00204 »). Il ne
+ * se coupe jamais, par le style (`whitespace-nowrap`), et garde ses vrais
+ * traits d'union : avant le 23/12/2026, des traits d'union insécables (U+2011)
+ * remplaçaient ceux entre deux chiffres, et le numéro copié ne se retrouvait
+ * plus dans le registre du commerce. Un composé sans chiffre (« c'est-à-dire »)
+ * garde ses coupures.
+ */
+const COMPOSE = /([\p{L}\p{N}]+(?:-[\p{L}\p{N}]+)+)/u;
+
+const sansCesure = (morceau: string, rang: number | string) =>
+  morceau.split(COMPOSE).flatMap((bout, j) =>
+    j % 2 === 1 && /\d/.test(bout) ? (
+      <span key={`${rang}-r${j}`} className="whitespace-nowrap">
+        {bout}
+      </span>
+    ) : (
+      marque(bout, `${rang}-${j}`)
+    ),
+  );
+
+/**
+ * Groupes de mots qui ne se séparent pas d'une ligne à l'autre (relevé du
+ * 23/12/2026 sur téléphone : « NFI Group / SARL », « du 3 mai / 2017 »,
+ * « « Supprimer / mon compte » », « (Google / API Services… ») : la raison
+ * sociale, une date en toutes lettres, un nom de règle ou de page, et un
+ * libellé court entre guillemets (un bouton, un lien), jamais plus de quatre
+ * mots ni vingt-quatre signes, pour tenir sur un écran de 320 px. Soudés par
+ * des espaces insécables, que le régleur lit comme un seul bloc.
+ */
+const NOMS = ['NFI Group SARL', 'Google API Services', 'User Data Policy', 'Wikimedia Commons', 'Mon compte'];
+const NOMS_SOUDES = new RegExp(`\\b(?:${NOMS.map((nom) => nom.replace(/ /g, '[ \\u00a0]')).join('|')})\\b`, 'g');
+const MOIS = 'janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre';
+const DATE_EN_LETTRES = new RegExp(`\\b(?:1er|[1-3]?\\d)[ \\u00a0](?:${MOIS})[ \\u00a0]\\d{4}\\b`, 'g');
+const LIBELLE_ENTRE_GUILLEMETS = /«\u00a0([^«»\n]{1,24}?)\u00a0»/g;
+
+function souderGroupes(texte: string): string {
+  const insecables = (groupe: string) => groupe.replace(/ /g, '\u00a0');
+  return texte
+    .replace(NOMS_SOUDES, insecables)
+    .replace(DATE_EN_LETTRES, insecables)
+    .replace(LIBELLE_ENTRE_GUILLEMETS, (tout: string, libelle: string) =>
+      libelle.split(/[ \u00a0]+/).filter(Boolean).length <= 4 ? insecables(tout) : tout,
+    );
+}
 
 /**
  * Ligne « Libellé : valeur » d'une liste (identité de l'éditeur, Mentions
@@ -96,18 +143,21 @@ function miseEnForme(propre: string, cle: string) {
 /**
  * Texte d'une page légale, aligné à gauche sur téléphone et justifié à partir
  * de 640 px, sans césure : ponctuation et guillemets à la française, « n° »
- * collé à son numéro, numéros de texte (« 2017-28 ») insécables, « e-mail »
+ * collé à son numéro, références et identifiants (« 2017-28 », RCCM) d'un
+ * seul tenant avec leurs vrais traits d'union, « e-mail »
  * jamais coupé après « e- » (vu sur tablette le 06/12/2026), marque d'un
  * seul tenant (« NFI ⏎ Report » vu sur iPhone SE le 08/12/2026), adresses
  * web et courriels sans césure, lignes « Libellé : valeur » d'une liste
- * jamais coupées dedans.
+ * jamais coupées dedans, raison sociale, dates et libellés courts entre
+ * guillemets d'un seul tenant.
  */
 export function texteJustifie(texte: string) {
-  const propre = typographier(texte)
-    .replace(/\bn°[ \u00a0]*/g, 'n°\u00a0')
-    .replace(/(\d)-(?=\d)/g, '$1\u2011')
-    .replace(/\b([eE])-mail/g, '$1\u2011mail')
-    .replace(/\bNFI[ \u202f](Report|REPORT)\b/g, 'NFI\u00a0$1');
+  const propre = souderGroupes(
+    typographier(texte)
+      .replace(/\bn°[ \u00a0]*/g, 'n°\u00a0')
+      .replace(/\b([eE])-mail/g, '$1\u2011mail')
+      .replace(/\bNFI[ \u202f](Report|REPORT)\b/g, 'NFI\u00a0$1'),
+  );
   const lignes = propre.split('\n');
   const libelle = lignes.map((ligne) => LIGNE_LIBELLE.test(ligne));
   const enListe = libelle.map((oui, i) => oui && (libelle[i - 1] === true || libelle[i + 1] === true));

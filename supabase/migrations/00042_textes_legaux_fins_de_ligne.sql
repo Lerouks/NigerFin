@@ -8,7 +8,7 @@
 -- jour ne touche que l'ancien texte exact, et l'ensemble échoue si une seule ne trouve pas
 -- sa ligne.
 --
--- Appliquer seule, après 00041, avec l'accord de Raouf :
+-- Appliquer seule, après 00041, avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/migrations/00042_textes_legaux_fins_de_ligne.sql
 --
 -- Retour arrière : supabase/retours/00042_retour.sql

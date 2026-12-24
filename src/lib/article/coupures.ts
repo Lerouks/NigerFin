@@ -40,7 +40,7 @@ const OUTILS = new Set<string>([
 ]);
 /**
  * Texte centré : en plus des mots-outils, ni pronom ni auxiliaire en bout de
- * ligne (règle de Raouf pour le texte centré ; « vous pouvez vous /
+ * ligne (règle du propriétaire pour le texte centré ; « vous pouvez vous /
  * désinscrire », vu le 07/12/2026).
  */
 const OUTILS_CENTRE = new Set<string>(['vous', 'nous', 'votre', 'notre', 'chaque', 'contre', 'est', 'sont']);
@@ -105,8 +105,8 @@ export function coutLigne(
     else if (total >= 8 && nombre === 3) {
       cout += genre === 'titre' ? (part >= 0.6 ? 400 : part >= 0.4 ? 2500 : 6000) : 6000;
     }
-    // Texte centré : la dernière ligne se voit autant que les autres. Règle de
-    // Raouf : au moins la moitié de la plus longue (07/12/2026, page Newsletter).
+    // Texte centré : la dernière ligne se voit autant que les autres. Règle du
+    // propriétaire : au moins la moitié de la plus longue (07/12/2026, page Newsletter).
     if (centre && paragraphe) {
       cout += 800 * (1 - part) ** 2;
       if (part < 0.35) cout += 12000;
@@ -127,7 +127,7 @@ export function coutLigne(
  * `centre` : texte centré, réglé plus strictement (voir coutLigne) et
  * équilibré, comme le fait `text-wrap: balance` : le même nombre de lignes
  * qu'en pleine largeur, mais des lignes de longueurs voisines, la dernière
- * comprise (règle de Raouf : au moins la moitié de la plus longue).
+ * comprise (règle du propriétaire : au moins la moitié de la plus longue).
  */
 export function meilleuresCoupures(
   mots: MotMesure[],

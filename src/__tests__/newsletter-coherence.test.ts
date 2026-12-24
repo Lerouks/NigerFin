@@ -3,7 +3,7 @@ import { NextRequest } from 'next/server';
 
 /**
  * Une seule logique pour la newsletter, quel que soit l'endroit où on s'inscrit
- * (07/12/2026, « tout doit être cohérent », Raouf).
+ * (07/12/2026, « tout doit être cohérent », le propriétaire).
  *
  * - On s'inscrit avec sa seule adresse, sans compte.
  * - L'inscription appartient au compte qui porte la même adresse, s'il existe,

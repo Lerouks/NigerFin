@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { sessionVerifiee } from '@/lib/admin-auth';
 import { createServerSupabaseClient } from '@/lib/supabase';
 import { getCorpsPremium } from '@/lib/apprendre/donnees';
 import { isValidUUID } from '@/lib/validation';
+import { SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
  * Corps et questions d'une leçon Premium publiée, pour un abonné dont l'accès
@@ -17,7 +19,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
 
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503, headers: pasDeCache });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503, headers: pasDeCache });
   }
 
   const {
@@ -33,7 +35,7 @@ export async function GET(_request: Request, { params }: { params: Promise<{ id:
     .eq('id', user.id)
     .maybeSingle();
 
-  const admin = profil?.role === 'admin';
+  const admin = profil?.role === 'admin' && (await sessionVerifiee(supabase));
   const abonne =
     profil?.role === 'premium' &&
     profil.subscription_status === 'active' &&

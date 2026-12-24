@@ -1,6 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import {
   buildWatermarkSvgDataUrl,
+  CHAMPS_DE_SAISIE,
+  estDansUnChamp,
   isBlockedShortcut,
 } from '@/components/ProtectedArticleBody.helpers';
 
@@ -59,5 +61,40 @@ describe('isBlockedShortcut', () => {
   it('does not block keys without modifier', () => {
     expect(isBlockedShortcut({ ctrlKey: false, metaKey: false, key: 'c' })).toBe(false);
     expect(isBlockedShortcut({ ctrlKey: false, metaKey: false, key: 'a' })).toBe(false);
+  });
+});
+
+describe('estDansUnChamp', () => {
+  // Une cible factice : closest répond comme le navigateur pour le sélecteur des champs.
+  const cible = (dansUnChamp: boolean) => ({
+    closest: (selecteur: string) => (selecteur === CHAMPS_DE_SAISIE && dansUnChamp ? {} : null),
+  });
+
+  it('laisse les raccourcis au lecteur dans un champ (commentaire, recherche)', () => {
+    expect(estDansUnChamp(cible(true))).toBe(true);
+  });
+
+  it('protège toujours le texte de l’article', () => {
+    expect(estDansUnChamp(cible(false))).toBe(false);
+  });
+
+  it('ignore une cible sans élément (window, document)', () => {
+    expect(estDansUnChamp(null)).toBe(false);
+    expect(estDansUnChamp({})).toBe(false);
+  });
+
+  it('dans un champ, laisse Cmd/Ctrl + A, C, X mais bloque toujours l’impression et l’enregistrement', () => {
+    for (const key of ['a', 'c', 'x', 'C']) {
+      expect(isBlockedShortcut({ ctrlKey: false, metaKey: true, key }, true)).toBe(false);
+    }
+    expect(isBlockedShortcut({ ctrlKey: true, metaKey: false, key: 'p' }, true)).toBe(true);
+    expect(isBlockedShortcut({ ctrlKey: false, metaKey: true, key: 's' }, true)).toBe(true);
+    expect(isBlockedShortcut({ ctrlKey: false, metaKey: true, key: 'c' }, false)).toBe(true);
+  });
+
+  it('couvre les champs de texte, les listes et les zones éditables', () => {
+    expect(CHAMPS_DE_SAISIE).toContain('input');
+    expect(CHAMPS_DE_SAISIE).toContain('textarea');
+    expect(CHAMPS_DE_SAISIE).toContain('[contenteditable]:not([contenteditable="false"])');
   });
 });

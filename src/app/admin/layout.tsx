@@ -1,7 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { redirect } from 'next/navigation';
-import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
-import { PAGE_VERIFICATION, sessionVerifiee } from '@/lib/admin-auth';
+import { exigerAdminPage } from '@/lib/admin-auth';
 import { AdminShell } from './AdminShell';
 
 // Section sensible : calculée à chaque visite, jamais gardée en cache, avec la
@@ -13,7 +11,7 @@ export const dynamic = 'force-dynamic';
 // + Android avec icone, splash screen et fenetre standalone.
 export const metadata: Metadata = {
   title: { default: 'NFI Cockpit', template: '%s · NFI Cockpit' },
-  description: 'Tableau de bord administrateur NFI Report : pilote ton media en temps reel.',
+  description: 'Tableau de bord administrateur de NFI REPORT, pour piloter le média depuis le téléphone.',
   manifest: '/manifest.webmanifest',
   applicationName: 'NFI Cockpit',
   appleWebApp: {
@@ -39,29 +37,6 @@ export const viewport: Viewport = {
 };
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
-  const supabase = await createServerSupabaseClient();
-  if (!supabase) redirect('/');
-
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) redirect('/connexion');
-
-  const service = createServiceClient();
-  if (!service) redirect('/');
-
-  const { data: profile } = await service
-    .from('user_profiles')
-    .select('role')
-    .eq('id', user.id)
-    .single();
-
-  if (profile?.role !== 'admin') {
-    redirect('/');
-  }
-
-  // Le code à six chiffres, après le mot de passe (11/12/2026).
-  if (!(await sessionVerifiee(supabase))) {
-    redirect(PAGE_VERIFICATION);
-  }
-
+  await exigerAdminPage();
   return <AdminShell>{children}</AdminShell>;
 }

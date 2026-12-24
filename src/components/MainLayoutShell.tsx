@@ -19,11 +19,11 @@ export function MainLayoutShell({ children, initialFlashBanner }: MainLayoutShel
   const pathname = usePathname() ?? '/';
   // Les effets d'un parent passent après ceux de ses enfants : ici, toute la page est hydratée.
   useEffect(noterSiteHydrate, []);
-  // Le Cockpit admin et la route preview de design-review ont leur propre chrome
-  // (sidebar desktop + bottom nav mobile via AdminShell). On retire le Header,
-  // Footer et BreakingNews du site public pour donner une vraie experience admin.
-  const isAdminSurface =
-    pathname.startsWith('/admin') || pathname.startsWith('/dev-cockpit-preview');
+  // Le Cockpit admin a son propre habillage (barre latérale sur ordinateur,
+  // barre du bas sur téléphone, via AdminShell). On retire le Header, le
+  // Footer et BreakingNews du site public. La page d'essai /dev-cockpit-preview
+  // n'existe plus (23/12/2026).
+  const isAdminSurface = pathname.startsWith('/admin');
 
   if (isAdminSurface) {
     return <>{children}</>;

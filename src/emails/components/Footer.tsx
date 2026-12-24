@@ -47,7 +47,7 @@ export function Footer({
   unsubscribeUrl,
   contactEmail = 'contact@nfireport.com',
   socials,
-  signatureLine = 'Cette édition a été composée par la rédaction NFI Report depuis Niamey.',
+  signatureLine = 'Cette édition a été composée par la rédaction NFI REPORT depuis Niamey.',
   nextIssueLabel,
 }: FooterProps) {
   const hasSocials = socials && (socials.instagram || socials.facebook || socials.linkedin || socials.tiktok);
@@ -99,7 +99,7 @@ export function Footer({
                 textTransform: 'uppercase',
               }}
             >
-              NFI Report
+              NFI REPORT
             </Text>
           </td>
         </tr>
@@ -259,7 +259,7 @@ export function Footer({
                 lineHeight: lineHeights.normal,
               }}
             >
-              © {new Date().getFullYear()} NFI Report · Niamey, Niger · Tous droits réservés
+              © {new Date().getFullYear()} NFI REPORT · Niamey, Niger · Tous droits réservés
             </Text>
           </td>
         </tr>

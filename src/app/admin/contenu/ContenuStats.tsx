@@ -12,7 +12,7 @@ interface OverviewLite {
 /** Le hook rend une erreur deja redigee en francais. On la reprend telle quelle. */
 function messageDeLErreur(erreur: unknown): string {
   if (erreur instanceof Error && erreur.message.trim()) return erreur.message;
-  return "Les chiffres n'ont pas pu être chargés.";
+  return "Les chiffres n’ont pas pu être chargés.";
 }
 
 /** Le hook nomme « HorsLigne » l'erreur d'une connexion coupée. */
@@ -51,7 +51,9 @@ export function ContenuStats() {
         />
       )}
 
-      <section className="grid grid-cols-3 gap-3 mb-8">
+      {/* Sur téléphone, deux cartes puis la troisième en pleine largeur : de front, l'étiquette
+          « AUJOURD'HUI » (81 px) sortait de sa carte sur iPhone SE (24/12/2026). */}
+      <section className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-8">
         <StatCard
           label="Articles publiés"
           value={data?.totalArticles}
@@ -64,9 +66,10 @@ export function ContenuStats() {
           accent
         />
         <StatCard
-          label="Aujourd'hui"
+          label="Aujourd’hui"
           value={data?.articlesPublishedToday}
           isLoading={isLoading}
+          className="col-span-2 sm:col-span-1"
         />
       </section>
     </>
@@ -100,7 +103,7 @@ function ErreurStats({
         />
         <div className="min-w-0">
           <p className="font-bold text-[15px] leading-tight">
-            {horsLigne ? 'Connexion perdue' : "Les chiffres n'ont pas pu être chargés"}
+            {horsLigne ? 'Connexion perdue' : "Les chiffres n’ont pas pu être chargés"}
           </p>
           <p className="text-[13px] text-foreground/60 leading-relaxed mt-1">{message}</p>
           <button
@@ -145,7 +148,7 @@ function BandeauChiffresAnciens({
         aria-hidden="true"
       />
       <p className="text-[13px] text-foreground/70 leading-relaxed min-w-0 flex-1">
-        Chiffres du dernier chargement réussi, la mise à jour vient d&apos;échouer. {message}
+        Chiffres du dernier chargement réussi, la mise à jour vient d’échouer. {message}
       </p>
       <button
         type="button"
@@ -164,16 +167,19 @@ function StatCard({
   value,
   isLoading,
   accent = false,
+  className = '',
 }: {
   label: string;
   value?: number;
   isLoading: boolean;
   accent?: boolean;
+  className?: string;
 }) {
   return (
     <div
       className={[
         'rounded-2xl p-4',
+        className,
         accent
           ? 'bg-linear-to-br from-[#8a8e95]/8 to-[#ff8c42]/4 border border-[#8a8e95]/15'
           : 'bg-black/2.5',

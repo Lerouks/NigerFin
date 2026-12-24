@@ -1,5 +1,5 @@
 -- 00038 : rappels de fin d'accès et jours offerts après une panne (offre NFI+,
--- décisions de Raouf du 07/12/2026).
+-- décisions du propriétaire du 07/12/2026).
 --
 -- 1. rappels_fin_acces garde chaque rappel envoyé : 7 jours avant la fin (accès
 --    de 3 mois et d'un an), 3 jours avant, le jour de la fin et 3 jours après.

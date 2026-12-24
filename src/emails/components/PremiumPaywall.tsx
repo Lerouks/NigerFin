@@ -13,7 +13,7 @@ const police = { fontFamily: fonts.sans } as const;
 
 /**
  * La fin de la newsletter d'un abonné gratuit : le mur NFI+ des articles et
- * des leçons du site (accord de Raouf du 10/12/2026), dans une version que
+ * des leçons du site (accord du propriétaire du 10/12/2026), dans une version que
  * lisent les messageries. La signature en deux tons, le message, le bouton,
  * le prix d'entrée, puis ce qu'ouvre NFI+, avec les mêmes mots que sur le
  * site. Sans l'image du téléphone, que plusieurs messageries n'affichent pas.

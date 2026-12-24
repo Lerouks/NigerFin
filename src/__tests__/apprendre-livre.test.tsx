@@ -2,7 +2,7 @@ import { describe, it, expect, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * APPRENDRE, page d'un cours (choix de Raouf, 26/11/2026) : les leçons
+ * APPRENDRE, page d'un cours (choix du propriétaire, 26/11/2026) : les leçons
  * s'ouvrent dans la page (maquette « Grand format »), chacune tient en une
  * minute (« une phrase d'entrée, trois idées, une phrase de fin, puis la
  * question »), « À venir », et les thèmes regroupés de 10 à 5.
@@ -32,7 +32,7 @@ const COURTE = [
   'Comprendre ces idées aide à tenir un budget.',
 ].join('\n');
 
-describe('« À venir », la formule choisie par Raouf', () => {
+describe('« À venir », la formule choisie par le propriétaire', () => {
   it('« À venir : X, et 9 autres leçons. », d’un seul tenant à partir de « et »', () => {
     expect(suiteAVenir(10)).toBe(', et\u00a09\u00a0autres\u00a0leçons.');
     expect(suiteAVenir(2)).toBe(', et\u00a01\u00a0autre\u00a0leçon.');
@@ -131,7 +131,8 @@ describe('les leçons s’ouvrent dans la page du cours', () => {
   });
 
   it('la leçon réservée porte son cadenas, dit aux lecteurs d’écran ; la phrase d’entrée sert d’aperçu au survol', () => {
-    expect(sansBalises(html)).toContain(', réservée aux membres NFI+');
+    // « leçon » écrit : l'accord ne se fait plus avec un mot absent (« …simplement, réservée »).
+    expect(sansBalises(html)).toContain('(leçon réservée aux membres NFI+)');
     expect(sansBalises(html)).toContain('Le taux d’intérêt est le prix de l’argent.');
   });
 

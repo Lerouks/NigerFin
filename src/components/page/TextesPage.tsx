@@ -1,11 +1,10 @@
 import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { premierDuMois, typographieFr } from '@/lib/typographie-fr';
+import { typographieFr } from '@/lib/typographie-fr';
 import { regleTexte, regleTexteCentre } from './texte-regle';
 
 interface SectionTexte {
   heading: string;
   text: string;
-  updated_at?: string;
 }
 
 const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
@@ -13,13 +12,14 @@ const P = 'mt-3 text-[15px] md:text-[16px] leading-relaxed text-gray-700';
 
 /**
  * Textes d'une page de la société (Publicité) dans la colonne de lecture de la
- * maquette A choisie par Raouf le 02/12/2026 : alignés à gauche, au régleur des
- * lignes, sans carte. Les textes de la base gardent leurs paragraphes. Au
- * centre (`centre`), avec les règles du texte centré (07/12/2026).
+ * maquette A choisie par le propriétaire le 02/12/2026 : alignés à gauche, au
+ * régleur des lignes, sans carte. Les textes de la base gardent leurs
+ * paragraphes. Au centre (`centre`), avec les règles du texte centré
+ * (07/12/2026). Aucune date « Dernière mise à jour » : ce n'est pas un texte
+ * légal, et la date ferait paraître la page abandonnée au fil des mois
+ * (retirée le 23/12/2026).
  */
 export function TextesPage({ intro, sections, centre = false }: { intro?: readonly string[]; sections: readonly SectionTexte[]; centre?: boolean }) {
-  const dates = sections.map((s) => (s.updated_at ? new Date(s.updated_at).getTime() : Number.NaN)).filter((t) => !Number.isNaN(t));
-  const miseAJour = dates.length > 0 ? new Date(Math.max(...dates)) : null;
   const reglerTexte = centre ? regleTexteCentre : regleTexte;
   return (
     <div className="border-t border-black/8">
@@ -42,11 +42,6 @@ export function TextesPage({ intro, sections, centre = false }: { intro?: readon
               </ReglageLignes>
             </section>
           ))}
-          {miseAJour ? (
-            <p className="text-[13px] text-gray-500">
-              {typographieFr(`Dernière mise à jour : ${premierDuMois(miseAJour.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}`)}
-            </p>
-          ) : null}
         </div>
       </div>
     </div>

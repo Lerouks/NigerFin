@@ -27,7 +27,9 @@ vi.mock('next/og', () => ({
 }));
 vi.mock('@/lib/supabase', () => ({
   createServiceClient: () => {
-    const requete = { select: () => requete, eq: () => requete, single };
+    // L'image de partage lit par maybeSingle depuis le 23/12/2026 (une fiche
+    // absente rend null, une panne lève) : les deux lectures répondent pareil ici.
+    const requete = { select: () => requete, eq: () => requete, single, maybeSingle: single };
     return { from: () => requete };
   },
 }));

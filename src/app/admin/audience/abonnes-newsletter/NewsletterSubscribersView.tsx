@@ -17,6 +17,7 @@ import {
 import { useAdminApi } from '../../hooks/useAdminApi';
 import { envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { premierDuMois } from '@/lib/typographie-fr';
 import { useToast } from '@/components/Toast';
 import type {
   SubscriberRow,
@@ -35,8 +36,9 @@ interface SubscribersApiResponse {
 const STATUS_LABELS: Record<SubscriberStatus, string> = {
   active: 'Actifs',
   unsubscribed: 'Désabonnés',
-  bounced: 'Bounce',
-  complained: 'Spam',
+  // Adresse refusée par le serveur de mail, ou mail signalé comme indésirable.
+  bounced: 'Rejetés',
+  complained: 'Signalés en spam',
 };
 
 const STATUS_BADGE: Record<SubscriberStatus, string> = {
@@ -46,19 +48,32 @@ const STATUS_BADGE: Record<SubscriberStatus, string> = {
   complained: 'bg-red-50 text-red-700 border-red-200',
 };
 
+/**
+ * D'où vient un abonné, en français. « prelaunch » est la liste de lancement,
+ * la source principale avant l'ouverture : avant le 23/12/2026, elle
+ * s'affichait telle quelle, comme « legacy », « Popup » ou « Magic link ».
+ */
 const SOURCE_LABELS: Record<string, string> = {
-  form: 'Formulaire (legacy)',
-  form_home: 'Bloc home',
-  popup: 'Popup (legacy)',
-  popup_scroll: 'Popup scroll',
+  prelaunch: 'Liste de lancement',
+  form: 'Ancien formulaire',
+  form_home: 'Bloc de l’accueil',
+  footer: 'Pied de page',
+  popup: 'Ancienne fenêtre d’inscription',
+  popup_scroll: 'Fenêtre d’inscription',
   signup: 'Inscription',
   premium_upgrade: 'Passage à NFI+',
   compte: 'Mon compte',
-  backfill_user_profiles: 'Migration profil',
-  admin: 'Manuel admin',
-  magic_link: 'Magic link',
-  inconnu: 'Inconnu',
+  backfill_user_profiles: 'Comptes déjà inscrits',
+  admin: 'Ajout manuel',
+  magic_link: 'Lien de connexion',
+  inconnu: 'Inconnue',
 };
+
+/** La source d'un abonné : son libellé, son code s'il est inconnu, « Non renseignée » s'il manque. */
+export function libelleSource(source: string | null | undefined): string {
+  if (!source) return 'Non renseignée';
+  return SOURCE_LABELS[source] ?? source;
+}
 
 const PAGE_SIZE = 50;
 const SEARCH_DEBOUNCE_MS = 300;
@@ -69,7 +84,7 @@ const SEARCH_DEBOUNCE_MS = 300;
  */
 function messageDeLErreur(erreur: unknown): string {
   if (erreur instanceof Error && erreur.message.trim()) return erreur.message;
-  return "La liste des abonnés n'a pas pu être chargée. Réessayez dans un instant.";
+  return "La liste des abonnés n’a pas pu être chargée. Réessayez dans un instant.";
 }
 
 function estHorsLigne(erreur: unknown): boolean {
@@ -129,7 +144,7 @@ export function NewsletterSubscribersView() {
     if (unsubscribingId) return;
     if (
       !confirm(
-        `Désabonner ${row.email} de la newsletter ? Cette action est réversible (la personne peut se réinscrire).`,
+        `Désabonner ${row.email} du Relevé NFI\u202f? La personne pourra se réinscrire.`,
       )
     )
       return;
@@ -152,7 +167,7 @@ export function NewsletterSubscribersView() {
         const incertain = resultat.statut === 0 && !resultat.rienEnvoye;
         show(
           incertain
-            ? `${resultat.cause ?? resultat.message} Le désabonnement a peut-être été enregistré : la liste vient d'être relue.`
+            ? `${resultat.cause ?? resultat.message} Le désabonnement a peut-être été enregistré\u00a0: la liste vient d’être relue.`
             : resultat.message,
           'error',
         );
@@ -230,7 +245,7 @@ export function NewsletterSubscribersView() {
             erreur={erreurListe}
             horsLigne={horsLigne}
             vide={rows.length === 0}
-            texteChargement="Chargement des abonnés..."
+            texteChargement="Chargement des abonnés…"
             texteVide="Aucun abonné ne correspond à ces filtres."
             onReessayer={reessayer}
           />
@@ -271,11 +286,11 @@ function Header() {
         <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-bold">
           Audience
         </p>
-        <h1 className="font-extrabold text-[28px] sm:text-[32px] leading-tight tracking-tight mt-1">
-          Abonnés newsletter
+        <h1 className="font-extrabold text-[28px] sm:text-[32px] leading-tight tracking-tight mt-1 text-balance">
+          Abonnés au Relevé{'\u00a0'}NFI
         </h1>
         <p className="text-[14px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
-          Liste complète des abonnés, sources d&apos;acquisition, désabonnements et export CSV.
+          Liste complète des abonnés, sources d’acquisition, désabonnements et export CSV.
         </p>
       </div>
     </header>
@@ -331,7 +346,7 @@ function StatsSection({
           color="text-foreground/80"
         />
         <StatCard
-          label="Taux churn"
+          label="Désabonnement du mois"
           value={churnRate}
           suffix="%"
           color="text-foreground/80"
@@ -342,7 +357,7 @@ function StatsSection({
       {stats.bySource.length > 0 && (
         <div className="bg-white border border-black/6 rounded-2xl p-4">
           <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mb-3">
-            Sources d&apos;acquisition (abonnés actifs)
+            Sources d’acquisition (abonnés actifs)
           </p>
           <div className="space-y-2">
             {stats.bySource.map(({ source, count }) => {
@@ -351,12 +366,12 @@ function StatsSection({
                 <div key={source} className="space-y-1">
                   <div className="flex items-center justify-between text-[13px]">
                     <span className="text-foreground/75">
-                      {SOURCE_LABELS[source] ?? source}
+                      {libelleSource(source)}
                     </span>
                     <span className="tabular-nums font-semibold">
-                      {count}{' '}
+                      {count.toLocaleString('fr-FR')}{' '}
                       <span className="text-foreground/40 font-normal">
-                        ({pct.toFixed(0)}%)
+                        {`(${Math.round(pct).toLocaleString('fr-FR')}\u00a0%)`}
                       </span>
                     </span>
                   </div>
@@ -391,7 +406,7 @@ function StatCard({
 }) {
   return (
     <div className="bg-black/2.5 rounded-2xl p-4">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+      <p className="text-[10px] tracking-wide sm:tracking-widest uppercase text-foreground/45 font-semibold">
         {label}
       </p>
       <p className={`font-extrabold text-[28px] leading-tight mt-2 tabular-nums ${color}`}>
@@ -441,7 +456,7 @@ function Filters({
       <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center">
         <div className="relative flex-1">
           <label htmlFor="newsletter-search" className="sr-only">
-            Rechercher un abonné par email
+            Rechercher un abonné par e-mail
           </label>
           <Search
             className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-foreground/35"
@@ -452,8 +467,8 @@ function Filters({
             type="search"
             value={q}
             onChange={(e) => onSearchChange(e.target.value)}
-            placeholder="Rechercher par email..."
-            aria-label="Rechercher un abonné par email"
+            placeholder="Rechercher par e-mail…"
+            aria-label="Rechercher un abonné par e-mail"
             className="w-full pl-9 pr-3 py-2.5 rounded-xl bg-white border border-black/8 focus:border-[#8a8e95]/40 focus:outline-hidden focus-visible:ring-2 focus-visible:ring-[#8a8e95]/30 text-[14px] placeholder:text-foreground/30"
           />
         </div>
@@ -468,7 +483,7 @@ function Filters({
 
       <div className="flex flex-wrap gap-2 items-center">
         <span className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mr-1">
-          Status
+          Statut
         </span>
         {statusOptions.map((s) => (
           <FilterChip
@@ -495,7 +510,7 @@ function Filters({
               active={source === s}
               onClick={() => onSourceChange(s)}
             >
-              {SOURCE_LABELS[s] ?? s}
+              {libelleSource(s)}
             </FilterChip>
           ))}
         </div>
@@ -544,8 +559,8 @@ function SubscribersTable({
         <table className="w-full text-[13px]">
           <thead className="bg-black/2">
             <tr className="text-left text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
-              <th className="px-4 py-3">Email</th>
-              <th className="px-4 py-3">Status</th>
+              <th className="px-4 py-3">E-mail</th>
+              <th className="px-4 py-3">Statut</th>
               <th className="px-4 py-3">Source</th>
               <th className="px-4 py-3">Inscrit</th>
               <th className="px-4 py-3">Compte</th>
@@ -560,7 +575,7 @@ function SubscribersTable({
                   <StatusBadge status={row.status} />
                 </td>
                 <td className="px-4 py-3 text-foreground/75">
-                  {SOURCE_LABELS[row.source ?? 'inconnu'] ?? row.source ?? '—'}
+                  {libelleSource(row.source)}
                 </td>
                 <td className="px-4 py-3 text-foreground/65 tabular-nums">
                   {formatDate(row.opt_in_at)}
@@ -606,16 +621,16 @@ function SubscribersTable({
             className="bg-white border border-black/6 rounded-2xl p-4"
           >
             <div className="flex items-start justify-between gap-3 mb-2">
-              <p className="font-semibold text-[14px] break-all">{row.email}</p>
+              <p className="font-semibold text-[14px] break-words min-w-0">{adresseACouper(row.email)}</p>
               <StatusBadge status={row.status} />
             </div>
             <div className="grid grid-cols-2 gap-2 text-[12px] text-foreground/65">
               <p>
-                <span className="text-foreground/40">Source :</span>{' '}
-                {SOURCE_LABELS[row.source ?? 'inconnu'] ?? row.source ?? '—'}
+                <span className="text-foreground/40">Source&nbsp;:</span>{' '}
+                {libelleSource(row.source)}
               </p>
               <p>
-                <span className="text-foreground/40">Inscrit :</span>{' '}
+                <span className="text-foreground/40">Inscrit&nbsp;:</span>{' '}
                 {formatDate(row.opt_in_at)}
               </p>
             </div>
@@ -712,11 +727,34 @@ function Pagination({
   );
 }
 
+/**
+ * Une adresse trop longue pour la carte se coupe d'abord avant l'arobase
+ * (« prenom.nom1234 », puis « @exemple.com »), ailleurs seulement si une moitié
+ * ne tient toujours pas.
+ */
+function adresseACouper(email: string) {
+  const arobase = email.indexOf('@');
+  if (arobase <= 0) return email;
+  return (
+    <>
+      {email.slice(0, arobase)}
+      <wbr />
+      {email.slice(arobase)}
+    </>
+  );
+}
+
+/** « 23 déc. 2026 », « 1er déc. 2026 », à l'heure de Niamey comme les autres dates de l'admin, d'un seul tenant. */
 function formatDate(iso: string | null): string {
-  if (!iso) return '—';
-  return new Date(iso).toLocaleDateString('fr-FR', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-  });
+  if (!iso) return 'Non renseignée';
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return 'Non renseignée';
+  return premierDuMois(
+    date.toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+      timeZone: 'Africa/Niamey',
+    }),
+  ).replace(/ /g, '\u00a0');
 }

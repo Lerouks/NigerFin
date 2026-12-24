@@ -161,7 +161,8 @@ describe('POST /api/comments', () => {
     const json = await res.json();
 
     expect(res.status).toBe(400);
-    expect(json.error).toContain('UUID');
+    // Une phrase pour le lecteur : la section des commentaires affiche ce refus tel quel.
+    expect(json.error).toBe('Cet article est introuvable.');
   });
 
   it('rejects malformed JSON', async () => {

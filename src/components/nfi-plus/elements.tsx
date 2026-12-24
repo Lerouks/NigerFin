@@ -1,5 +1,5 @@
 /**
- * Les pièces des pages NFI+ (choisies par Raouf le 07/12/2026 : page V3 « tout en
+ * Les pièces des pages NFI+ (choisies par le propriétaire le 07/12/2026 : page V3 « tout en
  * noir », mur M2, paiement P2). Rendues par le serveur : aucune ne dépend du lecteur connecté.
  */
 import Image from 'next/image';
@@ -12,16 +12,44 @@ import { QUESTIONS } from './offre';
 export const groupes = (s: string) =>
   s.replace(/(?:Mobile|Airtel|Moov) Money|Zamani Cash|NFI REPORT/g, (g) => g.replace(' ', ' '));
 
+/** Un courriel dans un texte : « contact@nfireport.com », point final exclu. */
+const COURRIEL = /([\w.+-]+@[\w-]+(?:\.[\w-]+)+)/;
+
+/**
+ * Un texte soudé dont chaque courriel devient un lien mailto:, d'un seul
+ * tenant, souligné dans la couleur du texte (fond noir des pages NFI+ comme
+ * fond blanc du mur). Avant le 23/12/2026, l'adresse de la FAQ « Et si j'ai
+ * payé sans recevoir mon accès ? » n'était pas cliquable.
+ */
+function SoudureEtCourriels({ texte }: { texte: string }) {
+  const morceaux = texte.split(COURRIEL);
+  if (morceaux.length === 1) return <Soudure texte={texte} />;
+  return (
+    <>
+      {morceaux.map((m, i) =>
+        i % 2 === 1 ? (
+          <a key={i} href={`mailto:${m}`} className="whitespace-nowrap underline underline-offset-4">
+            {m}
+          </a>
+        ) : m ? (
+          <Soudure key={i} texte={m} />
+        ) : null,
+      )}
+    </>
+  );
+}
+
 /**
  * Un texte affiché : chaque phrase sur sa propre ligne logique (une phrase ne
- * commence jamais en bout de ligne), fins de ligne soudées par `souder`.
+ * commence jamais en bout de ligne), fins de ligne soudées par `souder`, et
+ * courriels cliquables.
  */
 export function Phrases({ texte }: { texte: string }) {
   return (
     <>
       {enPhrases(groupes(texte)).map((p) => (
         <span key={p} className="block [text-wrap:balance]">
-          <Soudure texte={souder(p, 32)} />
+          <SoudureEtCourriels texte={souder(p, 32)} />
         </span>
       ))}
     </>
@@ -45,6 +73,14 @@ export function Coche({ className = '' }: { className?: string }) {
     </svg>
   );
 }
+
+/**
+ * L'écran du téléphone des pages NFI+ et du mur : un article réservé, capturé sur
+ * le site actuel à la largeur d'un iPhone 17 (en-tête et logo d'aujourd'hui, rien
+ * de caché sous la barre de Safari ; refait le 23/12/2026). La zone d'heure, en
+ * haut, reste vide sous l'îlot que dessine le téléphone.
+ */
+export const ECRAN_DU_TELEPHONE = '/premium/article-nfi-plus-ecran.webp';
 
 /** Le téléphone des pages NFI+, à deux tailles. */
 export function Iphone({ src, alt, petit = false, priority = false }: { src: string; alt: string; petit?: boolean; priority?: boolean }) {
@@ -118,7 +154,7 @@ export function MoyensDePaiement({
 
 /** Les questions en accordéon natif (details), sur le fond noir des pages V3 : s'ouvrent sans JavaScript. */
 export function Questions() {
-  // Centrées comme le reste des pages NFI+ (Raouf, 07/12/2026 : « arrête de tout
+  // Centrées comme le reste des pages NFI+ (le propriétaire, 07/12/2026 : « arrête de tout
   // centrer à gauche ») : la question au milieu, son « + » collé au dernier mot
   // (sur deux lignes, il reste au bout de la seconde), la réponse dessous.
   return (

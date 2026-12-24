@@ -2,28 +2,19 @@ import type { Metadata } from 'next';
 import { CategoryHero } from '@/components/CategoryHero';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getAllArticles, getArticleViewRanking } from '@/lib/articles';
-import { IMAGE_DE_PARTAGE } from '@/lib/config';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: 'Tous les articles : actualités et analyses',
-  description:
-    'Retrouvez l’ensemble des articles de NFI Report : économie, finance, marchés, Niger, éducation et entreprises. Analyses, actualités et décryptages.',
-  alternates: {
-    canonical: '/articles',
-  },
-  openGraph: {
-    title: 'Tous les articles : actualités et analyses',
-    description:
-      'L’ensemble des analyses et actualités économiques et financières du Niger et de l’Afrique de l’Ouest.',
-    type: 'website',
-    locale: 'fr_FR',
-    siteName: 'NFI REPORT',
-    url: '/articles',
-    images: [IMAGE_DE_PARTAGE],
-  },
-};
+export const metadata: Metadata = metadonneesDePage({
+  titre: 'Tous les articles : actualités et analyses',
+  // Les rubriques du menu, sous leurs noms d'aujourd'hui (Bourse et Apprendre
+  // ont remplacé « marchés » et « éducation »), dans une phrase complète.
+  description: 'Tous les articles de NFI REPORT, rubrique par rubrique : Économie, Finance, Bourse et Niger.',
+  chemin: '/articles',
+  descriptionPartage:
+    'L’ensemble des analyses et actualités économiques et financières du Niger et de l’Afrique de l’Ouest.',
+});
 
 export default async function ArticlesPage() {
   const [{ articles, total }, viewRanking] = await Promise.all([

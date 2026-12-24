@@ -6,7 +6,25 @@ export function buildWatermarkSvgDataUrl(label: string): string {
   return `data:image/svg+xml;utf8,${encodeURIComponent(svg)}`;
 }
 
-export function isBlockedShortcut(e: { ctrlKey: boolean; metaKey: boolean; key: string }): boolean {
+/**
+ * Un raccourci d'édition tapé dans un champ (commentaire, recherche)
+ * appartient au lecteur : il garde Cmd/Ctrl + A, C, X sur son propre texte.
+ * Avant le 23/12/2026, ils étaient bloqués dans toute la page d'un article
+ * NFI+. L'impression et l'enregistrement de la page restent bloqués partout.
+ */
+export const CHAMPS_DE_SAISIE = 'input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+const TOUCHES_D_EDITION = new Set(['a', 'c', 'x']);
+
+export function estDansUnChamp(cible: { closest?: (selecteur: string) => unknown } | null): boolean {
+  return typeof cible?.closest === 'function' && cible.closest(CHAMPS_DE_SAISIE) != null;
+}
+
+export function isBlockedShortcut(
+  e: { ctrlKey: boolean; metaKey: boolean; key: string },
+  dansUnChamp = false,
+): boolean {
   if (!e.ctrlKey && !e.metaKey) return false;
-  return BLOCKED_KEYS.has(e.key.toLowerCase());
+  const touche = e.key.toLowerCase();
+  if (dansUnChamp && TOUCHES_D_EDITION.has(touche)) return false;
+  return BLOCKED_KEYS.has(touche);
 }

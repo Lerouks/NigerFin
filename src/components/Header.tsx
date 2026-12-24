@@ -16,8 +16,8 @@ import { NAV_GROUPS, SIMULATEURS_MENU, estRubriqueActive, type NavigationEntry }
  * desormais directement la source unique de verite.
  *
  * Plus aucune liste déroulante dans la barre des rubriques. Celle d'Apprendre a
- * été retirée le 26/11/2026 (Raouf : « même quand on survole l'onglet Apprendre
- * il y a trop de trucs »), celle des Simulateurs le 30/11/2026 (Raouf : « j'aime
+ * été retirée le 26/11/2026 (Le propriétaire : « même quand on survole l'onglet Apprendre
+ * il y a trop de trucs »), celle des Simulateurs le 30/11/2026 (Le propriétaire : « j'aime
  * pas quand on survole l'onglet simulateur », choix « Rien, comme les autres ») :
  * au survol, chaque rubrique se souligne, et un clic (un seul toucher sur iPad)
  * mène à sa page, qui présente tout. Sur téléphone et tablette en portrait, la
@@ -50,6 +50,10 @@ export function Header() {
   const { isSignedIn, isLoading: isAuthLoading, user, profile, userRole, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
+  // « Se connecter » ramène à la page lue (un article, les tarifs), pas à l'accueil.
+  const lienConnexion = pathname && pathname !== '/' && !/^\/(connexion|inscription|auth)(\/|$)/.test(pathname)
+    ? `/connexion?next=${encodeURIComponent(pathname)}`
+    : '/connexion';
   const userMenuRef = useRef<HTMLDivElement>(null);
   const userMenuButtonRef = useRef<HTMLButtonElement>(null);
 
@@ -131,7 +135,7 @@ export function Header() {
               {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
             </button>
 
-            <Link prefetch={false} href="/" className="flex min-h-11 items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-104px)] lg:max-w-none" aria-label="NFI Report, accueil">
+            <Link prefetch={false} href="/" className="flex min-h-11 items-center lg:static absolute left-1/2 -translate-x-1/2 lg:translate-x-0 max-w-[calc(100%-104px)] lg:max-w-none" aria-label="NFI REPORT, accueil">
               <span className="font-[family-name:var(--font-playfair)] text-[16px] min-[260px]:text-[18px] min-[360px]:text-[20px] sm:text-[22px] md:text-[26px] tracking-[0.01em] font-bold truncate">
                 NFI&nbsp;REPORT
               </span>
@@ -159,7 +163,7 @@ export function Header() {
                 ) : (
                   <Link
                     prefetch={false}
-                    href="/connexion"
+                    href={lienConnexion}
                     className="hidden min-[700px]:inline-flex items-center min-h-[44px] px-2 -mx-2 text-[14px] text-[#111] hover:text-black/60 transition-colors whitespace-nowrap"
                   >
                     Se connecter
@@ -378,7 +382,7 @@ export function Header() {
               {!isAuthLoading && !isSignedIn && (
                 <Link
                   prefetch={false}
-                  href="/connexion"
+                  href={lienConnexion}
                   className="min-[700px]:hidden flex items-center justify-between min-h-11 py-2.5 px-3 text-[15px] text-gray-700 hover:bg-black/3 rounded-lg transition-colors"
                   onClick={() => setMobileMenuOpen(false)}
                   tabIndex={mobileMenuOpen ? 0 : -1}

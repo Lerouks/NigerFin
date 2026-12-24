@@ -1,6 +1,6 @@
 -- 00035 : Apprendre devient des cours publiés leçon par leçon (25/11/2026).
 --
--- Décisions de Raouf du 25/11/2026 : un premier cours complet au lancement,
+-- Décisions du propriétaire du 25/11/2026 : un premier cours complet au lancement,
 -- puis une leçon par semaine ; les parcours sont fondus dans les cours ; une
 -- page par leçon ; une question de fin pour vérifier ce qu'on a compris.
 --

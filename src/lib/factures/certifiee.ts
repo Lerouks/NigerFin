@@ -6,10 +6,11 @@ import { invoiceEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { dureeFormule } from '@/lib/emails/textes';
 import { nomDuLecteur } from '@/lib/paiement/activation';
+import { lireToutesLesLignes } from '@/lib/pagination';
 import { NFI_GROUP_ISSUER, type InvoiceCustomer, type InvoiceLineItem } from '@/types/invoice';
 
 /**
- * Les factures certifiées de NFI+ (décision de Raouf du 07/12/2026).
+ * Les factures certifiées de NFI+ (décision du propriétaire du 07/12/2026).
  *
  * Le site ne fabrique aucune facture. Pour chaque vente, l'équipe fait la
  * facture sur e-SECeF (la plateforme de la DGI), télécharge le PDF certifié et
@@ -272,39 +273,67 @@ export function tvaComprise(ttc: number): { ht: number; tva: number } {
   return { ht: ttc - tva, tva };
 }
 
+/** Identifiants envoyés par lecture dans un filtre « in » : 100 tiennent dans une adresse de 4 Ko. */
+const IDS_PAR_LECTURE = 100;
+
 /**
  * Les ventes validées sans facture certifiée, de la plus ancienne à la plus
  * récente : la liste « À certifier » en haut des paiements de l'admin.
+ *
+ * Toutes les ventes validées et toutes les factures déposées sont lues, page
+ * par page. La première version ne lisait que les 500 ventes les plus
+ * anciennes : passé 500 ventes certifiées, une nouvelle vente n'entrait plus
+ * dans la file, sans aucun message (constat du 23/12/2026).
  */
 export async function listerVentesACertifier(service: SupabaseClient): Promise<VenteACertifier[]> {
-  const { data: paiements, error } = await service
-    .from('payment_requests')
-    .select('id, user_id, billing_cycle, amount, transaction_number, verified_at')
-    .eq('status', 'verified')
-    .order('verified_at', { ascending: true })
-    .limit(500);
-  if (error) throw error;
-  if (!paiements?.length) return [];
+  const [paiementsRes, facturesRes] = await Promise.all([
+    lireToutesLesLignes<{
+      id: string;
+      user_id: string | null;
+      billing_cycle: string;
+      amount: number;
+      transaction_number: string;
+      verified_at: string | null;
+    }>((debut, fin) =>
+      service
+        .from('payment_requests')
+        .select('id, user_id, billing_cycle, amount, transaction_number, verified_at')
+        .eq('status', 'verified')
+        .order('verified_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(debut, fin),
+    ),
+    lireToutesLesLignes<{ payment_request_id: string }>((debut, fin) =>
+      service
+        .from('invoices')
+        .select('payment_request_id')
+        .not('payment_request_id', 'is', null)
+        .order('id', { ascending: true })
+        .range(debut, fin),
+    ),
+  ]);
+  if (paiementsRes.error) throw paiementsRes.error;
+  if (facturesRes.error) throw facturesRes.error;
 
-  const ids = paiements.map((p) => p.id as string);
-  const { data: factures, error: erreurFactures } = await service
-    .from('invoices')
-    .select('payment_request_id')
-    .in('payment_request_id', ids);
-  if (erreurFactures) throw erreurFactures;
-  const certifies = new Set((factures ?? []).map((f) => f.payment_request_id as string));
-  const restants = paiements.filter((p) => !certifies.has(p.id as string));
+  const certifies = new Set(facturesRes.data.map((f) => f.payment_request_id));
+  const restants = paiementsRes.data.filter((p) => !certifies.has(p.id));
   if (!restants.length) return [];
 
-  const comptes = [...new Set(restants.map((p) => p.user_id as string | null).filter((u): u is string => Boolean(u)))];
-  const { data: profils, error: erreurProfils } = comptes.length
-    ? await service
+  const comptes = [...new Set(restants.map((p) => p.user_id).filter((u): u is string => Boolean(u)))];
+  const lots: string[][] = [];
+  for (let i = 0; i < comptes.length; i += IDS_PAR_LECTURE) lots.push(comptes.slice(i, i + IDS_PAR_LECTURE));
+  const lectures = await Promise.all(
+    lots.map((lot) =>
+      service
         .from('user_profiles')
         .select('id, email, full_name, first_name, last_name, civility, phone, address, city, country')
-        .in('id', comptes)
-    : { data: [], error: null };
+        .in('id', lot),
+    ),
+  );
+  const erreurProfils = lectures.find((r) => r.error)?.error;
   if (erreurProfils) throw erreurProfils;
-  const parCompte = new Map((profils ?? []).map((p) => [p.id as string, p as ProfilFacture & { id: string }]));
+  const profils = lectures.flatMap((r) => r.data ?? []);
+  const parCompte = new Map(profils.map((p) => [p.id as string, p as ProfilFacture & { id: string }]));
 
   return restants.map((p) => {
     const profil = p.user_id ? parCompte.get(p.user_id as string) : undefined;

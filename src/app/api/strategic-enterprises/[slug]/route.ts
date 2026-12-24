@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase';
+import { SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 export async function GET(
   _req: NextRequest,
@@ -8,7 +9,7 @@ export async function GET(
   const { slug } = await params;
   const service = createServiceClient();
   if (!service) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
   }
 
   const { data, error } = await service

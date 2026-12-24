@@ -5,6 +5,7 @@ import { serverError } from '@/lib/api-error';
 import { getIssue } from '@/lib/newsletter/issues';
 import { renderPremiumBriefingHtml } from '@/emails/render';
 import { SITE_URL } from '@/lib/config';
+import { RESEAUX_DES_MAILS } from '@/lib/reseaux-sociaux';
 
 interface Params { id: string; }
 
@@ -23,12 +24,12 @@ export async function GET(req: NextRequest, ctx: { params: Promise<Params> }) {
     if ('error' in auth) return auth.error;
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
 
     const issue = await getIssue(id);
     if (!issue) {
-      return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Ce numéro n’existe plus.' }, { status: 404 });
     }
 
     const audienceParam = req.nextUrl.searchParams.get('audience');
@@ -41,11 +42,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<Params> }) {
       managePreferencesUrl: `${SITE_URL}/compte/preferences-newsletter`,
       unsubscribeUrl: `${SITE_URL}/api/newsletter/unsubscribe?token=PREVIEW`,
       audience,
-      socials: {
-        instagram: 'https://instagram.com/nfireport',
-        facebook: 'https://facebook.com/nfireport',
-        tiktok: 'https://tiktok.com/@nfireport',
-      },
+      socials: RESEAUX_DES_MAILS,
     });
 
     return new NextResponse(html, {

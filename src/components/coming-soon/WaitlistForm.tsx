@@ -2,7 +2,7 @@
 
 import { Fragment, useState } from 'react';
 import { Loader2 } from 'lucide-react';
-import { Turnstile } from '@/components/securite/Turnstile';
+import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import styles from './attente.module.css';
 
 type Status = 'idle' | 'loading' | 'success' | 'error';
@@ -29,6 +29,13 @@ export function WaitlistForm() {
     if (!EMAIL_RE.test(value)) {
       setStatus('error');
       setMessage(['Entrez une adresse e-mail valide']);
+      return;
+    }
+
+    // Envoyé avant la fin du contrôle anti-robots : il suffit d'attendre une seconde.
+    if (turnstileActif && !jeton) {
+      setStatus('error');
+      setMessage(['La vérification anti-robots n’est pas encore prête,', 'patientez une seconde, puis réessayez']);
       return;
     }
 

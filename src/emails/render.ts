@@ -97,7 +97,7 @@ export function renderPremiumBriefingText(
     lines.push(`Rejoindre NFI+, dès ${prixFr(PRIX_UN_MOIS)} pour un mois : ${siteUrl}/plus/tarifs?ref=newsletter_paywall`);
     lines.push('');
     lines.push('-----------------');
-    lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
+    lines.push(`NFI REPORT · Niamey, Niger · ${siteUrl}`);
     lines.push('Cet e-mail vous est envoyé en tant qu’abonné à la newsletter de NFI REPORT.');
     if (unsubscribeUrl) lines.push(`Se désabonner : ${unsubscribeUrl}`);
     return lines.join('\n').replace(/\n{3,}/g, '\n\n').trim();
@@ -169,7 +169,7 @@ export function renderPremiumBriefingText(
   }
 
   lines.push('-----------------');
-  lines.push(`NFI Report - Niamey, Niger - ${siteUrl}`);
+  lines.push(`NFI REPORT · Niamey, Niger · ${siteUrl}`);
   lines.push('Cet e-mail vous est envoyé en tant que membre NFI+.');
   if (unsubscribeUrl) lines.push(`Se désabonner : ${unsubscribeUrl}`);
 

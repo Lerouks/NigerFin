@@ -1,5 +1,5 @@
 /**
- * Le numéro d'exemple du Relevé NFI : le numéro complet des maquettes choisies par Raouf le
+ * Le numéro d'exemple du Relevé NFI : le numéro complet des maquettes choisies par le propriétaire le
  * 19/12/2026 (semaine du 7 au 11 décembre 2026, faits vérifiés), sur le gabarit validé le 14/12.
  * Sert aux tests et aux aperçus locaux, jamais à un envoi. Les photos pointent vers des adresses
  * d'exemple ; celles qui ont un crédit ont aussi leur version au crédit gravé.

@@ -1,23 +1,13 @@
-import { CARTE_NIGER } from '@/components/coming-soon/carte-niger';
+import { CARTE_NIGER, POINTS_EN_TRAIT } from '@/components/coming-soon/carte-niger';
 
 /**
  * Le Niger en points, comme sur la page Niger, avec le siège d'une entreprise
  * allumé (fiches entreprises, direction « Dans la famille Niger » choisie par
- * Raouf le 25/11/2026). Rendu côté serveur, sans script. Quand le siège n'est
- * pas à Niamey, Niamey garde son nom pour qu'on se repère.
+ * le propriétaire le 25/11/2026). Rendu côté serveur, sans script. Quand le
+ * siège n'est pas à Niamey, Niamey garde son nom pour qu'on se repère.
  */
 
-const { largeur, hauteur, pas, lignes, villes } = CARTE_NIGER;
-
-/** Points du pays, décodés une fois. */
-const POINTS: { x: number; y: number }[] = [];
-lignes.forEach((plages, rang) => {
-  for (let i = 0; i < plages.length; i += 2) {
-    for (let colonne = plages[i]!; colonne <= plages[i + 1]!; colonne += 1) {
-      POINTS.push({ x: pas / 2 + colonne * pas, y: pas / 2 + rang * pas });
-    }
-  }
-});
+const { largeur, hauteur, villes } = CARTE_NIGER;
 
 const sansAccent = (texte: string) =>
   texte.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
@@ -46,11 +36,8 @@ export function CarteSiege({ ville, entreprise }: { ville: string; entreprise: s
         role="img"
         aria-label={`Carte du Niger : le siège de ${entreprise}, à ${siege.nom}`}
       >
-        <g fill="#8a8e95" opacity="0.5">
-          {POINTS.map((p) => (
-            <circle key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r="2.7" />
-          ))}
-        </g>
+        {/* Les 2 496 points du pays en un seul tracé (voir POINTS_EN_TRAIT). */}
+        <path {...POINTS_EN_TRAIT} fill="none" stroke="#8a8e95" opacity={0.5} />
         {villes
           .filter((v) => v.nom !== siege.nom)
           .map((v) => (

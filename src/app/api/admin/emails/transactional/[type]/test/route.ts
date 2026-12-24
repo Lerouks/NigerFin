@@ -28,13 +28,13 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
     const { type } = await ctx.params;
     const def = getTransactionalDef(type);
     if (!def) {
-      return NextResponse.json({ error: "Type d'e-mail inconnu" }, { status: 404 });
+      return NextResponse.json({ error: 'Ce mail automatique n’existe pas.' }, { status: 404 });
     }
 
     const body = (await safeParseJSON(req)) as { to?: string; userId?: string } | null;
     const to = body?.to && isValidEmail(body.to) ? body.to : user.email;
     if (!to || !isValidEmail(to)) {
-      return NextResponse.json({ error: 'Adresse e-mail destinataire invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'L’adresse du test est invalide.' }, { status: 400 });
     }
 
     let args: TransactionalArgs = { ...def.sampleArgs };
@@ -55,7 +55,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
         level: 'warning',
         extra: { type: def.key, to },
       });
-      return NextResponse.json({ error: "Échec d'envoi (Resend non configuré)" }, { status: 500 });
+      return NextResponse.json({ error: 'L’envoi n’est pas réglé sur ce serveur. Rien n’est parti.' }, { status: 500 });
     }
 
     await logAuditEvent(user.id, 'email.transactional_test', 'email', def.key, { to });

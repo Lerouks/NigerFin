@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { MessagesManager } from '../../MessagesManager';
 
 export const metadata: Metadata = {
-  title: 'Messages · NFI Cockpit',
+  title: 'Messages',
   description: 'Boîte de réception du formulaire de contact.',
   robots: { index: false },
 };

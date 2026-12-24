@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { StrategicEnterprisesManager } from '../../StrategicEnterprisesManager';
 
 export const metadata: Metadata = {
-  title: 'Entreprises stratégiques · NFI Cockpit',
+  title: 'Entreprises stratégiques',
   description: 'Fiches détaillées des champions économiques nigériens.',
   robots: { index: false },
 };

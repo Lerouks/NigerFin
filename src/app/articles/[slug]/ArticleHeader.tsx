@@ -90,7 +90,7 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
           </div>
           {(article.mainImage?.caption || article.mainImage?.source) && (
             // La légende à gauche, « Source : … » à droite : l'affichage gardé par
-            // Raouf le 04/12/2026 pour toutes les photos. Quand les deux ne
+            // le propriétaire le 04/12/2026 pour toutes les photos. Quand les deux ne
             // tiennent pas sur une ligne, le crédit passe dessous, à droite ; un
             // crédit long passe à la ligne au lieu d'être coupé par le bord.
             <figcaption className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mt-2 px-5 sm:px-8 md:px-12">

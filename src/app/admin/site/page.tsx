@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { SiteView } from './SiteView';
 
 export const metadata: Metadata = {
-  title: 'Site · NFI Cockpit',
+  title: 'Site',
   description:
-    'Santé du site, cron jobs, journal d\'audit et données référentielles (marchés, Niger, entreprises).',
+    'Santé du site, sources de données, journal d’audit et données de référence (marchés, Niger, entreprises).',
   robots: { index: false },
 };
 

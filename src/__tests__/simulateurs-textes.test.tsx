@@ -4,7 +4,7 @@ import { ToolSeoContent, soudures, texteDuSimulateur } from '@/app/simulateurs/[
 import { souderPronomsEtAdverbes } from '@/lib/typographie-fr';
 
 /**
- * Textes du bas des six simulateurs, validés par Raouf le 01/12/2026. Ces tests
+ * Textes du bas des six simulateurs, validés par le propriétaire le 01/12/2026. Ces tests
  * gardent les règles d'écriture de NFI REPORT et les faits corrigés ce jour-là.
  */
 const SIMULATEURS = ['emprunt', 'interets-simples', 'interets-composes', 'salaire', 'indices-economiques', 'budget-familial'];

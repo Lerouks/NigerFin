@@ -1,13 +1,12 @@
 {
   "name": "NFI Cockpit",
   "short_name": "NFI",
-  "description": "Tableau de bord administrateur NFI Report : pilote ton media en temps reel depuis ton telephone.",
+  "description": "Tableau de bord administrateur de NFI REPORT, pour piloter le média depuis le téléphone.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "/admin",
   "scope": "/admin",
   "display": "standalone",
-  "orientation": "portrait-primary",
   "background_color": "#fafaf9",
   "theme_color": "#1a1a1a",
   "icons": [

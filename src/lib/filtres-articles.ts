@@ -181,7 +181,7 @@ export function libelleAfficher(n: number): string {
 
 // ─── Les choix dans l'adresse de la page ─────────────────────────────────────
 //
-// Décision du 01/12/2026 (Raouf : « La page remonte en haut » au retour) : le
+// Décision du 01/12/2026 (Le propriétaire : « La page remonte en haut » au retour) : le
 // tri, les filtres et la page de résultats vivent dans l'adresse
 // (?sujet=marches&tri=anciens&page=2). Un retour arrière depuis un article
 // retrouve donc la liste telle qu'on l'a laissée, et le lien de l'étiquette

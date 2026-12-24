@@ -2,7 +2,7 @@
 
 /**
  * La cloche du cockpit : les commentaires des lecteurs arrivés depuis la
- * dernière visite de la page Commentaires. Choix de Raouf le 04/12/2026 : une
+ * dernière visite de la page Commentaires. Choix du propriétaire le 04/12/2026 : une
  * notification dans le cockpit seulement, jamais de mail. La date de la
  * dernière visite reste dans ce navigateur (rien n'est écrit en base) : chaque
  * appareil a donc sa propre cloche.

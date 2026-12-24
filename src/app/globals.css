@@ -185,6 +185,18 @@
       font-size: 16px !important;
     }
   }
+
+  /* Cockpit (admin, classe posée par AdminShell) : la même protection sur
+     tout écran tactile, quelle que soit sa largeur. Un iPad fait 810 à 834 px
+     de large en portrait : la règle ci-dessus ne le couvrait pas, et chaque
+     toucher dans un champ de l'admin faisait zoomer la page. */
+  @media (any-pointer: coarse) {
+    .cockpit input,
+    .cockpit textarea,
+    .cockpit select {
+      font-size: 16px !important;
+    }
+  }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════════
@@ -662,7 +674,7 @@
 }
 
 /* Photo dans le texte : la légende à gauche, « Source : … » à droite, comme
-   sous la photo du haut (choix de Raouf du 04/12/2026, pour toutes les photos).
+   sous la photo du haut (choix du propriétaire du 04/12/2026, pour toutes les photos).
    L'éditeur écrit <span class="legende-photo"> et <span class="credit-photo">.
    Quand les deux ne tiennent pas sur une ligne, le crédit passe dessous, à
    droite, au lieu d'écraser la légende ; un crédit long passe à la ligne au
@@ -748,7 +760,7 @@
 }
 
 /* ─── Callout / "À retenir" Block ──────────────────────────────── */
-/* Fond gris clair, sans bordure ni emoji (choix de Raouf du 03/12/2026). */
+/* Fond gris clair, sans bordure ni emoji (choix du propriétaire du 03/12/2026). */
 .article-content div[data-type="callout"] {
   background: #f3f4f6;
   border-radius: 6px;
@@ -943,7 +955,7 @@
     display: none !important;
   }
   .article-content--protected::before {
-    content: "Impression désactivée pour ce contenu premium NFI Report.";
+    content: "L’impression est désactivée pour cet article réservé aux membres NFI+.";
     display: block;
     padding: 2rem;
     text-align: center;

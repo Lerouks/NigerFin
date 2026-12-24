@@ -1,5 +1,5 @@
 /**
- * Quel rappel de fin d'accès NFI+ envoyer aujourd'hui (décision de Raouf du
+ * Quel rappel de fin d'accès NFI+ envoyer aujourd'hui (décision du propriétaire du
  * 07/12/2026) : 7 jours avant pour les formules de 3 mois et d'un an, 3 jours avant,
  * le jour de la fin, et 3 jours après si l'accès n'a pas été prolongé. Les
  * jours se comptent sur le calendrier de Niamey, comme les dates des mails.

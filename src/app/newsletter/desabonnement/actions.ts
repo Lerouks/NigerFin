@@ -17,7 +17,7 @@ async function jetonDuLien(): Promise<string | null> {
 }
 
 /**
- * « Me désabonner » : la confirmation demandée par Raouf (23/11/2026). Seul
+ * « Me désabonner » : la confirmation demandée par le propriétaire (23/11/2026). Seul
  * cet appui désabonne ; le lien du mail ne fait que mener à la question.
  */
 export async function seDesabonner(): Promise<void> {

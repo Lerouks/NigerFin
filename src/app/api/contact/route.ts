@@ -5,10 +5,10 @@ import { createServiceClient } from '@/lib/supabase';
 import { sendTransactionalEmail } from '@/lib/email';
 import { contactConfirmationEmail, contactNotificationEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
-import { parseJsonBody } from '@/lib/validation';
 import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
 import { jetonTurnstileValable, MESSAGE_TURNSTILE } from '@/lib/turnstile';
 import * as Sentry from '@sentry/nextjs';
+import { libelleDuSujet } from '@/app/contact/sujets';
 
 const ContactBody = z.object({
   name: z.string().trim().min(2).max(200),
@@ -18,6 +18,14 @@ const ContactBody = z.object({
   captchaToken: z.string().max(2048).optional(),
 });
 
+const MESSAGE_FORMULAIRE = 'Vérifiez les champs du formulaire, puis réessayez.';
+const MESSAGES_CHAMPS: Record<string, string> = {
+  name: 'Indiquez votre nom (au moins 2 caractères).',
+  email: 'Entrez une adresse e‑mail valide.',
+  subject: 'Indiquez le sujet de votre message (au moins 2 caractères).',
+  message: 'Votre message doit compter au moins 10 caractères.',
+};
+
 export async function POST(request: NextRequest) {
   try {
     const ip = getClientIP(request);
@@ -26,19 +34,31 @@ export async function POST(request: NextRequest) {
     const rl = await checkRateLimit(`contact:${ip}`, RATE_LIMITS.contact.limit, RATE_LIMITS.contact.windowMs);
     if (rl.limited) {
       return NextResponse.json(
-        { error: 'Trop de messages envoyés. Veuillez réessayer dans une heure.' },
+        { error: 'Vous avez envoyé trop de messages. Réessayez dans une heure.' },
         { status: 429 }
       );
     }
 
-    const parsed = await parseJsonBody(request, ContactBody);
-    if (!parsed.ok) {
-      return NextResponse.json({ error: parsed.error }, { status: parsed.status });
+    let brut: unknown;
+    try {
+      brut = await request.json();
+    } catch {
+      return NextResponse.json({ error: 'Le formulaire n’a pas pu être lu. Réessayez.' }, { status: 400 });
+    }
+    const parsed = ContactBody.safeParse(brut);
+    if (!parsed.success) {
+      // Le champ à corriger, au lieu de « Paramètres invalides ».
+      const champ = parsed.error.issues[0]?.path[0];
+      return NextResponse.json({ error: MESSAGES_CHAMPS[String(champ)] ?? MESSAGE_FORMULAIRE }, { status: 400 });
     }
     const { name, email, subject, message, captchaToken } = parsed.data;
     if (!(await jetonTurnstileValable(captchaToken, ip))) {
       return NextResponse.json({ error: MESSAGE_TURNSTILE, code: 'captcha' }, { status: 400 });
     }
+
+    // Le formulaire envoie un code (« general ») : l'équipe lit le libellé, dans
+    // le Cockpit comme dans le mail.
+    const sujet = libelleDuSujet(subject);
 
     const serviceClient = createServiceClient();
 
@@ -50,7 +70,7 @@ export async function POST(request: NextRequest) {
         .insert({
           full_name: String(name).slice(0, 200),
           email: String(email).slice(0, 200),
-          subject: String(subject).slice(0, 200),
+          subject: sujet.slice(0, 200),
           message: String(message).slice(0, 5000),
           ip_address: ip,
           status: 'unread',
@@ -59,24 +79,29 @@ export async function POST(request: NextRequest) {
       if (!dbError) saved = true;
     }
 
-    // Sanitize inputs for email HTML
-    const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
-    const safeName = esc(String(name));
-    const safeEmail = esc(String(email));
-    const safeSubject = esc(String(subject));
-    const safeMessage = esc(String(message)).replace(/\n/g, '<br/>');
-
-    // Send notification to the team (non-blocking, don't fail if email fails)
+    // La notification à l'équipe. Le gabarit échappe lui-même chaque champ et
+    // coupe le message à ses retours à la ligne : lui passer des valeurs déjà
+    // échappées affichait « &quot; », « &amp; » et « <br/> » en clair (23/12/2026).
+    let notifie = false;
     try {
-      const notification = await applyOverridesTo('contact_notification', contactNotificationEmail(safeName, safeEmail, safeSubject, safeMessage));
-      await sendTransactionalEmail({
+      const notification = await applyOverridesTo('contact_notification', contactNotificationEmail(name, email, sujet, message));
+      notifie = !!(await sendTransactionalEmail({
         to: 'contact@nfireport.com',
         subject: notification.subject,
         html: notification.html,
         emailType: 'contact_notification',
-      });
+      }));
     } catch (err) {
       Sentry.captureException(err, { tags: { context: 'contact-notification-email' } });
+    }
+
+    // Ni enregistré ni transmis : le message est perdu, on le dit au lieu
+    // d'afficher « Message envoyé ».
+    if (!saved && !notifie) {
+      return NextResponse.json(
+        { error: 'Votre message n’a pas pu être transmis. Réessayez dans un instant, ou écrivez à contact@nfireport.com.' },
+        { status: 503 },
+      );
     }
 
     // L'accusé de réception part à l'adresse tapée dans le formulaire, que rien
@@ -105,6 +130,6 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({ success: true });
   } catch {
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Votre message n’a pas pu être transmis. Réessayez dans un instant.' }, { status: 500 });
   }
 }

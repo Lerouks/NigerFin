@@ -10,7 +10,7 @@ import type { CoursBceao } from '@/lib/bceao';
  * vérifié le 03/12/2026 sur le 1er décembre (dollar 601,41, yuan 90,24,
  * livre 785,17, 100 yens 376,19 des deux côtés). La BCEAO les publie environ
  * deux jours plus tard ; le site prend donc le plus récent des deux (décision
- * de Raouf, 03/12/2026), et dit lequel il affiche.
+ * du propriétaire, 03/12/2026), et dit lequel il affiche.
  */
 
 export const PARITE_EURO_FCFA = 655.957;

@@ -5,6 +5,14 @@ import { Search, X, Clock, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import type { Article } from '@/types';
 import { SECTION_META } from '@/lib/sections';
+import { paragrapheFr } from '@/lib/typographie-fr';
+import { useFenetreModale } from '@/hooks/useFenetreModale';
+
+// 429 : la limite de 30 recherches par minute (/api/search). Ni la limite ni
+// une panne ne veulent dire « aucun résultat » : avant le 23/12/2026, c'est
+// pourtant ce que la fenêtre affichait.
+const TROP_DE_RECHERCHES = ['Trop de recherches d’un coup.', 'Patientez une minute, puis réessayez.'];
+const RECHERCHE_EN_ECHEC = ['La recherche a échoué.', 'Réessayez.'];
 
 interface SearchOverlayProps {
   isOpen: boolean;
@@ -16,8 +24,14 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   const [results, setResults] = useState<Article[]>([]);
   const [loading, setLoading] = useState(false);
   const [searched, setSearched] = useState(false);
+  const [erreur, setErreur] = useState<string[] | null>(null);
+  const fenetreRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const abortRef = useRef<AbortController | null>(null);
+
+  // Focus dans le champ à l'ouverture, Tab retenu dans la fenêtre, Échap qui
+  // ferme, focus rendu au bouton de recherche à la fermeture.
+  useFenetreModale(fenetreRef, isOpen, onClose, inputRef);
 
   const fetchResults = useCallback(async (q: string) => {
     // Cancel any pending request
@@ -26,6 +40,10 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
     if (q.trim().length < 2) {
       setResults([]);
       setSearched(false);
+      setErreur(null);
+      // La requête annulée ne remet pas la roue à l'arrêt (voir finally) :
+      // sans cela, elle tournait sans fin après un effacement.
+      setLoading(false);
       return;
     }
 
@@ -37,12 +55,20 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       const res = await fetch(`/api/search?q=${encodeURIComponent(q)}`, {
         signal: controller.signal,
       });
+      if (!res.ok) {
+        setResults([]);
+        setErreur(res.status === 429 ? TROP_DE_RECHERCHES : RECHERCHE_EN_ECHEC);
+        setSearched(true);
+        return;
+      }
       const json = await res.json();
       setResults(json.data ?? []);
+      setErreur(null);
       setSearched(true);
     } catch (e) {
       if ((e as Error).name !== 'AbortError') {
         setResults([]);
+        setErreur(RECHERCHE_EN_ECHEC);
         setSearched(true);
       }
     } finally {
@@ -59,52 +85,51 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
   }, [query, fetchResults]);
 
   useEffect(() => {
-    if (isOpen) {
-      setTimeout(() => inputRef.current?.focus(), 100);
-    } else {
+    if (!isOpen) {
       setQuery('');
       setResults([]);
       setSearched(false);
+      setErreur(null);
     }
   }, [isOpen]);
 
   useEffect(() => {
-    const handleEsc = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
-    };
-    if (isOpen) {
-      document.addEventListener('keydown', handleEsc);
-      document.body.style.overflow = 'hidden';
-    }
+    if (isOpen) document.body.style.overflow = 'hidden';
     return () => {
-      document.removeEventListener('keydown', handleEsc);
       document.body.style.overflow = '';
     };
-  }, [isOpen, onClose]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col animate-fade-in" role="dialog" aria-modal="true" aria-label="Recherche">
+    <div
+      ref={fenetreRef}
+      tabIndex={-1}
+      className="fixed inset-0 z-60 bg-black/60 backdrop-blur-xs flex flex-col animate-fade-in focus:outline-hidden"
+      role="dialog"
+      aria-modal="true"
+      aria-label="Recherche"
+    >
       <div className="bg-white shadow-lg animate-fade-in-up">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex items-center gap-4 h-16">
             {loading ? (
-              <Loader2 className="w-5 h-5 text-gray-500 shrink-0 animate-spin" />
+              <Loader2 className="w-5 h-5 text-gray-500 shrink-0 animate-spin" aria-hidden="true" />
             ) : (
-              <Search className="w-5 h-5 text-gray-300 shrink-0" />
+              <Search className="w-5 h-5 text-gray-300 shrink-0" aria-hidden="true" />
             )}
             <input
               ref={inputRef}
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un article, un sujet, une catégorie..."
+              placeholder="Rechercher un article, un sujet, une rubrique…"
               aria-label="Rechercher un article"
               autoComplete="off"
               className="flex-1 text-[16px] bg-transparent border-none outline-hidden placeholder:text-gray-500"
             />
-            <button onClick={onClose} aria-label="Fermer la recherche" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+            <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
               <X className="w-6 h-6" />
             </button>
           </div>
@@ -118,11 +143,13 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               <Search className="w-12 h-12 text-gray-200 mx-auto mb-5" />
               <p className="text-gray-500 text-[15px]">Tapez au moins 2 caractères pour rechercher</p>
               <div className="mt-6">
-                <p className="text-[13px] text-gray-500 mb-4">Suggestions populaires</p>
+                {/* « Suggestions » seulement : ces trois mots sont fixes, aucune mesure ne les dit populaires. */}
+                <p className="text-[13px] text-gray-500 mb-4">Suggestions</p>
                 <div className="flex flex-wrap gap-2 justify-center">
                   {['Économie', 'Finance', 'BRVM'].map((tag) => (
                     <button
                       key={tag}
+                      type="button"
                       onClick={() => setQuery(tag)}
                       className="px-4 py-2 bg-secondary text-[13px] text-gray-600 hover:bg-[#eee] transition-colors rounded-full"
                     >
@@ -132,10 +159,18 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                 </div>
               </div>
             </div>
+          ) : searched && erreur && !loading ? (
+            <div className="text-center py-16 px-5 bg-white rounded-xl shadow-lg">
+              <p role="alert" className="text-gray-500 text-[15px]">
+                {erreur.map((phrase) => (
+                  <span key={phrase} className="block">{paragrapheFr(phrase)}</span>
+                ))}
+              </p>
+            </div>
           ) : searched && results.length === 0 && !loading ? (
             <div className="text-center py-16 bg-white rounded-xl shadow-lg">
               <p className="text-gray-500 text-[15px]">
-                Aucun résultat pour &ldquo;<span className="font-semibold">{query}</span>&rdquo;
+                Aucun résultat pour{'\u00a0«\u202f'}<span className="font-semibold">{query}</span>{'\u202f»'}
               </p>
             </div>
           ) : (
@@ -143,7 +178,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               {results.length > 0 && (
                 <>
                   <p className="text-[12px] text-gray-500 mb-6">
-                    {results.length} résultat{results.length > 1 ? 's' : ''} pour &ldquo;{query}&rdquo;
+                    {results.length} résultat{results.length > 1 ? 's' : ''} pour{'\u00a0«\u202f'}{query}{'\u202f»'}
                   </p>
                   <div className="space-y-0">
                     {results.map((article) => (
@@ -155,7 +190,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
                       >
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2 mb-2">
-                            <span className="text-[10px] tracking-widest uppercase text-gray-500">
+                            <span className="text-[10px] text-gray-500">
                               {SECTION_META[article.category]?.label ?? article.category}
                             </span>
                             {article.isPremium && (

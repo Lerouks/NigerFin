@@ -1,7 +1,7 @@
 /**
  * Les pays proposés dans les formulaires, l'Afrique de l'Ouest en tête : le
  * Niger, le Mali, le Burkina Faso et la Côte d'Ivoire d'abord, puis le reste
- * de la région, puis les autres pays (décision de Raouf, 26/11/2026). Le même
+ * de la région, puis les autres pays (décision du propriétaire, 26/11/2026). Le même
  * ordre sert au pays de l'adresse et à l'indicatif du téléphone.
  */
 

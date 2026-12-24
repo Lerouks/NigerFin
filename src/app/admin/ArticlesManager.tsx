@@ -1,6 +1,7 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import {
   Plus, Edit3, Trash2, Eye, Loader2, ArrowLeft, Save, Upload,
   Image as ImageIcon, X, Globe, Lock, AlertTriangle,
@@ -8,9 +9,15 @@ import {
 import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { EDITORIAL_ENTRIES, rubriqueDuMenu } from '@/lib/navigation';
+import { NOM_DU_SITE } from '@/lib/config';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
+import { libelleAcces, libelleRubrique } from '@/app/admin/lib/libelles-base';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { creditManquant } from '@/lib/credits-photos';
+// Même tournure que l'alerte de sortie de page des autres écrans de l'admin.
+const OUVRIR_SANS_ENREGISTRER =
+  'Vos changements ne sont pas enregistrés. Ouvrir cet article quand même\u202f?';
+import { ACCEPT_IMAGES, TEXTE_FORMATS, preparerImage } from '@/components/admin/envoi-image';
 
 const RichTextEditor = dynamic(
   () => import('@/components/RichTextEditor').then(m => ({ default: m.RichTextEditor })),
@@ -96,7 +103,8 @@ const EMPTY_FORM: ArticleForm = {
   category: 'economie',
   sections: ['economie'],
   content_type: 'free',
-  author_name: 'NFI Report',
+  // La signature par défaut : la marque s'écrit en capitales (décision du 23/11/2026).
+  author_name: NOM_DU_SITE,
   main_image_url: '',
   main_image_alt: '',
   main_image_caption: '',
@@ -130,6 +138,84 @@ const CONTENT_TYPES = [
   { value: 'premium', label: 'NFI+', icon: Lock, color: 'text-amber-600' },
 ];
 
+// ─── Statut, accès, enregistrement ──────────────────────────────────────────
+
+/**
+ * Ce que fait un enregistrement : garder le statut, publier, ou retirer du
+ * site. Avant le 23/12/2026, « Sauvegarder brouillon » renvoyait le statut en
+ * cours : sur un article publié, les changements partaient aussitôt en ligne,
+ * et rien ne permettait de le repasser en brouillon.
+ */
+export type ModeEnregistrement = 'enregistrer' | 'publier' | 'brouillon';
+
+export function statutApres(mode: ModeEnregistrement, statutActuel: string): string {
+  if (mode === 'publier') return 'published';
+  if (mode === 'brouillon') return 'draft';
+  return statutActuel || 'draft';
+}
+
+/** Le bouton qui enregistre sans changer le statut dit ce qu'il fait vraiment. */
+export function libelleEnregistrer(statut: string): string {
+  return statut === 'published' || statut === 'archived' ? 'Enregistrer les modifications' : 'Enregistrer le brouillon';
+}
+
+export function messageApresEnregistrement(mode: ModeEnregistrement, statutFinal: string): string {
+  if (mode === 'publier') return 'Article publié.';
+  if (mode === 'brouillon') return 'Article retiré du site. Il reste dans vos brouillons.';
+  if (statutFinal === 'published') return 'Modifications enregistrées et mises en ligne.';
+  if (statutFinal === 'archived') return 'Modifications enregistrées.';
+  return 'Brouillon enregistré.';
+}
+
+export function libelleStatut(statut: string): string {
+  return statut === 'published' ? 'Publié' : statut === 'archived' ? 'Archivé' : 'Brouillon';
+}
+
+function couleursStatut(statut: string): { pastille: string; point: string } {
+  if (statut === 'published') return { pastille: 'bg-green-100 text-green-700', point: 'bg-green-500' };
+  if (statut === 'archived') return { pastille: 'bg-gray-100 text-gray-600', point: 'bg-gray-400' };
+  return { pastille: 'bg-amber-100 text-amber-700', point: 'bg-amber-500' };
+}
+
+export type FiltreArticles = 'all' | 'published' | 'draft' | 'archived';
+
+export function filtrerArticles<T extends { status: string }>(articles: T[], filtre: FiltreArticles): T[] {
+  return filtre === 'all' ? articles : articles.filter((a) => a.status === filtre);
+}
+
+const LIBELLES_FILTRES: Record<FiltreArticles, string> = {
+  all: 'Tous',
+  published: 'Publiés',
+  draft: 'Brouillons',
+  archived: 'Archivés',
+};
+
+export const CONFIRMER_DEPUBLICATION = 'Retirer cet article du site\u202f? Il restera dans vos brouillons.';
+export const CONFIRMER_CHANGEMENT_ADRESSE =
+  'Les liens déjà partagés vers cet article ne fonctionneront plus. Changer quand même\u202f?';
+
+function PastilleStatut({ statut, taille = 'petite' }: { statut: string; taille?: 'petite' | 'moyenne' }) {
+  const couleurs = couleursStatut(statut);
+  return (
+    <span className={`inline-flex items-center gap-1.5 rounded-full ${couleurs.pastille} ${
+      taille === 'moyenne' ? 'px-2.5 py-1 text-[12px] font-medium' : 'px-2 py-0.5 text-[11px]'
+    }`}>
+      <span className={`w-1.5 h-1.5 rounded-full ${couleurs.point}`} aria-hidden="true" />
+      {libelleStatut(statut)}
+    </span>
+  );
+}
+
+function PastilleAcces({ type }: { type: string }) {
+  return (
+    <span className={`text-[11px] px-2 py-0.5 rounded ${
+      type === 'premium' ? 'bg-amber-100 text-amber-700' : 'bg-gray-100 text-gray-600'
+    }`}>
+      {libelleAcces(type)}
+    </span>
+  );
+}
+
 // ─── Main Component ─────────────────────────────────────────────────────────
 
 export function ArticlesManager() {
@@ -141,12 +227,33 @@ export function ArticlesManager() {
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
-  const [filter, setFilter] = useState<'all' | 'published' | 'draft'>('all');
+  const [filter, setFilter] = useState<FiltreArticles>('all');
+  // L'adresse d'un article publié ne se change qu'après confirmation.
+  const [adresseDeverrouillee, setAdresseDeverrouillee] = useState(false);
   const [tagInput, setTagInput] = useState('');
   // Banniere de la vue liste : suppression, ouverture d'un article.
   const [messageListe, setMessageListe] = useState('');
   const [erreurListe, setErreurListe] = useState<string | null>(null);
   const [horsLigneListe, setHorsLigneListe] = useState(false);
+  // « Article qui monte » au Cockpit et la palette de commandes ouvrent un
+  // article par son identifiant : /admin/contenu/articles?article=<id>.
+  // Avant le 23/12/2026, le lien n'ouvrait que la liste.
+  // Une fois l'article pris en compte, l'adresse redevient celle de la liste :
+  // un nouveau choix dans la palette, même du même article, change l'adresse et
+  // relance l'ouverture (avant le 24/12/2026, seul le premier lien d'une visite
+  // ouvrait l'article, Next.js gardant la page montée).
+  const router = useRouter();
+  const pathname = usePathname();
+  const articleDemande = useSearchParams().get('article');
+  const articleDemandeTraite = useRef<string | null>(null);
+  // Le formulaire tel qu'il a été ouvert ou enregistré, et l'état en cours :
+  // un lien ne remplace pas sans confirmation un article modifié.
+  const formOuvert = useRef<string>(JSON.stringify(EMPTY_FORM));
+  const etatEdition = useRef<{ editing: boolean; form: ArticleForm }>({ editing: false, form: EMPTY_FORM });
+  // L'éditeur de texte ne lit son contenu qu'à sa création : il est recréé à
+  // chaque article ouvert, sinon un article ouvert par la palette pendant une
+  // édition garderait à l'écran le texte du précédent.
+  const [cleEditeur, setCleEditeur] = useState(0);
 
   const fetchArticles = useCallback(async () => {
     setLoading(true);
@@ -165,13 +272,17 @@ export function ArticlesManager() {
   }, []);
 
   useEffect(() => { fetchArticles(); }, [fetchArticles]);
+  useEffect(() => { etatEdition.current = { editing, form }; }, [editing, form]);
 
   const slugify = (text: string) =>
     text.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
 
   const handleNew = () => {
+    formOuvert.current = JSON.stringify(EMPTY_FORM);
+    setCleEditeur((c) => c + 1);
     setForm(EMPTY_FORM);
     setEditing(true);
+    setAdresseDeverrouillee(false);
     setError('');
     setSuccess('');
   };
@@ -189,11 +300,11 @@ export function ArticlesManager() {
     }
     const full = resultat.donnees;
     if (!full) {
-      setMessageListe('Article introuvable.');
+      setMessageListe('Cet article n’existe plus.');
       return;
     }
 
-    setForm({
+    const ouvert: ArticleForm = {
       id: full.id,
       title: full.title || '',
       subtitle: full.subtitle || '',
@@ -206,7 +317,7 @@ export function ArticlesManager() {
       category: rubriqueDeRedaction(full.category || 'economie'),
       sections: [...new Set((full.sections || [full.category || 'economie']).map(rubriqueDeRedaction))],
       content_type: full.content_type || 'free',
-      author_name: full.author_name || 'NFI Report',
+      author_name: full.author_name || NOM_DU_SITE,
       main_image_url: full.main_image_url || '',
       main_image_alt: full.main_image_alt || '',
       main_image_caption: full.main_image_caption || '',
@@ -218,17 +329,38 @@ export function ArticlesManager() {
       seo_description: full.seo_description || '',
       status: full.status || 'draft',
       published_at: full.published_at ? full.published_at.slice(0, 16) : '',
-    });
+    };
+    formOuvert.current = JSON.stringify(ouvert);
+    setCleEditeur((c) => c + 1);
+    setForm(ouvert);
+    setTagInput('');
+    setAdresseDeverrouillee(false);
     setEditing(true);
   };
 
-  const handleSave = async (publishNow = false) => {
-    if (!form.title.trim()) { setError('Le titre est requis'); return; }
+  // L'article demandé par le lien s'ouvre une fois la liste chargée. handleEdit
+  // le relit par son identifiant : il s'ouvre même hors de la liste, et un
+  // identifiant inconnu affiche « Cet article n’existe plus. ».
+  useEffect(() => {
+    if (!articleDemande) { articleDemandeTraite.current = null; return; }
+    if (loading || articleDemandeTraite.current === articleDemande) return;
+    articleDemandeTraite.current = articleDemande;
+    router.replace(pathname, { scroll: false });
+    const { editing: enCours, form: actuel } = etatEdition.current;
+    if (enCours && JSON.stringify(actuel) !== formOuvert.current && !window.confirm(OUVRIR_SANS_ENREGISTRER)) return;
+    const ouvert = articles.find((a) => a.id === articleDemande);
+    void handleEdit(ouvert ?? ({ id: articleDemande } as ArticleRow));
+  }, [articleDemande, loading, articles, router, pathname]);
+
+  const handleSave = async (mode: ModeEnregistrement = 'enregistrer') => {
+    if (!form.title.trim()) { setError('Indiquez le titre de l’article.'); return; }
+    const statut = statutApres(mode, form.status);
     // Chaque photo d'un article publié porte son crédit ; un brouillon s'enregistre toujours.
-    if (publishNow || form.status === 'published') {
+    if (statut === 'published') {
       const manque = creditManquant(form);
       if (manque) { setError(manque); return; }
     }
+    if (mode === 'brouillon' && !confirm(CONFIRMER_DEPUBLICATION)) return;
     setSaving(true);
     setError('');
     setSuccess('');
@@ -240,8 +372,8 @@ export function ArticlesManager() {
       slug,
       category: sections[0],
       sections,
-      status: publishNow ? 'published' : form.status,
-      published_at: publishNow && !form.published_at ? new Date().toISOString() : form.published_at || null,
+      status: statut,
+      published_at: mode === 'publier' && !form.published_at ? new Date().toISOString() : form.published_at || null,
     };
 
     const methode = form.id ? 'PUT' : 'POST';
@@ -250,13 +382,22 @@ export function ArticlesManager() {
 
     const enregistre = resultat.donnees;
     if (!enregistre?.id) {
-      setError("Le serveur n'a pas confirmé l'enregistrement. Revenez à la liste pour vérifier avant de recommencer.");
+      setError('Le serveur n’a pas confirmé l’enregistrement. Revenez à la liste pour vérifier avant de recommencer.');
       setSaving(false);
       return;
     }
 
-    setSuccess(publishNow ? 'Article publié !' : 'Article sauvegardé !');
-    setForm({ ...form, id: enregistre.id, slug: enregistre.slug, status: enregistre.status, published_at: enregistre.published_at || '' });
+    setSuccess(messageApresEnregistrement(mode, enregistre.status));
+    setAdresseDeverrouillee(false);
+    const apres: ArticleForm = {
+      ...form,
+      id: enregistre.id,
+      slug: enregistre.slug,
+      status: enregistre.status,
+      published_at: enregistre.published_at || '',
+    };
+    formOuvert.current = JSON.stringify(apres);
+    setForm(apres);
     fetchArticles();
     setSaving(false);
   };
@@ -276,11 +417,20 @@ export function ArticlesManager() {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    // Vidé pour qu'un même fichier, choisi à nouveau après un échec, reparte.
+    e.target.value = '';
     if (!file) return;
     setUploading(true);
     setError('');
+    // Réduite dans le navigateur si besoin : au-delà de 4 Mo, Vercel coupe l'envoi.
+    const preparee = await preparerImage(file);
+    if (!preparee.ok) {
+      setError(preparee.message);
+      setUploading(false);
+      return;
+    }
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', preparee.fichier);
     // Un envoi de fichier n'est jamais rejoue tout seul : pas de doublon d'image.
     const resultat = await appelAdmin<{ url?: string }>('/api/admin/upload', {
       method: 'POST',
@@ -288,13 +438,13 @@ export function ArticlesManager() {
       tentatives: 1,
     });
     if (!resultat.ok) {
-      setError(`L'image n'a pas pu être envoyée. ${resultat.message}`);
+      setError(`L’image n’a pas pu être envoyée. ${resultat.message}`);
       setUploading(false);
       return;
     }
     const adresse = resultat.donnees?.url;
     if (!adresse) {
-      setError("L'image a été envoyée, mais le site n'a pas renvoyé son adresse. Réessayez.");
+      setError('L’image a été envoyée, mais le site n’a pas renvoyé son adresse. Réessayez.');
       setUploading(false);
       return;
     }
@@ -316,31 +466,41 @@ export function ArticlesManager() {
 
   // ─── Editor View ──────────────────────────────────────────────────────────
 
+  const adresseVerrouillee = Boolean(form.id) && form.status === 'published' && !adresseDeverrouillee;
+
   if (editing) {
     return (
       <div className="space-y-6">
         {/* Header */}
-        <div className="flex items-center justify-between">
-          <button onClick={() => { setEditing(false); setError(''); setSuccess(''); }}
-            className="flex items-center gap-2 text-[13px] text-gray-500 hover:text-black transition-colors">
-            <ArrowLeft className="w-4 h-4" /> Retour
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button type="button" onClick={() => { setEditing(false); setError(''); setSuccess(''); }}
+            className="flex items-center gap-2 min-h-11 text-[13px] text-gray-500 hover:text-black transition-colors">
+            <ArrowLeft className="w-4 h-4" aria-hidden="true" /> Retour
           </button>
-          <div className="flex gap-2">
-            <button onClick={() => handleSave(false)} disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-white border border-black/8 rounded-lg text-[13px] hover:bg-gray-50 disabled:opacity-50">
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
-              Sauvegarder brouillon
+          <div className="flex flex-wrap gap-2">
+            {/* Sur un article publié, enregistrer garde le statut publié : le
+                bouton le dit, et « Publier » n'a plus d'objet. */}
+            <button type="button" onClick={() => handleSave('enregistrer')} disabled={saving}
+              className={`flex items-center gap-2 min-h-11 px-4 rounded-lg text-[13px] disabled:opacity-50 ${
+                form.status === 'published'
+                  ? 'bg-[#111] text-white hover:bg-[#333]'
+                  : 'bg-white border border-black/8 hover:bg-gray-50'
+              }`}>
+              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Save className="w-3.5 h-3.5" aria-hidden="true" />}
+              {libelleEnregistrer(form.status)}
             </button>
-            <button onClick={() => handleSave(true)} disabled={saving}
-              className="flex items-center gap-2 px-4 py-2 bg-[#111] text-white rounded-lg text-[13px] hover:bg-[#333] disabled:opacity-50">
-              {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Globe className="w-3.5 h-3.5" />}
-              Publier
-            </button>
+            {form.status !== 'published' && (
+              <button type="button" onClick={() => handleSave('publier')} disabled={saving}
+                className="flex items-center gap-2 min-h-11 px-4 bg-[#111] text-white rounded-lg text-[13px] hover:bg-[#333] disabled:opacity-50">
+                {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" /> : <Globe className="w-3.5 h-3.5" aria-hidden="true" />}
+                Publier
+              </button>
+            )}
           </div>
         </div>
 
-        {error && <div className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{error}</div>}
-        {success && <div className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-700">{success}</div>}
+        {error && <div role="alert" className="bg-red-50 border border-red-200 rounded-lg p-3 text-sm text-red-700">{error}</div>}
+        {success && <div role="status" className="bg-green-50 border border-green-200 rounded-lg p-3 text-sm text-green-700">{success}</div>}
 
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
           {/* Main content column */}
@@ -355,7 +515,7 @@ export function ArticlesManager() {
                   slug: f.id ? f.slug : slugify(e.target.value),
                 }))}
                 className="w-full px-4 py-3 border border-black/8 rounded-lg text-lg focus:outline-hidden focus:ring-2 focus:ring-black bg-white"
-                placeholder="Titre de l'article"
+                placeholder="Titre de l’article"
               />
             </div>
 
@@ -376,7 +536,7 @@ export function ArticlesManager() {
                 onChange={(e) => setForm((f) => ({ ...f, excerpt: e.target.value }))}
                 rows={2}
                 className="w-full px-4 py-2.5 border border-black/8 rounded-lg text-sm focus:outline-hidden focus:ring-2 focus:ring-black bg-white resize-none"
-                placeholder="Court résumé de l'article..."
+                placeholder="Court résumé de l’article…"
               />
             </div>
 
@@ -384,36 +544,43 @@ export function ArticlesManager() {
             <div>
               <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Image principale</label>
               {form.main_image_url ? (
-                <div className="relative rounded-lg overflow-hidden border border-black/8">
-                  <Image src={form.main_image_url} alt={form.main_image_alt || form.title} width={600} height={192} className="w-full h-48 object-cover" unoptimized />
-                  <button onClick={() => setForm((f) => ({ ...f, main_image_url: '' }))}
-                    className="absolute top-2 right-2 bg-black/60 text-white p-1.5 rounded-full hover:bg-black/80">
-                    <X className="w-3.5 h-3.5" />
+                <div className="relative rounded-lg overflow-hidden border border-black/8 bg-gray-50">
+                  {/* Entière, comme sur le site : un aperçu rogné cachait un sujet coupé. */}
+                  <Image src={form.main_image_url} alt={form.main_image_alt || form.title} width={1200} height={800} className="w-full h-auto max-h-80 object-contain bg-gray-50" unoptimized />
+                  <button type="button" onClick={() => setForm((f) => ({ ...f, main_image_url: '' }))}
+                    aria-label="Retirer l’image"
+                    className="group/retirer absolute top-0 right-0 inline-flex items-center justify-center min-h-11 min-w-11">
+                    <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-black/60 text-white group-hover/retirer:bg-black/80">
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
+                    </span>
                   </button>
                 </div>
               ) : (
-                <label className="flex flex-col items-center justify-center h-40 border-2 border-dashed border-black/10 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors">
+                <label className="flex flex-col items-center justify-center h-40 border-2 border-dashed border-black/10 rounded-lg cursor-pointer hover:bg-gray-50 transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black">
                   {uploading ? (
-                    <Loader2 className="w-6 h-6 animate-spin text-gray-500" />
+                    <>
+                      <Loader2 className="w-6 h-6 animate-spin text-gray-500" aria-hidden="true" />
+                      <span className="sr-only">Envoi de l’image en cours…</span>
+                    </>
                   ) : (
                     <>
-                      <Upload className="w-6 h-6 text-gray-500 mb-2" />
-                      <span className="text-sm text-gray-500">Cliquer pour uploader une image</span>
-                      <span className="text-[11px] text-gray-500 mt-1">JPG, PNG, WebP (max 5MB)</span>
+                      <Upload className="w-6 h-6 text-gray-500 mb-2" aria-hidden="true" />
+                      <span className="text-sm text-gray-500">Choisir une image</span>
+                      <span className="text-[11px] text-gray-500 mt-1">{TEXTE_FORMATS}</span>
                     </>
                   )}
-                  <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+                  <input type="file" accept={ACCEPT_IMAGES} onChange={handleImageUpload} disabled={uploading} className="sr-only" />
                 </label>
               )}
               <input type="text" value={form.main_image_alt}
                 onChange={(e) => setForm((f) => ({ ...f, main_image_alt: e.target.value }))}
                 className="w-full px-3 py-2 border border-black/8 rounded-lg text-[12px] focus:outline-hidden bg-white mt-2"
-                placeholder="Texte alternatif de l'image (SEO)"
+                placeholder="Texte alternatif de l’image (SEO)"
               />
               <input type="text" value={form.main_image_caption}
                 onChange={(e) => setForm((f) => ({ ...f, main_image_caption: e.target.value }))}
                 className="w-full px-3 py-2 border border-black/8 rounded-lg text-[12px] focus:outline-hidden bg-white mt-2"
-                placeholder="Légende de l'image (optionnel, visible sous l'image)"
+                placeholder="Légende de l’image (optionnel, visible sous l’image)"
               />
               <input type="text" value={form.main_image_source}
                 onChange={(e) => setForm((f) => ({ ...f, main_image_source: e.target.value }))}
@@ -424,14 +591,20 @@ export function ArticlesManager() {
 
             {/* Body (Rich Text Editor) */}
             <div>
-              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Contenu de l&apos;article</label>
+              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Contenu de l’article</label>
               <RichTextEditor
+                key={cleEditeur}
                 content={form.body}
                 onChange={(html) => setForm((f) => ({ ...f, body: html }))}
                 onImageUpload={async (file) => {
                   setError('');
+                  const preparee = await preparerImage(file);
+                  if (!preparee.ok) {
+                    setError(preparee.message);
+                    throw new Error(preparee.message);
+                  }
                   const formData = new FormData();
-                  formData.append('file', file);
+                  formData.append('file', preparee.fichier);
                   const resultat = await appelAdmin<{ url?: string }>('/api/admin/upload', {
                     method: 'POST',
                     body: formData,
@@ -440,13 +613,13 @@ export function ArticlesManager() {
                   // L'editeur avale l'erreur qu'on lui leve : on l'affiche donc
                   // aussi dans la banniere, sinon l'echec resterait invisible.
                   if (!resultat.ok) {
-                    const message = `L'image n'a pas pu être envoyée. ${resultat.message}`;
+                    const message = `L’image n’a pas pu être envoyée. ${resultat.message}`;
                     setError(message);
                     throw new Error(message);
                   }
                   const adresse = resultat.donnees?.url;
                   if (!adresse) {
-                    const message = "L'image a été envoyée, mais le site n'a pas renvoyé son adresse. Réessayez.";
+                    const message = 'L’image a été envoyée, mais le site n’a pas renvoyé son adresse. Réessayez.';
                     setError(message);
                     throw new Error(message);
                   }
@@ -460,35 +633,49 @@ export function ArticlesManager() {
           <div className="space-y-4">
             {/* Status */}
             <div className="bg-white border border-black/6 rounded-xl p-4">
-              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Statut</label>
-              <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[12px] font-medium ${
-                form.status === 'published' ? 'bg-green-100 text-green-700' :
-                form.status === 'archived' ? 'bg-gray-100 text-gray-600' :
-                'bg-amber-100 text-amber-700'
-              }`}>
-                <div className={`w-1.5 h-1.5 rounded-full ${
-                  form.status === 'published' ? 'bg-green-500' :
-                  form.status === 'archived' ? 'bg-gray-400' :
-                  'bg-amber-500'
-                }`} />
-                {form.status === 'published' ? 'Publié' : form.status === 'archived' ? 'Archivé' : 'Brouillon'}
-              </div>
+              <p className="text-[11px] uppercase tracking-wider text-gray-500 mb-2">Statut</p>
+              <PastilleStatut statut={form.status} taille="moyenne" />
               {form.id && form.status === 'published' && (
-                <a href={`/articles/${form.slug}`} target="_blank" rel="noopener noreferrer"
-                  className="flex items-center gap-1.5 mt-3 text-[12px] text-blue-600 hover:underline">
-                  <Eye className="w-3.5 h-3.5" /> Voir l&apos;article
-                </a>
+                <>
+                  <a href={`/articles/${form.slug}`} target="_blank" rel="noopener noreferrer"
+                    className="flex items-center gap-1.5 min-h-11 mt-1 text-[12px] text-blue-600 hover:underline">
+                    <Eye className="w-3.5 h-3.5" aria-hidden="true" /> Voir l’article
+                  </a>
+                  <button type="button" onClick={() => handleSave('brouillon')} disabled={saving}
+                    className="w-full min-h-11 mt-1 px-3 rounded-lg border border-black/8 text-[13px] text-gray-700 hover:bg-gray-50 disabled:opacity-50">
+                    Repasser en brouillon
+                  </button>
+                </>
               )}
             </div>
 
             {/* Slug */}
             <div className="bg-white border border-black/6 rounded-xl p-4">
-              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Slug (URL)</label>
+              <label htmlFor="adresse-article" className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Adresse de l’article</label>
               <div className="flex items-center gap-1 text-[12px] text-gray-500 mb-1">/articles/</div>
-              <input type="text" value={form.slug}
+              {/* Publiée, l'adresse a pu être partagée : la changer casse ces
+                  liens (aucune redirection n'existe). Elle se déverrouille
+                  donc après confirmation. */}
+              <input id="adresse-article" type="text" value={form.slug}
+                readOnly={adresseVerrouillee}
+                aria-describedby={adresseVerrouillee ? 'adresse-article-note' : undefined}
                 onChange={(e) => setForm((f) => ({ ...f, slug: e.target.value }))}
-                className="w-full px-3 py-2 border border-black/8 rounded-lg text-[13px] focus:outline-hidden bg-white font-mono"
+                className={`w-full px-3 py-2 border border-black/8 rounded-lg text-[13px] focus:outline-hidden font-mono ${
+                  adresseVerrouillee ? 'bg-gray-50 text-gray-600' : 'bg-white'
+                }`}
               />
+              {adresseVerrouillee && (
+                <>
+                  <p id="adresse-article-note" className="mt-1.5 text-[11px] text-gray-500">
+                    L’article est en ligne&nbsp;: son adresse a pu être partagée.
+                  </p>
+                  <button type="button"
+                    onClick={() => { if (confirm(CONFIRMER_CHANGEMENT_ADRESSE)) setAdresseDeverrouillee(true); }}
+                    className="mt-1 min-h-11 px-3 rounded-lg border border-black/8 text-[12px] text-gray-700 hover:bg-gray-50">
+                    Changer l’adresse
+                  </button>
+                </>
+              )}
             </div>
 
             {/* Sections (multi-select) */}
@@ -517,22 +704,22 @@ export function ArticlesManager() {
                 })}
               </div>
               {form.sections.length === 0 && (
-                <p className="text-[11px] text-red-500 mt-2">Selectionnez au moins une section</p>
+                <p className="text-[11px] text-red-500 mt-2">Sélectionnez au moins une section.</p>
               )}
             </div>
 
             {/* Content type */}
             <div className="bg-white border border-black/6 rounded-xl p-4">
-              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Niveau d&apos;accès</label>
+              <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Niveau d’accès</label>
               <div className="space-y-1.5">
                 {CONTENT_TYPES.map((ct) => (
-                  <label key={ct.value} className={`flex items-center gap-2.5 px-3 py-2 rounded-lg cursor-pointer transition-colors ${
+                  <label key={ct.value} className={`flex items-center gap-2.5 min-h-11 px-3 rounded-lg cursor-pointer transition-colors has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black ${
                     form.content_type === ct.value ? 'bg-gray-100' : 'hover:bg-gray-50'
                   }`}>
                     <input type="radio" name="content_type" value={ct.value} checked={form.content_type === ct.value}
                       onChange={(e) => setForm((f) => ({ ...f, content_type: e.target.value }))}
-                      className="hidden" />
-                    <ct.icon className={`w-4 h-4 ${ct.color}`} />
+                      className="sr-only" />
+                    <ct.icon className={`w-4 h-4 ${ct.color}`} aria-hidden="true" />
                     <span className="text-sm">{ct.label}</span>
                   </label>
                 ))}
@@ -562,10 +749,12 @@ export function ArticlesManager() {
               <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-1.5">Tags</label>
               <div className="flex gap-1.5 flex-wrap mb-2">
                 {form.tags.map((tag) => (
-                  <span key={tag} className="flex items-center gap-1 px-2 py-1 bg-gray-100 text-[12px] rounded-full">
+                  <span key={tag} className="flex items-center gap-0.5 pl-2.5 bg-gray-100 text-[12px] rounded-full">
                     #{tag}
-                    <button onClick={() => handleRemoveTag(tag)} className="text-gray-500 hover:text-red-500">
-                      <X className="w-3 h-3" />
+                    <button type="button" onClick={() => handleRemoveTag(tag)}
+                      aria-label={`Retirer le tag ${tag}`}
+                      className="inline-flex items-center justify-center min-h-11 min-w-11 -my-2 text-gray-500 hover:text-red-500">
+                      <X className="w-3.5 h-3.5" aria-hidden="true" />
                     </button>
                   </span>
                 ))}
@@ -575,11 +764,12 @@ export function ArticlesManager() {
                   onChange={(e) => setTagInput(e.target.value)}
                   onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); handleAddTag(); } }}
                   className="flex-1 px-3 py-1.5 border border-black/8 rounded-lg text-[12px] focus:outline-hidden bg-white"
-                  placeholder="Ajouter un tag..."
+                  placeholder="Ajouter un tag…"
                 />
-                <button onClick={handleAddTag}
-                  className="px-2.5 py-1.5 bg-gray-100 text-gray-600 rounded-lg text-[12px] hover:bg-gray-200">
-                  +
+                <button type="button" onClick={handleAddTag}
+                  aria-label="Ajouter le tag"
+                  className="min-h-11 min-w-11 px-2.5 bg-gray-100 text-gray-600 rounded-lg text-[16px] hover:bg-gray-200">
+                  <span aria-hidden="true">+</span>
                 </button>
               </div>
             </div>
@@ -601,7 +791,7 @@ export function ArticlesManager() {
                   onChange={(e) => setForm((f) => ({ ...f, seo_description: e.target.value }))}
                   rows={2}
                   className="w-full px-3 py-2 border border-black/8 rounded-lg text-[12px] focus:outline-hidden bg-white resize-none"
-                  placeholder="Laisser vide pour utiliser l'extrait"
+                  placeholder="Laisser vide pour utiliser l’extrait"
                 />
               </div>
             </div>
@@ -613,34 +803,35 @@ export function ArticlesManager() {
 
   // ─── Articles List View ───────────────────────────────────────────────────
 
-  const filteredArticles = articles.filter((a) => {
-    if (filter === 'published') return a.status === 'published';
-    if (filter === 'draft') return a.status === 'draft';
-    return true;
-  });
+  const filteredArticles = filtrerArticles(articles, filter);
+  const dateDeLigne = (a: ArticleRow) =>
+    new Date(a.published_at || a.created_at).toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' });
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <div className="flex gap-2">
-          {(['all', 'published', 'draft'] as const).map((f) => (
-            <button key={f} onClick={() => setFilter(f)}
-              className={`px-3 py-1.5 rounded-lg text-[13px] transition-all ${
-                filter === f ? 'bg-[#111] text-white' : 'bg-white border border-black/6 text-gray-600 hover:bg-gray-50'
-              }`}>
-              {f === 'all' ? `Tous (${articles.length})` : f === 'published' ? `Publies (${articles.filter((a) => a.status === 'published').length})` : `Brouillons (${articles.filter((a) => a.status === 'draft').length})`}
-            </button>
-          ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap gap-2">
+          {(['all', 'published', 'draft', 'archived'] as const).map((f) => {
+            const nombre = filtrerArticles(articles, f).length;
+            return (
+              <button key={f} type="button" onClick={() => setFilter(f)} aria-pressed={filter === f}
+                className={`min-h-11 px-3 rounded-lg text-[13px] whitespace-nowrap transition-all ${
+                  filter === f ? 'bg-[#111] text-white' : 'bg-white border border-black/6 text-gray-600 hover:bg-gray-50'
+                }`}>
+                {LIBELLES_FILTRES[f]} ({nombre})
+              </button>
+            );
+          })}
         </div>
-        <button onClick={handleNew}
-          className="flex items-center gap-2 px-4 py-2 bg-[#111] text-white rounded-lg text-[13px] hover:bg-[#333] transition-colors">
-          <Plus className="w-4 h-4" /> Nouvel article
+        <button type="button" onClick={handleNew}
+          className="flex items-center gap-2 min-h-11 px-4 bg-[#111] text-white rounded-lg text-[13px] hover:bg-[#333] transition-colors">
+          <Plus className="w-4 h-4" aria-hidden="true" /> Nouvel article
         </button>
       </div>
 
       {messageListe && (
         <div role="alert" className="bg-amber-50 border border-amber-200 rounded-lg p-3 text-sm text-amber-700 flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" />
+          <AlertTriangle className="w-4 h-4 text-amber-500 shrink-0" aria-hidden="true" />
           {messageListe}
         </div>
       )}
@@ -650,97 +841,147 @@ export function ArticlesManager() {
         erreur={erreurListe}
         horsLigne={horsLigneListe}
         vide={filteredArticles.length === 0}
-        texteVide="Aucun article"
-        actionVide={
-          <button onClick={handleNew}
-            className="px-4 py-2 bg-[#111] text-white rounded-lg text-sm hover:bg-[#333]">
+        texteVide={articles.length === 0 ? 'Aucun article' : 'Aucun article dans ce filtre'}
+        actionVide={articles.length === 0 ? (
+          <button type="button" onClick={handleNew}
+            className="min-h-11 px-4 bg-[#111] text-white rounded-lg text-sm hover:bg-[#333]">
             Créer le premier article
           </button>
-        }
+        ) : undefined}
         onReessayer={fetchArticles}
       />
 
+      {/* Un tableau sur ordinateur, une carte par article sur téléphone et
+          tablette. Avant le 23/12/2026, le tableau seul était coupé sur
+          iPhone : les boutons Modifier, Voir et Corbeille restaient hors
+          d'atteinte. */}
       {!loading && !erreurListe && filteredArticles.length > 0 && (
-        <div className="bg-white rounded-xl border border-black/6 overflow-hidden">
-          <table className="w-full">
-            <thead>
-              <tr className="border-b border-black/4">
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Article</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Sections</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Statut</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Accès</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Date</th>
-                <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Actions</th>
-              </tr>
-            </thead>
-            <tbody>
-              {filteredArticles.map((a) => (
-                <tr key={a.id} className="border-b border-black/3 last:border-0 hover:bg-gray-50/50">
-                  <td className="px-4 py-3">
-                    <div className="flex items-center gap-3">
-                      {a.main_image_url ? (
-                        <Image src={a.main_image_url} alt={a.title || 'Article'} width={48} height={32} className="w-12 h-8 rounded-sm object-cover shrink-0" unoptimized />
-                      ) : (
-                        <div className="w-12 h-8 rounded-sm bg-gray-100 flex items-center justify-center shrink-0">
-                          <ImageIcon className="w-4 h-4 text-gray-300" />
-                        </div>
-                      )}
-                      <div>
-                        <p className="text-sm font-medium line-clamp-1 flex items-center gap-1.5">
-                          {a.title}
-                        </p>
-                        <p className="text-[11px] text-gray-500 font-mono">/articles/{a.slug}</p>
-                      </div>
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex flex-wrap gap-1">
-                      {(a.sections || [a.category]).map((s) => (
-                        <span key={s} className="text-[10px] uppercase tracking-wider text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded-sm">{s}</span>
-                      ))}
-                    </div>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-full ${
-                      a.status === 'published' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'
-                    }`}>
-                      <div className={`w-1.5 h-1.5 rounded-full ${a.status === 'published' ? 'bg-green-500' : 'bg-amber-500'}`} />
-                      {a.status === 'published' ? 'Publié' : 'Brouillon'}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3">
-                    <span className={`text-[11px] uppercase tracking-wider px-2 py-0.5 rounded ${
-                      a.content_type === 'premium' ? 'bg-amber-100 text-amber-700' :
-                      'bg-gray-100 text-gray-600'
-                    }`}>
-                      {a.content_type}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-[12px] text-gray-500">
-                    {a.published_at ? new Date(a.published_at).toLocaleDateString('fr-FR') : new Date(a.created_at).toLocaleDateString('fr-FR')}
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-1.5">
-                      <button onClick={() => handleEdit(a)} className="p-1.5 hover:bg-gray-100 rounded-sm transition-colors" title="Modifier">
-                        <Edit3 className="w-3.5 h-3.5 text-gray-500" />
-                      </button>
-                      {a.status === 'published' && (
-                        <a href={`/articles/${a.slug}`} target="_blank" rel="noopener noreferrer"
-                          className="p-1.5 hover:bg-gray-100 rounded-sm transition-colors" title="Voir">
-                          <Eye className="w-3.5 h-3.5 text-gray-500" />
-                        </a>
-                      )}
-                      <button onClick={() => handleDelete(a.id)} className="p-1.5 hover:bg-red-50 rounded-sm transition-colors" title="Mettre à la corbeille" aria-label="Mettre l’article à la corbeille">
-                        <Trash2 className="w-3.5 h-3.5 text-red-400" aria-hidden="true" />
-                      </button>
-                    </div>
-                  </td>
+        <>
+          <div className="hidden lg:block bg-white rounded-xl border border-black/6 overflow-x-auto">
+            <table className="w-full">
+              <thead>
+                <tr className="border-b border-black/4">
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Article</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Sections</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Statut</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Accès</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Date</th>
+                  <th className="text-left text-[11px] uppercase tracking-wider text-gray-500 px-4 py-3">Actions</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {filteredArticles.map((a) => (
+                  <tr key={a.id} className="border-b border-black/3 last:border-0 hover:bg-gray-50/50">
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-3">
+                        <Vignette article={a} />
+                        <div className="min-w-0">
+                          <p className="text-sm font-medium line-clamp-1">{a.title}</p>
+                          <p className="text-[11px] text-gray-500 font-mono">/articles/{a.slug}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3">
+                      <Sections article={a} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <PastilleStatut statut={a.status} />
+                    </td>
+                    <td className="px-4 py-3">
+                      <PastilleAcces type={a.content_type} />
+                    </td>
+                    <td className="px-4 py-3 text-[12px] text-gray-500 whitespace-nowrap">{dateDeLigne(a)}</td>
+                    <td className="px-4 py-3">
+                      <ActionsArticle article={a} onModifier={() => handleEdit(a)} onSupprimer={() => handleDelete(a.id)} />
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          <ul className="lg:hidden space-y-2">
+            {filteredArticles.map((a) => (
+              <li key={a.id} className="bg-white rounded-xl border border-black/6 p-4">
+                <div className="flex items-start gap-3">
+                  <Vignette article={a} />
+                  <div className="min-w-0 flex-1">
+                    <p className="text-sm font-medium break-words">{a.title}</p>
+                    <p className="text-[11px] text-gray-500 font-mono truncate">/articles/{a.slug}</p>
+                  </div>
+                </div>
+                <div className="mt-2 flex flex-wrap items-center gap-2 text-[12px] text-gray-500">
+                  <PastilleStatut statut={a.status} />
+                  <PastilleAcces type={a.content_type} />
+                  <span className="whitespace-nowrap">{dateDeLigne(a)}</span>
+                </div>
+                <div className="mt-2">
+                  <Sections article={a} />
+                </div>
+                <div className="mt-3">
+                  <ActionsArticle article={a} pleineLargeur onModifier={() => handleEdit(a)} onSupprimer={() => handleDelete(a.id)} />
+                </div>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
+    </div>
+  );
+}
+
+// ─── Morceaux de la liste ───────────────────────────────────────────────────
+
+function Vignette({ article }: { article: ArticleRow }) {
+  return article.main_image_url ? (
+    <Image src={article.main_image_url} alt="" width={48} height={32} className="w-12 h-8 rounded-sm object-cover shrink-0" unoptimized />
+  ) : (
+    <div className="w-12 h-8 rounded-sm bg-gray-100 flex items-center justify-center shrink-0" aria-hidden="true">
+      <ImageIcon className="w-4 h-4 text-gray-300" />
+    </div>
+  );
+}
+
+/** Les rubriques nommées comme dans le menu (« Bourse », « Économie »), jamais la clé brute. */
+function Sections({ article }: { article: ArticleRow }) {
+  return (
+    <div className="flex flex-wrap gap-1">
+      {(article.sections || [article.category]).map((s) => (
+        <span key={s} className="text-[11px] text-gray-600 bg-gray-100 px-1.5 py-0.5 rounded-sm">{libelleRubrique(s)}</span>
+      ))}
+    </div>
+  );
+}
+
+/** Modifier, voir et mettre à la corbeille : des cibles de 44 px, nommées pour VoiceOver. */
+function ActionsArticle({ article, pleineLargeur = false, onModifier, onSupprimer }: {
+  article: ArticleRow;
+  pleineLargeur?: boolean;
+  onModifier: () => void;
+  onSupprimer: () => void;
+}) {
+  const base = 'inline-flex items-center justify-center gap-1.5 min-h-11 min-w-11 rounded-lg text-[13px] transition-colors';
+  const largeur = pleineLargeur ? 'flex-1 px-3 border border-black/8' : '';
+  return (
+    <div className={`flex gap-1.5 ${pleineLargeur ? 'w-full' : ''}`}>
+      <button type="button" onClick={onModifier} title="Modifier" aria-label="Modifier l’article"
+        className={`${base} ${largeur} text-gray-600 hover:bg-gray-100`}>
+        <Edit3 className="w-4 h-4 text-gray-500" aria-hidden="true" />
+        {pleineLargeur && 'Modifier'}
+      </button>
+      {article.status === 'published' && (
+        <a href={`/articles/${article.slug}`} target="_blank" rel="noopener noreferrer"
+          title="Voir" aria-label="Voir l’article sur le site"
+          className={`${base} ${largeur} text-gray-600 hover:bg-gray-100`}>
+          <Eye className="w-4 h-4 text-gray-500" aria-hidden="true" />
+          {pleineLargeur && 'Voir'}
+        </a>
+      )}
+      <button type="button" onClick={onSupprimer} title="Mettre à la corbeille" aria-label="Mettre l’article à la corbeille"
+        className={`${base} ${largeur} text-red-600 hover:bg-red-50`}>
+        <Trash2 className="w-4 h-4 text-red-400" aria-hidden="true" />
+        {pleineLargeur && 'Corbeille'}
+      </button>
     </div>
   );
 }

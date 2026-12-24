@@ -8,7 +8,7 @@
 -- n'y a plus accès, même par l'API directe de Supabase. Le site n'en dépend
 -- pas : il lit et écrit ces tables avec la clé de service.
 --
--- Appliquer seule, après 00040, avec l'accord de Raouf, une fois en ligne le
+-- Appliquer seule, après 00040, avec l'accord du propriétaire, une fois en ligne le
 -- code de la double vérification :
 --   supabase db query --linked --file supabase/migrations/00041_admin_double_verification.sql
 --

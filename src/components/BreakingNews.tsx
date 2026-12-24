@@ -9,9 +9,18 @@ interface BreakingNewsProps {
   initialEnabled?: boolean;
 }
 
+/**
+ * Les flashs affichables : un texte non vide. Avant le 23/12/2026, un flash
+ * enregistré sans texte s'affichait, réduit à son étiquette.
+ */
+export function flashsAffichables(items: FlashBannerItem[]): FlashBannerItem[] {
+  return items.filter((item) => typeof item?.text === 'string' && item.text.trim() !== '');
+}
+
 export function BreakingNews({ initialItems = [], initialEnabled = false }: BreakingNewsProps) {
-  const initialReady = initialEnabled && initialItems.length > 0;
-  const [items] = useState<FlashBannerItem[]>(initialReady ? initialItems : []);
+  const affichables = flashsAffichables(initialItems);
+  const initialReady = initialEnabled && affichables.length > 0;
+  const [items] = useState<FlashBannerItem[]>(initialReady ? affichables : []);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [dismissed, setDismissed] = useState(false);
   const [isPaused, setIsPaused] = useState(false);
@@ -65,9 +74,13 @@ export function BreakingNews({ initialItems = [], initialEnabled = false }: Brea
 
           <div className="w-px h-4 bg-gray-600 shrink-0" />
 
-          <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded-xs text-gray-300 shrink-0">
-            {item.tag}
-          </span>
+          {/* Masquée sous 640 px : la mesure de l'admin (src/components/admin/flash-info.ts)
+              en dépend, comme des marges et des largeurs de cette rangée. */}
+          {item.tag?.trim() && (
+            <span className="hidden sm:inline-block text-[10px] font-bold uppercase tracking-wider bg-white/10 px-2 py-0.5 rounded-xs text-gray-300 shrink-0">
+              {item.tag}
+            </span>
+          )}
 
           <div className="flex-1 overflow-hidden relative min-w-0" aria-live="polite" aria-atomic="true">
             <p key={currentIndex} className="text-xs truncate text-gray-200 animate-slide-in-right">{item.text}</p>

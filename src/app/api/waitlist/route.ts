@@ -8,13 +8,14 @@ import { waitlistConfirmationEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { normalizeEmail } from '@/lib/validation';
 import * as Sentry from '@sentry/nextjs';
+import { DEMANDE_ILLISIBLE, ERREUR_SERVEUR } from '@/lib/api/messages';
 
 /**
  * Inscription à la liste d'attente (pré-lancement).
  *
  * Ajoute l'adresse à newsletter_subscribers avec la source « prelaunch »
  * (idempotent) : la newsletter ne lui part pas (voir recoitLaNewsletter).
- * Depuis le 23/11/2026, décision de Raouf : une confirmation part à chaque
+ * Depuis le 23/11/2026, décision du propriétaire : une confirmation part à chaque
  * nouvelle inscription, sans lien ni en-tête de désabonnement (la liste
  * d'attente ne se quitte pas). Rien n'est envoyé à une adresse déjà inscrite.
  * Un échec d'envoi n'empêche pas l'inscription.
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: DEMANDE_ILLISIBLE }, { status: 400 });
     }
 
     const { email, captchaToken } = body as { email?: string; captchaToken?: string };
@@ -68,6 +69,6 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, isNew: result.isNew, reactivated: result.reactivated });
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'waitlist-subscribe' } });
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: ERREUR_SERVEUR }, { status: 500 });
   }
 }

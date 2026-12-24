@@ -28,7 +28,7 @@ function basDeLEnTete(): number {
 }
 
 /**
- * Les leçons d'un cours, maquette « Grand format » choisie par Raouf le
+ * Les leçons d'un cours, maquette « Grand format » choisie par le propriétaire le
  * 26/11/2026 (« ça doit s'ouvrir en cliquant ou survolant mais dans la même
  * page ») : une ligne par leçon, numérotée 01, 02… Un clic l'ouvre juste en
  * dessous et referme celle qui était ouverte ; elle vient se placer en haut de
@@ -150,31 +150,44 @@ export function LeconsDuCours({ lecons, children }: { lecons: LigneLecon[]; chil
                 onClick={() => basculer(l.slug)}
                 className="group grid min-h-[66px] w-full cursor-pointer grid-cols-[34px_minmax(0,1fr)_24px] items-center gap-x-2.5 py-3.5 text-left focus-visible:rounded-[6px] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#111] sm:min-h-[76px] sm:grid-cols-[56px_minmax(0,1fr)_28px] sm:gap-x-5 sm:py-4 lg:min-h-[84px] lg:grid-cols-[72px_minmax(0,1fr)_minmax(0,340px)_28px] lg:gap-x-6 lg:py-[18px]"
               >
+                {/* Le cadenas d'une leçon NFI+ se tient sous son numéro, hors de la ligne
+                    du titre : posé à côté du titre, il lui prenait sa place et coupait les
+                    seules leçons NFI+ en trois lignes (« Introduction / aux produits /
+                    financiers » sur iPhone SE, 23/12/2026). Placé en absolu, il laisse le
+                    numéro centré sur le titre. */}
                 <span
                   aria-hidden="true"
-                  className={`text-[19px] leading-none tracking-[-0.03em] tabular-nums transition-colors sm:text-[24px] lg:text-[28px] ${
+                  className={`relative text-[19px] leading-none tracking-[-0.03em] tabular-nums transition-colors sm:text-[24px] lg:text-[28px] ${
                     estOuverte ? 'text-[#111]' : 'text-gray-500 group-hover:text-[#111]'
                   }`}
                 >
                   {String(l.numero).padStart(2, '0')}
+                  {l.premium && (
+                    <Lock
+                      className="absolute left-0 top-full mt-1.5 h-[14px] w-[14px] text-gray-400 sm:h-[15px] sm:w-[15px]"
+                      strokeWidth={2}
+                      aria-hidden="true"
+                    />
+                  )}
                 </span>
-                <span className="flex min-w-0 items-baseline gap-2.5">
+                <span className="min-w-0">
                   {/* Titre réglé comme le texte des leçons : équilibré par le navigateur, le
                       régleur n'y soude une espace que si la coupure laisse un mot seul
-                      (« Créer son premier / budget » sur iPhone SE, 05/12/2026). */}
+                      (« Créer son premier / budget » sur iPhone SE, 05/12/2026). Entre 320
+                      et 364 px, la taille perd au plus un quart de pixel : « Les formes
+                      juridiques au Niger » manquait la ligne d'un pixel sur Android 360 et
+                      se coupait en « Les formes / juridiques au Niger » (23/12/2026). Sur
+                      iPhone SE, elle reste au moins à 17,25 px : plus petite, « Stratégies
+                      d’investissement » tiendrait sur une ligne et laisserait « à long
+                      terme » sous la moitié de la ligne du dessus. */}
                   <AjusteurLignes
                     comme="span"
                     data-lignes=""
-                    className="min-w-0 text-balance text-[17.5px] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]"
+                    className="block min-w-0 text-balance text-[length:clamp(17.25px,4.8vw,17.5px)] font-semibold leading-[1.3] tracking-[-0.015em] text-[#111] sm:text-[20px] lg:text-[22px]"
                   >
                     {typographieFr(l.titre)}
                   </AjusteurLignes>
-                  {l.premium && (
-                    <>
-                      <Lock className="h-[15px] w-[15px] shrink-0 translate-y-px text-gray-400" strokeWidth={2} aria-hidden="true" />
-                      <span className="sr-only">, réservée aux membres NFI+</span>
-                    </>
-                  )}
+                  {l.premium && <span className="sr-only"> (leçon réservée aux membres NFI+)</span>}
                 </span>
                 {/* Trois lignes au plus : invisible hors survol, l'aperçu garde sa place et fixe la hauteur de la ligne.
                     Ses fins de ligne sont réglées comme le texte des leçons (jamais « on » ni « entre » en bout de ligne) :

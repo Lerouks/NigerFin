@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
+import { checkSources, type SourcesCheck } from './sources';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,12 +24,6 @@ interface SupabaseCheck {
   message: string;
 }
 
-interface CronCheck extends CheckResult {
-  lastEventAt: string | null;
-  successCount: number;
-  failureCount: number;
-}
-
 interface IpayMoneyCheck extends CheckResult {
   avgDelayMs: number | null;
   verifiedCount: number;
@@ -38,7 +33,13 @@ interface IpayMoneyCheck extends CheckResult {
 interface SiteHealthResponse {
   site: SiteCheck;
   supabase: SupabaseCheck;
-  cron: CronCheck;
+  /** Appels aux fournisseurs de données externes sur 24 h (voir ./sources.ts). */
+  sources: SourcesCheck;
+  /**
+   * Ancien nom de « sources », gardé à l'identique pour les lecteurs qui le
+   * lisent encore. Il n'a jamais mesuré les tâches programmées.
+   */
+  cron: SourcesCheck;
   ipaymoney: IpayMoneyCheck;
   checkedAt: string;
 }
@@ -48,6 +49,16 @@ const PUBLIC_SITE_URL =
   'https://www.nfireport.com';
 const FETCH_TIMEOUT_MS = 5000;
 
+/** « 1 250 ms », à la française : séparateur de milliers, unité soudée au nombre. */
+function enMs(duree: number): string {
+  return `${duree.toLocaleString('fr-FR')}\u00a0ms`;
+}
+
+/** « 1 paiement validé », « 3 paiements validés » : le pluriel commence à deux, le nombre reste soudé à son nom. */
+function paiements(nombre: number, singulier: string, pluriel: string): string {
+  return `${nombre.toLocaleString('fr-FR')}\u00a0${nombre >= 2 ? pluriel : singulier}`;
+}
+
 export async function GET() {
   const auth = await requireAdmin();
   if ('error' in auth) return auth.error;
@@ -55,17 +66,18 @@ export async function GET() {
   const { serviceClient } = auth;
   const checkedAt = new Date().toISOString();
 
-  const [site, supabase, cron, ipaymoney] = await Promise.all([
+  const [site, supabase, sources, ipaymoney] = await Promise.all([
     checkSite(),
     checkSupabase(serviceClient),
-    checkCron(serviceClient),
+    checkSources(serviceClient),
     checkIpayMoney(serviceClient),
   ]);
 
   const response: SiteHealthResponse = {
     site,
     supabase,
-    cron,
+    sources,
+    cron: sources,
     ipaymoney,
     checkedAt,
   };
@@ -105,7 +117,7 @@ async function checkSite(): Promise<SiteCheck> {
         status: 'error',
         latencyMs: null,
         lastChecked,
-        message: 'Le site ne répond pas',
+        message: 'Le site ne répond pas.',
       };
     }
 
@@ -115,7 +127,7 @@ async function checkSite(): Promise<SiteCheck> {
         status: 'error',
         latencyMs,
         lastChecked,
-        message: `Réponse HTTP ${res.status}`,
+        message: `Le site répond par une erreur ${res.status}.`,
       };
     }
 
@@ -128,14 +140,14 @@ async function checkSite(): Promise<SiteCheck> {
       lastChecked,
       message:
         status === 'warn'
-          ? `Réponse lente (${latencyMs} ms)`
-          : `En ligne (${latencyMs} ms)`,
+          ? `Réponse lente, en ${enMs(latencyMs)}.`
+          : `Réponse en ${enMs(latencyMs)}.`,
     };
   } catch (err) {
     const message =
       err instanceof Error && err.name === 'AbortError'
-        ? `Délai dépassé (>${FETCH_TIMEOUT_MS} ms)`
-        : 'Échec de la vérification du site';
+        ? `Aucune réponse en ${FETCH_TIMEOUT_MS / 1000}\u00a0secondes.`
+        : 'La vérification du site a échoué.';
     return {
       online: false,
       status: 'error',
@@ -154,7 +166,7 @@ async function checkSupabase(
       online: false,
       status: 'error',
       latencyMs: null,
-      message: 'Service Supabase indisponible',
+      message: 'Base de données injoignable.',
     };
   }
 
@@ -172,7 +184,7 @@ async function checkSupabase(
         online: false,
         status: 'error',
         latencyMs,
-        message: 'Erreur de requête Supabase',
+        message: 'La base de données a refusé la lecture.',
       };
     }
 
@@ -183,116 +195,15 @@ async function checkSupabase(
       latencyMs,
       message:
         status === 'warn'
-          ? `Latence élevée (${latencyMs} ms)`
-          : `Connecté (${latencyMs} ms)`,
+          ? `Réponse lente, en ${enMs(latencyMs)}.`
+          : `Réponse en ${enMs(latencyMs)}.`,
     };
   } catch {
     return {
       online: false,
       status: 'error',
       latencyMs: null,
-      message: 'Connexion Supabase impossible',
-    };
-  }
-}
-
-async function checkCron(
-  serviceClient: ReturnType<typeof import('@/lib/supabase').createServiceClient>,
-): Promise<CronCheck> {
-  if (!serviceClient) {
-    return {
-      status: 'error',
-      message: 'Service Supabase indisponible',
-      lastEventAt: null,
-      successCount: 0,
-      failureCount: 0,
-    };
-  }
-
-  try {
-    // Inspecte les évènements récents du cron via audit_log (entity_type = 'cron')
-    // ou les journaux api_health_log (alimentés par dataOrchestrator).
-    const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
-
-    const { data: cronLogs } = await serviceClient
-      .from('audit_log')
-      .select('action, created_at, details')
-      .eq('entity_type', 'cron')
-      .gte('created_at', since)
-      .order('created_at', { ascending: false })
-      .limit(50);
-
-    if (cronLogs && cronLogs.length > 0) {
-      let successCount = 0;
-      let failureCount = 0;
-      for (const row of cronLogs) {
-        const details = (row.details ?? {}) as Record<string, unknown>;
-        const status = (details.status ?? row.action ?? '').toString();
-        if (status.includes('success') || status.includes('ok')) successCount += 1;
-        else if (status.includes('error') || status.includes('fail')) failureCount += 1;
-      }
-      const status: 'ok' | 'warn' | 'error' =
-        failureCount === 0 ? 'ok' : successCount > failureCount ? 'warn' : 'error';
-      return {
-        status,
-        message:
-          status === 'ok'
-            ? `${successCount} exécutions réussies (24 h)`
-            : status === 'warn'
-              ? `${failureCount} échec(s) sur ${successCount + failureCount}`
-              : `${failureCount} échec(s) sur les dernières 24 h`,
-        lastEventAt: cronLogs[0]?.created_at ?? null,
-        successCount,
-        failureCount,
-      };
-    }
-
-    // Fallback: consulte api_health_log si disponible
-    const { data: healthLogs } = await serviceClient
-      .from('api_health_log')
-      .select('status, checked_at')
-      .gte('checked_at', since)
-      .order('checked_at', { ascending: false })
-      .limit(100);
-
-    if (healthLogs && healthLogs.length > 0) {
-      let successCount = 0;
-      let failureCount = 0;
-      for (const row of healthLogs) {
-        if (row.status === 'success' || row.status === 'ok') successCount += 1;
-        else failureCount += 1;
-      }
-      const total = successCount + failureCount;
-      const successRate = total > 0 ? successCount / total : 1;
-      const status: 'ok' | 'warn' | 'error' =
-        successRate >= 0.95 ? 'ok' : successRate >= 0.7 ? 'warn' : 'error';
-      return {
-        status,
-        message:
-          status === 'ok'
-            ? `Cron sains (${Math.round(successRate * 100)}% succès)`
-            : `Taux de succès ${Math.round(successRate * 100)}%`,
-        lastEventAt: healthLogs[0]?.checked_at ?? null,
-        successCount,
-        failureCount,
-      };
-    }
-
-    // Aucune trace, on reste neutre
-    return {
-      status: 'warn',
-      message: 'Aucun évènement cron enregistré sur 24 h',
-      lastEventAt: null,
-      successCount: 0,
-      failureCount: 0,
-    };
-  } catch {
-    return {
-      status: 'warn',
-      message: 'Vérification cron indisponible',
-      lastEventAt: null,
-      successCount: 0,
-      failureCount: 0,
+      message: 'Connexion à la base de données impossible.',
     };
   }
 }
@@ -303,7 +214,7 @@ async function checkIpayMoney(
   if (!serviceClient) {
     return {
       status: 'error',
-      message: 'Service Supabase indisponible',
+      message: 'Base de données injoignable.',
       avgDelayMs: null,
       verifiedCount: 0,
       pendingOldCount: 0,
@@ -314,7 +225,7 @@ async function checkIpayMoney(
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
 
     // Paiements verified récents pour calcul du délai webhook
-    const { data: verified } = await serviceClient
+    const { data: verified, error: erreurValides } = await serviceClient
       .from('payment_requests')
       .select('created_at, verified_at, payment_method')
       .eq('status', 'verified')
@@ -325,11 +236,23 @@ async function checkIpayMoney(
 
     // Paiements en attente depuis plus de 30 min (signe d un webhook coince)
     const pendingThreshold = new Date(Date.now() - 30 * 60 * 1000).toISOString();
-    const { count: pendingOldCount } = await serviceClient
+    const { count: pendingOldCount, error: erreurEnAttente } = await serviceClient
       .from('payment_requests')
       .select('*', { count: 'exact', head: true })
       .eq('status', 'pending')
       .lt('created_at', pendingThreshold);
+
+    // Une lecture refusée ne prouve pas l'absence de paiement : avant le
+    // 23/12/2026, elle s'affichait « Aucun paiement à analyser », en vert.
+    if (erreurValides || erreurEnAttente) {
+      return {
+        status: 'warn',
+        message: 'Les paiements n’ont pas pu être lus. Réessayez dans un instant.',
+        avgDelayMs: null,
+        verifiedCount: 0,
+        pendingOldCount: 0,
+      };
+    }
 
     const verifiedRows = verified ?? [];
     const verifiedCount = verifiedRows.length;
@@ -338,7 +261,7 @@ async function checkIpayMoney(
     if (verifiedCount === 0 && stalledCount === 0) {
       return {
         status: 'ok',
-        message: 'Aucun paiement à analyser sur 7 jours',
+        message: 'Aucun paiement à analyser sur 7\u00a0jours.',
         avgDelayMs: null,
         verifiedCount: 0,
         pendingOldCount: 0,
@@ -360,16 +283,16 @@ async function checkIpayMoney(
     const avgDelayMs = delayCount > 0 ? Math.round(totalDelayMs / delayCount) : null;
 
     let status: 'ok' | 'warn' | 'error' = 'ok';
-    let message = `${verifiedCount} paiement(s) vérifié(s) sur 7 jours`;
+    let message = `${paiements(verifiedCount, 'paiement validé', 'paiements validés')} sur 7\u00a0jours.`;
 
     if (stalledCount > 0) {
       status = stalledCount > 3 ? 'error' : 'warn';
-      message = `${stalledCount} paiement(s) bloqué(s) en attente depuis plus de 30 min`;
+      message = `${paiements(stalledCount, 'paiement bloqué', 'paiements bloqués')} en attente depuis plus de 30\u00a0min.`;
     } else if (avgDelayMs !== null && avgDelayMs > 5 * 60 * 1000) {
       status = 'warn';
-      message = `Délai webhook moyen ${Math.round(avgDelayMs / 60000)} min`;
+      message = `Validation en ${Math.round(avgDelayMs / 60000)}\u00a0min en moyenne.`;
     } else if (avgDelayMs !== null) {
-      message = `Délai webhook moyen ${Math.round(avgDelayMs / 1000)} s`;
+      message = `Validation en ${Math.round(avgDelayMs / 1000)}\u00a0s en moyenne.`;
     }
 
     return {
@@ -382,7 +305,7 @@ async function checkIpayMoney(
   } catch {
     return {
       status: 'warn',
-      message: 'Vérification iPayMoney indisponible',
+      message: 'La vérification des paiements iPayMoney a échoué.',
       avgDelayMs: null,
       verifiedCount: 0,
       pendingOldCount: 0,

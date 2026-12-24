@@ -22,7 +22,7 @@ export function CreateDraftButton() {
       // qui coupe créeraient deux numéros. envoiAdmin ne rejoue pas les envois.
       const resultat = await envoiAdmin<BrouillonCree>('/api/admin/newsletter', 'POST', {
         // Un numéro va à tous les abonnés : complet aux membres NFI+, coupé aux autres
-        // (règle de Raouf du 23/11/2026). Avant, « premium » seul : avant l'ouverture,
+        // (règle du propriétaire du 23/11/2026). Avant, « premium » seul : avant l'ouverture,
         // personne ne l'aurait reçu (corrigé le 14/12/2026).
         audience: 'all',
         subject: 'Nouveau numéro',
@@ -36,8 +36,8 @@ export function CreateDraftButton() {
         const incertain = resultat.statut === 0 && !resultat.rienEnvoye;
         setError(
           incertain
-            ? `${resultat.cause ?? resultat.message} Le numéro a peut-être été créé : rechargez la page pour vérifier avant de recommencer.`
-            : `Le numéro n'a pas été créé. ${resultat.message}`,
+            ? `${resultat.cause ?? resultat.message} Le numéro a peut-être été créé\u00a0: rechargez la page pour vérifier avant de recommencer.`
+            : `Le numéro n’a pas été créé. ${resultat.message}`,
         );
         return;
       }
@@ -45,7 +45,7 @@ export function CreateDraftButton() {
       const brouillon = resultat.donnees;
       if (!brouillon?.id) {
         setError(
-          "Le serveur n'a pas confirmé la création. Rechargez la page pour vérifier si le numéro existe avant de recommencer.",
+          "Le serveur n’a pas confirmé la création. Rechargez la page pour vérifier si le numéro existe avant de recommencer.",
         );
         return;
       }

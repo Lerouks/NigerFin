@@ -11,6 +11,7 @@ import { dateFr, etatAbonnement, salutation, type ResumeDuCompte } from '@/lib/c
 import { nomDePays } from '@/lib/pays';
 import { estCivilite, estTrancheAge, normaliserNom, professionConnue } from '@/lib/regles-du-compte';
 import { CompteVue, type ActionsCompte, type DonneesCompte, type ProfilAffiche, type Reponse } from './CompteVue';
+import { messageDuServeur } from './message-erreur';
 
 /**
  * « Mon compte » : les données du lecteur et ses actions, affichées par
@@ -18,13 +19,9 @@ import { CompteVue, type ActionsCompte, type DonneesCompte, type ProfilAffiche, 
  * factures, la connexion et la newsletter de /api/user/account-summary.
  */
 
+/** La phrase d'une réponse refusée : celle de la route si elle est écrite pour le lecteur, sinon `defaut`. */
 async function lireErreur(res: Response, defaut: string): Promise<string> {
-  try {
-    const corps = (await res.json()) as { error?: string };
-    return corps.error || defaut;
-  } catch {
-    return defaut;
-  }
+  return messageDuServeur(res.status, await res.json().catch(() => null), defaut);
 }
 
 const RESEAU = 'La connexion a échoué. Vérifiez votre réseau puis réessayez.';
@@ -33,10 +30,15 @@ export function AccountDashboard() {
   const { isSignedIn, isLoading, user, profile, userRole, signOut, signOutEverywhere, refreshProfile } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const reinitialisation = searchParams.get('reset') === 'true';
+  // Retour d'un paiement iPay (/api/ipaymoney/callback) et lien d'une facture introuvable.
+  const retourPaiement = searchParams.get('checkout');
+  const referencePaiement = searchParams.get('ref');
+  const factureIndisponible = searchParams.get('facture') === 'indisponible';
   const [resume, setResume] = useState<ResumeDuCompte | null>(null);
   const [resumeLu, setResumeLu] = useState(false);
   const [maintenant, setMaintenant] = useState<number | null>(null);
+  // État de la demande de paiement au retour d'iPay, lu par sa référence.
+  const [etatPaiement, setEtatPaiement] = useState<'en_attente' | 'valide' | 'echoue'>('en_attente');
 
   useEffect(() => {
     setMaintenant(Date.now());
@@ -102,23 +104,19 @@ export function AccountDashboard() {
 
     async changerMotDePasse({ actuel, nouveau }): Promise<Reponse> {
       try {
-        if (reinitialisation) {
-          // Lien « mot de passe oublié » : la session de récupération suffit.
-          const { createBrowserSupabaseClient } = await import('@/lib/supabase-browser');
-          const client = createBrowserSupabaseClient();
-          if (!client) return { ok: false, message: 'Service indisponible.' };
-          const { error } = await client.auth.updateUser({ password: nouveau });
-          if (error) return { ok: false, message: 'Le mot de passe n’a pas pu être changé. Redemandez un lien de réinitialisation.' };
-          router.replace('/compte');
-          return { ok: true, message: 'Votre nouveau mot de passe est enregistré.' };
-        }
         const res = await fetch('/api/user/change-password', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(actuel ? { currentPassword: actuel, newPassword: nouveau } : { newPassword: nouveau }),
         });
         const corps = (await res.json().catch(() => ({}))) as { message?: string; error?: string; reconnexion?: boolean };
-        if (!res.ok) return { ok: false, message: corps.error || 'Erreur. Réessayez.', reconnexion: corps.reconnexion };
+        if (!res.ok) {
+          return {
+            ok: false,
+            message: messageDuServeur(res.status, corps, 'Le mot de passe n’a pas pu être enregistré. Réessayez.'),
+            reconnexion: corps.reconnexion,
+          };
+        }
         if (!actuel) await chargerResume();
         return { ok: true, message: corps.message || 'Votre mot de passe est enregistré.' };
       } catch {
@@ -154,7 +152,7 @@ export function AccountDashboard() {
           body: JSON.stringify({ email: nouvelle, currentPassword: motDePasse }),
         });
         const corps = (await res.json().catch(() => ({}))) as { message?: string; error?: string };
-        if (!res.ok) return { ok: false, message: corps.error || 'Le changement n’a pas pu être demandé. Réessayez.' };
+        if (!res.ok) return { ok: false, message: messageDuServeur(res.status, corps, 'Le changement n’a pas pu être demandé. Réessayez.') };
         return { ok: true, message: corps.message || 'Deux mails de confirmation sont partis.' };
       } catch {
         return { ok: false, message: RESEAU };
@@ -184,7 +182,7 @@ export function AccountDashboard() {
           const corps = (await res.json().catch(() => ({}))) as { error?: string; factures?: boolean; reconnexion?: boolean };
           return {
             ok: false,
-            message: corps.error || 'La suppression n’a pas abouti.',
+            message: messageDuServeur(res.status, corps, 'La suppression n’a pas abouti. Réessayez.'),
             factures: corps.factures === true,
             reconnexion: corps.reconnexion === true,
           };
@@ -196,7 +194,44 @@ export function AccountDashboard() {
         return { ok: false, message: RESEAU };
       }
     },
-  }), [reinitialisation, refreshProfile, router, chargerResume, signOut, signOutEverywhere]);
+  }), [refreshProfile, chargerResume, signOut, signOutEverywhere]);
+
+  // Paiement en cours de confirmation : le rappel du serveur d'iPay valide la
+  // demande, parfois quelques instants après le retour du lecteur. On demande
+  // son état toutes les 5 secondes pendant deux minutes : « Paiement reçu »
+  // n'apparaît qu'une fois la demande validée, quel que soit le rôle du compte
+  // (un membre qui prolonge son accès est déjà « premium »). Le profil et le
+  // résumé sont alors relus, pour que la page passe d'elle-même à NFI+ au lieu
+  // d'inviter à payer une seconde fois. Un ancien lien sans référence relit
+  // seulement le profil, sans jamais annoncer le paiement reçu.
+  const enAttenteDePaiement = retourPaiement === 'pending' && etatPaiement === 'en_attente';
+  useEffect(() => {
+    if (!enAttenteDePaiement || !isSignedIn) return;
+    let essais = 0;
+    let fini = false;
+    const verifier = async () => {
+      if (!referencePaiement) { void refreshProfile(); return; }
+      try {
+        const res = await fetch(`/api/ipaymoney/statut?ref=${encodeURIComponent(referencePaiement)}`, { cache: 'no-store' });
+        if (!res.ok || fini) return;
+        const { statut } = (await res.json()) as { statut?: string };
+        if (statut === 'valide' || statut === 'echoue') {
+          fini = true;
+          setEtatPaiement(statut);
+          if (statut === 'valide') { void refreshProfile(); void chargerResume(); }
+        }
+      } catch {
+        // Réseau coupé : on redemande au tour suivant.
+      }
+    };
+    void verifier();
+    const minuterie = window.setInterval(() => {
+      essais += 1;
+      if (fini || essais > 24) { window.clearInterval(minuterie); return; }
+      void verifier();
+    }, 5000);
+    return () => { fini = true; window.clearInterval(minuterie); };
+  }, [enAttenteDePaiement, isSignedIn, referencePaiement, refreshProfile, chargerResume]);
 
   if (isLoading || !isSignedIn || maintenant === null) {
     return (
@@ -210,7 +245,7 @@ export function AccountDashboard() {
   const donnees: DonneesCompte = {
     salutation: salutation(profile),
     email: user?.email ?? profile?.email ?? '',
-    membreDepuis: dateFr(profile?.created_at),
+    compteCreeLe: dateFr(profile?.created_at),
     role,
     abonnement: etatAbonnement({ role, abonnement: resume?.subscription ?? null, profil: profile, maintenant }),
     factures: resumeLu ? (resume ? resume.invoices : null) : undefined,
@@ -219,7 +254,15 @@ export function AccountDashboard() {
     connexion: resume?.connexion ?? (resumeLu ? { motDePasse: true, google: false } : undefined),
     newsletter: resumeLu ? (resume ? resume.newsletter : null) : undefined,
     erreurChargement: resumeLu && !resume,
-    reinitialisation,
+    avis: factureIndisponible
+      ? { ok: false, message: 'Cette facture n’est pas disponible. Écrivez à contact@nfireport.com si elle vous manque.' }
+      : retourPaiement === 'success' || (retourPaiement === 'pending' && etatPaiement === 'valide')
+        ? { ok: true, message: 'Paiement reçu\u00a0: votre accès NFI+ est ouvert.' }
+        : retourPaiement === 'pending' && etatPaiement === 'echoue'
+          ? { ok: false, message: 'Le paiement n’a pas abouti. Vous pouvez réessayer depuis la page NFI+.' }
+          : retourPaiement === 'pending'
+            ? { ok: true, message: 'Votre paiement est en cours de confirmation. Votre accès NFI+ s’ouvrira ou se prolongera dès sa validation\u00a0: inutile de payer une seconde fois.' }
+            : null,
     prixMensuel: getBillingOption('monthly').price,
   };
 

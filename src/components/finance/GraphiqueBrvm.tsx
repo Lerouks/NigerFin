@@ -21,7 +21,7 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
 
 /**
  * La BRVM Composite en tête de la carte « La BRVM » de la page Bourse
- * (maquette « S1 · Tableau de bord », choisie par Raouf le 04/12/2026) : sa
+ * (maquette « S1 · Tableau de bord », choisie par le propriétaire le 04/12/2026) : sa
  * valeur, sa variation sur la séance et sur la période choisie, et le grand
  * graphique. Le graphique se dessine avec les séances que le site relève chaque
  * soir depuis le 26 août 2026 (la BRVM ne publie pas d'historique) : un bouton
@@ -30,7 +30,7 @@ import type { PointDeCours } from '@/lib/cours-du-jour';
  * Un relevé manquant de plus de cinq jours se dessine en pointillé, sans aplat :
  * le graphique ne prétend pas savoir ce qui s'est passé entre deux relevés.
  *
- * Version « C · en couleur », choisie par Raouf le 04/12/2026 : la courbe est
+ * Version « C · en couleur », choisie par le propriétaire le 04/12/2026 : la courbe est
  * verte quand la période monte et rouge quand elle baisse, et la dernière
  * valeur se lit au bout de la courbe, sur l'axe, au lieu du grand chiffre qui
  * répétait la tuile du bandeau.
@@ -193,7 +193,7 @@ export function GraphiqueBrvm({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="min-w-0">
           <p className="text-[15px] font-semibold text-[#111]">BRVM Composite</p>
-          {/* Ce qu'est l'indice, en une ligne (validé par Raouf le 04/12/2026). Sur un téléphone de 320 px, elle passe
+          {/* Ce qu'est l'indice, en une ligne (validé par le propriétaire le 04/12/2026). Sur un téléphone de 320 px, elle passe
               sur deux lignes : « de la BRVM » et « en un chiffre » restent soudés, jamais « de » en bout de ligne. */}
           <p className="text-balance text-[13px] text-gray-500">{'toutes les actions de\u00a0la\u00a0BRVM en\u00a0un\u00a0chiffre'}</p>
           <p className="mt-1 text-[14px]">

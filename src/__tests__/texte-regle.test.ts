@@ -19,8 +19,16 @@ describe('regleTexte', () => {
     expect(__html).not.toMatch(/\+227 /);
   });
 
-  it('garde un courriel d’un seul tenant', () => {
-    expect(regleTexte('Écrivez à contact@nfireport.com.').__html).toContain('<span class="whitespace-nowrap">contact@nfireport.com</span>');
+  it('fait du courriel un lien mailto: d’un seul tenant', () => {
+    expect(regleTexte('Écrivez à contact@nfireport.com.').__html).toContain(
+      '<a href="mailto:contact@nfireport.com" class="whitespace-nowrap underline underline-offset-2 hover:text-[#111]">contact@nfireport.com</a>',
+    );
+  });
+
+  it('garde une adresse web d’un seul tenant, sans en faire un lien', () => {
+    const { __html } = regleTexte('Le site www.nfireport.com est en français.');
+    expect(__html).toContain('<span class="whitespace-nowrap">www.nfireport.com</span>');
+    expect(__html).not.toContain('mailto:');
   });
 
   it('ne coupe pas le nom du média', () => {
@@ -81,7 +89,7 @@ describe('soudures du texte centré', () => {
   it('au centre aussi, le numéro est un lien d’appel', () => {
     const { __html } = regleTexteCentre('Pour un partenariat ou une publicité, écrivez à contact@nfireport.com ou appelez le +227 91 70 71 94.');
     expect(__html).toContain('href="tel:+22791707194"');
-    expect(__html).toContain('<span class="whitespace-nowrap">contact@nfireport.com</span>');
+    expect(__html).toContain('<a href="mailto:contact@nfireport.com" class="whitespace-nowrap underline underline-offset-2 hover:text-[#111]">contact@nfireport.com</a>');
   });
 });
 

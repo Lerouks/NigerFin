@@ -20,7 +20,7 @@ import {
 } from '@/components/pdf/lettre';
 
 /**
- * Phrases du PDF des simulateurs (maquette B « La lettre »), validées par Raouf
+ * Phrases du PDF des simulateurs (maquette B « La lettre »), validées par le propriétaire
  * le 01/12/2026 sur ces exemples exacts. Les nombres s'écrivent avec des fines
  * insécables ; on les compare ici avec des espaces ordinaires. Le 05/12/2026
  * (« Peaufiner La lettre »), quatre chiffres de la page 1 prennent le nom et

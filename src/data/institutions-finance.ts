@@ -1,11 +1,11 @@
 /**
  * Les neuf institutions de la carte « Le système financier de l'UEMOA », puis
- * ses trois partenaires internationaux (FMI, Banque mondiale, BAD : choix de
- * Raouf, 03/12/2026, « Oui, groupe à part », sans BIDC, banque de l'AES ni
+ * ses trois partenaires internationaux (FMI, Banque mondiale, BAD : choix du
+ * propriétaire, 03/12/2026, « Oui, groupe à part », sans BIDC, banque de l'AES ni
  * Banque islamique de développement ; textes à valider par lui), dans
  * la page Apprendre sous les cours depuis le 03/12/2026 (/apprendre#institutions ;
  * avant, dans la page Finance), dans l'ordre de la grille de logos
- * (carte blanche depuis le 02/12/2026, choix de Raouf : « B · Logos avec
+ * (carte blanche depuis le 02/12/2026, choix du propriétaire : « B · Logos avec
  * rôle » ; avant, une carte noire, choisie le 26/11/2026).
  *
  * Les textes sont ceux de la page vérifiée le 25/11/2026 (sites des
@@ -13,10 +13,10 @@
  * changer le sens, pour qu'aucune ne finisse sur deux ou trois mots seuls de
  * 320 à 1 440 px dans la nouvelle mise en page. Les chiffres ne vivent pas ici : la page les lit chaque jour
  * (BCEAO, relevé de la BRVM) ou les prend à l'INS, et ne montre rien d'incertain
- * ni d'antérieur à 2025 (règle de Raouf, 26/11/2026).
+ * ni d'antérieur à 2025 (règle du propriétaire, 26/11/2026).
  *
  * Aucune fiche ne porte de chiffre ni de fait daté, rien qu'il faudrait tenir
- * à jour (règle de Raouf, 04/12/2026) : les chiffres de 2025 et 2026 du FMI,
+ * à jour (règle du propriétaire, 04/12/2026) : les chiffres de 2025 et 2026 du FMI,
  * de la Banque mondiale et de la BAD, ajoutés le 03/12/2026, ont été retirés.
  * Une fiche garde ce qui reste vrai ; un chiffre n'y entre que lu
  * automatiquement à sa source.
@@ -171,7 +171,9 @@ export const INSTITUTIONS_FINANCE: InstitutionFinance[] = [
     sigle: 'CIMA',
     nomComplet: 'Conférence interafricaine des marchés d’assurances',
     role: 'Le contrôle des assurances',
-    logo: { largeur: 869, hauteur: 118 },
+    // L'emblème seul depuis le 23/12/2026 : le logo entier, avec le nom en toutes
+    // lettres (869 × 118), devenait illisible à la taille d'un logo de la carte.
+    logo: { largeur: 117, hauteur: 117 },
     presentation: [
       'La Conférence interafricaine des marchés d’assurances encadre les assureurs de plusieurs pays africains, dont le Niger.',
     ],

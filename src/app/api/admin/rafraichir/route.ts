@@ -19,7 +19,7 @@ export async function POST(req: NextRequest) {
 
   const body = (await safeParseJSON(req)) as { type?: unknown; slug?: unknown } | null;
   if (body?.type !== 'article') {
-    return NextResponse.json({ error: 'Type de contenu inconnu' }, { status: 400 });
+    return NextResponse.json({ error: 'Type de contenu inconnu.' }, { status: 400 });
   }
   const slug = typeof body.slug === 'string' && /^[\p{L}\p{N}-]{1,200}$/u.test(body.slug) ? body.slug : null;
   revaliderArticles(slug);

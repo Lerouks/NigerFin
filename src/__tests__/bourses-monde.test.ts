@@ -8,7 +8,7 @@ import { INDICES_MONDE, lignesBourses, serieIndice } from '@/lib/bourses-monde';
 /**
  * « LES BOURSES DU MONDE » (volet de Finance, 03/12/2026)
  *
- * Les cinq indices choisis par Raouf, dans son ordre ; une série absente ou de
+ * Les cinq indices choisis par le propriétaire, dans son ordre ; une série absente ou de
  * plus de dix jours retire sa ligne ; la variation compare les deux dernières
  * séances.
  */

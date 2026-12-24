@@ -10,7 +10,7 @@ import { rappelDuJour, type Rappel } from '@/lib/paiement/rappels';
 
 /**
  * Tâche du matin (9 h à Niamey) : les rappels de fin d'accès NFI+, chacun
- * avec un bouton « Prolonger mon accès » (décision de Raouf du 07/12/2026).
+ * avec un bouton « Prolonger mon accès » (décision du propriétaire du 07/12/2026).
  *
  * - 7 jours avant la fin, pour les accès de 3 mois et d'un an ;
  * - 3 jours avant ;

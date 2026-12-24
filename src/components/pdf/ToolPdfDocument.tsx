@@ -5,7 +5,7 @@ import type { GraphiquePdf, GrillePdf, LettrePdf, LignePdf, TableauPdf } from '.
 import { montant, montantLisible, nombre, PROTECTION, propre } from './lettre';
 
 /**
- * PDF des simulateurs, maquette B « La lettre » choisie par Raouf le 01/12/2026 :
+ * PDF des simulateurs, maquette B « La lettre » choisie par le propriétaire le 01/12/2026 :
  * page 1, bandeau noir (logo et slogan), la phrase qui dit le résultat, trois
  * chiffres, un graphique, trois points à retenir et un QR code pour refaire le
  * calcul ; page 2, le détail (données, résultats, tableau), les tableaux qui

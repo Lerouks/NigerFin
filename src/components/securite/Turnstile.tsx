@@ -3,7 +3,7 @@
 import { useEffect, useRef } from 'react';
 
 /**
- * Turnstile, le contrôle anti-robots de Cloudflare (décision de Raouf,
+ * Turnstile, le contrôle anti-robots de Cloudflare (décision du propriétaire,
  * 26/11/2026). Gratuit, il reste invisible pour presque tout le monde et ne
  * pose une question qu'en cas de doute.
  *
@@ -17,6 +17,9 @@ const CLE_DU_SITE = process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY ?? '';
 const SCRIPT = 'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 
 export const turnstileActif = CLE_DU_SITE.length > 0;
+
+/** Ce que lit le lecteur qui envoie un formulaire avant la fin du contrôle anti-robots. */
+export const PAS_PRET = 'La vérification anti-robots n’est pas encore prête. Patientez une seconde, puis réessayez.';
 
 /**
  * Le format « flexible » de Cloudflare fait au moins 300 px de large. Dans un

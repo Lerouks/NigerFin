@@ -142,7 +142,8 @@ describe('/api/auth/google, départ vers Google', () => {
 describe('/api/auth/google/retour, retour de Google', () => {
   it('lecteur qui refuse chez Google : simple retour à la connexion', async () => {
     const res = await retour(requeteRetour('error=access_denied', encoderEtat(ETAT)));
-    expect(destination(res).href).toBe(`${ORIGINE}/connexion`);
+    // La page de départ reste la suite de la connexion (23/12/2026).
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion?next=%2Fpremium`);
   });
 
   it('sans le cookie de départ : échec, aucune session', async () => {
@@ -153,7 +154,7 @@ describe('/api/auth/google/retour, retour de Google', () => {
 
   it('état falsifié : échec, aucune session', async () => {
     const res = await retour(requeteRetour('code=c&state=autre', encoderEtat(ETAT)));
-    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google`);
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google&next=%2Fpremium`);
     expect(signInWithIdToken).not.toHaveBeenCalled();
   });
 
@@ -162,7 +163,7 @@ describe('/api/auth/google/retour, retour de Google', () => {
     const fetchGoogle = vi.fn();
     vi.stubGlobal('fetch', fetchGoogle);
     const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat(ETAT)));
-    expect(destination(res).href).toBe(`${ORIGINE}/connexion`);
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion?next=%2Fpremium`);
     expect(fetchGoogle).not.toHaveBeenCalled();
     expect(signInWithIdToken).not.toHaveBeenCalled();
   });
@@ -177,7 +178,7 @@ describe('/api/auth/google/retour, retour de Google', () => {
   it('Google refuse le code : échec', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ error: 'invalid_grant' }), { status: 400 })));
     const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat(ETAT)));
-    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google`);
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google&next=%2Fpremium`);
     expect(signInWithIdToken).not.toHaveBeenCalled();
   });
 
@@ -219,7 +220,7 @@ describe('/api/auth/google/retour, retour de Google', () => {
     vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ id_token: jetonIdentite({}) }), { status: 200 })));
     signInWithIdToken.mockResolvedValue({ data: { user: null, session: null }, error: { message: 'Nonces mismatch' } });
     const res = await retour(requeteRetour('code=c&state=etat-123', encoderEtat(ETAT)));
-    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google`);
+    expect(destination(res).href).toBe(`${ORIGINE}/connexion?erreur=google&next=%2Fpremium`);
     expect(res.cookies.get('sb-test-auth-token')).toBeUndefined();
   });
 });

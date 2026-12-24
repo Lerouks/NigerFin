@@ -23,7 +23,7 @@ function TikTokIcon({ className }: { className?: string }) {
 
 /**
  * Les logos des réseaux gardent leurs vraies couleurs : ce sont des logos de
- * tiers, hors de la palette noir et gris de NFI. Raouf, 05/12/2026 : « arrete
+ * tiers, hors de la palette noir et gris de NFI. Le propriétaire, 05/12/2026 : « arrete
  * ce n'est pas une regle permanente de mettre tout tout tout en noir et
  * blanc ». Le blanc du « f » de Facebook, du triangle de YouTube et des
  * lettres de LinkedIn vient d'une forme blanche glissée sous le logo, comme
@@ -55,7 +55,7 @@ export function Footer() {
     <footer className="bg-[#111] text-white text-center lg:text-left">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
         {/* Sous 1024 px (téléphone et iPad tenu en hauteur) : tout centré,
-            Rubriques et Société côte à côte (choix de Raouf du 03/12/2026). Dès
+            Rubriques et Société côte à côte (choix du propriétaire du 03/12/2026). Dès
             1024 px (ordinateur, iPad en largeur) : quatre colonnes alignées à
             gauche. En dessous, elles étaient trop serrées : présentation sur six
             lignes, adresse mail au ras du bord à 768 px. */}
@@ -63,17 +63,20 @@ export function Footer() {
           <div className="col-span-2 lg:col-span-1">
             <div className="flex items-center justify-center gap-3 mb-1 lg:justify-start">
               {/* 44 px de large (14/12/2026) : à 24 px, les traits fins du logo se fondaient en gris
-                  (Raouf : « le logo n'est pas clair »). Copie de 132 × 100 px, trois fois la taille
-                  affichée, tirée du logo maître détouré, nette sur iPhone comme sur Mac. */}
+                  (le propriétaire : « le logo n'est pas clair »). Copie de 132 × 100 px, trois fois la taille
+                  affichée, tirée du logo maître détouré, nette sur iPhone comme sur Mac. Texte de
+                  remplacement vide : le nom écrit juste à côté le dit déjà, un lecteur d'écran ne
+                  l'entend qu'une fois. */}
               <Image
                 src="/logo-pied.png"
-                alt="NFI Report"
+                alt=""
                 width={44}
                 height={33}
                 className="shrink-0"
                 unoptimized
               />
-              <h3 className="font-[family-name:var(--font-playfair)] text-[20px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</h3>
+              {/* Un paragraphe, pas un titre : le pied de page n'ajoute aucun titre au plan de la page (23/12/2026). */}
+              <p className="font-[family-name:var(--font-playfair)] text-[20px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</p>
             </div>
             {/* Trois groupes de sens qui ne se coupent jamais (07/12/2026) : « économiques et
                 financières », « pour le Niger » et « et l’Afrique de l’Ouest ». Aucune ligne ne
@@ -86,10 +89,10 @@ export function Footer() {
             </p>
           </div>
 
-          <div>
-            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
+          <nav aria-labelledby="pied-rubriques">
+            <p id="pied-rubriques" className="text-[13px] font-semibold text-white/60 mb-5">
               Rubriques
-            </h4>
+            </p>
             {/*
               Rubriques DERIVEES de la source unique navigation.ts. Les six liens
               etaient ecrits a la main ici, et divergeaient deja du Header (les
@@ -109,16 +112,17 @@ export function Footer() {
                 </li>
               ))}
             </ul>
-          </div>
+          </nav>
 
-          <div>
-            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
+          <nav aria-labelledby="pied-societe">
+            <p id="pied-societe" className="text-[13px] font-semibold text-white/60 mb-5">
               Société
-            </h4>
+            </p>
             <ul className="space-y-0.5 text-[13px]">
               <li>
+                {/* Le nom de la page, celui de son titre (23/12/2026). */}
                 <Link prefetch={false} href="/about" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
-                  Qui sommes-nous
+                  À propos
                 </Link>
               </li>
               <li>
@@ -137,12 +141,12 @@ export function Footer() {
                 </Link>
               </li>
             </ul>
-          </div>
+          </nav>
 
           <div className="col-span-2 lg:col-span-1">
-            <h4 className="text-[13px] font-semibold text-white/60 mb-5">
+            <p className="text-[13px] font-semibold text-white/60 mb-5">
               Suivez-nous
-            </h4>
+            </p>
             <div className="flex justify-center gap-3 mb-4 lg:justify-start">
               {/* Dégradé officiel d'Instagram, pour son logo ci-dessous. */}
               <svg width="0" height="0" className="absolute" aria-hidden="true" focusable="false">
@@ -214,7 +218,11 @@ export function Footer() {
 
         <div className="border-t border-white/6 pt-8">
           <div className="flex flex-col items-center gap-3 text-[12px] text-white/55 lg:flex-row lg:items-center lg:justify-between">
-            <p>&copy; {new Date().getFullYear()} NFI&nbsp;REPORT. Tous droits réservés.</p>
+            {/* L'année est calculée sur le serveur, puis de nouveau dans le navigateur :
+                autour du 1er janvier, une page gardée en cache garde l'année d'avant.
+                React garde alors le texte du serveur sans signaler d'écart, et
+                l'année se met à jour au prochain calcul de la page (23/12/2026). */}
+            <p suppressHydrationWarning>&copy; {new Date().getFullYear()} NFI&nbsp;REPORT. Tous droits réservés.</p>
             {/* Pleine largeur sur téléphone : sans cela, Safari calcule la largeur de
                 la rangée sans ses espacements et renvoie « Plan du site » à la ligne. */}
             <div className="flex w-full flex-wrap justify-center gap-x-6 lg:w-auto lg:justify-start">

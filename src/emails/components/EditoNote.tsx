@@ -19,7 +19,7 @@ export interface EditoNoteProps {
 export function EditoNote({
   eyebrow = 'La note du rédacteur',
   body,
-  signature = 'La rédaction NFI Report',
+  signature = 'La rédaction NFI REPORT',
 }: EditoNoteProps) {
   return (
     <Section style={{ padding: '48px 32px 24px' }}>

@@ -15,7 +15,7 @@ export async function GET() {
   const config = getVapidConfig();
   if (!config) {
     return NextResponse.json(
-      { error: 'Web Push non configuré sur ce serveur' },
+      { error: 'Les notifications ne sont pas réglées sur ce serveur.' },
       { status: 503 },
     );
   }

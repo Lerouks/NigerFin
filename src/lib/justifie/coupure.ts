@@ -4,12 +4,18 @@
  * navigateur : le régleur (regleur.ts) mesure, appelle, puis impose le
  * résultat (retours à la ligne sur téléphone, soudures en justifié).
  *
- * Chaque fin de ligne fautive coûte un poids. Les règles de Raouf (mémoire
+ * Chaque fin de ligne fautive coûte un poids. Les règles du propriétaire (mémoire
  * « jamais de fin de ligne courte ») pèsent 3 : dernière ligne de trois mots
- * ou moins (3,5 pour deux, 4 pour un seul), début de phrase abandonné en bout
- * de ligne, ponctuation en tête de ligne, et en justifié un mot-outil en bout
+ * ou moins (3,5 pour deux, 4 pour un seul), début de phrase de un à quatre
+ * mots abandonné en bout de ligne (quatre depuis le 23/12/2026, comme l'outil
+ * de contrôle des documents : « À défaut d’accord amiable » restait en bout de
+ * ligne), ponctuation en tête de ligne, et en justifié un mot-outil en bout
  * de ligne et un blanc trop grand entre deux mots (davantage à mesure qu'il
- * grandit). Sur téléphone (drapeau), le mot-outil en bout de ligne est permis
+ * grandit). En justifié, une ligne déjà visiblement étirée sous ce plafond
+ * (`blancSouple`) compte à part, dans `souple` : à poids égal, la coupe la
+ * moins étirée l'emporte, sans jamais lui sacrifier une règle du propriétaire
+ * (des blancs de 20 à 24 px restaient tolérés, relevé du 23/12/2026). Sur
+ * téléphone (drapeau), le mot-outil en bout de ligne est permis
  * depuis le 12/12/2026, comme chez les grands sites : l'éviter coupait les
  * lignes trop tôt (79 % de remplissage moyen et une ligne sur cinq sous 70 %
  * à 390 px, contre 90 % et aucune après). Toujours sur téléphone, une
@@ -36,6 +42,11 @@ export interface Mise {
   /** Justifié : le plus grand blanc permis entre deux mots, en pixels. Absent sur téléphone (drapeau). */
   blancMax?: number;
   /**
+   * Justifié : au-delà de ce blanc (en pixels, sous `blancMax`), la ligne se
+   * voit déjà étirée. Elle compte dans `souple`, jamais dans `poids`.
+   */
+  blancSouple?: number;
+  /**
    * Justifié : de combien un groupe soudé peut déborder de la colonne sans
    * être renvoyé à la ligne. Safari ne compte pas l'espace qui le précède
    * (3,4 puis 4,2 px de débord tolérés, mesurés le 08/12/2026 en Inter
@@ -49,6 +60,17 @@ export interface Bilan {
   defauts: number;
   /** Leur poids total. */
   poids: number;
+  /**
+   * Justifié : lignes étirées sous le plafond, de 1 (blanc à `blancSouple`) à
+   * 2 (blanc à `blancMax`) chacune. Départage deux coupes de même poids.
+   */
+  souple: number;
+}
+
+/** La coupe `a` pèse moins que `b`, ou autant avec des lignes moins étirées. */
+export function plusLegere(a: Bilan, b: Bilan): boolean {
+  if (a.poids < b.poids - 1e-9) return true;
+  return Math.abs(a.poids - b.poids) <= 1e-9 && a.souple < b.souple - 1e-9;
 }
 
 export interface Coupe extends Bilan {
@@ -65,6 +87,10 @@ const GRAVE = 3;
 const TROUEE = 2.5;
 const LEGER = 1;
 const DEFAUT = 1e6;
+/** Une ligne étirée pèse plus que tout écart de blancs, et cent fois moins qu'une règle du propriétaire. */
+const ETIRE = 1e4;
+/** Un début de phrase de un à quatre mots en bout de ligne est abandonné (règle de la maison). */
+const DEBUT_MAX = 4;
 const PONCTUATION_EN_TETE = /^[:;!?»,.)]/;
 
 /**
@@ -72,7 +98,7 @@ const PONCTUATION_EN_TETE = /^[:;!?»,.)]/;
  * l'espace entre les unités i et i + 1.
  */
 function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise) {
-  const { colonne, suite, blancMax } = mise;
+  const { colonne, suite, blancMax, blancSouple } = mise;
   const n = unites.length;
   const largeurs = [0];
   for (const u of unites) largeurs.push(largeurs[largeurs.length - 1]! + u.largeur);
@@ -101,15 +127,15 @@ function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise
     largeur,
     /** Défauts d'une ligne qui n'est pas la dernière (unités a à b ; la suivante commence en b + 1). */
     ligne(a: number, b: number): Bilan {
-      const bilan = { defauts: 0, poids: 0 };
+      const bilan = { defauts: 0, poids: 0, souple: 0 };
       // Mot-outil en bout de ligne : interdit en justifié (tablette, ordinateur). Sur téléphone,
       // permis, comme chez les grands sites (Stripe, New York Times) : l'éviter obligeait à
-      // couper les lignes trop tôt, d'où de grands blancs à droite (Raouf, 12/12/2026).
+      // couper les lignes trop tôt, d'où de grands blancs à droite (le propriétaire, 12/12/2026).
       if (blancMax !== undefined && FIN_INTERDITE.has(dernier(unites[b]!).toLowerCase())) compter(bilan, GRAVE);
       for (let x = b; x > a; x -= 1) {
         if (!ouvre[x]) continue;
         const mots = vrais[b + 1]! - vrais[x]!;
-        if (mots >= 1 && mots <= 3) compter(bilan, GRAVE);
+        if (mots >= 1 && mots <= DEBUT_MAX) compter(bilan, GRAVE);
         break;
       }
       if (b + 1 < n && PONCTUATION_EN_TETE.test(premier(unites[b + 1]!))) compter(bilan, GRAVE);
@@ -122,6 +148,10 @@ function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise
           // Un blanc à peine trop grand pèse comme un mot-outil abandonné ; un blanc d'une fois et demie le plafond, deux fois plus.
           const blanc = espace + ajout(a, b);
           if (blanc > blancMax) compter(bilan, GRAVE * (1 + (blanc - blancMax) / (blancMax / 2)));
+          // Sous le plafond, un blanc déjà visible compte à part : il départage, il ne l'emporte jamais sur une règle.
+          else if (blancSouple !== undefined && blanc > blancSouple && blancSouple < blancMax) {
+            bilan.souple += 1 + (blanc - blancSouple) / (blancMax - blancSouple);
+          }
         }
       } else if (part < TROU) compter(bilan, TROUEE);
       else if (part < CREUSE) compter(bilan, LEGER);
@@ -129,7 +159,7 @@ function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise
     },
     /** Défauts de la dernière ligne (unités a à n - 1). */
     fin(a: number): Bilan {
-      const bilan = { defauts: 0, poids: 0 };
+      const bilan = { defauts: 0, poids: 0, souple: 0 };
       const mots = vrais[n]! - vrais[a]!;
       // Un mot seul dessous se voit plus que deux, deux plus que trois.
       if (vrais[n]! >= 8) {
@@ -156,7 +186,7 @@ function regles(unites: readonly Unite[], espaces: readonly number[], mise: Mise
 export function couper(unites: readonly Unite[], espaces: readonly number[], mise: Mise): Coupe | null {
   const r = regles(unites, espaces, mise);
   const n = r.n;
-  if (n === 0) return { debuts: [], defauts: 0, poids: 0 };
+  if (n === 0) return { debuts: [], defauts: 0, poids: 0, souple: 0 };
   // Une marge d'un pixel : à la limite, Safari envoie le mot à la ligne suivante.
   const tient = (a: number, b: number) => r.largeur(a, b) <= mise.colonne - 1;
   if (unites.some((_, i) => !tient(i, i))) return null;
@@ -173,9 +203,9 @@ export function couper(unites: readonly Unite[], espaces: readonly number[], mis
     for (let s = e - 1; s >= 0 && tient(s, e - 1); s -= 1) {
       const derniere = e === n;
       const b = derniere ? r.fin(s) : r.ligne(s, e - 1);
-      const c = b.poids * DEFAUT + (derniere ? 0 : r.ecart(s, e - 1));
+      const c = b.poids * DEFAUT + b.souple * ETIRE + (derniere ? 0 : r.ecart(s, e - 1));
       if (s === 0) {
-        etats.set(cle(0, e), { cout: c, avant: -1, defauts: b.defauts, poids: b.poids });
+        etats.set(cle(0, e), { cout: c, avant: -1, defauts: b.defauts, poids: b.poids, souple: b.souple });
         continue;
       }
       let mieux: Etat | undefined;
@@ -183,7 +213,13 @@ export function couper(unites: readonly Unite[], espaces: readonly number[], mis
         const precedent = etats.get(cle(p, s));
         if (!precedent || !imposable(p, e - 1)) continue;
         if (!mieux || precedent.cout + c < mieux.cout) {
-          mieux = { cout: precedent.cout + c, avant: p, defauts: precedent.defauts + b.defauts, poids: precedent.poids + b.poids };
+          mieux = {
+            cout: precedent.cout + c,
+            avant: p,
+            defauts: precedent.defauts + b.defauts,
+            poids: precedent.poids + b.poids,
+            souple: precedent.souple + b.souple,
+          };
         }
       }
       if (mieux) etats.set(cle(s, e), mieux);
@@ -203,17 +239,18 @@ export function couper(unites: readonly Unite[], espaces: readonly number[], mis
     e = s;
     s = etat.avant;
   }
-  return { debuts, defauts: finale.etat.defauts, poids: finale.etat.poids };
+  return { debuts, defauts: finale.etat.defauts, poids: finale.etat.poids, souple: finale.etat.souple };
 }
 
 /** Les défauts d'une découpe donnée (celle du navigateur), avec les mêmes règles. */
 export function defautsDe(unites: readonly Unite[], espaces: readonly number[], mise: Mise, debuts: readonly number[]): Bilan {
   const r = regles(unites, espaces, mise);
-  const total = { defauts: 0, poids: 0 };
+  const total = { defauts: 0, poids: 0, souple: 0 };
   debuts.forEach((a, l) => {
     const b = l === debuts.length - 1 ? r.fin(a) : r.ligne(a, debuts[l + 1]! - 1);
     total.defauts += b.defauts;
     total.poids += b.poids;
+    total.souple += b.souple;
   });
   return total;
 }

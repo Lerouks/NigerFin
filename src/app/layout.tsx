@@ -6,6 +6,8 @@ import { HabillageDuSite } from '@/components/coming-soon/HabillageDuSite';
 import { IMAGE_DE_PARTAGE, NOM_DU_SITE, SITE_URL, TITRE_DU_SITE } from '@/lib/config';
 import { getFlashBanner, getSiteFeatures } from '@/lib/site-data';
 import './globals.css';
+import { RESEAUX_SOCIAUX } from '@/lib/reseaux-sociaux';
+import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
 // Inter en police variable (toutes les graisses de 100 à 900 dans un seul
 // fichier de 48 Ko, sous-ensemble latin de @fontsource-variable/inter 5.2.5).
@@ -42,8 +44,9 @@ const baseMetadata: Metadata = {
     default: TITRE_DU_SITE,
     template: `%s | ${NOM_DU_SITE}`,
   },
-  description:
-    "Votre source d'informations économiques et financières pour le Niger et l'Afrique de l'Ouest. Articles, analyses, simulateurs financiers et données de marché.",
+  // La promesse de nos profils, mot pour mot (23/12/2026) : avant, une
+  // deuxième phrase sans verbe (« Articles, analyses, simulateurs… »).
+  description: PHRASE_NEWSLETTER,
   keywords: [
     'Niger',
     'économie',
@@ -112,15 +115,16 @@ const organizationJsonLd = {
   url: SITE_URL,
   logo: `${SITE_URL}/icon.png`,
   description:
-    "Média d'information économique et financière dédié au Niger et à l'Afrique de l'Ouest.",
+    "Média d’information économique et financière dédié au Niger et à l’Afrique de l’Ouest.",
   inLanguage: 'fr-FR',
-  areaServed: ['NE', 'Afrique de l\'Ouest'],
+  areaServed: ['NE', 'Afrique de l’Ouest'],
   contactPoint: {
     '@type': 'ContactPoint',
     contactType: 'customer support',
     email: 'contact@nfireport.com',
     availableLanguage: ['French'],
   },
+  sameAs: Object.values(RESEAUX_SOCIAUX),
 };
 
 const websiteJsonLd = {
@@ -133,14 +137,8 @@ const websiteJsonLd = {
     '@type': 'NewsMediaOrganization',
     name: NOM_DU_SITE,
   },
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: {
-      '@type': 'EntryPoint',
-      urlTemplate: `${SITE_URL}/articles?search={search_term_string}`,
-    },
-    'query-input': 'required name=search_term_string',
-  },
+  // Plus de SearchAction (23/12/2026) : /articles ne lit pas « search », la
+  // recherche annoncée à Google tombait sur la liste entière.
 };
 
 // Le layout racine ne lit ni les en-têtes ni les cookies de la visite : toutes

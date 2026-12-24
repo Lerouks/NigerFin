@@ -1,7 +1,7 @@
 import { nombreFr, ponctuationFr, premierDuMois } from '@/lib/typographie-fr';
 
 /**
- * Affichage de la discussion sous un article (version C choisie par Raouf le
+ * Affichage de la discussion sous un article (version C choisie par le propriétaire le
  * 04/12/2026). Fonctions pures, testées dans commentaires-affichage.test.ts.
  */
 

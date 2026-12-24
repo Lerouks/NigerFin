@@ -8,6 +8,7 @@ import { normalizeEmail } from '@/lib/validation';
 import { ADRESSE_CONTACT, EXPEDITEUR } from '@/lib/emails/expediteur';
 import { apiResend, ErreurResend, type ApiResend } from '@/lib/newsletter/resend-api';
 import { ListeNonConforme, preparerListes, REPERE_JETON, VERSIONS, type Destinataire, type Version } from '@/lib/newsletter/liste-resend';
+import { RESEAUX_DES_MAILS } from '@/lib/reseaux-sociaux';
 
 /**
  * Envoi d'un numéro du Relevé NFI à ses abonnés, par les envois groupés
@@ -171,11 +172,7 @@ async function creerBrouillon(api: ApiResend, issue: NewsletterIssueRow, version
     siteUrl: SITE_URL,
     managePreferencesUrl: `${SITE_URL}/compte/preferences-newsletter`,
     unsubscribeUrl: LIEN_DESABONNEMENT,
-    socials: {
-      instagram: 'https://instagram.com/nfireport',
-      facebook: 'https://www.facebook.com/nfireport',
-      tiktok: 'https://tiktok.com/@nfireport',
-    },
+    socials: RESEAUX_DES_MAILS,
     audience: version,
   });
   if (!html.includes(REPERE_JETON)) throw new ListeNonConforme('Le lien de désabonnement manque dans le mail.');

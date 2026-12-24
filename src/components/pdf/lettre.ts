@@ -1,11 +1,11 @@
 /**
- * Contenu de la « lettre » du PDF des simulateurs (maquette B choisie par Raouf
+ * Contenu de la « lettre » du PDF des simulateurs (maquette B choisie par le propriétaire
  * le 01/12/2026) : la phrase qui dit le résultat, trois chiffres, un graphique,
  * trois points à retenir, puis la méthode et les sources. Les phrases ont été
- * validées par Raouf (« oui ») sur des exemples réels : les tests les
+ * validées par le propriétaire (« oui ») sur des exemples réels : les tests les
  * verrouillent. Fonctions pures, sans React, appelées par chaque simulateur.
  *
- * Peaufinage du 05/12/2026 (choix de Raouf « Peaufiner La lettre ») : un même
+ * Peaufinage du 05/12/2026 (choix du propriétaire « Peaufiner La lettre ») : un même
  * chiffre porte le même nom en page 1, en page 2 et sur le site ; le graphique
  * de l'emprunt montre la part des intérêts et celle du capital de chaque
  * mensualité ; l'échéancier de l'emprunt est complet, mois par mois ; la page 2
@@ -123,7 +123,7 @@ export function montantLisible(n: number): string {
 }
 
 /**
- * Avertissement qui protège NFI REPORT, demandé par Raouf le 01/12/2026 (« le
+ * Avertissement qui protège NFI REPORT, demandé par le propriétaire le 01/12/2026 (« le
  * truc qui nous protège », très bien placé et élégant) : le même texte sous
  * chaque simulateur du site et en pied de chaque page du PDF.
  */

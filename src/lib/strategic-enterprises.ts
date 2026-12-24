@@ -18,8 +18,9 @@ export type StrategicEnterprise = Database['public']['Tables']['strategic_enterp
 /**
  * Renvoie toutes les entreprises strategiques visibles, triees par display_order.
  * Sert la page Niger (carte et mur de logos) depuis que l'Atlas /entreprises y a
- * été fondu (24/11/2026).
- * Cached via unstable_cache avec tag pour invalidation depuis admin.
+ * été fondu (24/11/2026), et les autres entreprises de chaque fiche.
+ * Cached via unstable_cache avec tag pour invalidation depuis admin. Sans base
+ * configurée (build de contrôle, sans clé de service), rend [] sans requête.
  */
 export const getStrategicEnterprises = unstable_cache(
   async (): Promise<StrategicEnterprise[]> => {
@@ -33,18 +34,15 @@ export const getStrategicEnterprises = unstable_cache(
       .order('display_order')
       .order('name');
 
+    // Une lecture en échec lève son erreur : unstable_cache ne la garde pas,
+    // et la page Niger comme les fiches entreprises gardent leur dernière
+    // version. Rendue vide, une panne passagère retirait pendant une heure les
+    // repères de la carte et le mur des entreprises (constat du 23/12/2026).
     if (error) {
-      console.error('[strategic-enterprises] fetch error:', error);
-      return [];
+      throw new Error(`strategic_enterprises : lecture impossible (${error.message})`, { cause: error });
     }
     return data ?? [];
   },
   ['strategic-enterprises-all-2026-11-24g'],
   { tags: [STRATEGIC_ENTERPRISES_CACHE_TAG], revalidate: 3600 }
 );
-
-/**
- * Renvoie l'entreprise vedette (is_featured=true).
- * Fallback : premiere par display_order si aucune n'est marquee vedette.
- * Le flag is_featured est garanti unique cote DB via index partial unique.
- */

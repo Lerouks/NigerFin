@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   checkArticleAccess,
+  roleEffectif,
   getContentTypeFromArticle,
   canAccessTool,
 } from '@/lib/access-control';
@@ -103,5 +104,22 @@ describe('plus d’articles Premium offerts', () => {
       .filter((f) => /\.(ts|tsx)$/.test(f) && !f.includes('__tests__'))
       .filter((f) => /(trois|3)(\s|\\u00a0|&nbsp;|\{'\\u00a0'\})+articles(\s|\\u00a0)+Premium(\s|\\u00a0)+(par|offerts)|DEFAULT_READER_PREMIUM_LIMIT|premium-count|track-article/i.test(readFileSync(f, 'utf8')));
     expect(coupables).toEqual([]);
+  });
+});
+
+describe('roleEffectif', () => {
+  const maintenant = new Date('2026-12-23T12:00:00Z');
+  it('garde un membre NFI+ dont l’accès court encore', () => {
+    expect(roleEffectif('premium', { subscription_status: 'active', subscription_end: '2026-12-30T00:00:00Z' }, maintenant)).toBe('premium');
+  });
+  it('rend lecteur un membre dont l’accès est échu, avant la tâche de nuit', () => {
+    expect(roleEffectif('premium', { subscription_status: 'active', subscription_end: '2026-12-23T11:59:00Z' }, maintenant)).toBe('reader');
+    expect(roleEffectif('premium', { subscription_status: 'expired', subscription_end: '2026-12-30T00:00:00Z' }, maintenant)).toBe('reader');
+    expect(roleEffectif('premium', null, maintenant)).toBe('reader');
+  });
+  it('ne touche ni aux lecteurs, ni aux admins, ni aux visiteurs', () => {
+    expect(roleEffectif('reader', null, maintenant)).toBe('reader');
+    expect(roleEffectif('admin', null, maintenant)).toBe('admin');
+    expect(roleEffectif(null, null, maintenant)).toBe(null);
   });
 });

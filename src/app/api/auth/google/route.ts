@@ -30,7 +30,8 @@ export async function GET(request: NextRequest) {
         tags: { context: 'auth-google' },
       });
     }
-    return NextResponse.redirect(`${origin}/connexion`);
+    const retour = safeNextPath(searchParams.get('next'));
+    return NextResponse.redirect(`${origin}/connexion${retour !== '/' ? `?next=${encodeURIComponent(retour)}` : ''}`);
   }
 
   const etat = jetonAleatoire();

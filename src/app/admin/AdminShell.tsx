@@ -5,7 +5,7 @@ import * as Sentry from '@sentry/nextjs';
 import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { LayoutDashboard, Newspaper, Users, Wallet, Server, Search } from 'lucide-react';
+import { LayoutDashboard, Newspaper, Users, Wallet, Server, Search, ArrowLeft } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 // Perf H-3 : cmdk (~80 KB) n'est utile qu'au Cmd+K. Lazy-load => bundle initial
@@ -22,13 +22,27 @@ interface NavItem {
   match: (pathname: string) => boolean;
 }
 
+/** `chemin` est l'une des sections, ou l'une de leurs sous-pages (« /admin/site » ne couvre pas « /admin/sites »). */
+function dansUneSection(chemin: string, ...sections: string[]): boolean {
+  return sections.some((s) => chemin === s || chemin.startsWith(`${s}/`));
+}
+
+// Chaque onglet s'allume aussi sur les pages où mène son hub : le Relevé NFI
+// (/admin/newsletter) s'ouvre depuis Contenu, le statut des sources de
+// données (/admin/api-status) depuis Site. Avant le 23/12/2026, aucun onglet
+// n'était actif sur ces pages.
 const NAV: NavItem[] = [
   { href: '/admin',          label: 'Cockpit',  icon: LayoutDashboard, match: (p) => p === '/admin' },
-  { href: '/admin/contenu',  label: 'Contenu',  icon: Newspaper,       match: (p) => p.startsWith('/admin/contenu') },
-  { href: '/admin/audience', label: 'Audience', icon: Users,           match: (p) => p.startsWith('/admin/audience') },
-  { href: '/admin/argent',   label: 'Argent',   icon: Wallet,          match: (p) => p.startsWith('/admin/argent') },
-  { href: '/admin/site',     label: 'Site',     icon: Server,          match: (p) => p.startsWith('/admin/site') },
+  { href: '/admin/contenu',  label: 'Contenu',  icon: Newspaper,       match: (p) => dansUneSection(p, '/admin/contenu', '/admin/newsletter') },
+  { href: '/admin/audience', label: 'Audience', icon: Users,           match: (p) => dansUneSection(p, '/admin/audience') },
+  { href: '/admin/argent',   label: 'Argent',   icon: Wallet,          match: (p) => dansUneSection(p, '/admin/argent') },
+  { href: '/admin/site',     label: 'Site',     icon: Server,          match: (p) => dansUneSection(p, '/admin/site', '/admin/api-status') },
 ];
+
+/** L'onglet allumé pour une adresse de l'admin, ou null si aucun ne la couvre. */
+export function ongletActif(chemin: string): string | null {
+  return NAV.find((item) => item.match(chemin))?.href ?? null;
+}
 
 export function AdminShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname() ?? '/admin';
@@ -37,7 +51,9 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useCommandPaletteShortcut(setPaletteOpen);
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    // « cockpit » : la classe à laquelle globals.css accroche les règles
+    // propres à l'admin (taille des champs sur écran tactile).
+    <div className="cockpit min-h-screen bg-background text-foreground">
       <AdminSidebar pathname={pathname} onOpenPalette={() => setPaletteOpen(true)} />
       <div className="lg:pl-64">
         <main className="pb-24 lg:pb-12">{children}</main>
@@ -69,9 +85,9 @@ function useCommandPaletteShortcut(setOpen: (next: boolean | ((prev: boolean) =>
 
 function useServiceWorkerRegistration() {
   // Enregistre le service worker du Cockpit pour activer la PWA installable +
-  // les push notifications. Scope limite a /admin (declare dans manifest.webmanifest).
-  // Le SW lui-meme (public/sw.js) gere le caching NetworkFirst pour /admin/*
-  // + l affichage des notifications push recues.
+  // les push notifications. Portée limitée à /admin : le site public n'est
+  // jamais contrôlé par lui. Le SW (public/sw.js) ne garde aucune page de
+  // l'admin sur l'appareil et affiche les notifications push reçues.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     if (!('serviceWorker' in navigator)) return;
@@ -119,7 +135,7 @@ function AdminSidebar({
           <span className="flex-1 text-left font-medium">Rechercher</span>
           <kbd className="text-[10px] font-mono px-1.5 py-0.5 rounded-sm bg-white text-foreground/55 border border-black/6">
             <span aria-hidden="true">{mac ? '⌘' : 'Ctrl'}</span>
-            <span className="sr-only">{mac ? 'Commande plus ' : 'Controle plus '}</span>
+            <span className="sr-only">{mac ? 'Commande plus ' : 'Contrôle plus '}</span>
             K
           </kbd>
         </button>
@@ -151,9 +167,10 @@ function AdminSidebar({
       <div className="px-6 pb-8 pt-4 border-t border-black/6">
         <Link
           href="/"
-          className="text-[12px] text-foreground/45 hover:text-foreground/80 transition"
+          className="inline-flex items-center gap-1.5 text-[12px] text-foreground/45 hover:text-foreground/80 transition"
         >
-          ← Retour au site
+          <ArrowLeft className="w-3.5 h-3.5" aria-hidden="true" />
+          Retour au site
         </Link>
       </div>
     </aside>
@@ -181,7 +198,7 @@ function AdminBottomNav({ pathname }: { pathname: string }) {
               ].join(' ')}
             >
               <Icon className="w-[22px] h-[22px]" aria-hidden="true" />
-              <span className={['text-[10px] tracking-tight', isActive ? 'font-semibold' : 'font-medium'].join(' ')}>
+              <span className={['text-[11px] tracking-tight', isActive ? 'font-semibold' : 'font-medium'].join(' ')}>
                 {label}
               </span>
             </Link>

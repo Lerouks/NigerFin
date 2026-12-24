@@ -14,10 +14,10 @@ export function PrelaunchShell({ children }: { children: React.ReactNode }) {
   return (
     <div className="flex min-h-svh w-full flex-col bg-background text-[#111111]">
       {/* Sur téléphone et sur iPad tenu en hauteur, la marque et le retour sont au
-          centre, comme sur la page d'attente et dans l'en-tête du site (Raouf,
+          centre, comme sur la page d'attente et dans l'en-tête du site (Le propriétaire,
           07/12/2026 ; l'iPad en hauteur « comme le téléphone », 03/12/2026). */}
       <header className="px-6 pt-8 text-center sm:px-10 lg:px-16 lg:pt-10 lg:text-left">
-        <Link href="/" className="inline-block" aria-label="NFI Report, retour à l’accueil">
+        <Link href="/" className="inline-block" aria-label="NFI REPORT, retour à l’accueil">
           <p className="font-[family-name:var(--font-playfair)] text-[22px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</p>
         </Link>
       </header>

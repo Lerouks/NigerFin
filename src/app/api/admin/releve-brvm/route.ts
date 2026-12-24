@@ -24,7 +24,8 @@ export async function POST() {
     console.error('[releve-brvm admin]', erreur instanceof Error ? erreur.message : erreur);
     Sentry.captureException(erreur, { tags: { admin: 'releve-brvm' } });
     return NextResponse.json(
-      { error: erreur instanceof Error ? erreur.message : 'Erreur inconnue' },
+      // Le détail technique part à Sentry et aux journaux, jamais à l'écran.
+      { error: 'Le relevé de la BRVM n’a pas abouti. Réessayez dans quelques minutes.' },
       { status: 502 },
     );
   }

@@ -19,7 +19,7 @@ export async function POST() {
 
   if (!getVapidConfig()) {
     return NextResponse.json(
-      { error: 'Web Push non configuré sur ce serveur' },
+      { error: 'Les notifications ne sont pas réglées sur ce serveur.' },
       { status: 503 },
     );
   }
@@ -31,7 +31,7 @@ export async function POST() {
 
   if (error) {
     return NextResponse.json(
-      { error: 'Impossible de charger les subscriptions' },
+      { error: 'La liste des appareils abonnés n’a pas pu être lue. Réessayez.' },
       { status: 500 },
     );
   }
@@ -41,9 +41,12 @@ export async function POST() {
     return NextResponse.json({ sent: 0, failed: 0, removed: 0 });
   }
 
+  // Rien d'autre que l'essai : aucune alerte automatique n'est branchée, la
+  // notification ne promet donc rien d'autre (jusqu'au 23/12/2026, elle
+  // annonçait des alertes que personne n'envoie).
   const payload = {
-    title: 'NFI Cockpit · Test',
-    body: 'Notifications activées ! Tu recevras les events business critiques.',
+    title: 'NFI Cockpit · Essai',
+    body: 'La notification d’essai est bien arrivée sur cet appareil.',
     url: '/admin',
     tag: 'nfi-cockpit-test',
   };

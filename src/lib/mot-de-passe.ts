@@ -2,7 +2,7 @@ import { LISTE_MOTS_DE_PASSE_COURANTS } from '@/lib/mots-de-passe-courants';
 
 /**
  * La règle du mot de passe, la même partout : inscription, paiement, « Mon
- * compte », nouveau mot de passe et serveur (décision de Raouf, 26/11/2026).
+ * compte », nouveau mot de passe et serveur (décision du propriétaire, 26/11/2026).
  *
  * Au moins 8 caractères, au plus 128, et aucune exigence de majuscule, de
  * chiffre ni de caractère spécial : la norme américaine NIST SP 800-63B
@@ -15,6 +15,20 @@ import { LISTE_MOTS_DE_PASSE_COURANTS } from '@/lib/mots-de-passe-courants';
 
 export const MOT_DE_PASSE_MIN = 8;
 export const MOT_DE_PASSE_MAX = 128;
+
+/**
+ * L'aide sous le champ d'un nouveau mot de passe, la même partout où l'on en
+ * choisit un : inscription, « Mon compte », lien « mot de passe oublié ». Elle
+ * dit la règle ci-dessus ; un mot de passe trop facile à deviner, ou qui
+ * reprend l'adresse e-mail ou le nom, est refusé avec son propre message, qui
+ * s'affiche à la place de l'aide. Avant le 23/12/2026, l'aide promettait
+ * « rien d'autre », et l'inscription avait sa propre phrase.
+ *
+ * Deux groupes soudés par des espaces insécables : sur un écran étroit, la
+ * ligne se coupe après la virgule, jamais « obligatoire. » seul en bas.
+ */
+export const AIDE_MOT_DE_PASSE =
+  '8\u00a0caractères\u00a0au\u00a0moins, sans\u00a0majuscule\u00a0ni\u00a0chiffre\u00a0obligatoire.';
 
 let courants: Set<string> | null = null;
 

@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 test.describe('Smoke tests', () => {
   test('homepage loads and shows site name', async ({ page }) => {
     await page.goto('/');
-    await expect(page).toHaveTitle(/NFI Report/);
+    await expect(page).toHaveTitle(/NFI REPORT/);
   });
 
   test('login page renders', async ({ page }) => {
@@ -24,7 +24,7 @@ test.describe('Smoke tests', () => {
 
   test('articles page loads', async ({ page }) => {
     await page.goto('/articles');
-    await expect(page).toHaveTitle(/NFI Report/);
+    await expect(page).toHaveTitle(/NFI REPORT/);
   });
 
   test('navigation links work', async ({ page }) => {

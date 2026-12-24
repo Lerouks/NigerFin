@@ -17,7 +17,9 @@ describe('accountDeletedEmail', () => {
     expect(html).toContain('Bonjour Amadou &lt;b&gt;Diallo&lt;/b&gt;,');
     expect(html).toContain('a&amp;b@exemple.test');
     expect(html).not.toContain('<b>Diallo');
-    expect(html).toContain('et toutes vos données personnelles ont été supprimés définitivement.');
+    // Pas « toutes vos données personnelles » : le journal et les messages de contact en gardent (23/12/2026).
+    expect(html).toContain('avec les données qui y étaient rattachées.');
+    expect(html).not.toContain('toutes vos données personnelles');
     expect(html).not.toMatch(/factures/);
   });
 

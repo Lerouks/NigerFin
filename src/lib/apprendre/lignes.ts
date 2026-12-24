@@ -1,10 +1,10 @@
-import { MOTS_OUTILS } from '@/lib/typographie-fr';
+import { MOTS_OUTILS_ETENDUS } from '@/lib/typographie-fr';
 
 /**
  * Le calcul des fins de ligne d'un paragraphe, sans navigateur : à partir de
  * la largeur de chaque mot et de chaque espace (mesurées à l'écran par
  * AjusteurLignes), rejouer la mise en page du navigateur et chercher les
- * quelques espaces à rendre insécables pour respecter les règles de Raouf :
+ * quelques espaces à rendre insécables pour respecter les règles du propriétaire :
  * jamais une dernière ligne de un à trois mots, jamais un début de phrase
  * laissé en bout de ligne, jamais un mot-outil en fin de ligne, pas de ligne à
  * moitié vide au milieu d'un paragraphe.
@@ -18,11 +18,11 @@ const FIN_DE_PHRASE = /[.!?…]["»”)]?$/;
 const ABREVIATION = /^(M\.|n°|art\.|p\.)$/i;
 const DEBUT_DE_PHRASE = /^[«“"(]?\p{Lu}/u;
 const PONCTUATION_EN_TETE = /^[:;!?»,.)]/;
-const OUTILS = new Set(MOTS_OUTILS);
+const OUTILS = new Set(MOTS_OUTILS_ETENDUS);
 /**
  * Mots qui ne finissent pas une ligne non plus, sans être soudés à l'avance
  * (des blocs trop longs) : les pronoms sujets, séparés de leur verbe, et la
- * liste de Raouf (« moins, dans, pour, avec, entre, aussi, donc, bien, doit, peut »).
+ * liste du propriétaire (« moins, dans, pour, avec, entre, aussi, donc, bien, doit, peut »).
  */
 const FIN_INTERDITE = new Set([
   'il', 'ils', 'elle', 'elles', 'on', 'moins', 'entre', 'aussi', 'donc', 'bien', 'doit', 'peut',

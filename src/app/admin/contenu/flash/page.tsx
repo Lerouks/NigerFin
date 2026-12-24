@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { FlashBannerManager } from '../../FlashBannerManager';
 
 export const metadata: Metadata = {
-  title: 'Flash info · NFI Cockpit',
-  description: 'Configurer le bandeau breaking news.',
+  title: 'Flash info',
+  description: 'Régler le bandeau d’alerte en haut du site.',
   robots: { index: false },
 };
 

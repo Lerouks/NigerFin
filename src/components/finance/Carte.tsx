@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 
 /**
  * Une carte de la page Bourse (maquette « S1 · Tableau de bord », choisie par
- * Raouf le 04/12/2026) : un titre, sa date dessous, le bouton des sources à
+ * le propriétaire le 04/12/2026) : un titre, sa date dessous, le bouton des sources à
  * droite, puis le contenu. Même cadre que l'ancienne carte des cours du jour.
  * L'identifiant sert d'ancre (« /bourse#seance-brvm ») ; l'en-tête fixe du
  * site ne cache pas le titre à l'arrivée.

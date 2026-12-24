@@ -6,6 +6,17 @@ import { isValidUUID, normalizeUuid, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { sessionVerifiee } from '@/lib/admin-auth';
 import { AUTEUR_SUPPRIME, nomPublic, supprimerCommentaire, versPublic, type LigneCommentaire } from '@/lib/commentaires';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
+
+/**
+ * Les refus de la publication et de la suppression, écrits pour le lecteur :
+ * la section des commentaires les affiche tels quels. Avant le 23/12/2026, il
+ * pouvait lire « Corps de requête JSON invalide », « Commentaire trop long
+ * (max 5000 caractères) » ou « Non autorisé ». Le GET garde ses messages
+ * techniques : ses refus ne sont jamais montrés.
+ */
+const COMMENTAIRE_ILLISIBLE = 'Le commentaire n’a pas pu être lu. Réessayez.';
+const REPONSE_SANS_PARENT = 'Le commentaire auquel vous répondez est introuvable.';
 
 /** La date d'un commentaire telle que la base la renvoie (2026-12-04T10:15:30.123456+00:00). */
 const HORODATAGE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,6})?(?:Z|[+-]\d{2}:\d{2})?$/;
@@ -77,12 +88,12 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+      return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
     }
 
     // Rate limit: 10 comments per minute per user
@@ -93,7 +104,7 @@ export async function POST(request: NextRequest) {
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: COMMENTAIRE_ILLISIBLE }, { status: 400 });
     }
 
     const { article_id, content, parent_comment_id } = body as {
@@ -103,22 +114,22 @@ export async function POST(request: NextRequest) {
     };
 
     if (!article_id || !isValidUUID(article_id)) {
-      return NextResponse.json({ error: 'article_id invalide (UUID requis)' }, { status: 400 });
+      return NextResponse.json({ error: 'Cet article est introuvable.' }, { status: 400 });
     }
     // Enregistré en minuscules, comme la base écrit l'identifiant de l'article :
     // la corbeille retrouve ainsi ce commentaire quand l'article part pour de bon.
     const articleId = normalizeUuid(article_id);
 
     if (!content?.trim()) {
-      return NextResponse.json({ error: 'content required' }, { status: 400 });
+      return NextResponse.json({ error: 'Écrivez votre commentaire avant de le publier.' }, { status: 400 });
     }
 
     if (content.trim().length > 5000) {
-      return NextResponse.json({ error: 'Commentaire trop long (max 5000 caractères)' }, { status: 400 });
+      return NextResponse.json({ error: 'Votre commentaire dépasse 5\u202f000 caractères.' }, { status: 400 });
     }
 
     if (parent_comment_id && !isValidUUID(parent_comment_id)) {
-      return NextResponse.json({ error: 'parent_comment_id invalide (UUID requis)' }, { status: 400 });
+      return NextResponse.json({ error: REPONSE_SANS_PARENT }, { status: 400 });
     }
 
     // Le serveur écrit le commentaire avec le client de service, une fois tout
@@ -126,7 +137,7 @@ export async function POST(request: NextRequest) {
     // écrire lui-même dans les commentaires. Le nom vient du profil.
     const service = createServiceClient();
     if (!service) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     const { data: profil } = await service
@@ -146,6 +157,7 @@ export async function POST(request: NextRequest) {
       .from('articles')
       .select('id')
       .eq('id', articleId)
+      .eq('status', 'published')
       .maybeSingle();
 
     if (!article) {
@@ -161,13 +173,13 @@ export async function POST(request: NextRequest) {
         .single();
 
       if (!parentComment) {
-        return NextResponse.json({ error: 'Commentaire parent introuvable' }, { status: 404 });
+        return NextResponse.json({ error: REPONSE_SANS_PARENT }, { status: 404 });
       }
       if (parentComment.user_id === AUTEUR_SUPPRIME) {
         return NextResponse.json({ error: 'Ce commentaire a été supprimé.' }, { status: 400 });
       }
       if (normalizeUuid(parentComment.article_id) !== articleId) {
-        return NextResponse.json({ error: 'Le commentaire parent n\'appartient pas à cet article' }, { status: 400 });
+        return NextResponse.json({ error: REPONSE_SANS_PARENT }, { status: 400 });
       }
     }
 
@@ -189,7 +201,7 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(data, { status: 201 });
   } catch {
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Le commentaire n’a pas pu être publié. Réessayez dans un instant.' }, { status: 500 });
   }
 }
 
@@ -197,17 +209,17 @@ export async function DELETE(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+      return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
     }
 
     const commentId = request.nextUrl.searchParams.get('id');
     if (!commentId || !isValidUUID(commentId)) {
-      return NextResponse.json({ error: 'id invalide (UUID requis)' }, { status: 400 });
+      return NextResponse.json({ error: 'Ce commentaire est introuvable.' }, { status: 400 });
     }
 
     // Fetch the comment to verify ownership
@@ -227,7 +239,7 @@ export async function DELETE(request: NextRequest) {
     // pourtant « supprimé ».
     const service = createServiceClient();
     if (!service) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     // Allow deletion by author or admin
@@ -240,7 +252,7 @@ export async function DELETE(request: NextRequest) {
         .single();
 
       if (profile?.role !== 'admin') {
-        return NextResponse.json({ error: 'Non autorisé' }, { status: 403 });
+        return NextResponse.json({ error: 'Vous ne pouvez supprimer que vos propres commentaires.' }, { status: 403 });
       }
       // Supprimer le commentaire d'un autre demande la double vérification.
       if (!(await sessionVerifiee(supabase))) {
@@ -258,6 +270,6 @@ export async function DELETE(request: NextRequest) {
 
     return NextResponse.json({ success: true, mode, parent_efface: parentEfface });
   } catch {
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Le commentaire n’a pas pu être supprimé. Réessayez dans un instant.' }, { status: 500 });
   }
 }

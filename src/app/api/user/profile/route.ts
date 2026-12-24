@@ -4,6 +4,7 @@ import { safeParseJSON } from '@/lib/validation';
 import { erreurNom, estCivilite, estTrancheAge, normaliserNom, professionConnue } from '@/lib/regles-du-compte';
 import { nomDePays } from '@/lib/pays';
 import { telephoneE164 } from '@/lib/telephone';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 // ─── Règles ──────────────────────────────────────────────────────────────────
 //
@@ -13,19 +14,15 @@ import { telephoneE164 } from '@/lib/telephone';
 // valable pour son pays et enregistré au format international, tranche d'âge
 // de la liste.
 
+
 // ─── GET ─────────────────────────────────────────────────────────────────────
 
 export async function GET() {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
-
-  const resetClient = createServiceClient();
-  if (resetClient) {
-    try { await resetClient.rpc('reset_monthly_premium_count'); } catch {}
-  }
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   const { data: profile } = await supabase
     .from('user_profiles')
@@ -35,7 +32,7 @@ export async function GET() {
 
   if (!profile) {
     const serviceClient = createServiceClient();
-    if (!serviceClient) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    if (!serviceClient) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
     // Split full_name into first/last for new profiles
     const rawName = (user.user_metadata?.full_name || '').trim();
@@ -68,10 +65,10 @@ export async function GET() {
 
 export async function PUT(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   const body = await safeParseJSON(request);
   if (!body) return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
@@ -177,7 +174,7 @@ export async function PUT(request: NextRequest) {
   updates.updated_at = new Date().toISOString();
 
   const serviceClient = createServiceClient();
-  if (!serviceClient) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!serviceClient) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data, error } = await serviceClient
     .from('user_profiles')

@@ -10,6 +10,7 @@ import { createServiceClient } from '@/lib/supabase';
 import { erreurMotDePasse } from '@/lib/mot-de-passe';
 import { connexionDuCompte } from '@/lib/compte';
 import { motDePasseCorrect } from '@/lib/auth/verifier-mot-de-passe';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
  * Un compte sans mot de passe (ouvert avec Google) en crée un sans « mot de
@@ -19,12 +20,34 @@ import { motDePasseCorrect } from '@/lib/auth/verifier-mot-de-passe';
  */
 const CREATION_FENETRE_MS = 15 * 60 * 1000;
 
+/**
+ * Refus de Supabase dits au lecteur : ceux qui tiennent au mot de passe
+ * choisi, et le code à six chiffres manquant (insufficient_aal). Un compte
+ * protégé par ce code (celui d'un admin) ne change son mot de passe qu'une
+ * fois le code tapé ; Supabase répond sinon 401, qui transmis tel quel se
+ * lirait « session expirée » à l'écran (message-erreur.ts), et « Réessayez »
+ * n'y changerait rien. Le reste est une panne.
+ */
+function statutDeMiseAJour(erreur: { code?: string }): number {
+  if (erreur.code === 'insufficient_aal') return 403;
+  return erreur.code === 'same_password' || erreur.code === 'weak_password' ? 400 : 500;
+}
+
+function messageDeMiseAJour(erreur: { code?: string }, creation = false): string {
+  if (erreur.code === 'same_password') return 'Le nouveau mot de passe doit être différent de l’ancien.';
+  if (erreur.code === 'weak_password') return 'Ce mot de passe est trop facile à deviner. Choisissez-en un autre.';
+  if (erreur.code === 'insufficient_aal') {
+    return `Ouvrez le Cockpit et tapez votre code à six chiffres, puis revenez ${creation ? 'créer' : 'changer'} votre mot de passe.`;
+  }
+  return 'Le mot de passe n’a pas pu être enregistré. Réessayez.';
+}
+
 export async function POST(request: NextRequest) {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ error: 'Configuration manquante.' }, { status: 500 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 500 });
   }
 
   const supabase = createServerClient(supabaseUrl, supabaseKey, {
@@ -36,7 +59,7 @@ export async function POST(request: NextRequest) {
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user || !user.email) {
-    return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
+    return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
   }
 
   // Rate limiting: 5 attempts per 15 minutes
@@ -48,7 +71,7 @@ export async function POST(request: NextRequest) {
   if (rl.limited) {
     await logAuditEvent(user.id, 'password_change_rate_limited', 'user', user.id);
     return NextResponse.json({
-      error: 'Trop de tentatives. Réessayez dans 15 minutes.',
+      error: 'Vous avez fait trop de tentatives. Réessayez dans 15\u00a0minutes.',
     }, { status: 429 });
   }
 
@@ -84,20 +107,30 @@ export async function POST(request: NextRequest) {
         reconnexion: true,
       }, { status: 403 });
     }
-    const service = createServiceClient();
-    if (!service) return NextResponse.json({ error: 'Service indisponible.' }, { status: 503 });
-    const { error: creationErr } = await service.auth.admin.updateUserById(user.id, {
-      password: newPassword,
-      app_metadata: { ...user.app_metadata, mot_de_passe_cree: true },
-    });
+    // Le mot de passe passe par la session du lecteur, que Supabase garde
+    // ouverte : par la clé de service, il fermerait toutes les sessions, celle
+    // de ce navigateur comprise (voir plus bas).
+    const { error: creationErr } = await supabase.auth.updateUser({ password: newPassword });
     if (creationErr) {
       await logAuditEvent(user.id, 'password_create_failed', 'user', user.id, { error: creationErr.message });
-      return NextResponse.json({ error: 'Erreur lors de la création. Veuillez réessayer.' }, { status: 500 });
+      return NextResponse.json({ error: messageDeMiseAJour(creationErr, true) }, { status: statutDeMiseAJour(creationErr) });
+    }
+    // Le repère du compte (app_metadata) ne s'écrit qu'avec la clé de service ;
+    // sans mot de passe dans la demande, aucune session n'est fermée. Supabase
+    // ajoute de lui-même l'identité « email » au compte : un échec ici n'empêche
+    // pas la connexion par mot de passe.
+    const service = createServiceClient();
+    const { error: repereErr } = service
+      ? await service.auth.admin.updateUserById(user.id, { app_metadata: { ...user.app_metadata, mot_de_passe_cree: true } })
+      : { error: new Error('clé de service absente') };
+    if (repereErr) {
+      Sentry.captureException(repereErr, { tags: { context: 'password-created-flag' }, extra: { userId: user.id } });
     }
     await logAuditEvent(user.id, 'password_created', 'user', user.id);
     try {
-      const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
-      const template = await applyOverridesTo('password_changed', passwordChangedEmail(fullName));
+      // Sans nom, « Bonjour, » : jamais le début de l'adresse mail.
+      const fullName = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '';
+      const template = passwordChangedEmail(fullName, { cree: true });
       await sendTransactionalEmail({ to: user.email, ...template, emailType: 'password_changed', userId: user.id });
     } catch (err) {
       Sentry.captureException(err, { tags: { context: 'password-created-email' } });
@@ -111,7 +144,7 @@ export async function POST(request: NextRequest) {
 
   // Check new password is different from current
   if (currentPassword === newPassword) {
-    return NextResponse.json({ error: 'Le nouveau mot de passe doit être différent de l\'ancien.' }, { status: 400 });
+    return NextResponse.json({ error: 'Le nouveau mot de passe doit être différent de l’ancien.' }, { status: 400 });
   }
 
   // Le mot de passe actuel, vérifié à part : la session de ce navigateur reste
@@ -121,14 +154,18 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Le mot de passe actuel est incorrect.' }, { status: 400 });
   }
 
-  // Update password
-  const { error: updateError } = await supabase.auth.updateUser({
-    password: newPassword,
-  });
+  // La mise à jour passe par la session du lecteur : Supabase garde cette
+  // session et ferme toutes les autres. Par la clé de service, il les
+  // fermerait toutes, celle-ci comprise, et le lecteur serait déconnecté juste
+  // après avoir lu « mis à jour » (vérifié dans le code du serveur
+  // d'authentification de Supabase, 23/12/2026). Pour la même raison, le
+  // réglage « Secure password change » reste coupé : il refuserait ce
+  // changement à toute session de plus de 24 h.
+  const { error: updateError } = await supabase.auth.updateUser({ password: newPassword });
 
   if (updateError) {
     await logAuditEvent(user.id, 'password_change_failed', 'user', user.id, { error: updateError.message });
-    return NextResponse.json({ error: 'Erreur lors de la mise à jour. Veuillez réessayer.' }, { status: 500 });
+    return NextResponse.json({ error: messageDeMiseAJour(updateError) }, { status: statutDeMiseAJour(updateError) });
   }
 
   // Sec H-8 : invalide les sessions sur les autres appareils. La session courante
@@ -148,7 +185,7 @@ export async function POST(request: NextRequest) {
 
   // Send confirmation email
   try {
-    const fullName = user.user_metadata?.full_name || user.email.split('@')[0];
+    const fullName = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '';
     const template = await applyOverridesTo('password_changed', passwordChangedEmail(fullName));
     await sendTransactionalEmail({ to: user.email, ...template, emailType: 'password_changed', userId: user.id });
   } catch (err) {

@@ -7,7 +7,7 @@
 -- 2. CGU, sections « Accès au service » et « Accès Premium » : Premium devient
 --    NFI+. Chaque mise à jour ne touche que l'ancien texte exact.
 --
--- Appliquer seule, après 00038, avec l'accord de Raouf :
+-- Appliquer seule, après 00038, avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/migrations/00039_conditions_de_vente.sql
 --
 -- Retour arrière :

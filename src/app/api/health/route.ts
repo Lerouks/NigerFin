@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { verifyBearerSecret } from '@/lib/secret-compare';
 import { dataOrchestrator } from '@/lib/services';
 import { resumerSante } from '@/lib/services/resume-sante';
+import { appDuMac, sessionVerifiee } from '@/lib/admin-auth';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import * as Sentry from '@sentry/nextjs';
 
@@ -32,7 +33,10 @@ export async function GET(request: NextRequest) {
               .select('role')
               .eq('id', user.id)
               .single();
-            isAdmin = profile?.role === 'admin';
+            // Droit d'admin : le code à six chiffres, ou l'app NFI du Mac.
+            isAdmin =
+              profile?.role === 'admin' &&
+              ((await sessionVerifiee(supabase)) || (await appDuMac()));
           }
         }
       }

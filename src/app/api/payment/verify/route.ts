@@ -8,7 +8,9 @@ import { interrogerIpay } from '@/lib/paiement/verification';
 import { activerPaiementConfirme, envoyerConfirmationDePaiement, nomDuLecteur } from '@/lib/paiement/activation';
 import { isValidUUID, safeParseJSON, isOneOf } from '@/lib/validation';
 import { serverError } from '@/lib/api-error';
+import { formatPrice } from '@/config/pricing';
 import * as Sentry from '@sentry/nextjs';
+import { DEMANDE_ILLISIBLE } from '@/lib/api/messages';
 
 /**
  * POST /api/payment/verify : les deux gestes de l'admin sur un paiement.
@@ -30,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: DEMANDE_ILLISIBLE }, { status: 400 });
     }
 
     const { paymentRequestId, action, rejectionReason, referenceIpay } = body as {
@@ -131,7 +133,11 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({ error: 'Cette référence iPay correspond à un autre paiement que celui-ci.' }, { status: 409 });
       case 'montant_insuffisant':
         return NextResponse.json(
-          { error: `Montant reçu par iPay insuffisant (${verdict.recu ?? 'inconnu'} au lieu de ${verdict.attendu} au moins).` },
+          {
+            error: verdict.recu === null || verdict.recu === undefined
+              ? `Montant reçu par iPay inconnu\u00a0: ${formatPrice(verdict.attendu)} attendus au moins.`
+              : `Montant reçu par iPay insuffisant\u00a0: ${formatPrice(verdict.recu)} au lieu de ${formatPrice(verdict.attendu)} au moins.`,
+          },
           { status: 409 },
         );
     }

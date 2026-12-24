@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { LegalSectionsManager } from '../../LegalSectionsManager';
 
 export const metadata: Metadata = {
-  title: 'Pages légales · NFI Cockpit',
+  title: 'Pages légales',
   description: 'Mentions légales, CGU, confidentialité, cookies.',
   robots: { index: false },
 };

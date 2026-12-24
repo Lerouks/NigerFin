@@ -51,7 +51,7 @@ describe('libellés du journal', () => {
     expect(types.size).toBeGreaterThan(8);
     const attendus = [...types.keys(), ...TABLES_CORBEILLE];
     expect(attendus.filter((type) => !TYPES_DU_JOURNAL[type])).toEqual([]);
-    expect(typeDuJournal('newsletter_subscribers')).toBe('Abonnés newsletter');
+    expect(typeDuJournal('newsletter_subscribers')).toBe('Abonnés au Relevé NFI');
     expect(typeDuJournal('type_inconnu')).toBe('type_inconnu');
   });
 

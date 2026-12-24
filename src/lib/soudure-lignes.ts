@@ -1,6 +1,6 @@
 /**
  * Le soudeur des fins de ligne du résumé des cartes d'article (05/12/2026).
- * Il écrit les règles de Raouf directement dans le texte, avec des espaces
+ * Il écrit les règles du propriétaire directement dans le texte, avec des espaces
  * insécables, sans rien mesurer à l'écran : le rendu est le même au serveur
  * et dans le navigateur. Sa liste de mots est celle du contrôle verif-lignes,
  * plus complète que la soudure générale du site (qui sert aux simulateurs et

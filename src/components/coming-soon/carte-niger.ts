@@ -1,7 +1,9 @@
 /**
- * Le Niger en points, né pour l'ancienne page d'attente ; sert à la page Niger et aux images de partage des fiches entreprises.
+ * Le Niger en points, né pour l'ancienne page d'attente ; sert à la page Niger,
+ * aux cartes des fiches entreprises et à leurs images de partage.
  *
- * Fichier produit le 23/11/2026, ne pas modifier à la main. Contour du pays :
+ * CARTE_NIGER est produit le 23/11/2026, ne pas le modifier à la main (le
+ * tracé des points, en bas du fichier, en est tiré). Contour du pays :
  * Natural Earth 1:50 m (domaine public), 255 sommets ; la frontière
  * sud-est suit la Komadougou Yobé jusqu'au lac Tchad. Projection
  * équirectangulaire corrigée à la latitude moyenne, ramenée à une toile de
@@ -91,3 +93,38 @@ export const CARTE_NIGER = {
     { nom: 'Arlit', x: 457.1, y: 317.5 },
   ],
 };
+
+/** Rayon d'un point de la carte, en unités de la toile. */
+const RAYON_DU_POINT = 2.7;
+
+/**
+ * Les points du pays en un seul tracé SVG, pour la page Niger et les cartes
+ * des fiches entreprises. Dessinés un par un, les 2 496 ronds pesaient environ
+ * 300 Ko par page (écrits dans le HTML, puis une seconde fois dans les données
+ * de React) et ajoutaient 2 500 nœuds à la page (constat du 23/12/2026).
+ *
+ * Chaque plage de points d'une ligne devient un trait en pointillé : un tiret
+ * de longueur nulle tous les 13 (le pas de la grille), dont les bouts ronds,
+ * sur une épaisseur de 5,4, dessinent un rond de rayon 2,7 centré sur le point.
+ * Le trait s'arrête un demi-pas après le dernier point : posé au bout exact du
+ * trait, ce dernier tiret ne serait pas dessiné. Le pointillé repart au début
+ * de chaque plage. Les ronds ne se touchent pas, si bien qu'une opacité posée
+ * sur le tracé rend comme celle de l'ancien groupe de ronds.
+ */
+export const POINTS_EN_TRAIT = {
+  d: CARTE_NIGER.lignes
+    .flatMap((plages, rang) => {
+      const y = CARTE_NIGER.pas / 2 + rang * CARTE_NIGER.pas;
+      const traits: string[] = [];
+      for (let i = 0; i < plages.length; i += 2) {
+        const debut = CARTE_NIGER.pas / 2 + plages[i]! * CARTE_NIGER.pas;
+        const fin = (plages[i + 1]! + 1) * CARTE_NIGER.pas;
+        traits.push(`M${debut} ${y}H${fin}`);
+      }
+      return traits;
+    })
+    .join(''),
+  strokeWidth: 2 * RAYON_DU_POINT,
+  strokeLinecap: 'round',
+  strokeDasharray: `0 ${CARTE_NIGER.pas}`,
+} as const;

@@ -51,7 +51,13 @@ export function initPostHog() {
     }
     posthog.init(cle, {
       api_host: process.env.NEXT_PUBLIC_POSTHOG_HOST || 'https://eu.i.posthog.com',
-      capture_pageview: true,
+      // Le site change de page sans recharger (App Router) : avec « true »,
+      // seule la première page de chaque visite était comptée. Avec
+      // « history_change », PostHog compte aussi chaque page ouverte ensuite
+      // quand l'adresse change de chemin, toujours après l'accord du visiteur
+      // seulement, puisque PostHog n'est chargé qu'à ce moment (constat du
+      // 23/12/2026).
+      capture_pageview: 'history_change',
       capture_pageleave: true,
       persistence: 'localStorage+cookie',
       loaded: (ph) => {

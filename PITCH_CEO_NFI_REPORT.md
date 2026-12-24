@@ -73,7 +73,7 @@ Une plateforme tout-en-un, production-ready, qui combine **media, data, outils e
 
 | Canal | Details | Cible |
 |---|---|---|
-| **Nita Transfert d'Argent** | Mobile money — numero +227 98 54 38 37, verification admin | Marche local (95% population) |
+| **Nita Transfert d'Argent** | Mobile money, verification admin | Marche local (95% population) |
 | **Amana Transfert d'Argent** | Mobile money — meme numero, verification admin | Marche local complementaire |
 | **Stripe** | Carte bancaire Visa/Mastercard/Amex, webhooks automatises, portail self-service | Diaspora & international |
 

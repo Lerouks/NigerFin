@@ -2,7 +2,7 @@
  * Gabarit de Connexion, Inscription et Nouveau mot de passe : le formulaire
  * seul, au centre, sur ordinateur comme sur téléphone. Le panneau noir de
  * gauche (quadrillage, halos, icônes, promesse de données en temps réel) est
- * retiré, choix de Raouf du 03/12/2026.
+ * retiré, choix du propriétaire du 03/12/2026.
  */
 export function AuthLayout({ children }: { children: React.ReactNode }) {
   return (

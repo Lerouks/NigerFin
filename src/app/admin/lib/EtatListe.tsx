@@ -32,7 +32,7 @@ export function EtatListe({
     return (
       <div className="flex items-center justify-center gap-3 py-16 text-gray-500">
         <Loader2 className="w-4 h-4 animate-spin" />
-        <span className="text-sm">{texteChargement ?? 'Chargement...'}</span>
+        <span className="text-sm">{texteChargement ?? 'Chargement…'}</span>
       </div>
     );
   }

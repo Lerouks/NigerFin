@@ -5,8 +5,8 @@ import type { LucideIcon } from 'lucide-react';
 import { ContenuStats } from './ContenuStats';
 
 export const metadata: Metadata = {
-  title: 'Contenu · NFI Cockpit',
-  description: 'Articles, commentaires, newsletter, flash info, éducation et pages légales.',
+  title: 'Contenu',
+  description: 'Articles, commentaires, Relevé NFI, flash info, éducation et pages légales.',
   robots: { index: false },
 };
 
@@ -15,7 +15,6 @@ interface SectionLink {
   icon: LucideIcon;
   title: string;
   description: string;
-  badge?: 'live' | null;
 }
 
 const SECTIONS: SectionLink[] = [
@@ -29,20 +28,21 @@ const SECTIONS: SectionLink[] = [
     href: '/admin/contenu/commentaires',
     icon: MessageSquare,
     title: 'Commentaires',
-    description: 'Modérer rapidement avec raccourcis clavier (J approuve, K rejette).',
-    badge: 'live',
+    // Les commentaires paraissent sans validation : l'écran les liste et
+    // permet de les supprimer. Aucun raccourci clavier n'existe.
+    description: 'Lire et supprimer les commentaires publiés.',
   },
   {
     href: '/admin/newsletter',
     icon: Mail,
-    title: 'Newsletter',
-    description: 'Éditions de la newsletter, planification et envoi aux abonnés.',
+    title: 'Le Relevé NFI',
+    description: 'Les numéros du Relevé NFI, leur programmation et leur envoi.',
   },
   {
     href: '/admin/contenu/flash',
     icon: Zap,
     title: 'Flash info',
-    description: 'Bandeau d\'alerte breaking news en haut du site.',
+    description: 'Le bandeau d’alerte en haut du site.',
   },
   {
     href: '/admin/contenu/education',
@@ -75,14 +75,14 @@ export default function ContenuPage() {
           Contenu
         </h1>
         <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
-          La fabrique éditoriale de NFI Report. Articles, modération, newsletter et tout ce qui s&apos;affiche sur le site public.
+          La fabrique éditoriale de NFI&nbsp;REPORT. Articles, modération, Relevé NFI et tout ce qui s’affiche sur le site public.
         </p>
       </header>
 
       <ContenuStats />
 
       <section className="grid gap-3 sm:grid-cols-2">
-        {SECTIONS.map(({ href, icon: Icon, title, description, badge }) => (
+        {SECTIONS.map(({ href, icon: Icon, title, description }) => (
           <Link
             key={href}
             href={href}
@@ -93,18 +93,10 @@ export default function ContenuPage() {
               <div className="w-11 h-11 rounded-xl bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 flex items-center justify-center text-[#8a8e95]">
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <div className="flex items-center gap-2">
-                {badge === 'live' && (
-                  <span className="inline-flex items-center gap-1 text-[10px] font-bold text-[#00a004]">
-                    <span className="w-1.5 h-1.5 rounded-full bg-[#00c805] animate-pulse" />
-                    live
-                  </span>
-                )}
-                <ArrowUpRight
-                  className="w-4 h-4 text-foreground/30 group-hover:text-[#8a8e95] transition"
-                  aria-hidden="true"
-                />
-              </div>
+              <ArrowUpRight
+                className="w-4 h-4 text-foreground/30 group-hover:text-[#8a8e95] transition"
+                aria-hidden="true"
+              />
             </div>
             <p className="font-bold text-[16px] text-foreground leading-tight">{title}</p>
             <p className="text-[13px] text-foreground/55 leading-relaxed mt-1">

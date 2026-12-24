@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { EnTetePage } from '@/components/page/EnTetePage';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { phrasesCentrees, regleCentre } from '@/components/page/texte-regle';
+import { phrasesCentrees, regleCentre, texteCentre } from '@/components/page/texte-regle';
 import { typographieFr } from '@/lib/typographie-fr';
 import { PHRASE_NEWSLETTER, TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
-import { IMAGE_DE_PARTAGE } from '@/lib/config';
+import { PUBLIC_NFI } from '@/components/page/public-nfi';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
 
@@ -15,38 +16,51 @@ export const revalidate = 3600;
 // lien (moteurs de recherche, partage) dit la même chose que le site et nos profils.
 const PRESENTATION = `${TITRE_NEWSLETTER.join(' ')}. ${PHRASE_NEWSLETTER}`;
 
-export const metadata: Metadata = {
-  title: 'Newsletter',
+export const metadata: Metadata = metadonneesDePage({
+  // Le nom de la newsletter, celui de ses mails (19/12/2026), dans l'onglet
+  // comme dans l'aperçu de partage (23/12/2026).
+  titre: 'Le Relevé NFI : la newsletter',
   description: PRESENTATION,
-  alternates: { canonical: '/newsletter' },
-  openGraph: {
-    title: 'Newsletter NFI REPORT',
-    description: PRESENTATION,
-    type: 'website',
-    images: [IMAGE_DE_PARTAGE],
-  },
-};
+  chemin: '/newsletter',
+  titrePartage: 'Le\u00a0Relevé\u00a0NFI, la newsletter de NFI\u00a0REPORT',
+});
 
-// Page sobre en une colonne centrée, sans surtitre, carte ni icône (choix de
-// Raouf du 03/12/2026), et tout au centre comme Contact, Publicité et Plan du
-// site, en texte lisible : 16 à 17 px, interligne 1,75 (Raouf, 07/12/2026). La partie « Vos données, votre contrôle » est retirée
-// à sa demande : la désinscription à tout moment figure déjà sous « Gratuite ».
+// Page sobre en une colonne centrée, sans surtitre, carte ni icône (choix du
+// propriétaire du 03/12/2026), et tout au centre comme Contact, Publicité et
+// Plan du site, en texte lisible : 16 à 17 px, interligne 1,75 (07/12/2026).
+// La partie « Vos données, votre contrôle » est retirée à sa demande : la
+// désinscription à tout moment figure déjà sous « Gratuite », qui porte seul
+// cette idée sur la page (la mention sous le formulaire y est masquée).
+// Chaque texte passe par texteCentre : au centre, une phrase part toujours
+// d'une nouvelle ligne.
 const POINTS = [
   { titre: 'Des analyses', texte: 'Les sujets qui comptent pour l’économie du Niger, expliqués en termes simples.' },
   {
+    // Le titre dit déjà « le Niger d'abord » : le texte ne le répète plus (23/12/2026).
     titre: 'Le Niger en premier',
-    texte: 'Économie, finances publiques, bourse et entreprises : le Niger d’abord, puis la sous-région.',
+    texte: 'On y suit l’économie, les finances publiques, la Bourse et les entreprises, puis la sous-région.',
   },
-  { titre: 'Gratuite', texte: 'Elle est gratuite, et vous pouvez vous désinscrire à tout moment.' },
+  {
+    // L'offre NFI+ en vigueur (« Le Relevé NFI en entier », pages NFI+) : le
+    // lecteur qui s'inscrit gratuitement sait que les membres la reçoivent en
+    // entier (23/12/2026).
+    titre: 'Gratuite',
+    texte: 'Elle est gratuite, et vous pouvez vous désinscrire à tout moment. Les membres NFI+ la reçoivent en entier.',
+  },
 ];
 
-// Deux phrases, chacune à partir d'une nouvelle ligne (texte centré).
+// Deux phrases, chacune à partir d'une nouvelle ligne (texte centré). Le nom
+// de la newsletter, celui de ses mails, figure dans la seconde (23/12/2026) ;
+// il ne se coupe jamais.
 const POURQUOI = [
   'L’information économique et financière sur le Niger est rare et dispersée.',
-  'La newsletter de NFI Report rassemble l’essentiel pour comprendre l’économie du pays et de la sous-région.',
+  'Le\u00a0Relevé\u00a0NFI, la newsletter de NFI REPORT, rassemble l’essentiel pour comprendre l’économie du pays et de la sous-région.',
 ] as const;
-const A_QUI =
-  'À tous ceux qui veulent suivre l’économie du Niger : professionnels, entrepreneurs, investisseurs, étudiants et membres de la diaspora.';
+// Le même public que la promesse en tête de page (PHRASE_NEWSLETTER), lu dans
+// cette phrase et non recopié ; avant le 23/12/2026, la page visait « tous ceux
+// qui veulent suivre l'économie du Niger ». Les exemples viennent de la page
+// À propos.
+const A_QUI = `Elle est faite ${PUBLIC_NFI} : étudiants, entrepreneurs, membres de la diaspora.`;
 
 // Largeur de « votre meilleur capital. » en em, dans la police du titre
 // (gras, interlettrage compris), mesurée dans le navigateur.
@@ -70,7 +84,8 @@ export default function NewsletterPage() {
 
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16">
         <div className={COLONNE}>
-          <NewsletterForm phrase={false} />
+          {/* Premier titre après le H1 de la page : un h2, pas un h3. */}
+          <NewsletterForm phrase={false} mention={false} niveauTitre={2} />
         </div>
       </section>
 
@@ -84,7 +99,7 @@ export default function NewsletterPage() {
                   <li key={p.titre} className="border-b border-black/10 py-4">
                     <h3 className="text-[17px] font-semibold text-[#111]">{typographieFr(p.titre)}</h3>
                     <ReglageLignes>
-                      <p className="mt-1 text-[16px] md:text-[17px] leading-[1.75] text-gray-600" dangerouslySetInnerHTML={regleCentre(p.texte)} />
+                      <p className="mt-1 text-[16px] md:text-[17px] leading-[1.75] text-gray-600" dangerouslySetInnerHTML={texteCentre(p.texte)} />
                     </ReglageLignes>
                   </li>
                 ))}

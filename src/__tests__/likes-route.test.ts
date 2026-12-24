@@ -80,7 +80,7 @@ const aimer = (articleId: string) =>
 
 beforeEach(() => {
   tables = {
-    articles: [{ id: ARTICLE }],
+    articles: [{ id: ARTICLE, status: 'published' }],
     article_likes: [],
     user_profiles: [{ id: LECTEUR, role: 'reader' }, { id: AUTRE, role: 'reader' }],
   };
@@ -100,6 +100,14 @@ describe('POST /api/likes', () => {
     expect(await (await POST(aimer(ARTICLE))).json()).toEqual({ liked: true });
     expect(tables.article_likes).toEqual([expect.objectContaining({ article_id: ARTICLE, user_id: LECTEUR })]);
     expect(await (await POST(aimer(ARTICLE))).json()).toEqual({ liked: false });
+    expect(tables.article_likes).toHaveLength(0);
+  });
+
+  it('refuse le j’aime sur un article non publié', async () => {
+    tables.articles = [{ id: ARTICLE, status: 'draft' }];
+    connecte = { id: LECTEUR };
+    const { POST } = await import('@/app/api/likes/route');
+    expect((await POST(aimer(ARTICLE))).status).toBe(404);
     expect(tables.article_likes).toHaveLength(0);
   });
 

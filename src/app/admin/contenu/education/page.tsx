@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { EducationManager } from '../../EducationManager';
 
 export const metadata: Metadata = {
-  title: 'Éducation · NFI Cockpit',
+  title: 'Éducation',
   description: 'Parcours, catégories et leçons financières.',
   robots: { index: false },
 };

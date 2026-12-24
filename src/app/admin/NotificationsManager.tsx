@@ -2,7 +2,19 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import { AlertTriangle, Bell, BellOff, BellRing, Loader2, RefreshCw, Send, WifiOff } from 'lucide-react';
-import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
+import { appelAdmin, envoiAdmin, phraseDuServeur } from '@/app/admin/lib/appel-admin';
+import { paragrapheFr } from '@/lib/typographie-fr';
+
+/**
+ * Ce que les notifications apportent vraiment. Avant le 23/12/2026, l'écran
+ * promettait des alertes de paiement, de panne et de modération : aucun code
+ * ne les envoie (sendPushTo n'a qu'un appelant, la route d'essai), et les
+ * commentaires n'ont pas de file de modération. Phrase à revoir le jour où
+ * une alerte automatique sera branchée.
+ */
+export const PORTEE_DES_NOTIFICATIONS = paragrapheFr(
+  'Aucune alerte automatique n’est branchée\u00a0: seul le bouton d’essai envoie une notification sur cet appareil.',
+);
 
 /**
  * NotificationsManager. UI Cockpit pour gérer les notifications Web Push.
@@ -19,7 +31,7 @@ import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
  *     bouton pour réessayer.
  *   - denied : l'utilisateur a refusé les notifs au niveau OS / navigateur
  *   - ready : tout est OK, l'admin peut s'abonner
- *   - subscribed : l'admin reçoit déjà les pushs sur ce device
+ *   - subscribed : l'admin reçoit déjà les pushs sur cet appareil
  *
  * Charte : card rounded-2xl, gradient or-cuivre sur les boutons primary,
  * mobile-first (390px), tous textes en français accents propres.
@@ -62,7 +74,7 @@ function serviceWorkerPret(): Promise<ServiceWorkerRegistration | null> {
 }
 
 const MESSAGE_SERVICE_WORKER =
-  "Le service de notifications n'a pas démarré dans ce navigateur. Rechargez la page, puis réessayez.";
+  "Le service de notifications n’a pas démarré dans ce navigateur. Rechargez la page, puis réessayez.";
 
 export function NotificationsManager() {
   const [status, setStatus] = useState<Status>('loading');
@@ -117,7 +129,7 @@ export function NotificationsManager() {
     const cle = resultat.donnees?.publicKey;
     if (!cle) {
       setErreurChargement(
-        "Le serveur n'a pas renvoyé la clé de notification. Réessayez dans un instant.",
+        "Le serveur n’a pas renvoyé la clé de notification. Réessayez dans un instant.",
       );
       setHorsLigne(false);
       setStatus('erreur');
@@ -138,7 +150,7 @@ export function NotificationsManager() {
       setStatus(existing ? 'subscribed' : 'ready');
     } catch {
       setErreurChargement(
-        "Ce navigateur n'a pas pu dire si les notifications sont déjà actives sur ce device. Rechargez la page, puis réessayez.",
+        'Ce navigateur n’a pas pu dire si les notifications sont déjà actives sur cet appareil. Rechargez la page, puis réessayez.',
       );
       setHorsLigne(false);
       setStatus('erreur');
@@ -180,7 +192,7 @@ export function NotificationsManager() {
         keys?: { p256dh?: string; auth?: string };
       };
       if (!json.endpoint || !json.keys?.p256dh || !json.keys?.auth) {
-        throw new Error('Subscription incomplète renvoyée par le navigateur.');
+        throw new Error('Le navigateur a renvoyé un abonnement incomplet.');
       }
 
       const resultat = await envoiAdmin('/api/admin/push/subscribe', 'POST', {
@@ -196,7 +208,7 @@ export function NotificationsManager() {
         if (incertain) {
           setFeedback({
             tone: 'error',
-            message: `${resultat.cause ?? resultat.message} L'abonnement a peut-être été enregistré : rechargez la page pour voir l'état réel avant de recommencer.`,
+            message: `${resultat.cause ?? resultat.message} L’abonnement a peut-être été enregistré\u00a0: rechargez la page pour voir l’état réel avant de recommencer.`,
           });
           return;
         }
@@ -207,7 +219,7 @@ export function NotificationsManager() {
         setStatus('ready');
         setFeedback({
           tone: 'error',
-          message: `L'activation a échoué. ${resultat.message}`,
+          message: `L’activation a échoué. ${resultat.message}`,
         });
         return;
       }
@@ -215,13 +227,17 @@ export function NotificationsManager() {
       setStatus('subscribed');
       setFeedback({
         tone: 'success',
-        message: 'Notifications activées sur ce device.',
+        message: 'Notifications activées sur cet appareil.',
       });
     } catch (err) {
-      const detail = err instanceof Error ? err.message : 'erreur inconnue';
+      // Le message du navigateur est souvent en anglais : seul un message
+      // écrit en français passe à l'écran.
+      const detail = err instanceof Error ? phraseDuServeur(err.message) : null;
       setFeedback({
         tone: 'error',
-        message: `Échec de l'activation : ${detail}`,
+        message: detail
+          ? `L’activation a échoué. ${detail}`
+          : 'L’activation a échoué\u00a0: le navigateur a refusé l’abonnement. Rechargez la page, puis réessayez.',
       });
     } finally {
       setBusy(null);
@@ -246,12 +262,12 @@ export function NotificationsManager() {
         if (!resultat.ok) {
           // Auparavant la réponse du serveur était ignorée : la carte annonçait
           // « Notifications désactivées » pendant que le serveur continuait
-          // d'envoyer les pushs sur ce device.
+          // d'envoyer les pushs sur cet appareil.
           if (echecsDesabonnement === 0) {
             setEchecsDesabonnement(1);
             setFeedback({
               tone: 'error',
-              message: `La désactivation a échoué, ce device reste abonné côté serveur. ${resultat.message} Réessayez : au second refus, les notifications seront coupées sur ce navigateur.`,
+              message: `La désactivation a échoué, cet appareil reste abonné côté serveur. ${resultat.message} Réessayez\u00a0: au second refus, les notifications seront coupées sur ce navigateur.`,
             });
             return;
           }
@@ -262,7 +278,7 @@ export function NotificationsManager() {
           setStatus('ready');
           setFeedback({
             tone: 'info',
-            message: `Notifications coupées sur ce navigateur. Le serveur, lui, n'a pas pu être prévenu : son enregistrement devra être nettoyé. ${resultat.message}`,
+            message: `Notifications coupées sur ce navigateur. Le serveur, lui, n’a pas pu être prévenu\u00a0: son enregistrement devra être nettoyé. ${resultat.message}`,
           });
           return;
         }
@@ -273,13 +289,15 @@ export function NotificationsManager() {
       setStatus('ready');
       setFeedback({
         tone: 'info',
-        message: 'Notifications désactivées sur ce device.',
+        message: 'Notifications désactivées sur cet appareil.',
       });
     } catch (err) {
-      const detail = err instanceof Error ? err.message : 'erreur inconnue';
+      const detail = err instanceof Error ? phraseDuServeur(err.message) : null;
       setFeedback({
         tone: 'error',
-        message: `Échec de la désactivation : ${detail}`,
+        message: detail
+          ? `La désactivation a échoué. ${detail}`
+          : 'La désactivation a échoué\u00a0: le navigateur a refusé la demande. Rechargez la page, puis réessayez.',
       });
     } finally {
       setBusy(null);
@@ -302,7 +320,7 @@ export function NotificationsManager() {
       if (!resultat.ok) {
         setFeedback({
           tone: 'error',
-          message: `Échec du test : ${resultat.message}`,
+          message: `Le test a échoué. ${resultat.message}`,
         });
         return;
       }
@@ -310,35 +328,35 @@ export function NotificationsManager() {
       const envoyes = resultat.donnees?.sent ?? 0;
       const echecs = resultat.donnees?.failed ?? 0;
 
-      // L'ordre compte. Avec un seul device abonné, cas normal ici, un refus du
+      // L'ordre compte. Avec un seul appareil abonné, cas normal ici, un refus du
       // service push donne sent: 0 et failed: 1 : tester « envoyés === 0 »
       // d'abord affichait « activez les notifications » juste sous le titre
       // « Notifications actives », et cachait la vraie cause.
       if (envoyes === 0 && echecs === 0) {
         setFeedback({
           tone: 'error',
-          message: 'Aucun device abonné. Activez les notifications sur ce navigateur, puis réessayez.',
+          message: 'Aucun appareil abonné. Activez les notifications sur ce navigateur, puis réessayez.',
         });
       } else if (envoyes === 0) {
         const detail = echecs > 1
-          ? `les ${echecs} devices abonnés`
-          : 'le device abonné';
+          ? `les ${echecs} appareils abonnés`
+          : 'l’appareil abonné';
         setFeedback({
           tone: 'error',
-          message: `Le service de notifications a refusé la remise pour ${detail}. Les notifications sont bien enregistrées, mais rien n'est arrivé : réessayez dans un instant.`,
+          message: `Le service de notifications a refusé la remise pour ${detail}. Les notifications sont bien enregistrées, mais rien n’est arrivé\u00a0: réessayez dans un instant.`,
         });
       } else if (echecs > 0) {
         const detailEchecs = echecs > 1
-          ? `${echecs} devices n'ont pas reçu la notification.`
-          : "1 device n'a pas reçu la notification.";
+          ? `${echecs} appareils n’ont pas reçu la notification.`
+          : '1 appareil n’a pas reçu la notification.';
         setFeedback({
           tone: 'error',
-          message: `Test envoyé à ${envoyes} device${envoyes > 1 ? 's' : ''}, mais ${detailEchecs}`,
+          message: `Test envoyé à ${envoyes} appareil${envoyes > 1 ? 's' : ''}, mais ${detailEchecs}`,
         });
       } else {
         setFeedback({
           tone: 'success',
-          message: `Test envoyé à ${envoyes} device${envoyes > 1 ? 's' : ''}.`,
+          message: `Test envoyé à ${envoyes} appareil${envoyes > 1 ? 's' : ''}.`,
         });
       }
     } finally {
@@ -389,7 +407,7 @@ function NotificationsBody({
     return (
       <div className="flex items-center gap-3 text-foreground/55 text-[13px]">
         <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
-        Vérification de la configuration...
+        Vérification de la configuration…
       </div>
     );
   }
@@ -397,7 +415,7 @@ function NotificationsBody({
   if (status === 'erreur') {
     return (
       <EchecChargement
-        message={erreurChargement ?? "L'état des notifications n'a pas pu être chargé."}
+        message={erreurChargement ?? "L’état des notifications n’a pas pu être chargé."}
         horsLigne={horsLigne}
         onReessayer={onReessayer}
       />
@@ -409,7 +427,7 @@ function NotificationsBody({
       <Empty
         icon={<BellOff className="w-5 h-5 text-foreground/50" aria-hidden="true" />}
         title="Notifications indisponibles sur ce navigateur"
-        description="Pour activer les notifications sur iPhone, ajoute le Cockpit à l'écran d'accueil via Safari : icône Partager puis Sur l'écran d'accueil. Rouvre ensuite l'app installée."
+        description="Pour activer les notifications sur iPhone, ajoutez le Cockpit à l’écran d’accueil depuis Safari (Partager, puis Sur l’écran d’accueil), puis rouvrez-le depuis cette icône."
       />
     );
   }
@@ -418,8 +436,8 @@ function NotificationsBody({
     return (
       <Empty
         icon={<BellOff className="w-5 h-5 text-foreground/50" aria-hidden="true" />}
-        title="Configuration en cours"
-        description="Le service Web Push n'est pas encore branché côté serveur. Revenez plus tard, ce module sera actif dès que les clés VAPID seront en place."
+        title="Notifications non réglées"
+        description="Les clés VAPID du service Web Push manquent sur ce serveur&nbsp;: les notifications ne peuvent pas être activées."
       />
     );
   }
@@ -429,7 +447,7 @@ function NotificationsBody({
       <Empty
         icon={<BellOff className="w-5 h-5 text-red-500/80" aria-hidden="true" />}
         title="Notifications bloquées"
-        description="Vous avez déjà refusé les notifications pour ce site. Ouvrez les réglages du navigateur (ou de l'app PWA installée), autorisez les notifications pour NFI Cockpit, puis rechargez cette page."
+        description="Vous avez déjà refusé les notifications pour ce site. Ouvrez les réglages du navigateur (ou de l’app installée), autorisez les notifications pour NFI Cockpit, puis rechargez cette page."
       />
     );
   }
@@ -445,8 +463,7 @@ function NotificationsBody({
             {status === 'subscribed' ? 'Notifications actives' : 'Activer les notifications'}
           </p>
           <p className="text-[12px] text-foreground/55 mt-1 leading-relaxed">
-            Vous serez notifié quand un nouveau paiement NFI+ arrive, quand le site
-            rencontre un problème, ou quand un commentaire attend votre modération.
+            {PORTEE_DES_NOTIFICATIONS}
           </p>
         </div>
       </div>
@@ -463,7 +480,7 @@ function NotificationsBody({
           ) : (
             <Bell className="w-4 h-4" aria-hidden="true" />
           )}
-          Activer sur ce device
+          Activer sur cet appareil
         </button>
       )}
 
@@ -526,7 +543,7 @@ function EchecChargement({
         </div>
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-[14px] text-foreground leading-tight">
-            {horsLigne ? 'Connexion perdue' : "L'état des notifications n'a pas pu être chargé"}
+            {horsLigne ? 'Connexion perdue' : "L’état des notifications n’a pas pu être chargé"}
           </p>
           <p className="text-[12px] text-foreground/55 mt-1 leading-relaxed">{message}</p>
         </div>

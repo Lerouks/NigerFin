@@ -8,7 +8,7 @@ import { briefVide, type BriefTuile } from '@/emails/brief/types';
  * vendredi et sa variation sur une semaine, vendredi contre vendredi. Un cours qu'on ne
  * trouve pas laisse sa case vide, et le rendu ne l'affiche pas : source fiable ou rien.
  *
- * Six cases depuis le choix de Raouf du 19/12/2026 : la BRVM, BOA Niger, le S&P 500 et le
+ * Six cases depuis le choix du propriétaire du 19/12/2026 : la BRVM, BOA Niger, le S&P 500 et le
  * dollar, puis l'or (en FCFA le gramme) et le pétrole (le baril de Brent, en dollars), les
  * mêmes cours que la page Bourse du site.
  */

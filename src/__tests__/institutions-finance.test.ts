@@ -4,8 +4,8 @@ import { join } from 'node:path';
 import { INSTITUTIONS_FINANCE } from '@/data/institutions-finance';
 
 /**
- * « QUI FAIT QUOI DANS LA FINANCE » (carte de la page Finance, choix de
- * Raouf du 26/11/2026, et non une page à part ; carte blanche depuis le 02/12)
+ * « QUI FAIT QUOI DANS LA FINANCE » (carte de la page Finance, choix du
+ * propriétaire du 26/11/2026, et non une page à part ; carte blanche depuis le 02/12)
  *
  * Ce qui doit tenir : le logo de chaque institution réellement présent,
  * aux dimensions déclarées ; aucun texte qui cite une année antérieure à 2025 ;
@@ -31,7 +31,7 @@ describe('Qui fait quoi dans la finance', () => {
     expect(INSTITUTIONS_FINANCE.slice(9).every((i) => i.groupe === 'partenaires')).toBe(true);
   });
 
-  it('aucune fiche ne porte d’info datée qu’il faudrait tenir à jour (règle de Raouf, 04/12/2026)', () => {
+  it('aucune fiche ne porte d’info datée qu’il faudrait tenir à jour (règle du propriétaire, 04/12/2026)', () => {
     const date = /\b(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\s+(19|20)\d{2}\b/i;
     for (const i of INSTITUTIONS_FINANCE) {
       const texte = [i.nomComplet, i.role, ...i.presentation, ...i.pourVous].join(' ');
@@ -52,7 +52,7 @@ describe('Qui fait quoi dans la finance', () => {
     expect(dimensionsPng(chemin)).toEqual(institution.logo);
   });
 
-  it('aucun texte ne cite une année antérieure à 2025 (règle de Raouf, 26/11/2026)', () => {
+  it('aucun texte ne cite une année antérieure à 2025 (règle du propriétaire, 26/11/2026)', () => {
     for (const i of INSTITUTIONS_FINANCE) {
       const texte = [i.nomComplet, i.role, ...i.presentation, ...i.pourVous].join(' ');
       for (const annee of texte.match(/\b(19|20)\d{2}\b/g) ?? []) {

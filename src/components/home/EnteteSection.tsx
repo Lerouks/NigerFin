@@ -1,7 +1,7 @@
 import Link from 'next/link';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
-/** Titre d'une section de l'accueil (maquette D, choisie par Raouf le 02/12/2026). */
+/** Titre d'une section de l'accueil (maquette D, choisie par le propriétaire le 02/12/2026). */
 export const TITRE_SECTION = 'text-[26px] lg:text-[30px] font-bold leading-[1.15] tracking-[-0.02em] text-foreground';
 
 /**

@@ -102,7 +102,7 @@ export const LIBELLE_CONTENU: Record<TableCorbeille, string> = {
   education_categories: 'Catégorie de leçons',
   strategic_enterprises: 'Fiche entreprise',
   legal_sections: 'Section de page légale',
-  newsletter_issues: 'Numéro de newsletter',
+  newsletter_issues: 'Numéro du Relevé NFI',
 };
 
 export interface Libelle {
@@ -134,7 +134,7 @@ const PLURIEL_CONTENU: Record<TableCorbeille, string> = {
   education_categories: 'catégories de leçons',
   strategic_enterprises: 'fiches entreprises',
   legal_sections: 'sections des pages légales',
-  newsletter_issues: 'numéros de newsletter',
+  newsletter_issues: 'numéros du Relevé NFI',
 };
 
 /** Une table de la base, pour une phrase : « la table des progressions de lecteurs ». */

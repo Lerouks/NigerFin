@@ -24,7 +24,7 @@ import { etatDuSite } from '@/lib/historique';
 /**
  * Liste des articles d'une rubrique, avec sa barre « Trier et filtrer ».
  *
- * Refaite le 25/11/2026 (maquette B « Un seul bouton », choisie par Raouf parmi
+ * Refaite le 25/11/2026 (maquette B « Un seul bouton », choisie par le propriétaire parmi
  * trois) : l'ancien panneau de filtres collé à gauche, avec ses intitulés en
  * capitales espacées et une icône par choix, laisse la place à une ligne
  * discrète. Le nombre d'articles à gauche, un bouton à droite qui ouvre un
@@ -65,6 +65,12 @@ interface SectionArticlesFilteredProps {
    * n'avait que 230 px et ses rubriques passaient sur trois lignes.
    */
   colonneEtroite?: boolean;
+  /**
+   * L'image de la première carte se charge en priorité (vrai par défaut) : en
+   * haut de la rubrique, c'est la plus grande du premier écran. Une page qui
+   * pose la liste plus bas (Bourse, sous les cours du jour) peut passer faux.
+   */
+  premiereImagePrioritaire?: boolean;
 }
 
 /** Un groupe de choix exclusifs, en segments (flèches du clavier pour passer d'un choix à l'autre). */
@@ -165,6 +171,7 @@ function ListeFiltree({
   viewRanking = AUCUN_CLASSEMENT,
   facets = AUCUNE_FACETTE,
   colonneEtroite = false,
+  premiereImagePrioritaire = true,
   parametres,
 }: SectionArticlesFilteredProps & { parametres: ParametresAdresse | null }) {
   // Tri, filtres et page vivent dans l'adresse (?sujet=…&tri=…&page=…) : un
@@ -289,11 +296,13 @@ function ListeFiltree({
     return pages;
   };
 
+  // Aucune promesse de parution (« bientôt ») : la rubrique dit seulement
+  // qu'elle est vide (règle éditoriale du 22/11/2026, aucune promesse au nom
+  // de NFI ; phrase retirée le 23/12/2026).
   if (articles.length === 0) {
     return (
       <div className="text-center py-20">
-        <p className="text-gray-500 text-lg mb-2">Aucun article dans cette rubrique pour l’instant.</p>
-        <p className="text-gray-500 text-sm">De nouveaux contenus arrivent bientôt.</p>
+        <p className="text-gray-500 text-lg">Aucun article dans cette rubrique pour l’instant.</p>
       </div>
     );
   }
@@ -435,6 +444,9 @@ function ListeFiltree({
       </div>
 
       <div className="mt-8 md:mt-10">
+        {/* Un titre pour les lecteurs d'écran : sans lui, les titres des cartes
+            (h3) suivaient directement le H1 de la page (23/12/2026). */}
+        <h2 className="sr-only">Articles</h2>
         {filtered.length === 0 ? (
           <div className="py-16">
             <p className="text-[17px] font-semibold text-[#111]">Aucun article ne correspond à ces choix.</p>
@@ -456,8 +468,15 @@ function ListeFiltree({
                   : 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
             }`}
           >
-            {paginatedArticles.map((article) => (
-              <ArticleCard key={article._id} article={article} featured={paginatedArticles.length === 1} />
+            {/* L'image de la première carte est la plus grande du premier écran :
+                chargée tout de suite, au lieu d'attendre le défilement. */}
+            {paginatedArticles.map((article, index) => (
+              <ArticleCard
+                key={article._id}
+                article={article}
+                featured={paginatedArticles.length === 1}
+                priority={premiereImagePrioritaire && index === 0}
+              />
             ))}
           </div>
         )}

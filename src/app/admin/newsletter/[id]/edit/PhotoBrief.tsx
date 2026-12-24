@@ -34,7 +34,7 @@ interface PhotoBriefProps {
 
 const CHAMP = 'w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-base';
 const PLACE_ALT = { portrait: 'Qui est sur la photo (lu quand les images sont bloquées)', info: 'Ce que montre la photo (lu quand les images sont bloquées)' };
-const PLACE_CREDIT = 'Crédit : « Photo : DGI » (vide si inconnu)';
+const PLACE_CREDIT = 'Crédit\u00a0: « Photo\u00a0: DGI » (vide si inconnu)';
 
 /** Un curseur de réglage, avec ce qu'il fait écrit à côté. */
 function Curseur({ libelle, min, max, pas, valeur, onChange }: { libelle: string; min: number; max: number; pas: number; valeur: number; onChange: (v: number) => void }) {
@@ -49,7 +49,7 @@ function Curseur({ libelle, min, max, pas, valeur, onChange }: { libelle: string
 /**
  * Une photo du Relevé : choisie sur le Mac, préparée dans le navigateur (format, et pour
  * la une le noir et blanc fondu dans le noir), réglée aux curseurs, puis envoyée. Le crédit
- * d'une photo « info » se grave tout seul en bas à droite (choix de Raouf du 19/12/2026).
+ * d'une photo « info » se grave tout seul en bas à droite (choix du propriétaire du 19/12/2026).
  */
 export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBriefProps) {
   const entree = useRef<HTMLInputElement>(null);
@@ -142,7 +142,7 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
     : valeur.urlCreditGrave
       ? { texte: 'Crédit gravé en bas à droite de la photo.', echec: false }
       : gravure?.pour === cle && gravure.etat === 'echec'
-        ? { texte: 'Le crédit n’a pas pu être gravé : le mail l’écrira sous la photo.', echec: true }
+        ? { texte: 'Le crédit n’a pas pu être gravé\u00a0: le mail l’écrira sous la photo.', echec: true }
         : { texte: 'Le crédit se grave dans la photo…', echec: false };
 
   return (
@@ -155,10 +155,10 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
         <div className="space-y-3 rounded-md border border-foreground/10 bg-muted/30 p-3">
           <div ref={cadre} className="mx-auto max-w-md overflow-hidden rounded-md bg-black" style={{ aspectRatio: `${largeur} / ${hauteur}` }} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Curseur libelle="Taille : rapprochez pour agrandir le sujet" min={1} max={3} pas={0.01} valeur={reglages.taille} onChange={(taille) => regler({ taille })} />
-            {marges(image, forme, reglages).x ? <Curseur libelle="Position : de gauche à droite" min={0} max={1} pas={0.01} valeur={reglages.x} onChange={(x) => regler({ x })} /> : null}
-            {marges(image, forme, reglages).y ? <Curseur libelle="Position : de haut en bas" min={0} max={1} pas={0.01} valeur={reglages.y} onChange={(y) => regler({ y })} /> : null}
-            {forme === 'portrait' ? <Curseur libelle="Noirs : poussez pour fondre le fond dans la une" min={0} max={80} pas={1} valeur={reglages.noirs} onChange={(noirs) => regler({ noirs })} /> : null}
+            <Curseur libelle="Taille&nbsp;: rapprochez pour agrandir le sujet" min={1} max={3} pas={0.01} valeur={reglages.taille} onChange={(taille) => regler({ taille })} />
+            {marges(image, forme, reglages).x ? <Curseur libelle="Position&nbsp;: de gauche à droite" min={0} max={1} pas={0.01} valeur={reglages.x} onChange={(x) => regler({ x })} /> : null}
+            {marges(image, forme, reglages).y ? <Curseur libelle="Position&nbsp;: de haut en bas" min={0} max={1} pas={0.01} valeur={reglages.y} onChange={(y) => regler({ y })} /> : null}
+            {forme === 'portrait' ? <Curseur libelle="Noirs&nbsp;: poussez pour fondre le fond dans la une" min={0} max={80} pas={1} valeur={reglages.noirs} onChange={(noirs) => regler({ noirs })} /> : null}
           </div>
           <div className={avecCredit ? 'grid gap-2 sm:grid-cols-2' : ''}>
             <input value={brouillon.alt} onChange={(e) => setBrouillon((b) => ({ ...b, alt: e.target.value }))} placeholder={PLACE_ALT[forme]} className={CHAMP} />
@@ -178,7 +178,7 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
       ) : valeur?.url ? (
         <div className="flex flex-wrap items-start gap-3">
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={valeur.urlCreditGrave || valeur.url} alt={valeur.alt || `Aperçu : ${libelle}`} className="block max-h-40 w-auto rounded-md border border-foreground/10" />
+          <img src={valeur.urlCreditGrave || valeur.url} alt={valeur.alt || `Aperçu\u00a0: ${libelle}`} className="block max-h-40 w-auto rounded-md border border-foreground/10" />
           <div className="flex flex-col gap-2">
             <button type="button" onClick={() => entree.current?.click()} className="rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-xs font-semibold">
               Changer la photo
@@ -192,8 +192,8 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
         <button type="button" onClick={() => entree.current?.click()} className="flex w-full items-center gap-3 rounded-md border-2 border-dashed border-foreground/15 bg-white px-4 py-3 text-left text-sm text-foreground/70 hover:border-foreground/30">
           <ImageIcon className="h-5 w-5 text-foreground/40" />
           {forme === 'portrait'
-            ? 'Choisir le portrait : il passera en noir et blanc, fondu dans le noir de la une.'
-            : 'Choisir une photo : elle sera mise au format de la newsletter, son crédit gravé en bas à droite.'}
+            ? 'Choisir le portrait\u00a0: il passera en noir et blanc, fondu dans le noir de la une.'
+            : 'Choisir une photo\u00a0: elle sera mise au format de la newsletter, son crédit gravé en bas à droite.'}
         </button>
       )}
       <input

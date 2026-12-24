@@ -11,7 +11,8 @@ import { useProgression } from './progression';
 const LETTRES = ['A', 'B', 'C', 'D'];
 
 /**
- * « Vérifiez-vous » : la question de fin d'une leçon. Une réponse se donne une
+ * « Testez-vous » (« Vérifiez-vous » avant le 23/12/2026, qui ne se dit pas
+ * d'une personne) : la question de fin d'une leçon. Une réponse se donne une
  * fois ; la bonne réponse et l'explication s'affichent aussitôt. Pour un
  * lecteur connecté, le score est gardé avec sa progression.
  *
@@ -48,7 +49,7 @@ export function QuestionLecon({ questions, leconId }: { questions: Question[]; l
             <div>
               {iq === 0 && (
                 <h3 id={`verifiez-vous-${leconId}`} className="text-[14px] font-bold text-[#111]">
-                  Vérifiez-vous
+                  Testez-vous
                 </h3>
               )}
               {questions.length > 1 && (

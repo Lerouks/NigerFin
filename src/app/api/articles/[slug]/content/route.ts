@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { sessionVerifiee } from '@/lib/admin-auth';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { typographierHtml } from '@/lib/typographie';
@@ -57,8 +58,8 @@ export async function GET(
     return NextResponse.json({ error: 'Profile not found' }, { status: 403 });
   }
 
-  // Admins always have access
-  if (profile.role === 'admin') {
+  // Un admin lit tout, une fois le code à six chiffres tapé (aal2).
+  if (profile.role === 'admin' && (await sessionVerifiee(supabase))) {
     return NextResponse.json({ body: bodyToHtml(article.body || '') }, { headers: noCacheHeaders });
   }
 
@@ -82,7 +83,7 @@ export async function GET(
   }
 
   // Le Premium est réservé aux abonnés : un compte gratuit n'ouvre plus aucun
-  // article Premium (décision de Raouf, 01/12/2026).
+  // article Premium (décision du propriétaire, 01/12/2026).
   return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403, headers: noCacheHeaders });
 }
 

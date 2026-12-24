@@ -1,4 +1,4 @@
-import { souderMotsOutils, typographieFr } from '@/lib/typographie-fr';
+import { souderMotsOutils, souderMotsOutilsDesPages, typographieDesPages } from '@/lib/typographie-fr';
 import { slugifier } from '@/lib/apprendre/lecture';
 
 /**
@@ -187,9 +187,13 @@ function chiffres(enfants: Noeud[]): Noeud[] {
   });
 }
 
-/** Étape 5 : typographie française sur chaque texte, sauf le code. */
+/**
+ * Étape 5 : typographie française sur chaque texte, sauf le code, avec les
+ * mots-outils des pages (« chaque », « depuis »…) : une leçon n'est pas un
+ * simulateur (voir MOTS_OUTILS_DES_PAGES).
+ */
 function typographier(n: Noeud): Noeud {
-  if (n.type === 'text') return { ...n, value: typographieFr(n.value) };
+  if (n.type === 'text') return { ...n, value: typographieDesPages(n.value) };
   if (n.type === 'element' && n.tagName !== 'code' && n.tagName !== 'pre') return { ...n, children: n.children.map(typographier) };
   return n;
 }
@@ -268,7 +272,7 @@ function souderBloc(n: Element): void {
     .map((t) => t.value)
     .join('')
     .replace(/(\p{L})['\u02bc](?=\p{L})/gu, '$1\u2019');
-  const soude = souderMotsOutils(entier);
+  const soude = souderMotsOutilsDesPages(souderMotsOutils(entier));
   if (soude.length !== entier.length) return;
   let position = 0;
   for (const t of textes) {

@@ -16,7 +16,7 @@ interface LegalSection {
 }
 
 const PAGES = [
-  { slug: 'mentions-legales', label: 'Mentions Légales', route: '/mentions-legales' },
+  { slug: 'mentions-legales', label: 'Mentions légales', route: '/mentions-legales' },
   { slug: 'confidentialite', label: 'Confidentialité', route: '/confidentialite' },
   { slug: 'cgu', label: 'CGU', route: '/cgu' },
   { slug: 'cgv', label: 'CGV', route: '/cgv' },
@@ -81,9 +81,12 @@ export function LegalSectionsManager() {
       sections: sections.map((s, i) => ({ ...s, display_order: i + 1 })),
     });
 
+    // La route écrit toutes les sections d'un seul geste : en cas d'échec, son
+    // message dit que rien n'a été enregistré, et les modifications restent à
+    // l'écran pour un nouvel essai.
     if (resultat.ok) {
-      setMessage({ type: 'success', text: 'Sections sauvegardées' });
       await fetchSections(activeSlug);
+      setMessage({ type: 'success', text: 'Sections enregistrées.' });
     } else {
       setMessage({ type: 'error', text: resultat.message });
       Sentry.captureMessage('legal-sections-save failed', {
@@ -100,7 +103,7 @@ export function LegalSectionsManager() {
     setAdding(true);
     setMessage(null);
 
-    const resultat = await envoiAdmin('/api/admin/legal-sections', 'POST', {
+    const resultat = await envoiAdmin<LegalSection>('/api/admin/legal-sections', 'POST', {
       page_slug: activeSlug,
       heading: 'Nouvelle section',
       text: '',
@@ -108,8 +111,15 @@ export function LegalSectionsManager() {
     });
 
     if (resultat.ok) {
-      await fetchSections(activeSlug);
-      setMessage({ type: 'success', text: 'Section ajoutée' });
+      // La nouvelle section s'ajoute à la liste affichée, sans la relire :
+      // relire effaçait les modifications pas encore enregistrées.
+      const creee = resultat.donnees;
+      if (creee && typeof creee.id === 'string') {
+        setSections((prev) => [...prev, creee]);
+      } else {
+        await fetchSections(activeSlug);
+      }
+      setMessage({ type: 'success', text: 'Section ajoutée.' });
     } else {
       setMessage({ type: 'error', text: resultat.message });
       Sentry.captureMessage('legal-sections-add failed', {
@@ -130,8 +140,10 @@ export function LegalSectionsManager() {
     const resultat = await envoiAdmin('/api/admin/legal-sections', 'DELETE', { id });
 
     if (resultat.ok) {
-      await fetchSections(activeSlug);
-      setMessage({ type: 'success', text: 'Section mise à la corbeille' });
+      // Retirée de la liste affichée, sans la relire : les modifications des
+      // autres sections, pas encore enregistrées, restent à l'écran.
+      setSections((prev) => prev.filter((s) => s.id !== id));
+      setMessage({ type: 'success', text: 'Section mise à la corbeille.' });
     } else {
       setMessage({ type: 'error', text: resultat.message });
       Sentry.captureMessage('legal-sections-delete failed', {
@@ -161,7 +173,7 @@ export function LegalSectionsManager() {
       {/* Page selector */}
       <div>
         <h2 className="text-lg font-bold">Pages éditables</h2>
-        <p className="text-[13px] text-gray-500 mb-3">Sélectionnez une page pour éditer ses sections</p>
+        <p className="text-[13px] text-gray-500 mb-3">Sélectionnez une page pour modifier ses sections.</p>
         <div className="flex gap-2 flex-wrap">
           {PAGES.map((page) => (
             <button
@@ -181,21 +193,30 @@ export function LegalSectionsManager() {
       </div>
 
       {/* Header for active page */}
-      <div className="flex items-center justify-between">
-        <div>
+      {/* Les boutons passent sous le titre quand la place manque (iPhone SE, 24/12/2026). */}
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0">
           <h3 className="text-sm font-semibold">{activePage.label}</h3>
           <p className="text-[12px] text-gray-500">
-            Route : <span className="font-mono">{activePage.route}</span>
+            Page publique&nbsp;: <span className="font-mono">{activePage.route}</span>
             {sections.length === 0 && !loading && !erreurListe && (
               <span className="ml-2 text-amber-600">· Aucune section (contenu vide)</span>
             )}
           </p>
+          {activePage.slug === 'contact' && (
+            // La page Contact lit chaque coordonnée par son intitulé
+            // (src/app/contact/coordonnees.ts) : un intitulé renommé fait
+            // revenir la coordonnée écrite dans le code.
+            <p className="text-[12px] text-gray-500 mt-1 max-w-prose">
+              Chaque intitulé (Adresse, E-mail, Téléphone, Horaires) commande une ligne de la page Contact&nbsp;: gardez-les tels quels. Les horaires s’écrivent «&#8239;Jour&nbsp;: horaire | Jour&nbsp;: horaire&#8239;».
+            </p>
+          )}
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <button
             onClick={handleAdd}
             disabled={adding}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] bg-white border border-black/6 hover:bg-gray-50 transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] whitespace-nowrap bg-white border border-black/6 hover:bg-gray-50 transition-colors disabled:opacity-50"
           >
             {adding ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Plus className="w-3.5 h-3.5" />}
             Ajouter une section
@@ -203,7 +224,7 @@ export function LegalSectionsManager() {
           <button
             onClick={handleSave}
             disabled={saving || sections.length === 0}
-            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] bg-[#111] text-white hover:bg-[#333] transition-colors disabled:opacity-50"
+            className="flex items-center gap-1.5 px-4 py-2 rounded-lg text-[13px] whitespace-nowrap bg-[#111] text-white hover:bg-[#333] transition-colors disabled:opacity-50"
           >
             {saving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Save className="w-3.5 h-3.5" />}
             Sauvegarder
@@ -233,36 +254,43 @@ export function LegalSectionsManager() {
       ) : (
       <div className="space-y-4">
         {sections.map((section, index) => (
-          <div key={section.id} className="bg-white rounded-xl border border-black/6 p-5">
-            <div className="flex items-start gap-3">
+          <div key={section.id} className="bg-white rounded-xl border border-black/6 p-4 sm:p-5">
+            {/* Sur téléphone, flèches et corbeille passent au-dessus des champs, qui prennent
+                toute la largeur : à côté, le contenu n'avait que 126 px sur iPhone SE (24/12/2026). */}
+            <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto] sm:items-start">
               {/* Reorder controls */}
-              <div className="flex flex-col items-center gap-1 pt-1">
+              <div className="col-start-1 row-start-1 flex items-center gap-1 sm:flex-col sm:pt-1">
                 <GripVertical className="w-4 h-4 text-gray-300" />
                 <button
+                  type="button"
                   onClick={() => moveSection(index, -1)}
                   disabled={index === 0}
-                  className="text-[10px] text-gray-500 hover:text-black disabled:opacity-30"
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-[16px] text-gray-500 hover:text-black hover:bg-gray-50 disabled:opacity-30"
                   title="Monter"
+                  aria-label="Monter la section"
                 >
-                  &uarr;
+                  <span aria-hidden="true">&uarr;</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => moveSection(index, 1)}
                   disabled={index === sections.length - 1}
-                  className="text-[10px] text-gray-500 hover:text-black disabled:opacity-30"
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-[16px] text-gray-500 hover:text-black hover:bg-gray-50 disabled:opacity-30"
                   title="Descendre"
+                  aria-label="Descendre la section"
                 >
-                  &darr;
+                  <span aria-hidden="true">&darr;</span>
                 </button>
               </div>
 
               {/* Fields */}
-              <div className="flex-1 space-y-3">
+              <div className="col-span-2 row-start-2 min-w-0 space-y-3 sm:col-span-1 sm:col-start-2 sm:row-start-1">
                 <div>
-                  <label className="text-[11px] text-gray-500 uppercase tracking-wider block mb-1">
+                  <label htmlFor={`titre-${section.id}`} className="text-[11px] text-gray-500 uppercase tracking-wider block mb-1">
                     Titre de la section
                   </label>
                   <input
+                    id={`titre-${section.id}`}
                     type="text"
                     value={section.heading}
                     onChange={(e) => handleFieldChange(section.id, 'heading', e.target.value)}
@@ -270,10 +298,11 @@ export function LegalSectionsManager() {
                   />
                 </div>
                 <div>
-                  <label className="text-[11px] text-gray-500 uppercase tracking-wider block mb-1">
+                  <label htmlFor={`contenu-${section.id}`} className="text-[11px] text-gray-500 uppercase tracking-wider block mb-1">
                     Contenu
                   </label>
                   <textarea
+                    id={`contenu-${section.id}`}
                     value={section.text}
                     onChange={(e) => handleFieldChange(section.id, 'text', e.target.value)}
                     rows={4}
@@ -286,8 +315,9 @@ export function LegalSectionsManager() {
               <button
                 onClick={() => handleDelete(section.id)}
                 disabled={deletingId === section.id}
-                className="shrink-0 p-2 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
-                title="Supprimer"
+                className="col-start-2 row-start-1 justify-self-end sm:col-start-3 shrink-0 inline-flex items-center justify-center min-h-11 min-w-11 text-gray-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors disabled:opacity-50"
+                title="Mettre à la corbeille"
+                aria-label="Mettre la section à la corbeille"
               >
                 {deletingId === section.id ? (
                   <Loader2 className="w-4 h-4 animate-spin" />

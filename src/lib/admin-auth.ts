@@ -1,11 +1,44 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
+import { cache } from 'react';
 import { headers } from 'next/headers';
+import { redirect } from 'next/navigation';
 import { NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { timingSafeEqualStr } from '@/lib/secret-compare';
 
 /** La page où un admin tape son code à six chiffres. */
 export const PAGE_VERIFICATION = '/connexion/verification';
+
+/**
+ * Garde des pages du Cockpit, appelée par le layout de /admin ET par chaque
+ * page serveur qui lit la base. Next.js calcule la page en même temps que le
+ * layout : la redirection du layout seule n'empêche pas la page d'envoyer ses
+ * données dans la réponse (constaté le 23/12/2026 sur /admin/newsletter, dont
+ * la redirection 307 portait la liste des numéros). cache() : un seul contrôle
+ * par requête, partagé entre le layout et la page.
+ */
+export const exigerAdminPage = cache(async (): Promise<{ userId: string }> => {
+  const supabase = await createServerSupabaseClient();
+  if (!supabase) redirect('/');
+
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/connexion');
+
+  const service = createServiceClient();
+  if (!service) redirect('/');
+
+  const { data: profile } = await service
+    .from('user_profiles')
+    .select('role')
+    .eq('id', user.id)
+    .single();
+  if (profile?.role !== 'admin') redirect('/');
+
+  // Le code à six chiffres, après le mot de passe (11/12/2026).
+  if (!(await sessionVerifiee(supabase))) redirect(PAGE_VERIFICATION);
+
+  return { userId: user.id };
+});
 
 /**
  * La session a passé la double vérification : après le mot de passe (ou

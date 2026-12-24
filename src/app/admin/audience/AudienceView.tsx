@@ -28,6 +28,7 @@ import {
 } from 'recharts';
 import { useAdminApiPolling } from '@/app/admin/hooks/useAdminApi';
 import { QuiNousLitSection } from './QuiNousLit';
+import { etapesDuMois, pour100, rapportPour100 } from './entonnoir';
 
 interface MonthlyUser {
   month: string;
@@ -38,13 +39,15 @@ interface OverviewData {
   totalUsers: number;
   premiumActive: number;
   newUsersThisMonth: number;
-  newUsersGrowthPercent: number;
+  newPremiumThisMonth: number;
+  /** Null quand le mois dernier vaut zéro : une évolution depuis zéro n'a pas de sens. */
+  newUsersGrowthPercent: number | null;
   conversionRate: number;
   churnRate: number;
   ltv: number;
   viewsThisMonth: number;
   viewsLastMonth: number;
-  viewsGrowthPercent: number;
+  viewsGrowthPercent: number | null;
   monthlyUsers_chart: MonthlyUser[];
 }
 
@@ -55,7 +58,7 @@ interface MessagesCount {
 /** Le hook rend une erreur déjà rédigée en français. On la reprend telle quelle. */
 function messageDeLErreur(erreur: unknown): string {
   if (erreur instanceof Error && erreur.message.trim()) return erreur.message;
-  return "Les données n'ont pas pu être chargées. Réessayez dans un instant.";
+  return "Les données n’ont pas pu être chargées. Réessayez dans un instant.";
 }
 
 /** Le hook nomme « HorsLigne » l'erreur d'une connexion coupée. */
@@ -102,7 +105,7 @@ export function AudienceView() {
               texte={
                 <>
                   Chiffres du dernier chargement réussi, la mise à jour vient
-                  d&apos;échouer. {messageDeLErreur(erreurOverview)}
+                  d’échouer. {messageDeLErreur(erreurOverview)}
                 </>
               }
               horsLigne={estHorsLigne(erreurOverview)}
@@ -167,11 +170,11 @@ function ErreurAudience({
           <p className="font-bold text-[15px] leading-tight">
             {horsLigne
               ? 'Connexion perdue'
-              : "Les chiffres audience n'ont pas pu être chargés"}
+              : "Les chiffres audience n’ont pas pu être chargés"}
           </p>
           <p className="text-[13px] text-foreground/60 leading-relaxed mt-1">
-            {message} Aucun chiffre n&apos;est affiché tant que le chargement
-            n&apos;a pas réussi, pour ne pas laisser croire à une audience
+            {message} Aucun chiffre n’est affiché tant que le chargement
+            n’a pas réussi, pour ne pas laisser croire à une audience
             nulle. Nouvel essai automatique dans 60 secondes.
           </p>
           <button
@@ -260,15 +263,15 @@ function OverviewSection({
 }) {
   return (
     <section className="mb-10">
-      <h2 className="font-bold text-[16px] mb-3">Vue d&apos;ensemble</h2>
+      <h2 className="font-bold text-[16px] mb-3">Vue d’ensemble</h2>
       <div className="grid grid-cols-2 gap-3">
+        {/* Sans pastille : l'évolution calculée est celle des NOUVEAUX inscrits,
+            pas celle du total. */}
         <StatCard
           icon={Users}
           label="Total inscrits"
           value={overview?.totalUsers ?? null}
           isLoading={isLoading}
-          growth={overview?.newUsersGrowthPercent ?? null}
-          growthLabel="vs mois dernier"
         />
         <StatCard
           icon={Crown}
@@ -309,7 +312,7 @@ function StatCard({
   growth?: number | null;
   growthLabel?: string;
 }) {
-  const positive = (growth ?? 0) >= 0;
+  const positive = growth !== undefined && growth !== null && growth >= 0;
   return (
     <div className="bg-black/2.5 rounded-2xl p-4">
       <div className="flex items-center justify-between mb-2">
@@ -333,7 +336,7 @@ function StatCard({
           ) : (
             <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
           )}
-          {`${positive ? '+' : ''}${growth}%`}
+          {`${growth > 0 ? '+' : ''}${growth.toLocaleString('fr-FR')}\u00a0%`}
           {growthLabel && (
             <span className="text-foreground/40 font-normal ml-1">
               {growthLabel}
@@ -376,7 +379,7 @@ function ConversionCard({
       </p>
       {churnRate !== null && churnRate !== undefined && (
         <span className="inline-flex items-center gap-1 text-[11px] font-medium mt-1 text-foreground/55">
-          Churn {churnRate}% ce mois
+          {`Désabonnement du mois\u00a0: ${churnRate.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0%`}
         </span>
       )}
     </div>
@@ -390,67 +393,51 @@ function FunnelSection({
   overview: OverviewData | undefined;
   isLoading: boolean;
 }) {
-  const visitors = overview?.viewsThisMonth ?? null;
-  const registered = overview?.totalUsers ?? null;
-  const premium = overview?.premiumActive ?? null;
-
-  const visitorToRegisteredPercent =
-    visitors !== null && registered !== null && visitors > 0
-      ? parseFloat(((registered / visitors) * 100).toFixed(1))
-      : null;
-
-  const registeredToPremiumPercent =
-    registered !== null && premium !== null && registered > 0
-      ? parseFloat(((premium / registered) * 100).toFixed(1))
-      : null;
+  // Les trois étapes portent sur le même mois. L'ancien entonnoir divisait
+  // les inscrits de tous les temps par les pages vues du mois.
+  const [vues, inscrits, membres] = etapesDuMois(overview);
+  const inscritsPour100Vues = pour100(inscrits.valeur, vues.valeur);
+  const membresPour100Inscrits = pour100(membres.valeur, inscrits.valeur);
+  const largeur = (valeur: number | null, base: number | null) =>
+    valeur !== null && base !== null && base > 0 ? `${Math.min(100, Math.max(8, (valeur / base) * 100))}%` : '8%';
 
   return (
     <section className="mb-10">
-      <div className="flex items-center justify-between mb-3">
-        <h2 className="font-bold text-[16px]">Funnel de conversion</h2>
-        <span className="text-[11px] text-foreground/45">ce mois</span>
-      </div>
+      <h2 className="font-bold text-[16px] mb-3">Entonnoir du mois</h2>
 
       {isLoading ? (
         <FunnelSkeleton />
       ) : (
         <div className="space-y-2.5">
           <FunnelStep
-            label="Visiteurs"
-            sublabel="Pages vues ce mois"
-            value={visitors}
+            label={vues.libelle}
+            sublabel={vues.precision}
+            value={vues.valeur}
             color="bg-foreground/6"
             textColor="text-foreground"
             barWidth="100%"
           />
-          <FunnelArrow percent={visitorToRegisteredPercent} stage="inscrits" />
+          <FunnelArrow
+            texte={inscritsPour100Vues === null ? null : rapportPour100(inscritsPour100Vues, 'inscription', 'inscriptions', 'pages vues')}
+          />
           <FunnelStep
-            label="Inscrits"
-            sublabel="Total comptes créés"
-            value={registered}
+            label={inscrits.libelle}
+            sublabel={inscrits.precision}
+            value={inscrits.valeur}
             color="bg-[#00c805]/15"
             textColor="text-[#00a004]"
-            barWidth={
-              visitors && registered && visitors > 0
-                ? `${Math.max(8, (registered / visitors) * 100)}%`
-                : '50%'
-            }
+            barWidth={largeur(inscrits.valeur, vues.valeur)}
           />
           <FunnelArrow
-            percent={registeredToPremiumPercent}
-            stage="NFI+"
+            texte={membresPour100Inscrits === null ? null : rapportPour100(membresPour100Inscrits, 'nouveau membre NFI+', 'nouveaux membres NFI+', 'inscrits')}
           />
           <FunnelStep
-            label="NFI+"
-            sublabel="Accès actifs"
-            value={premium}
-            color="bg-linear-to-br from-[#8a8e95]/20 to-[#ff8c42]/10"
-            textColor="text-[#8a8e95]"
-            barWidth={
-              registered && premium && registered > 0
-                ? `${Math.max(8, (premium / registered) * 100)}%`
-                : '20%'
-            }
+            label={membres.libelle}
+            sublabel={membres.precision}
+            value={membres.valeur}
+            color="bg-[#8a8e95]/15"
+            textColor="text-[#5f636a]"
+            barWidth={largeur(membres.valeur, inscrits.valeur)}
           />
         </div>
       )}
@@ -497,29 +484,12 @@ function FunnelStep({
   );
 }
 
-function FunnelArrow({
-  percent,
-  stage,
-}: {
-  percent: number | null;
-  stage: string;
-}) {
+function FunnelArrow({ texte }: { texte: string | null }) {
   return (
     <div className="flex items-center gap-2 pl-4">
       <div className="w-px h-3 bg-foreground/15" />
-      <p className="text-[11px] text-foreground/55">
-        {percent === null ? (
-          <span className="text-foreground/30">
-            Conversion vers {stage} non calculable
-          </span>
-        ) : (
-          <>
-            <span className="font-bold tabular-nums text-foreground">
-              {percent}%
-            </span>{' '}
-            convertis en {stage}
-          </>
-        )}
+      <p className="text-[11px] text-foreground/55 tabular-nums">
+        {texte ?? <span className="text-foreground/30">Rapport non calculable ce mois.</span>}
       </p>
     </div>
   );
@@ -669,12 +639,12 @@ function QuickAccessSection({
       icon: Users,
       title: 'Utilisateurs',
       description:
-        'Liste complète, recherche, blocage, gestion des abonnements.',
+        'Tous les comptes, leur accès NFI+ et leur droit de commenter.',
     },
     {
       href: '/admin/audience/abonnes-newsletter',
       icon: Mail,
-      title: 'Abonnés newsletter',
+      title: 'Abonnés au Relevé NFI',
       description:
         'Liste, sources, désabonnements et export CSV des abonnés.',
     },
@@ -694,7 +664,7 @@ function QuickAccessSection({
       href: '/admin/audience/statistiques',
       icon: BarChart3,
       title: 'Statistiques avancées',
-      description: 'Top articles, pages, vues quotidiennes sur 30 jours.',
+      description: 'Les articles et les pages les plus lus, les vues de chaque jour sur 30\u00a0jours.',
     },
   ];
 
@@ -762,11 +732,11 @@ function QuickAccessSection({
             unreadMessages !== null ? (
               <>
                 Compteur du dernier chargement réussi, la mise à jour vient
-                d&apos;échouer. {erreurMessages}
+                d’échouer. {erreurMessages}
               </>
             ) : (
               <>
-                Le nombre de messages non lus n&apos;a pas pu être chargé.{' '}
+                Le nombre de messages non lus n’a pas pu être chargé.{' '}
                 {erreurMessages}
               </>
             )

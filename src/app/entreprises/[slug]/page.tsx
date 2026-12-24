@@ -1,11 +1,13 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
+import { cache } from 'react';
 import { createServiceClient } from '@/lib/supabase';
-import { SITE_URL, truncateSeoDescription } from '@/lib/config';
+import { SITE_URL } from '@/lib/config';
+import { descriptionDeFiche, titreDeFiche } from '@/lib/fiche-entreprise-meta';
+import { ogDeBase, texteMeta, titreOnglet } from '@/lib/metadonnees';
 import { searchArticles } from '@/lib/articles';
 import { safeJsonLd } from '@/lib/seo';
 import { getStrategicEnterprises } from '@/lib/strategic-enterprises';
-import { secteurFr } from '@/lib/typographie-fr';
 import { villeDuSiege } from '@/data/niger-chiffres';
 import {
   LIGNE_ENTREPRISE,
@@ -18,25 +20,37 @@ import {
 } from '@/data/entreprises-niger';
 import { EnterpriseContent, type FicheEntreprise, type PhotoDeLaFiche } from './EnterpriseContent';
 
-export const revalidate = 300;
+// Une heure, comme les autres pages publiques : l'admin rafraîchit déjà la
+// fiche à chaque enregistrement (revaliderEntreprises), et rien n'y change
+// seul (23/12/2026). Avant : recalculée toutes les 5 minutes.
+export const revalidate = 3600;
 
 interface EnterprisePageProps {
   params: Promise<{ slug: string }>;
 }
 
-async function getEnterprise(slug: string) {
+/**
+ * La fiche visible de cette adresse, ou null si elle n'existe pas. Une lecture
+ * en échec lève son erreur au lieu de rendre null : sinon une panne passagère
+ * de la base donnait une 404, gardée en cache comme une vraie absence
+ * (23/12/2026). Mise en commun entre generateMetadata et la page (cache).
+ */
+const getEnterprise = cache(async (slug: string) => {
   const service = createServiceClient();
   if (!service) return null;
 
-  const { data } = await service
+  const { data, error } = await service
     .from('strategic_enterprises')
     .select('*')
     .eq('slug', slug)
     .eq('is_visible', true)
-    .single();
+    .maybeSingle();
 
+  if (error) {
+    throw new Error(`strategic_enterprises : lecture de « ${slug} » impossible (${error.message})`, { cause: error });
+  }
   return data;
-}
+});
 
 async function getAllEnterpriseSlugs(): Promise<string[]> {
   const service = createServiceClient();
@@ -69,31 +83,25 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: EnterprisePageProps): Promise<Metadata> {
   const { slug } = await params;
   const enterprise = await getEnterprise(slug);
-  if (!enterprise) return { title: 'Entreprise introuvable' };
+  // Fiche absente : la page rend la 404, qui porte ses propres métadonnées.
+  if (!enterprise) return {};
 
-  const title = `${enterprise.name} - ${secteurFr(enterprise.sector ?? '')}`;
-  const rawDescription = enterprise.full_name
-    ? `${enterprise.full_name} (${enterprise.name}). ${enterprise.description}`
-    : enterprise.description;
-  const description = truncateSeoDescription(rawDescription);
+  const titre = titreDeFiche(enterprise.name, enterprise.sector);
+  const description = descriptionDeFiche(enterprise);
+  const chemin = `/entreprises/${slug}`;
 
   return {
-    title,
+    title: titreOnglet(titre),
     description,
     keywords: [enterprise.name, enterprise.sector, 'Niger', 'entreprise', enterprise.full_name || ''].filter(Boolean),
-    alternates: { canonical: `${SITE_URL}/entreprises/${slug}` },
-    // L'image de partage est celle de opengraph-image.tsx, à côté.
+    alternates: { canonical: chemin },
+    // Une page d'entreprise, pas de personne : type « website » (« profile »
+    // est prévu pour une personne). Pas d'image ici : celle de
+    // opengraph-image.tsx, à côté, que Next ignore dès que la page en déclare
+    // une. X reprend titre, description et image de l'Open Graph.
     openGraph: {
-      title,
-      description,
-      type: 'profile',
-      url: `${SITE_URL}/entreprises/${slug}`,
-      siteName: 'NFI REPORT',
-      locale: 'fr_FR',
-    },
-    twitter: {
-      card: 'summary_large_image',
-      title,
+      ...ogDeBase(chemin, false),
+      title: texteMeta(titre),
       description,
     },
   };
@@ -150,7 +158,7 @@ export default async function EnterprisePage({ params }: EnterprisePageProps) {
     '@type': 'Organization',
     name: enterprise.full_name || enterprise.name,
     alternateName: enterprise.name,
-    description: enterprise.description,
+    description: texteMeta(enterprise.description),
     ...(enterprise.headquarters && { address: { '@type': 'PostalAddress', addressLocality: enterprise.headquarters } }),
     ...(enterprise.founded_year && { foundingDate: String(enterprise.founded_year) }),
     ...(fiche.site && { url: fiche.site.url }),

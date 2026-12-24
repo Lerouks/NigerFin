@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
 
 /**
- * Désabonnement de la newsletter avec confirmation (décision de Raouf,
+ * Désabonnement de la newsletter avec confirmation (décision du propriétaire,
  * 23/11/2026 : « dès qu'on appuyait sur se désinscrire, la personne était déjà
  * désinscrite […] il faut une confirmation »).
  *
@@ -138,7 +138,7 @@ describe('la confirmation (« Me désabonner ») et le retour (« Me réabonner 
 
 describe('ce que la page montre', () => {
   it('l’adresse à demi masquée', () => {
-    expect(masquerAdresse('amadou.diallo@gmail.com')).toBe('a•••o@gmail.com');
+    expect(masquerAdresse('amadou.diallo@exemple.test')).toBe('a•••o@exemple.test');
     expect(masquerAdresse('ab@exemple.test')).toBe('a•••@exemple.test');
     expect(masquerAdresse('pas-une-adresse')).toBe('•••');
   });
@@ -150,19 +150,19 @@ describe('ce que la page montre', () => {
   });
 
   it('l’état vient de la base, pas de l’adresse de la page', async () => {
-    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@gmail.com', status: 'active' });
+    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@exemple.test', status: 'active' });
     expect(await lireEtatDesabonnement({ jeton: JETON, apres: 'fait' }))
-      .toEqual({ etat: 'question', adresse: 'a•••o@gmail.com', essai: false });
+      .toEqual({ etat: 'question', adresse: 'a•••o@exemple.test', essai: false });
     expect(await lireEtatDesabonnement({ jeton: JETON, apres: 'reabonne' }))
-      .toEqual({ etat: 'reabonne', adresse: 'a•••o@gmail.com', essai: false });
+      .toEqual({ etat: 'reabonne', adresse: 'a•••o@exemple.test', essai: false });
 
-    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@gmail.com', status: 'unsubscribed' });
+    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@exemple.test', status: 'unsubscribed' });
     expect(await lireEtatDesabonnement({ jeton: JETON }))
-      .toEqual({ etat: 'fait', adresse: 'a•••o@gmail.com', essai: false, reabonnable: true });
+      .toEqual({ etat: 'fait', adresse: 'a•••o@exemple.test', essai: false, reabonnable: true });
 
-    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@gmail.com', status: 'complained' });
+    abonnementParJeton.mockResolvedValue({ email: 'amadou.diallo@exemple.test', status: 'complained' });
     expect(await lireEtatDesabonnement({ jeton: JETON }))
-      .toEqual({ etat: 'fait', adresse: 'a•••o@gmail.com', essai: false, reabonnable: false });
+      .toEqual({ etat: 'fait', adresse: 'a•••o@exemple.test', essai: false, reabonnable: false });
 
     abonnementParJeton.mockResolvedValue(null);
     expect(await lireEtatDesabonnement({ jeton: JETON })).toEqual({ etat: 'inactif' });

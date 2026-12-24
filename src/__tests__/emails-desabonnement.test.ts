@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * « Se désabonner » n'apparaît que dans les mails de la newsletter (décision
- * de Raouf, 23/11/2026) : ni lien ni en-tête List-Unsubscribe dans les mails de
+ * du propriétaire, 23/11/2026) : ni lien ni en-tête List-Unsubscribe dans les mails de
  * compte, de paiement, de facture ou de la liste d'attente, sinon Gmail et
  * l'iPhone affichent leur bouton « Se désabonner » en haut d'un mail de mot de
  * passe. Et la liste d'attente ne se quitte pas.

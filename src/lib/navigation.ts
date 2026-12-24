@@ -10,7 +10,7 @@
  * silencieuse. Tout se declare desormais ICI, une seule fois.
  *
  * REGLE D'OR : on renomme des LIBELLES, jamais des CHEMINS.
- * Exceptions datées, décidées par Raouf avant l'ouverture du site au public :
+ * Exceptions datées, décidées par le propriétaire avant l'ouverture du site au public :
  * /apprendre (ex-/education) et /simulateurs (ex-/outils et /outil/*) le
  * 25/11/2026 ; /entreprises fondue dans /niger le 24/11/2026 ; /marches
  * supprimée et renvoyée vers /finance le 02/12/2026, puis rubrique Bourse à
@@ -83,7 +83,7 @@ export const NAVIGATION: NavigationEntry[] = [
     isEditorial: true,
   },
   {
-    // Bourse, après Finance (choix de Raouf, 04/12/2026 : « Bourse », sous-titre
+    // Bourse, après Finance (choix du propriétaire, 04/12/2026 : « Bourse », sous-titre
     // « Les marchés », adresse /bourse). Les cours du jour, la séance de la BRVM,
     // le franc CFA, les matières premières et les Bourses du monde y sont tous
     // ouverts (maquette « S1 · Tableau de bord ») ; Finance garde ses articles.
@@ -104,11 +104,11 @@ export const NAVIGATION: NavigationEntry[] = [
 
   // --- Registre « agir » : les ressources, ce qu'on en fait ---
   {
-    // Entreprises sort de la barre le 24/11/2026 (décision de Raouf), puis son
+    // Entreprises sort de la barre le 24/11/2026 (décision du propriétaire), puis son
     // Atlas est fondu dans la page Niger le même jour : /entreprises renvoie
     // (301, next.config.js) vers la section « Les entreprises » de /niger. Les
     // fiches gardent leur adresse /entreprises/[slug].
-    // Le 01/12/2026, Raouf range aussi les ARTICLES sur les entreprises dans
+    // Le 01/12/2026, le propriétaire range aussi les ARTICLES sur les entreprises dans
     // Niger : la clé reste lue en base (anciens articles), mais elle n'est plus
     // proposée dans l'admin et s'affiche partout comme Niger
     // (RUBRIQUE_DE_RANGEMENT ci-dessous, SECTION_META dans sections.ts).
@@ -138,7 +138,7 @@ export const NAVIGATION: NavigationEntry[] = [
   },
   {
     // « Outils » devient « Simulateurs » : le libellé le 24/11/2026, l'adresse le
-    // 25/11/2026 (/outils renvoie vers /simulateurs, choix de Raouf). La clé reste
+    // 25/11/2026 (/outils renvoie vers /simulateurs, choix du propriétaire). La clé reste
     // « outils » : elle est enregistrée en base.
     // Hub de simulateurs, pas une rubrique sous laquelle classer un article :
     // isEditorial reste false, ce qui etait deja le cas de fait, mais par
@@ -155,7 +155,7 @@ export const NAVIGATION: NavigationEntry[] = [
   },
 
   {
-    // Niger revient dans la barre le 24/11/2026 (décision de Raouf), à la place
+    // Niger revient dans la barre le 24/11/2026 (décision du propriétaire), à la place
     // d'Entreprises : une page de référence, les chiffres du pays et ses
     // entreprises. Le libellé seul, « Niger », attire le clic ; le filet qui
     // sépare les deux registres suffit à le distinguer d'Économie et Finance,
@@ -174,8 +174,8 @@ export const NAVIGATION: NavigationEntry[] = [
 ];
 
 /**
- * Anciennes rubriques d'articles, rangées dans une rubrique du menu (choix de
- * Raouf, 01/12/2026) : un article classé Entreprises est un article Niger. La
+ * Anciennes rubriques d'articles, rangées dans une rubrique du menu (choix du
+ * propriétaire, 01/12/2026) : un article classé Entreprises est un article Niger. La
  * clé reste en base ; le site la lit avec la rubrique qui l'accueille. Les
  * articles Marchés, rangés dans Finance du 01/12 au 04/12/2026, ont depuis leur
  * propre rubrique, Bourse.
@@ -249,6 +249,7 @@ export const SIMULATEURS_MENU: LienSousMenu[] = [
   { href: '/simulateurs/budget-familial', label: 'Budget familial', detail: 'Chaque poste face à son\u00a0repère', premium: true },
   { href: '/simulateurs/interets-composes', label: 'Intérêts composés', detail: 'L\u2019effet boule\u00a0de\u00a0neige de l\u2019épargne', premium: true },
   { href: '/simulateurs/interets-simples', label: 'Intérêts simples', detail: 'Placement, épargne ou crédit\u00a0court' },
-  { href: '/simulateurs/indices-economiques', label: 'Indices économiques', detail: 'PIB, inflation, taux de la\u00a0BCEAO' },
+  // Ce que la page affiche vraiment : PIB, croissance, inflation, dette publique (le taux de la BCEAO n'y est pas).
+  { href: '/simulateurs/indices-economiques', label: 'Indices économiques', detail: 'PIB, inflation, dette\u00a0publique' },
 ];
 

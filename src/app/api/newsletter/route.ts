@@ -7,6 +7,10 @@ import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
 import { lienDesinscription, upsertNewsletterSubscriber } from '@/lib/newsletter/subscribers';
 import * as Sentry from '@sentry/nextjs';
 import { jetonTurnstileValable, MESSAGE_TURNSTILE } from '@/lib/turnstile';
+import { DEMANDE_ILLISIBLE, ERREUR_SERVEUR } from '@/lib/api/messages';
+
+/** Les sources qu'envoient les formulaires du site (NewsletterForm, FenetreNewsletter). */
+const SOURCES_PERMISES = new Set(['form', 'form_home', 'popup_scroll', 'signup']);
 
 interface SubscribePayload {
   email?: string;
@@ -35,10 +39,14 @@ export async function POST(request: NextRequest) {
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: DEMANDE_ILLISIBLE }, { status: 400 });
     }
 
     const { email, source, captchaToken } = body as SubscribePayload;
+    // Seules les sources du site s'enregistrent : une chaîne quelconque
+    // s'afficherait dans les statistiques du Cockpit, et « prelaunch » rangerait
+    // l'adresse dans la liste d'attente, qui ne reçoit pas la newsletter.
+    const sourceSure = typeof source === 'string' && SOURCES_PERMISES.has(source) ? source : 'form';
 
     if (!(await jetonTurnstileValable(captchaToken, ip))) {
       return NextResponse.json({ error: MESSAGE_TURNSTILE, code: 'captcha' }, { status: 400 });
@@ -55,7 +63,7 @@ export async function POST(request: NextRequest) {
     // compte marqué « inscrit » et l'inscription rattachée à lui.
     const result = await upsertNewsletterSubscriber({
       email: email!,
-      source: source ?? 'form',
+      source: sourceSure,
     });
 
     // Send branded welcome email only on first subscription or after reactivation.
@@ -69,9 +77,9 @@ export async function POST(request: NextRequest) {
         emailType: 'newsletter_welcome',
         ...(desinscription ? { unsubscribeUrl: desinscription } : {}),
       }).catch((err) => {
+        // Jamais l'adresse du lecteur chez Sentry (règle de src/lib/email.ts).
         Sentry.captureException(err, {
           tags: { context: 'newsletter-welcome-email' },
-          extra: { email },
         });
       });
     }
@@ -83,6 +91,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'newsletter-subscribe' } });
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: ERREUR_SERVEUR }, { status: 500 });
   }
 }

@@ -47,7 +47,7 @@ describe('défauts repérés', () => {
     expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);
   });
 
-  it('pronom sujet ou mot de la liste de Raouf en fin de ligne', () => {
+  it('pronom sujet ou mot de la liste du propriétaire en fin de ligne', () => {
     for (const mot of ['il', 'peut', 'donc', 'vous', 'votre', 'chaque', 'contre']) {
       const p = paragraphe(['a1', 'b2', 'c3', mot, 'e5', 'f6', 'g7', 'h8']);
       expect(noter(p.mots, disposer(p), LARGEUR, 0).durs).toBe(1);

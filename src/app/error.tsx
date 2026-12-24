@@ -45,6 +45,6 @@ export default function Error({
     signalerErreur(error);
   }, [error]);
 
-  // Maquette A, choisie par Raouf le 02/12/2026 (src/components/secours/PageErreur.tsx).
+  // Maquette A, choisie par le propriétaire le 02/12/2026 (src/components/secours/PageErreur.tsx).
   return <PageErreur reset={reset} />;
 }

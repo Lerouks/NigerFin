@@ -3,7 +3,11 @@ import Link from 'next/link';
 import type { Article } from '@/types';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
-import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
+import { paragrapheFr } from '@/lib/typographie-fr';
+import { souder } from '@/lib/soudure-lignes';
+import { resumeDeCarte } from '@/components/article/resume-de-carte';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { regle } from '@/components/page/texte-regle';
 import { EnteteSection } from './EnteteSection';
 
 interface HomeRubriqueSectionProps {
@@ -28,6 +32,7 @@ function Carte({ article, rubrique, couchee = false, soudure }: { article: Artic
   const meta = [article.isPremium ? 'NFI+' : null, rubrique, article.readTime ? `${article.readTime} min` : null]
     .filter(Boolean)
     .join(' · ');
+  const resume = resumeDeCarte(article.excerpt);
   return (
     <Link
       href={`/articles/${article.slug.current}`}
@@ -55,10 +60,17 @@ function Carte({ article, rubrique, couchee = false, soudure }: { article: Artic
         >
           {paragrapheFr(article.title, soudure)}
         </h3>
-        {article.excerpt ? (
-          <p className={'mt-2 text-[14px] leading-normal text-gray-600 ' + (couchee ? 'line-clamp-2 md:line-clamp-3 md:text-[15px]' : 'line-clamp-2')}>
-            {typographieFr(article.excerpt)}
-          </p>
+        {/* La première phrase du résumé, entière, comme sur les cartes des rubriques et
+            la une : coupé à deux ou trois lignes par le navigateur, il finissait au milieu
+            d'un mot (« …l’histoire du pays. N… », 23/12/2026). Soudé puis passé au régleur
+            des lignes, comme le résumé d'ArticleCard. */}
+        {resume ? (
+          <ReglageLignes>
+            <p
+              className={'mt-2 text-[14px] leading-normal text-gray-600' + (couchee ? ' md:text-[15px]' : '')}
+              dangerouslySetInnerHTML={regle(souder(resume, 24))}
+            />
+          </ReglageLignes>
         ) : null}
         {article.publishedAt ? (
           <p className={'text-[12px] text-gray-500 ' + (couchee ? 'mt-3.5' : 'mt-auto pt-3.5')}>{formatDate(article.publishedAt)}</p>
@@ -70,7 +82,7 @@ function Carte({ article, rubrique, couchee = false, soudure }: { article: Artic
 
 /**
  * Une rubrique de l'accueil (maquette D « L'actuelle, corrigée », choisie par
- * Raouf le 02/12/2026) : titre, présentation, lien « Tout voir », puis jusqu'à
+ * le propriétaire le 02/12/2026) : titre, présentation, lien « Tout voir », puis jusqu'à
  * trois cartes. La grille suit le nombre d'articles pour ne jamais laisser de
  * trou : une carte couchée pour un seul article, deux ou trois colonnes sinon.
  */

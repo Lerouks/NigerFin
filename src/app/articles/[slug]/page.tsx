@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import { getAllArticles, getArticleBySlug, getRelatedArticles, getAllArticleSlugs } from '@/lib/articles';
 import { apercuDeLArticle, ARTICLES_DU_TELEPHONE } from '@/lib/newsletter/apercu-telephone';
 import type { Article } from '@/types';
-import { NOM_DU_SITE, SITE_URL, truncateSeoTitle, truncateSeoDescription } from '@/lib/config';
+import { IMAGE_DE_PARTAGE, NOM_DU_SITE, SITE_URL } from '@/lib/config';
+import { descriptionSeo, ogDeBase, texteMeta, titreOnglet } from '@/lib/metadonnees';
 import { ArticleContent } from './ArticleContent';
 import { sanitizeHtml } from '@/lib/sanitize-html';
 import { safeJsonLd } from '@/lib/seo';
@@ -18,47 +19,54 @@ interface ArticlePageProps {
   params: Promise<{ slug: string }>;
 }
 
-/** Vrai quand l'article est signé par la rédaction (« NFI Report », vide…). */
+/** Vrai quand l'article est signé par la rédaction (« NFI REPORT », vide…). */
 function auteurEstLaRedaction(nom: string | null | undefined): boolean {
   const n = (nom ?? '').trim().toLowerCase();
   return n === '' || n === NOM_DU_SITE.toLowerCase();
 }
 
+/**
+ * Image de partage d'un article sans photo : celle du site, dessinée avec la
+ * marque en capitales (src/app/opengraph-image.tsx). L'ancienne
+ * /og-default.jpg écrivait « NFI Report » avec un halo (23/12/2026).
+ */
+const IMAGE_SANS_PHOTO = `${SITE_URL}${IMAGE_DE_PARTAGE.url}`;
+
 export async function generateMetadata({ params }: ArticlePageProps): Promise<Metadata> {
   const { slug } = await params;
   const result = await getArticleBySlug(slug);
-  if (!result) return { title: 'Article introuvable' };
+  // Article absent : la page rend la 404, qui porte ses propres métadonnées.
+  if (!result) return {};
 
   const { article } = result;
-  const siteUrl = SITE_URL;
-  const articleUrl = `${siteUrl}/articles/${article.slug.current}`;
-  const imageUrl = article.mainImage?.url || `${siteUrl}/og-default.jpg`;
-
-  const seoTitle = truncateSeoTitle(article.seo?.metaTitle || article.title);
-  const seoDescription = truncateSeoDescription(article.seo?.metaDescription || article.excerpt);
+  const chemin = `/articles/${article.slug.current}`;
+  const titre = texteMeta(article.title);
+  const resume = descriptionSeo(article.excerpt);
+  // La photo de l'article, sans dimensions : elles varient d'une photo à
+  // l'autre (aucune ne faisait les 1200 × 630 annoncés), et le réseau mesure
+  // l'image qu'il charge. Sans photo, l'image du site, dont la taille est sûre.
+  const image = article.mainImage?.url ? { url: article.mainImage.url, alt: titre } : IMAGE_DE_PARTAGE;
 
   return {
-    title: { absolute: seoTitle },
-    description: seoDescription,
-    alternates: {
-      canonical: articleUrl,
-    },
+    // Titre entier, jamais coupé par « … » au milieu d'une phrase : Google
+    // raccourcit lui-même un titre trop long. La marque suit s'il y a la place.
+    title: titreOnglet(article.seo?.metaTitle || article.title),
+    description: descriptionSeo(article.seo?.metaDescription || article.excerpt),
+    alternates: { canonical: chemin },
     openGraph: {
-      title: article.title,
-      description: article.excerpt,
+      ...ogDeBase(chemin, false),
       type: 'article',
-      url: articleUrl,
+      title: titre,
+      description: resume,
       publishedTime: article.publishedAt,
       authors: [article.author.name],
-      images: imageUrl ? [{ url: imageUrl, width: 1200, height: 630, alt: article.title }] : [],
-      siteName: 'NFI REPORT',
-      locale: 'fr_FR',
+      images: [image],
     },
     twitter: {
       card: 'summary_large_image',
-      title: article.title,
-      description: article.excerpt,
-      images: imageUrl ? [imageUrl] : [],
+      title: titre,
+      description: resume,
+      images: [image.url],
     },
   };
 }
@@ -108,9 +116,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'NewsArticle',
-    headline: article.title,
-    description: article.excerpt,
-    image: article.mainImage?.url || `${siteUrl}/og-default.jpg`,
+    headline: texteMeta(article.title),
+    description: texteMeta(article.excerpt),
+    image: article.mainImage?.url || IMAGE_SANS_PHOTO,
     datePublished: article.publishedAt,
     // SEO H-2 : Google re-crawl seulement quand dateModified change. Sans
     // updated_at, les corrections post-publication ne sont jamais reprises.
@@ -134,7 +142,9 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
       hasPart: {
         '@type': 'WebPageElement',
         isAccessibleForFree: false,
-        cssSelector: '.prose',
+        // Le corps réservé, tel que ProtectedArticleBody le rend pour un membre :
+        // aucun élément de la page ne portait la classe « .prose ».
+        cssSelector: '.article-content--protected',
       },
     }),
   };
@@ -151,7 +161,7 @@ export default async function ArticlePage({ params }: ArticlePageProps) {
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Accueil', item: siteUrl },
       { '@type': 'ListItem', position: 2, name: categoryLabel, item: `${siteUrl}${categoryPath}` },
-      { '@type': 'ListItem', position: 3, name: article.title, item: articleUrl },
+      { '@type': 'ListItem', position: 3, name: texteMeta(article.title), item: articleUrl },
     ],
   };
 

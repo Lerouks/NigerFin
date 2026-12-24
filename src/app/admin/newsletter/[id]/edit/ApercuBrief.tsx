@@ -144,7 +144,7 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
       <div className={`rounded-md px-3 py-2 text-xs ${manque.length ? 'border border-amber-200 bg-amber-50 text-amber-900' : 'border border-green-200 bg-green-50 text-green-900'}`}>
         {manque.length ? (
           <>
-            <p className="font-semibold">{souder('Encore à remplir avant l’envoi :', 32)}</p>
+            <p className="font-semibold">{souder('Encore à remplir avant l’envoi\u00a0:', 32)}</p>
             <ul className="mt-1 list-disc pl-4">{[...new Set(manque)].map((m) => <li key={m}>{souder(m, 32)}</li>)}</ul>
           </>
         ) : (

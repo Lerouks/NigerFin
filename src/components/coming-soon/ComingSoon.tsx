@@ -4,7 +4,7 @@ import styles from './attente.module.css';
 
 /**
  * Page d'attente du pré-lancement, version « le fleuve » (maquette A, choisie
- * par Raouf le 05/12/2026, à la place de « l'atlas » du 26/11), mise en page
+ * par le propriétaire le 05/12/2026, à la place de « l'atlas » du 26/11), mise en page
  * « le diptyque », choisie le même jour.
  *
  * - En haut, NFI REPORT et son slogan, comme le nom et la devise d'un journal.
@@ -14,9 +14,9 @@ import styles from './attente.module.css';
  *   sur téléphone et tablette, tout l'un sous l'autre.
  * - Une seule page : tout tient dans l'écran, sans défiler, de l'iPhone SE à
  *   l'écran 2560 (attente.module.css, sans script).
- * - Aucune ligne ne finit par un point (choix de Raouf du 05/12/2026).
+ * - Aucune ligne ne finit par un point (choix du propriétaire du 05/12/2026).
  * - Pas de crédit sous la photo : il est dans la politique de confidentialité,
- *   où mène le lien de la page (choix de Raouf).
+ *   où mène le lien de la page (choix du propriétaire).
  */
 export function ComingSoon() {
   return (

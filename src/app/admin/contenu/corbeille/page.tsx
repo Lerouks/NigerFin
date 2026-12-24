@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { CorbeilleManager } from '@/app/admin/CorbeilleManager';
 
 export const metadata: Metadata = {
-  title: 'Corbeille · NFI Cockpit',
+  title: 'Corbeille',
   description: 'Remettre en place, pendant 30 jours, un contenu supprimé par erreur.',
   robots: { index: false },
 };

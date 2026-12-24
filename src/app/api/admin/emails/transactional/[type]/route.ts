@@ -21,7 +21,7 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
 
     const { type } = await ctx.params;
     if (!isTransactionalKey(type)) {
-      return NextResponse.json({ error: "Type d'e-mail inconnu" }, { status: 404 });
+      return NextResponse.json({ error: 'Ce mail automatique n’existe pas.' }, { status: 404 });
     }
     const texts = await getEffectiveTexts(type);
     return NextResponse.json(texts, { headers: { 'Cache-Control': 'private, no-store' } });
@@ -43,12 +43,12 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
 
     const { type } = await ctx.params;
     if (!isTransactionalKey(type)) {
-      return NextResponse.json({ error: "Type d'e-mail inconnu" }, { status: 404 });
+      return NextResponse.json({ error: 'Ce mail automatique n’existe pas.' }, { status: 404 });
     }
 
     const body = (await safeParseJSON(req)) as { subject?: unknown; blocks?: unknown } | null;
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Demande illisible. Rechargez la page, puis recommencez.' }, { status: 400 });
     }
 
     // Validation stricte aux frontieres : objet = string (<=200) ou null ; blocs = map string->string (<=2000).
@@ -56,7 +56,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
     if (body.subject === null) subject = null;
     else if (typeof body.subject === 'string') {
       if (body.subject.length > 200) {
-        return NextResponse.json({ error: 'Objet trop long (200 caractères max)' }, { status: 400 });
+        return NextResponse.json({ error: 'Objet trop long\u00a0: 200\u00a0caractères au plus.' }, { status: 400 });
       }
       subject = body.subject;
     }
@@ -64,15 +64,15 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
     let blocks: Record<string, string> | undefined;
     if (body.blocks !== undefined) {
       if (typeof body.blocks !== 'object' || body.blocks === null || Array.isArray(body.blocks)) {
-        return NextResponse.json({ error: 'Blocs invalides' }, { status: 400 });
+        return NextResponse.json({ error: 'Contenu du mail illisible. Rechargez la page, puis recommencez.' }, { status: 400 });
       }
       blocks = {};
       for (const [k, v] of Object.entries(body.blocks as Record<string, unknown>)) {
         if (typeof v !== 'string') {
-          return NextResponse.json({ error: `Bloc "${k}" invalide` }, { status: 400 });
+          return NextResponse.json({ error: `Le bloc «\u202f${k}\u202f» est illisible.` }, { status: 400 });
         }
         if (v.length > 2000) {
-          return NextResponse.json({ error: `Bloc "${k}" trop long` }, { status: 400 });
+          return NextResponse.json({ error: `Le bloc «\u202f${k}\u202f» est trop long.` }, { status: 400 });
         }
         blocks[k] = v;
       }

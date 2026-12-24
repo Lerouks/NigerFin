@@ -2,14 +2,14 @@
  * Rendu HTML du Relevé NFI, la newsletter du lundi (nommée « Le Brief NFI » jusqu'au 19/12/2026 ;
  * le code garde le mot brief).
  *
- * Design validé par Raouf le 14/12/2026 sur la maquette « la quintessence des trois » :
+ * Design validé par le propriétaire le 14/12/2026 sur la maquette « la quintessence des trois » :
  * la une retravaillée (logo, nom, date, temps de lecture, portrait et citation du post du
  * lundi), « Bonjour. » et le programme, les marchés avec leurs pastilles, l'info de la
  * semaine en profondeur, les brèves, l'agenda, le mot de la semaine, puis le pied noir des
  * mails du site. La version gratuite s'arrête après l'info de la semaine, sur les titres
  * de toute la suite, puis le mur NFI+.
  *
- * Choix de Raouf du 19/12/2026, sur les maquettes du 17/12 : les brèves en trois rubriques
+ * Choix du propriétaire du 19/12/2026, sur les maquettes du 17/12 : les brèves en trois rubriques
  * (le Niger, l'Afrique de l'Ouest, le monde), les titres en deux tons sur une seule ligne,
  * la photo de l'info de la semaine sur toute la largeur puis une photo par rubrique, et le
  * crédit gravé en bas à droite de la photo.
@@ -235,7 +235,7 @@ ${cssSombre()}
 </style>
 </head>
 <body class="f-page" style="margin:0;padding:0;background:${C.page};">
-<div style="display:none;max-height:0;overflow:hidden;opacity:0;">${esc(o.apercu)}</div>
+<div style="display:none;max-height:0;max-width:0;overflow:hidden;opacity:0;mso-hide:all;">${esc(o.apercu)}${'&nbsp;&zwnj;'.repeat(60)}</div>
 <table role="presentation" class="f-page" width="100%" cellpadding="0" cellspacing="0" style="background:${C.page};">
 <tr><td align="center" class="p0" style="padding:32px 0 48px;">
 <table role="presentation" class="w" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:600px;">

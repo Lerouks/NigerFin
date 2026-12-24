@@ -32,7 +32,7 @@ export const BILLING_OPTIONS: BillingOption[] = [
     label: '13 500 FCFA/3 mois',
     durationLabel: '3 mois',
     durationMonths: 3,
-    savings: 'Économisez 1 500 FCFA',
+    savings: 'Économisez 1\u202f500\u00a0FCFA',
   },
   {
     cycle: 'yearly',
@@ -40,7 +40,7 @@ export const BILLING_OPTIONS: BillingOption[] = [
     label: '50 000 FCFA/an',
     durationLabel: '1 an',
     durationMonths: 12,
-    savings: 'Économisez 10 000 FCFA',
+    savings: 'Économisez 10\u202f000\u00a0FCFA',
   },
 ];
 
@@ -49,30 +49,6 @@ export const PREMIUM_MONTHLY_PRICE = 5_000;
 // Plafond d'un prix dynamique (override admin). Partage entre la validation
 // admin (dynamic_pricing) et le controle anti-fraude du callback iPay.
 export const MAX_DYNAMIC_PRICE = 10_000_000;
-
-// ─── Premium tier ───────────────────────────────────────────────────────────
-
-export interface PremiumTier {
-  id: 'premium';
-  name: string;
-  price: number;
-  label: string;
-  features: string[];
-}
-
-export const PREMIUM_TIER: PremiumTier = {
-  id: 'premium',
-  name: 'NFI+',
-  price: PREMIUM_MONTHLY_PRICE,
-  label: `À partir de ${PREMIUM_MONTHLY_PRICE.toLocaleString('fr-FR')} ${CURRENCY}/mois`,
-  // Ce que NFI+ ouvre, ni plus ni moins (offre validée par Raouf le 07/12/2026).
-  features: [
-    'Les articles et analyses réservés, sans limite',
-    'La newsletter en intégralité',
-    'Les simulateurs avancés et leurs PDF',
-    'Les leçons réservées d\'éducation financière',
-  ],
-};
 
 // ─── Frais iPayMoney ────────────────────────────────────────────────────────
 // iPayMoney facture ~3 % au client EN PLUS du montant qu'on lui envoie, et

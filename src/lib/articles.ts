@@ -2,6 +2,7 @@ import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase';
 import { typographier, typographierHtml } from '@/lib/typographie';
 import { clesDeLaRubrique, rubriqueDuMenu } from '@/lib/navigation';
+import { NOM_DU_SITE } from '@/lib/config';
 
 /**
  * Tags d'invalidation utilisés par unstable_cache.
@@ -43,6 +44,16 @@ export interface SupabaseArticle {
 
 import type { Article } from '@/types';
 
+/**
+ * Signature d'un article : la rédaction s'écrit comme la marque, « NFI REPORT »
+ * (décision du 23/11/2026), y compris pour les articles enregistrés avant,
+ * signés « NFI Report », et pour ceux sans signature.
+ */
+export function nomDAuteur(nom: string | null | undefined): string {
+  const propre = (nom ?? '').trim();
+  return propre === '' || propre.toLowerCase() === NOM_DU_SITE.toLowerCase() ? NOM_DU_SITE : propre;
+}
+
 function toArticle(row: SupabaseArticle): Article {
   return {
     _id: row.id,
@@ -53,7 +64,7 @@ function toArticle(row: SupabaseArticle): Article {
     category: row.category,
     sections: row.sections || [row.category],
     author: {
-      name: row.author_name,
+      name: nomDAuteur(row.author_name),
       avatar: row.author_avatar,
     },
     publishedAt: row.published_at || row.created_at,
@@ -97,6 +108,21 @@ function bodyToHtml(raw: string): string {
 // ─── Data fetching functions ────────────────────────────────────────────────
 
 /**
+ * Lève l'erreur d'une lecture en base au lieu de la changer en absence de
+ * contenu. unstable_cache ne garde jamais une exception : il ressert la
+ * dernière valeur bonne, et Next.js garde la dernière version de la page puis
+ * réessaie à la requête suivante. Changée en liste vide ou en article
+ * introuvable, une panne passagère de la base restait en cache une heure :
+ * article en 404, accueil et rubriques sans articles (constat du 23/12/2026).
+ * Sans base configurée (build de contrôle, sans clé de service),
+ * createServiceClient rend null et chaque lecture garde son repli, sans
+ * aucune requête.
+ */
+function leverSiErreur(error: { message: string } | null, lecture: string): void {
+  if (error) throw new Error(`articles : ${lecture} impossible (${error.message})`, { cause: error });
+}
+
+/**
  * Column list for article cards / list views. Omits the heavy `body` field,
  * which is only consumed by getArticleBySlug() and the secure body endpoint.
  * Reduces row payload by ~10-20x on section pages.
@@ -120,17 +146,19 @@ async function getAllArticlesUncached(
 
   const offset = (page - 1) * limit;
 
-  const { count } = await supabase
+  const { count, error: erreurCompte } = await supabase
     .from('articles')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'published');
+  leverSiErreur(erreurCompte, 'compte des articles');
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('articles')
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
     .order('published_at', { ascending: false })
     .range(offset, offset + limit - 1);
+  leverSiErreur(error, 'liste des articles');
 
   return {
     articles: (data || []).map((row) => toArticle(row as unknown as SupabaseArticle)),
@@ -154,12 +182,15 @@ async function getArticleBySlugUncached(
 ): Promise<{ article: Article; htmlBody: string } | null> {
   const supabase = createServiceClient();
   if (!supabase) return null;
-  const { data } = await supabase
+  // maybeSingle : aucun article donne null sans erreur. Seul un article
+  // réellement absent répond 404 ; une lecture en échec lève son erreur.
+  const { data, error } = await supabase
     .from('articles')
     .select('*')
     .eq('slug', slug)
     .eq('status', 'published')
-    .single();
+    .maybeSingle();
+  leverSiErreur(error, `lecture de l'article « ${slug} »`);
   if (!data) return null;
   return { article: toArticle(data), htmlBody: bodyToHtml(data.body || '') };
 }
@@ -183,19 +214,21 @@ async function getArticlesByCategoryUncached(
   // (Niger : entreprises ; Finance : marches). Voir RUBRIQUE_DE_RANGEMENT.
   const cles = clesDeLaRubrique(category);
 
-  const { count } = await supabase
+  const { count, error: erreurCompte } = await supabase
     .from('articles')
     .select('id', { count: 'exact', head: true })
     .eq('status', 'published')
     .overlaps('sections', cles);
+  leverSiErreur(erreurCompte, `compte des articles de « ${category} »`);
 
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('articles')
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
     .overlaps('sections', cles)
     .order('published_at', { ascending: false })
     .range(offset, offset + limit - 1);
+  leverSiErreur(error, `liste des articles de « ${category} »`);
 
   return {
     articles: (data || []).map((row) => toArticle(row as unknown as SupabaseArticle)),
@@ -230,7 +263,7 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
   const memeRubrique = (a: Article) => a.sections.some((s) => cles.includes(s));
 
   // Fetch candidates: same section OR overlapping tags, max 20
-  const { data: candidates } = await supabase
+  const { data: candidates, error } = await supabase
     .from('articles')
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
@@ -238,6 +271,7 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
     .or(`sections.ov.{${cles.join(',')}}${tags.length > 0 ? `,tags.ov.{${tags.join(',')}}` : ''}`)
     .order('published_at', { ascending: false })
     .limit(20);
+  leverSiErreur(error, 'lecture des articles liés');
 
   const pool = (candidates || []).map((row) => toArticle(row as unknown as SupabaseArticle));
   const result: Article[] = [];
@@ -281,19 +315,25 @@ export async function getRelatedArticles(currentSlug: string, category: string, 
 
   // Level 5: if still not enough (very few articles), fetch latest
   if (result.length < TARGET) {
-    const { data: latest } = await supabase
+    const { data: latest, error: erreurDerniers } = await supabase
       .from('articles')
       .select(ARTICLE_SUMMARY_FIELDS)
       .eq('status', 'published')
       .neq('slug', currentSlug)
       .order('published_at', { ascending: false })
       .limit(TARGET);
+    leverSiErreur(erreurDerniers, 'lecture des derniers articles');
     for (const row of (latest || [])) {
       add(toArticle(row as unknown as SupabaseArticle));
     }
   }
 
   return result.slice(0, TARGET);
+}
+
+/** Le filtre PostgREST de la recherche, pour une requête déjà nettoyée. */
+export function filtreRecherche(q: string): string {
+  return `title.ilike.%${q}%,excerpt.ilike.%${q}%,and(content_type.eq.free,body.ilike.%${q}%),category.ilike.%${q}%,author_name.ilike.%${q}%`;
 }
 
 /** Search published articles by query string (title, excerpt, category, tags) */
@@ -316,14 +356,21 @@ export async function searchArticles(query: string, limit = 20): Promise<Article
 
   // Recherche partielle (ilike) dans le titre, le chapô ET le corps : sans le
   // corps, « uranium » ou « inflation » ne trouvaient aucun article. Seul le
-  // résumé de l'article est renvoyé, jamais son contenu.
-  const { data } = await supabase
+  // résumé de l'article est renvoyé, jamais son contenu. Le corps n'est
+  // cherché que dans les articles gratuits : sinon, un résultat NFI+ prouvait
+  // qu'une phrase figure dans sa partie réservée, et l'on reconstituait un
+  // passage payant mot à mot (constat du 23/12/2026). Une recherche en échec
+  // lève son erreur : la fenêtre de recherche dit alors « la recherche a
+  // échoué » au lieu de « aucun résultat », et une fiche entreprise garde en
+  // cache sa dernière version, avec ses articles.
+  const { data, error } = await supabase
     .from('articles')
     .select(ARTICLE_SUMMARY_FIELDS)
     .eq('status', 'published')
-    .or(`title.ilike.%${q}%,excerpt.ilike.%${q}%,body.ilike.%${q}%,category.ilike.%${q}%,author_name.ilike.%${q}%`)
+    .or(filtreRecherche(q))
     .order('published_at', { ascending: false })
     .limit(limit);
+  leverSiErreur(error, 'recherche');
 
   return (data || []).map((row) => toArticle(row as unknown as SupabaseArticle));
 }
@@ -337,13 +384,14 @@ async function getLatestBySectionUncached(
 
   const results = await Promise.all(
     sections.map(async (section) => {
-      const { data } = await supabase
+      const { data, error } = await supabase
         .from('articles')
         .select(ARTICLE_SUMMARY_FIELDS)
         .eq('status', 'published')
         .overlaps('sections', clesDeLaRubrique(section))
         .order('published_at', { ascending: false })
         .limit(limit);
+      leverSiErreur(error, `derniers articles de « ${section} »`);
       return [section, (data || []).map((row) => toArticle(row as unknown as SupabaseArticle))] as const;
     }),
   );
@@ -367,12 +415,15 @@ export async function getArticleViewRanking(): Promise<string[]> {
   const { data } = await supabase
     .rpc('get_article_view_ranking');
 
-  // Fallback: if the RPC doesn't exist, query directly
+  // Fallback: if the RPC doesn't exist, query directly. Si cette lecture
+  // échoue aussi, l'erreur est levée : la rubrique garde en cache sa dernière
+  // version au lieu d'un classement « Les plus lus » vide.
   if (!data) {
-    const { data: views } = await supabase
+    const { data: views, error } = await supabase
       .from('page_views')
       .select('article_id')
       .not('article_id', 'is', null);
+    leverSiErreur(error, 'classement des plus lus');
 
     if (!views) return [];
 
@@ -395,9 +446,10 @@ export async function getArticleViewRanking(): Promise<string[]> {
 export async function getAllArticleSlugs(): Promise<string[]> {
   const supabase = createServiceClient();
   if (!supabase) return [];
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('articles')
     .select('slug')
     .eq('status', 'published');
+  leverSiErreur(error, 'liste des adresses des articles');
   return (data || []).map((row: { slug: string }) => row.slug);
 }

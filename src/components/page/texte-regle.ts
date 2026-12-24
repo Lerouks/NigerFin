@@ -1,11 +1,11 @@
-import { finSoudee, souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
+import { finSoudee, souderPronomsEtAdverbes, typographieDesPages } from '@/lib/typographie-fr';
 
 /**
  * Les noms qui ne se coupent jamais en fin de ligne : le média (« NFI /
  * Report ») et ceux que nos pages citent (« l’Afrique / de l’Ouest » et
- * « Niger / Telecoms », vus le 07/12/2026). À appliquer après typographieFr.
+ * « Niger / Telecoms », vus le 07/12/2026). À appliquer après typographieDesPages.
  */
-const NOMS = /\b(?:NFI[ \u00a0]Report|Afrique[ \u00a0]de[ \u00a0]l’Ouest|Niger[ \u00a0]Telecoms|Wall[ \u00a0]Street|Mobile[ \u00a0]Money)\b/g;
+const NOMS = /\b(?:NFI[ \u00a0](?:Report|REPORT)|Afrique[ \u00a0]de[ \u00a0]l’Ouest|Niger[ \u00a0]Telecoms|Wall[ \u00a0]Street|Mobile[ \u00a0]Money)\b/g;
 const souderNoms = (texte: string) => texte.replace(NOMS, (nom) => nom.replace(/ /g, '\u00a0'));
 
 /**
@@ -28,7 +28,7 @@ function referencesEntieres(html: string): string {
 export function regle(texte: string): { __html: string } {
   return {
     __html: referencesEntieres(
-      souderNoms(souderPronomsEtAdverbes(typographieFr(texte))).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
+      souderNoms(souderPronomsEtAdverbes(typographieDesPages(texte))).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
     ),
   };
 }
@@ -37,10 +37,11 @@ export function regle(texte: string): { __html: string } {
  * Pronoms, déterminants et adjectifs placés devant le nom, qui ne finissent
  * jamais une ligne : ils vont avec le mot qui suit (« vous pouvez vous /
  * désinscrire », « et toutes / les pages », « d’un nouvel / article », vus le
- * 07/12/2026).
+ * 07/12/2026). « Dont » aussi, pronom relatif : « averti, dont / certaines
+ * leçons » sur la page À propos, à 768 et 1 440 px (23/12/2026).
  */
 const AVEC_LE_MOT_SUIVANT =
-  /(^|[\s\u00a0])(vous|nous|votre|notre|chaque|contre|est|sont|tout|toute|tous|toutes|nouvel|nouvelle|nouveau|nouveaux|nouvelles) (?=\S)/giu;
+  /(^|[\s\u00a0])(vous|nous|votre|notre|chaque|contre|est|sont|tout|toute|tous|toutes|nouvel|nouvelle|nouveau|nouveaux|nouvelles|dont) (?=\S)/giu;
 
 /** Soude chaque mot-outil au mot qui suit, même quand deux se suivent (« nous vous répondrons »). */
 function souderOutils(texte: string): string {
@@ -55,7 +56,7 @@ function souderOutils(texte: string): string {
 
 /**
  * Texte centré : réglé comme une phrase, avec deux soudures de plus. Au
- * centre, une ligne qui finit mal se voit tout de suite (règle de Raouf pour
+ * centre, une ligne qui finit mal se voit tout de suite (règle du propriétaire pour
  * le texte centré : aucun mot-outil ni pronom en bout de ligne, une dernière
  * ligne d'au moins la moitié de la plus longue) : « vous », « nous »,
  * « votre », « notre », « chaque », « contre », « est », « sont », « tout » et
@@ -66,13 +67,13 @@ function souderOutils(texte: string): string {
  * (data-reglage-centre).
  */
 export function regleCentre(texte: string): { __html: string } {
-  const soude = souderOutils(souderNoms(souderPronomsEtAdverbes(typographieFr(texte))));
+  const soude = souderOutils(souderNoms(souderPronomsEtAdverbes(typographieDesPages(texte))));
   return { __html: referencesEntieres(finSoudee(soude, 4, 30).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')) };
 }
 
 /**
  * Plusieurs phrases centrées, chacune à partir d'une nouvelle ligne : au
- * centre, jamais deux phrases sur une même ligne (règle de Raouf).
+ * centre, jamais deux phrases sur une même ligne (règle du propriétaire).
  */
 export function phrasesCentrees(phrases: readonly string[]): { __html: string } {
   return { __html: phrases.map((p) => `<span class="phrase block">${regleCentre(p).__html}</span>`).join('') };
@@ -136,16 +137,38 @@ const TELEPHONE = /\+\d{3}(?:[ \u00a0\u202f]\d{2}){4}/g;
  * transforme plus seul en liens (formatDetection, 07/12/2026). Espaces
  * insécables dans le numéro : le régleur coupe aux espaces ordinaires, même
  * dans un élément insécable (« +227 » seul en fin de ligne, vu le 02/12/2026).
+ * Un courriel devient de même un lien mailto: (avant le 23/12/2026, il n'était
+ * qu'insécable sur la page Publicité, alors que le pied de page et Contact
+ * l'ouvrent dans la messagerie) ; une adresse web reste insécable.
  */
 export const LIEN_APPEL = 'whitespace-nowrap underline underline-offset-2 hover:text-[#111]';
 
-function adressesEtNumeros(html: string): string {
-  return html
-    .replace(TELEPHONE, (m) => `<a href="tel:+${m.replace(/\D/g, '')}" class="${LIEN_APPEL}">${m.replace(/[ \u202f]/g, '\u00a0')}</a>`)
-    .replace(COURRIEL_OU_SITE, (m) => `<span class="whitespace-nowrap">${m}</span>`);
+function lienOuBloc(adresse: string): string {
+  return adresse.includes('@') && !/^https?:/i.test(adresse)
+    ? `<a href="mailto:${adresse}" class="${LIEN_APPEL}">${adresse}</a>`
+    : `<span class="whitespace-nowrap">${adresse}</span>`;
 }
 
-/** Texte suivi d'une page (Publicité) : réglé comme une phrase, adresses d'un seul tenant, numéros appelables. */
+/** Sur le texte seul : jamais dans une balise, ni dans un lien déjà écrit. */
+function adressesEtNumeros(html: string): string {
+  let dansUnLien = 0;
+  return html
+    .split(/(<[^>]+>)/)
+    .map((m) => {
+      if (m.startsWith('<')) {
+        if (/^<a[\s>]/i.test(m)) dansUnLien += 1;
+        else if (/^<\/a>/i.test(m)) dansUnLien = Math.max(0, dansUnLien - 1);
+        return m;
+      }
+      if (dansUnLien > 0) return m;
+      return m
+        .replace(TELEPHONE, (n) => `<a href="tel:+${n.replace(/\D/g, '')}" class="${LIEN_APPEL}">${n.replace(/[ \u202f]/g, '\u00a0')}</a>`)
+        .replace(COURRIEL_OU_SITE, lienOuBloc);
+    })
+    .join('');
+}
+
+/** Texte suivi d'une page (Publicité) : réglé comme une phrase, adresses d'un seul tenant, courriels et numéros cliquables. */
 export function regleTexte(texte: string): { __html: string } {
   return { __html: adressesEtNumeros(regle(texte).__html) };
 }
@@ -168,7 +191,7 @@ export function regleHtml(html: string): { __html: string } {
     __html: referencesEntieres(
       html
         .split(/(<[^>]+>)/)
-        .map((m) => (m.startsWith('<') ? m : souderNoms(souderPronomsEtAdverbes(typographieFr(m))).replace(/&/g, '&amp;')))
+        .map((m) => (m.startsWith('<') ? m : souderNoms(souderPronomsEtAdverbes(typographieDesPages(m))).replace(/&/g, '&amp;')))
         .join(''),
     ),
   };
@@ -186,7 +209,7 @@ function phraseHtmlCentree(html: string): string {
     morceaux
       .map((m, i) => {
         if (m.startsWith('<')) return m;
-        const soude = souderOutils(souderNoms(souderPronomsEtAdverbes(typographieFr(m))));
+        const soude = souderOutils(souderNoms(souderPronomsEtAdverbes(typographieDesPages(m))));
         return (i === dernier ? finSoudee(soude, 4, 30) : soude).replace(/&/g, '&amp;');
       })
       .join(''),

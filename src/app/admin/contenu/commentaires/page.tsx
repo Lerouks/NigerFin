@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { CommentsManager } from '../../CommentsManager';
 
 export const metadata: Metadata = {
-  title: 'Commentaires · NFI Cockpit',
+  title: 'Commentaires',
   description: 'Modérer les commentaires des lecteurs.',
   robots: { index: false },
 };

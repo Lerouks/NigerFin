@@ -4,10 +4,12 @@ import { AuthLayout } from '@/components/AuthLayout';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { sessionVerifiee } from '@/lib/admin-auth';
 import { VerificationAdmin } from './VerificationAdmin';
+import { ogDeBase } from '@/lib/metadonnees';
 
 export const metadata: Metadata = {
   title: 'Double vérification',
   robots: { index: false, follow: false },
+  openGraph: { ...ogDeBase('/connexion/verification'), title: 'Double vérification' },
 };
 
 export const dynamic = 'force-dynamic';

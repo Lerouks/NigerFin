@@ -26,11 +26,11 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
     if ('error' in auth) return auth.error;
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
     const issue = await getIssue(id);
     if (!issue) {
-      return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Ce numéro n’existe plus.' }, { status: 404 });
     }
     return NextResponse.json({ issue });
   } catch (err) {
@@ -44,12 +44,12 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
     if ('error' in auth) return auth.error;
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
 
     const body = (await safeParseJSON(req)) as Record<string, unknown> | null;
     if (!body) {
-      return NextResponse.json({ error: 'Corps JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Demande illisible. Rechargez la page, puis recommencez.' }, { status: 400 });
     }
 
     const patch: UpdateIssueInput = {};
@@ -82,7 +82,7 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
     // Un numéro programmé part sans que personne ne le relise : on refuse tout
     // de suite ce qui l'empêcherait de partir, ou le ferait partir vide.
     const actuel = await getIssue(id);
-    if (!actuel) return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+    if (!actuel) return NextResponse.json({ error: 'Ce numéro n’existe plus.' }, { status: 404 });
     const voulu = { ...actuel, ...patch };
     if (voulu.status === 'scheduled') {
       const depart = voulu.scheduled_at ? Date.parse(voulu.scheduled_at) : null;
@@ -116,7 +116,7 @@ export async function DELETE(_req: NextRequest, ctx: { params: Promise<Params> }
     if ('error' in auth) return auth.error;
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
     const resultat = await mettreALaCorbeille(auth.serviceClient, 'newsletter_issues', id, auth.user.id);
     if (!resultat.ok) return NextResponse.json({ error: resultat.motif }, { status: resultat.statut });

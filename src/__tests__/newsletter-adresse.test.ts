@@ -15,7 +15,7 @@ import { NextRequest } from 'next/server';
  * Depuis le 23/11/2026, les deux routes envoient aussi un mail. La bienvenue
  * de la newsletter porte le lien de désabonnement : la route relit donc le
  * jeton par l'id. La confirmation de la liste d'attente n'en porte aucun, car
- * la liste d'attente ne se quitte pas (décision de Raouf, 23/11/2026).
+ * la liste d'attente ne se quitte pas (décision du propriétaire, 23/11/2026).
  * Rien n'est envoyé ici : l'envoi est simulé (vi.mock de @/lib/email).
  */
 

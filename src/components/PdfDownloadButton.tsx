@@ -97,7 +97,7 @@ export function PdfDownloadButton({ options, hasResults }: PdfDownloadButtonProp
 
   // Le message s'affichait seulement au survol de la souris : invisible sur
   // téléphone. Il est désormais écrit sous le bouton, sur tous les écrans,
-  // avec le lien du mur NFI+ (accord de Raouf du 10/12/2026).
+  // avec le lien du mur NFI+ (accord du propriétaire du 10/12/2026).
   if (!isPremium) {
     return (
       <div className="w-full">

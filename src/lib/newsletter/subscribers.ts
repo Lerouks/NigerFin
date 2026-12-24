@@ -8,7 +8,7 @@ import { SITE_URL } from '@/lib/config';
  * La page promet : « Votre adresse ne sert qu'à vous prévenir de l'ouverture ».
  * Ces adresses vivent dans newsletter_subscribers (même désabonnement, même
  * suppression de compte) mais ne reçoivent PAS la newsletter tant que la
- * personne ne s'y abonne pas elle-même (décision de Raouf, 23/11/2026).
+ * personne ne s'y abonne pas elle-même (décision du propriétaire, 23/11/2026).
  */
 export const SOURCE_LISTE_ATTENTE = 'prelaunch';
 
@@ -23,7 +23,7 @@ export function recoitLaNewsletter(source: string | null | undefined): boolean {
  * List-Unsubscribe. Ouvert dans un navigateur, il mène à une page qui demande
  * de confirmer : il ne désabonne jamais à lui seul. Les mails de la liste
  * d'attente n'en portent pas, car la liste d'attente ne se quitte pas
- * (décision de Raouf, 23/11/2026). `undefined` si le jeton est introuvable.
+ * (décision du propriétaire, 23/11/2026). `undefined` si le jeton est introuvable.
  */
 export async function lienDesinscription(id: string): Promise<string | undefined> {
   const supabase = createServiceClient();
@@ -155,7 +155,7 @@ export async function upsertNewsletterSubscriber(
 
     // Une adresse qui a classé un de nos mails en indésirable n'est jamais
     // réinscrite par un formulaire : n'importe qui a pu la retaper, et un
-    // nouveau mail la ferait se plaindre encore (décision de Raouf, 23/11/2026).
+    // nouveau mail la ferait se plaindre encore (décision du propriétaire, 23/11/2026).
     // No-op silencieux, comme pendant l'attente ci-dessous.
     if (existing.status === 'complained') {
       return { id: existing.id, isNew: false, reactivated: false };
@@ -501,7 +501,7 @@ async function syncProfileNewsletterFlag(
  *
  * Par jeton, seule la newsletter se quitte : une adresse de la seule liste
  * d'attente est traitée comme inconnue, la liste d'attente ne se quittant pas
- * (décision de Raouf, 23/11/2026).
+ * (décision du propriétaire, 23/11/2026).
  *
  * Synchronise aussi `user_profiles.newsletter_subscribed = false` quand le
  * subscriber a un user_id lié (single source of truth).

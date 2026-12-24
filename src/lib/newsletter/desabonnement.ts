@@ -2,7 +2,7 @@ import * as Sentry from '@sentry/nextjs';
 import { abonnementParJeton } from '@/lib/newsletter/subscribers';
 
 /**
- * Désabonnement de la newsletter avec confirmation (décision de Raouf,
+ * Désabonnement de la newsletter avec confirmation (décision du propriétaire,
  * 23/11/2026 : « il faut une confirmation »).
  *
  * Le lien d'un mail ne désabonne jamais à lui seul. Il pose le jeton dans un
@@ -45,8 +45,8 @@ export function jetonUtilisable(jeton: string | null | undefined): string | null
 
 /**
  * Adresse à demi masquée, pour que la personne reconnaisse la sienne sans que
- * la page l'affiche en entier : « amadou.diallo@gmail.com » devient
- * « a•••o@gmail.com ».
+ * la page l'affiche en entier : « amadou.diallo@exemple.test » devient
+ * « a•••o@exemple.test ».
  */
 export function masquerAdresse(email: string): string {
   const at = email.lastIndexOf('@');

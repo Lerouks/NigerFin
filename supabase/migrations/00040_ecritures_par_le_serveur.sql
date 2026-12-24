@@ -12,7 +12,7 @@
 -- 4. le seau de stockage article-images, où seul l'admin dépose (clé de service).
 -- La lecture ne change pas. La clé de service n'est pas concernée.
 --
--- Appliquer seule, après 00039, avec l'accord de Raouf, une fois en ligne le code
+-- Appliquer seule, après 00039, avec l'accord du propriétaire, une fois en ligne le code
 -- qui écrit commentaires et « j'aime » avec la clé de service :
 --   supabase db query --linked --file supabase/migrations/00040_ecritures_par_le_serveur.sql
 --

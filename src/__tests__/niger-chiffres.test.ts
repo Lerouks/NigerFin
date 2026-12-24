@@ -2,7 +2,6 @@ import { describe, it, expect } from 'vitest';
 import {
   CHIFFRES_CLES,
   DETTE_PUBLIQUE,
-  EN_UN_AN,
   NIGER_CHIFFRES_MIS_A_JOUR,
   SECTEURS_PIB,
   pourcentFr,
@@ -29,11 +28,18 @@ describe('Chiffres de la page Niger : sourcés, datés, cohérents', () => {
     expect(DETTE_PUBLIQUE.totale).toBeLessThan(DETTE_PUBLIQUE.plafondUemoa);
   });
 
-  it('les évolutions donnent une valeur avant et après', () => {
-    for (const e of EN_UN_AN) {
-      expect(e.avant).toMatch(/%$/);
-      expect(e.apres).toMatch(/%$/);
+  it('aucun chiffre clé ne porte une année antérieure à 2025 (règle du 26/11/2026)', () => {
+    for (const c of CHIFFRES_CLES) {
+      const texte = [c.libelle, c.valeur, c.complement, c.source].join(' ');
+      for (const annee of texte.match(/\b(?:19|20)\d{2}\b/g) ?? []) expect(Number(annee)).toBeGreaterThanOrEqual(2025);
     }
+  });
+
+  it('la croissance et l’inflation disent leur mesure, et chaque chiffre a son pourcentage', () => {
+    const parLibelle = new Map(CHIFFRES_CLES.map((c) => [c.libelle, c]));
+    expect(parLibelle.get('Croissance 2025')).toMatchObject({ valeur: '+6,9\u00a0%', complement: 'du PIB réel' });
+    expect(parLibelle.get('Inflation 2025')).toMatchObject({ valeur: '\u22124,7\u00a0%', complement: 'en moyenne annuelle' });
+    for (const c of CHIFFRES_CLES) if (c.valeur.endsWith('%')) expect(c.valeur).toMatch(/\d\u00a0%$/);
   });
 });
 

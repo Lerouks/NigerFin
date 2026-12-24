@@ -10,19 +10,21 @@ import { SeanceBrvm } from '@/components/finance/SeanceBrvm';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getArticlesByCategory, getArticleViewRanking } from '@/lib/articles';
 import { PHRASE_BOURSE } from './textes';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
-export const metadata: Metadata = {
+export const metadata: Metadata = metadonneesDePage({
   // Sans « | NFI REPORT » : avec, le titre dépassait 60 signes et Google le
-  // coupait. Google affiche déjà le nom du site au-dessus du titre.
-  title: { absolute: 'Bourse : la BRVM, le franc CFA et les marchés du monde' },
+  // coupait (titreOnglet n'ajoute la marque que si elle tient). Google affiche
+  // déjà le nom du site au-dessus du titre.
+  titre: 'Bourse : la BRVM, le franc CFA et les marchés du monde',
   description:
-    'Les cours du jour au Niger : la séance de la BRVM, le franc CFA face aux grandes monnaies, l’or, le Brent et les grandes Bourses du monde.',
-  alternates: { canonical: '/bourse' },
-};
+    'Les cours du jour au Niger : la séance de la BRVM, le franc CFA face aux grandes monnaies, l’or, le Brent et les grandes Bourses du monde.',
+  chemin: '/bourse',
+});
 
 /**
- * La rubrique Bourse (choix de Raouf, 04/12/2026 : « Bourse », sous-titre « Les
+ * La rubrique Bourse (choix du propriétaire, 04/12/2026 : « Bourse », sous-titre « Les
  * marchés », adresse /bourse), maquette « S1 · Tableau de bord » : tout se lit
  * sans toucher. En haut, le bandeau des cours du jour ; dessous, la BRVM avec
  * son graphique et sa séance, et à côté, le franc CFA, le convertisseur, les
@@ -31,11 +33,17 @@ export const metadata: Metadata = {
  *
  * Sur téléphone, tout se suit dans l'ordre de la maquette : la BRVM, le franc
  * CFA, le convertisseur, les matières premières, les Bourses du monde. Dès
- * 768 px, deux colonnes : la BRVM et les matières premières à gauche, le reste
- * à droite (deux tiers et un tiers dès 1 280 px). Le bloc des quatre indices
- * retiré de la BRVM (04/12/2026), la colonne de gauche s'arrêtait 450 px plus
- * haut que celle de droite sur ordinateur : les matières premières y comblent
- * ce vide. Sur téléphone, les colonnes s'effacent (contents) et chaque carte
+ * 768 px, deux colonnes rangées par zones, pour qu'elles finissent à peu près
+ * à la même hauteur :
+ * - de 768 à 1 279 px, deux colonnes égales : la BRVM, plus haute, seule à
+ *   gauche ; à droite, le franc CFA, le convertisseur, les Bourses du monde
+ *   puis les matières premières. Sous la BRVM, elles laissaient la droite
+ *   vide sur 440 px sur iPad (23/12/2026) ;
+ * - dès 1 280 px, deux tiers et un tiers : la BRVM puis les matières
+ *   premières à gauche, le reste à droite. Le bloc des quatre indices retiré
+ *   de la BRVM (04/12/2026), la colonne de gauche s'arrêtait sinon 450 px plus
+ *   haut que celle de droite.
+ * Sur téléphone, la colonne de droite s'efface (contents) et chaque carte
  * prend sa place dans la file par son ordre.
  */
 export default async function BoursePage() {
@@ -52,16 +60,14 @@ export default async function BoursePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 md:pt-12 pb-14 md:pb-20">
         <div className="mb-12 md:mb-16 space-y-3">
           <CoursDuJour />
-          <div className="grid gap-3 md:grid-cols-2 md:items-start xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
-            <div className="contents md:block md:min-w-0 md:space-y-3">
-              <SeanceBrvm className="order-1" />
-              <MatieresPremieres className="order-4" />
-            </div>
-            <div className="contents md:block md:min-w-0 md:space-y-3">
+          <div className="grid gap-3 md:grid-cols-2 md:grid-rows-[auto_1fr] md:items-start md:[grid-template-areas:'brvm_droite''brvm_matieres'] xl:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] xl:[grid-template-areas:'brvm_droite''matieres_droite']">
+            <SeanceBrvm className="order-1 md:[grid-area:brvm]" />
+            <div className="contents md:block md:min-w-0 md:space-y-3 md:[grid-area:droite]">
               <DevisesBceao className="order-2" />
               <Convertir className="order-3" />
               <BoursesMonde className="order-5" />
             </div>
+            <MatieresPremieres className="order-4 md:[grid-area:matieres]" />
           </div>
         </div>
         <SectionArticlesFiltered
@@ -70,12 +76,17 @@ export default async function BoursePage() {
           sectionLabel="Bourse"
           sectionPath="/bourse"
           viewRanking={viewRanking}
+          // La liste vient sous les cours du jour et les blocs de marchés : sa
+          // première carte n'est pas dans le premier écran, elle ne prend pas
+          // la priorité de chargement.
+          premiereImagePrioritaire={false}
         />
       </div>
-      {/* Textes validés par Raouf le 04/12/2026 (« ok »), avec la phrase sous le titre et le titre de la page. */}
+      {/* Textes validés par le propriétaire le 04/12/2026 (« ok »), avec la phrase sous le titre et le titre de la page.
+          « franc CFA » ne se coupe pas (« le franc / CFA » sur téléphone, 23/12/2026). */}
       <HubFooter
         paragraphs={[
-          'La rubrique Bourse suit les marchés qui comptent pour le Niger : la BRVM, le franc CFA face aux grandes monnaies, l’or, le pétrole et les grandes Bourses du monde.',
+          'La rubrique Bourse suit les marchés qui comptent pour le Niger : la BRVM, le franc\u00a0CFA face aux grandes monnaies, l’or, le pétrole et les grandes Bourses du monde.',
           'Pour un épargnant ou une entreprise, ces cours disent ce que vaut une action, ce que coûte un achat payé en dollars et ce que rapporte un transfert venu du Nigeria.',
         ]}
         highlights={[

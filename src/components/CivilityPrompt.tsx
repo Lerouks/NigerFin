@@ -19,11 +19,11 @@ const DISMISS_COOLDOWN_DAYS = 7;
  */
 export function CivilityPrompt() {
   const pathname = usePathname() ?? '/';
-  const isAdminSurface =
-    pathname.startsWith('/admin') || pathname.startsWith('/dev-cockpit-preview');
+  const isAdminSurface = pathname.startsWith('/admin');
   const { isSignedIn, profile, userRole, refreshProfile } = useAuth();
   const [selected, setSelected] = useState<Civility | ''>('');
   const [saving, setSaving] = useState(false);
+  const [echec, setEchec] = useState(false);
   const [visible, setVisible] = useState(false);
 
   useEffect(() => {
@@ -85,6 +85,7 @@ export function CivilityPrompt() {
   const handleSave = async () => {
     if (selected !== 'M.' && selected !== 'Mme') return;
     setSaving(true);
+    setEchec(false);
     try {
       const res = await fetch('/api/user/profile', {
         method: 'PUT',
@@ -99,7 +100,12 @@ export function CivilityPrompt() {
           // ignore
         }
         setVisible(false);
+      } else {
+        setEchec(true);
       }
+    } catch {
+      // Réseau coupé : on le dit, au lieu d'un bouton qui ne fait rien.
+      setEchec(true);
     } finally {
       setSaving(false);
     }
@@ -139,6 +145,7 @@ export function CivilityPrompt() {
               key={opt}
               type="button"
               onClick={() => setSelected(opt)}
+              aria-pressed={isSel}
               className={`text-sm rounded-lg px-3 py-2 border transition-all ${
                 isSel
                   ? 'border-[#111] bg-background text-[#111] font-medium'
@@ -159,6 +166,9 @@ export function CivilityPrompt() {
       >
         {saving ? 'Enregistrement…' : 'Confirmer'}
       </button>
+      {echec && (
+        <p role="alert" className="mt-2 text-center text-[12px] text-red-700">L’enregistrement a échoué. Réessayez.</p>
+      )}
       <button
         type="button"
         onClick={handleDismiss}

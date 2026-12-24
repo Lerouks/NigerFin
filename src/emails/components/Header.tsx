@@ -91,7 +91,7 @@ export function Header({
       {/* Cover principale : logo + Niger + wordmark + filet édition exclusive. Le grand
           numéro « N°01 » en filigrane est retiré le 10/12/2026 : écrit sans retour à la
           ligne en 220 px, il élargissait tout le mail à 535 px sur téléphone, et c'est
-          un tic visuel banni par Raouf. */}
+          un tic visuel banni par le propriétaire. */}
       <table
         role="presentation"
         cellPadding={0}
@@ -135,7 +135,7 @@ export function Header({
                       lineHeight: 1,
                     }}
                   >
-                    NFI Report
+                    NFI REPORT
                   </Text>
                 </td>
               </tr>

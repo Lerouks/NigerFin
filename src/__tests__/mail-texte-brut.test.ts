@@ -15,7 +15,7 @@ vi.mock('resend', () => ({
 vi.mock('@sentry/nextjs', () => ({ captureException: vi.fn(), captureMessage: vi.fn() }));
 
 import { sendTransactionalEmail } from '@/lib/email';
-import { paymentConfirmationEmail } from '@/lib/email-templates';
+import { paymentConfirmationEmail, waitlistConfirmationEmail } from '@/lib/email-templates';
 
 beforeEach(() => {
   envoyer.mockClear();
@@ -30,7 +30,7 @@ async function texteDe(html: string): Promise<string> {
 describe('la version texte des mails', () => {
   it('écrit la fiche « libellé : valeur » et sépare le numéro du titre', async () => {
     const { html } = paymentConfirmationEmail({
-      name: 'Raouf',
+      name: 'Lecteur',
       billingCycle: 'yearly',
       expiresAt: '2027-12-01T12:00:00Z',
       amount: 50000,
@@ -61,7 +61,7 @@ describe('la version texte des mails', () => {
 
   it('aucune ligne ne commence ni ne finit par une espace', async () => {
     const { html } = paymentConfirmationEmail({
-      name: 'Raouf',
+      name: 'Lecteur',
       billingCycle: 'monthly',
       expiresAt: '2027-02-01T12:00:00Z',
       amount: 5000,
@@ -71,5 +71,11 @@ describe('la version texte des mails', () => {
     const texte = await texteDe(html);
     for (const ligne of texte.split('\n')) expect(ligne).toBe(ligne.trim());
     expect(texte).not.toMatch(/\n{3,}/);
+  });
+
+  it('garde les liens des réseaux, que le mail montre en logos', async () => {
+    const texte = await texteDe(waitlistConfirmationEmail().html);
+    expect(texte).toMatch(/Facebook : https:\/\/\S+/);
+    expect(texte).toMatch(/Instagram : https:\/\/\S+/);
   });
 });

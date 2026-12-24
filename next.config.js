@@ -66,7 +66,7 @@ const nextConfig = {
       },
       {
         // La page Marchés est supprimée le 02/12/2026 ; depuis le 04/12/2026, les
-        // marchés ont leur rubrique, Bourse (choix de Raouf : « Bourse », /bourse).
+        // marchés ont leur rubrique, Bourse (choix du propriétaire : « Bourse », /bourse).
         source: '/marches',
         destination: '/bourse',
         permanent: true,
@@ -77,7 +77,7 @@ const nextConfig = {
         permanent: true,
       },
       {
-        // L'Atlas des entreprises est fondu dans la page Niger (choix de Raouf,
+        // L'Atlas des entreprises est fondu dans la page Niger (choix du propriétaire,
         // 24/11/2026). Les fiches gardent leur adresse /entreprises/[slug].
         source: '/entreprises',
         destination: '/niger#entreprises',
@@ -89,7 +89,7 @@ const nextConfig = {
         permanent: true,
       },
       // Apprendre prend son adresse le 25/11/2026 : les thèmes deviennent des
-      // cours, les parcours sont fondus dedans (décisions de Raouf).
+      // cours, les parcours sont fondus dedans (décisions du propriétaire).
       {
         source: '/education/parcours/:slug*',
         destination: '/apprendre',
@@ -100,12 +100,24 @@ const nextConfig = {
         destination: '/apprendre',
         permanent: true,
       },
+      // Les thèmes regroupés le 26/11/2026 (table ANCIENS_COURS de
+      // src/lib/apprendre/anciens-cours.ts, que ce fichier ne peut pas lire) :
+      // un seul renvoi vers le thème qui les a repris, au lieu de deux de suite.
+      { source: '/education/economie-niger', destination: '/apprendre/economie-monnaie', permanent: true },
+      { source: '/education/devises-change', destination: '/apprendre/economie-monnaie', permanent: true },
+      { source: '/education/bourse-investissement', destination: '/apprendre/bourse-crypto', permanent: true },
+      { source: '/education/crypto-blockchain', destination: '/apprendre/bourse-crypto', permanent: true },
+      { source: '/education/budget-banque', destination: '/apprendre/budget-assurance', permanent: true },
+      { source: '/education/assurance-prevoyance', destination: '/apprendre/budget-assurance', permanent: true },
+      { source: '/education/entrepreneuriat', destination: '/apprendre/entreprise-impots', permanent: true },
+      { source: '/education/fiscalite-droit', destination: '/apprendre/entreprise-impots', permanent: true },
+      { source: '/education/immobilier', destination: '/apprendre', permanent: true },
       {
         source: '/education/:cours',
         destination: '/apprendre/:cours',
         permanent: true,
       },
-      // Simulateurs prend son adresse le 25/11/2026 (choix de Raouf, avant
+      // Simulateurs prend son adresse le 25/11/2026 (choix du propriétaire, avant
       // l'ouverture du site) : /outils devient /simulateurs, et chaque simulateur
       // une adresse courte. Les adresses changées d'abord, puis les autres.
       { source: '/outils', destination: '/simulateurs', permanent: true },
@@ -115,7 +127,7 @@ const nextConfig = {
       { source: '/outil/interet-compose', destination: '/simulateurs/interets-composes', permanent: true },
       { source: '/outil/interet-simple', destination: '/simulateurs/interets-simples', permanent: true },
       { source: '/outil/:slug', destination: '/simulateurs/:slug', permanent: true },
-      // Premium devient NFI+ le 07/12/2026 (page V2 choisie par Raouf), avant
+      // Premium devient NFI+ le 07/12/2026 (page V2 choisie par le propriétaire), avant
       // l'ouverture du site : la présentation à /plus, les tarifs à /plus/tarifs.
       { source: '/premium', destination: '/plus', permanent: true },
       { source: '/pricing', destination: '/plus/tarifs', permanent: true },

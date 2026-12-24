@@ -32,7 +32,26 @@ interface Enterprise {
   updated_at: string;
 }
 
-type FormData = Omit<Enterprise, 'id' | 'created_at' | 'updated_at'>;
+/** Le formulaire : l'ordre peut rester vide pendant la saisie (null), il n'est alors pas envoyé tel quel. */
+type FormData = Omit<Enterprise, 'id' | 'created_at' | 'updated_at' | 'display_order'> & {
+  display_order: number | null;
+};
+
+/**
+ * L'ordre envoyé à la création : celui du formulaire, ou la fin de la liste
+ * s'il est vide. Avant le 23/12/2026, la fin de la liste écrasait toujours
+ * l'ordre tapé.
+ */
+export function ordreACreer(saisi: number | null, nombreDeFiches: number): number {
+  return saisi ?? nombreDeFiches + 1;
+}
+
+/** Ce qu'un champ d'ordre tapé veut dire : un entier, ou rien (null) s'il est vide ou illisible. */
+export function lireOrdre(valeur: string): number | null {
+  if (valeur.trim() === '') return null;
+  const n = Number.parseInt(valeur, 10);
+  return Number.isFinite(n) && n >= 0 ? n : null;
+}
 
 const SECTORS = [
   'Mines & Ressources',
@@ -56,7 +75,8 @@ const emptyForm: FormData = {
   description: '',
   logo_url: null,
   image_url: null,
-  display_order: 0,
+  // Vide : la fiche créée va en fin de liste (ordreACreer).
+  display_order: null,
   is_visible: true,
   is_featured: false,
   full_name: null,
@@ -101,13 +121,16 @@ export function StrategicEnterprisesManager() {
     if (!form.name || !form.sector) return;
     setSaving(true);
     setErreurAction('');
-    const resultat = await envoiAdmin('/api/admin/strategic-enterprises', 'POST', {
+    const resultat = await envoiAdmin<{ avertissement?: string }>('/api/admin/strategic-enterprises', 'POST', {
       ...form,
-      display_order: items.length + 1,
+      display_order: ordreACreer(form.display_order, items.length),
     });
     if (resultat.ok) {
       setShowCreate(false);
       setForm({ ...emptyForm });
+      // La fiche est créée ; seule la vedette a pu échouer : le serveur le dit.
+      const avertissement = resultat.donnees?.avertissement;
+      if (typeof avertissement === 'string' && avertissement) setErreurAction(avertissement);
       await fetchItems();
     } else {
       setErreurAction(resultat.message);
@@ -119,9 +142,12 @@ export function StrategicEnterprisesManager() {
     if (!editingId || !form.name || !form.sector) return;
     setSaving(true);
     setErreurAction('');
+    // Un ordre vidé n'est pas envoyé : la fiche garde le sien.
+    const { display_order, ...reste } = form;
     const resultat = await envoiAdmin('/api/admin/strategic-enterprises', 'PUT', {
       id: editingId,
-      ...form,
+      ...reste,
+      ...(display_order === null ? {} : { display_order }),
     });
     if (resultat.ok) {
       setEditingId(null);
@@ -200,7 +226,7 @@ export function StrategicEnterprisesManager() {
             type="text"
             value={form.name}
             onChange={(e) => setForm({ ...form, name: e.target.value })}
-            placeholder="Ex : SOMAÏR"
+            placeholder="Ex.&nbsp;: SOMAÏR"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -226,17 +252,17 @@ export function StrategicEnterprisesManager() {
             type="text"
             value={form.full_name || ''}
             onChange={(e) => setForm({ ...form, full_name: e.target.value || null })}
-            placeholder="Ex : Societe des Mines de l'Air"
+            placeholder="Ex.&nbsp;: Société des mines de l’Aïr"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Slug (URL)</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse de la fiche</label>
           <input
             type="text"
             value={form.slug || ''}
             onChange={(e) => setForm({ ...form, slug: e.target.value || null })}
-            placeholder="Auto-genere si vide"
+            placeholder="Créée à partir du nom si vide"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -248,50 +274,50 @@ export function StrategicEnterprisesManager() {
           value={form.description}
           onChange={(e) => setForm({ ...form, description: e.target.value })}
           rows={2}
-          placeholder="Resume court affiche dans la liste..."
+          placeholder="Résumé court affiché dans la liste…"
           className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900 resize-none"
         />
       </div>
 
       <div>
-        <label className="block text-[13px] font-medium text-gray-700 mb-1">Description detaillee</label>
+        <label className="block text-[13px] font-medium text-gray-700 mb-1">Description détaillée</label>
         <textarea
           value={form.detailed_description || ''}
           onChange={(e) => setForm({ ...form, detailed_description: e.target.value || null })}
           rows={4}
-          placeholder="Description complete affichee sur la page de l'entreprise..."
+          placeholder="Description complète affichée sur la page de l’entreprise…"
           className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900 resize-none"
         />
       </div>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Siege social</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Siège social</label>
           <input
             type="text"
             value={form.headquarters || ''}
             onChange={(e) => setForm({ ...form, headquarters: e.target.value || null })}
-            placeholder="Ex : Niamey, Niger"
+            placeholder="Ex.&nbsp;: Niamey, Niger"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Annee de fondation</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Année de fondation</label>
           <input
             type="number"
             value={form.founded_year || ''}
             onChange={(e) => setForm({ ...form, founded_year: parseInt(e.target.value) || null })}
-            placeholder="Ex : 1968"
+            placeholder="Ex.&nbsp;: 1968"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Employes</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Employés</label>
           <input
             type="text"
             value={form.employees || ''}
             onChange={(e) => setForm({ ...form, employees: e.target.value || null })}
-            placeholder="Ex : ~1 500"
+            placeholder="Ex.&nbsp;: environ 1&#8239;500"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -304,17 +330,17 @@ export function StrategicEnterprisesManager() {
             type="text"
             value={form.ownership || ''}
             onChange={(e) => setForm({ ...form, ownership: e.target.value || null })}
-            placeholder="Ex : État du Niger 100%"
+            placeholder="Ex.&nbsp;: État du Niger, 100&nbsp;%"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Chiffre d&apos;affaires</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Chiffre d’affaires</label>
           <input
             type="text"
             value={form.revenue || ''}
             onChange={(e) => setForm({ ...form, revenue: e.target.value || null })}
-            placeholder="Ex : 150 milliards FCFA"
+            placeholder="Ex.&nbsp;: 150&nbsp;milliards de&nbsp;FCFA"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -327,17 +353,17 @@ export function StrategicEnterprisesManager() {
             type="url"
             value={form.website || ''}
             onChange={(e) => setForm({ ...form, website: e.target.value || null })}
-            placeholder="https://..."
+            placeholder="https://…"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">URL du logo</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse du logo</label>
           <input
             type="url"
             value={form.logo_url || ''}
             onChange={(e) => setForm({ ...form, logo_url: e.target.value || null })}
-            placeholder="https://..."
+            placeholder="https://…"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -345,12 +371,12 @@ export function StrategicEnterprisesManager() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">URL de l&apos;image (banniere)</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse de l’image (bannière)</label>
           <input
             type="url"
             value={form.image_url || ''}
             onChange={(e) => setForm({ ...form, image_url: e.target.value || null })}
-            placeholder="https://..."
+            placeholder="https://…"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -358,11 +384,14 @@ export function StrategicEnterprisesManager() {
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Ordre d&apos;affichage</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Ordre d’affichage</label>
           <input
             type="number"
-            value={form.display_order}
-            onChange={(e) => setForm({ ...form, display_order: parseInt(e.target.value) || 0 })}
+            min={0}
+            inputMode="numeric"
+            value={form.display_order ?? ''}
+            onChange={(e) => setForm({ ...form, display_order: lireOrdre(e.target.value) })}
+            placeholder={editingId ? 'Inchangé si vide' : 'En fin de liste si vide'}
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
@@ -383,7 +412,7 @@ export function StrategicEnterprisesManager() {
               onChange={(e) => setForm({ ...form, is_featured: e.target.checked })}
               className="w-4 h-4 rounded-sm border-gray-300 accent-[#8a8e95]"
             />
-            <span className="text-[13px] text-gray-700">Vedette de l&apos;atlas (1 seule a la fois)</span>
+            <span className="text-[13px] text-gray-700">Vedette de l’atlas (une seule à la fois)</span>
           </label>
         </div>
       </div>
@@ -421,7 +450,9 @@ export function StrategicEnterprisesManager() {
             <p className="text-[13px] text-gray-500">
               {erreurListe
                 ? 'Liste indisponible pour le moment'
-                : `${items.length} entreprise${items.length !== 1 ? 's' : ''}, affichées sur la page Entreprises`}
+                : items.length === 0
+                  ? 'Aucune entreprise affichée sur la page Entreprises'
+                  : `${items.length} entreprise${items.length > 1 ? 's' : ''}, affichée${items.length > 1 ? 's' : ''} sur la page Entreprises`}
             </p>
           </div>
         </div>
@@ -455,7 +486,7 @@ export function StrategicEnterprisesManager() {
           vide={items.length === 0}
           texteVide="Aucune entreprise stratégique"
           actionVide={
-            <p className="text-gray-500 text-[13px]">Cliquez sur &quot;Ajouter&quot; pour commencer.</p>
+            <p className="text-gray-500 text-[13px]">Touchez «&#8239;Ajouter&#8239;» pour commencer.</p>
           }
           onReessayer={fetchItems}
         />
@@ -467,7 +498,9 @@ export function StrategicEnterprisesManager() {
           {editingId === item.id ? (
             renderForm(handleUpdate, 'Enregistrer')
           ) : (
-            <div className={`bg-white border border-black/6 rounded-xl p-5 flex items-start gap-4 transition-opacity ${!item.is_visible ? 'opacity-60' : ''}`}>
+            // Sur téléphone, les boutons passent sur une ligne à eux, sous la fiche : sur une seule
+            // ligne, il ne restait rien au nom sur iPhone SE (24/12/2026).
+            <div className={`bg-white border border-black/6 rounded-xl p-4 sm:p-5 flex flex-wrap sm:flex-nowrap items-start gap-3 sm:gap-4 transition-opacity ${!item.is_visible ? 'opacity-60' : ''}`}>
               {/* Drag handle + order */}
               <div className="flex flex-col items-center gap-1 pt-1">
                 <GripVertical className="w-4 h-4 text-gray-300" />
@@ -486,7 +519,7 @@ export function StrategicEnterprisesManager() {
               {/* Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
-                  <h3 className="text-[15px] font-semibold text-gray-900 truncate">{item.name}</h3>
+                  <h3 className="text-[15px] font-semibold text-gray-900 break-words min-w-0">{item.name}</h3>
                   {item.is_featured && (
                     <span className="px-2 py-0.5 bg-[#8a8e95]/15 text-[#5f636b] text-[11px] font-bold rounded-full uppercase tracking-wider">
                       Vedette
@@ -509,42 +542,50 @@ export function StrategicEnterprisesManager() {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center gap-1 shrink-0">
+              <div className="flex w-full sm:w-auto items-center justify-end gap-1 shrink-0">
                 <button
+                  type="button"
                   onClick={() => handleToggleVisibility(item)}
                   title={item.is_visible ? 'Masquer' : 'Afficher'}
-                  className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+                  aria-label={item.is_visible ? 'Masquer la fiche sur le site' : 'Afficher la fiche sur le site'}
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors"
                 >
-                  {item.is_visible ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+                  {item.is_visible ? <Eye className="w-4 h-4" aria-hidden="true" /> : <EyeOff className="w-4 h-4" aria-hidden="true" />}
                 </button>
                 <button
+                  type="button"
                   onClick={() => startEdit(item)}
-                  className="p-2 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors"
+                  title="Modifier"
+                  aria-label="Modifier l’entreprise"
+                  className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-gray-500 hover:text-gray-700 hover:bg-gray-50 transition-colors"
                 >
-                  <Pencil className="w-4 h-4" />
+                  <Pencil className="w-4 h-4" aria-hidden="true" />
                 </button>
                 {deleteConfirm === item.id ? (
                   <div className="flex items-center gap-1">
                     <button
+                      type="button"
                       onClick={() => handleDelete(item.id)}
                       disabled={saving}
-                      className="px-2 py-1 bg-red-500 text-white rounded-sm text-[11px] hover:bg-red-600 disabled:opacity-50"
+                      className="min-h-11 px-3 bg-red-500 text-white rounded-lg text-[13px] hover:bg-red-600 disabled:opacity-50"
                     >
                       Supprimer
                     </button>
                     <button
+                      type="button"
                       onClick={() => setDeleteConfirm(null)}
-                      className="px-2 py-1 border border-gray-200 text-gray-600 rounded-sm text-[11px] hover:bg-gray-50"
+                      className="min-h-11 px-3 border border-gray-200 text-gray-600 rounded-lg text-[13px] hover:bg-gray-50"
                     >
                       Non
                     </button>
                   </div>
                 ) : (
                   <button
+                    type="button"
                     onClick={() => setDeleteConfirm(item.id)}
                     aria-label="Mettre la fiche à la corbeille"
                     title="Mettre à la corbeille"
-                    className="p-2 rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+                    className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                   >
                     <Trash2 className="w-4 h-4" aria-hidden="true" />
                   </button>

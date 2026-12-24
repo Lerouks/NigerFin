@@ -15,25 +15,25 @@ import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 import { getSiteFeatures } from '@/lib/site-data';
 import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
-import { IMAGE_DE_PARTAGE, NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
+import { souder } from '@/lib/soudure-lignes';
+import { resumeDeCarte } from '@/components/article/resume-de-carte';
+import { NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
 import type { Article } from '@/types';
+import { ogDeBase } from '@/lib/metadonnees';
+import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
 export const metadata: Metadata = {
-  title: TITRE_DU_SITE,
-  description:
-    "Magazine économique dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
+  title: { absolute: TITRE_DU_SITE },
+  // La promesse de nos profils, mot pour mot, comme la description du site
+  // (layout) : une phrase complète plutôt qu'une liste sans verbe (23/12/2026).
+  description: PHRASE_NEWSLETTER,
   alternates: { canonical: '/' },
   // Bloc OG complet : dans Next, le openGraph d'une page remplace celui du
-  // layout (pas de fusion profonde), il faut donc redonner l'image ici.
+  // layout (pas de fusion profonde), d'où le socle commun d'ogDeBase.
   openGraph: {
-    type: 'website',
-    locale: 'fr_FR',
-    siteName: NOM_DU_SITE,
-    url: '/',
+    ...ogDeBase('/'),
     title: TITRE_DU_SITE,
-    description:
-      "Magazine économique dédié au Niger et à l'Afrique de l'Ouest : analyses, données de marché, dossiers d'entreprises stratégiques, simulateurs financiers.",
-    images: [IMAGE_DE_PARTAGE],
+    description: PHRASE_NEWSLETTER,
   },
 };
 
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
 export const revalidate = 3600;
 
 // Rubriques d'articles de l'accueil : Économie et Finance, les deux rubriques
-// d'articles du menu. Niger en est sorti le 02/12/2026 (Raouf : « pq ya une
+// d'articles du menu. Niger en est sorti le 02/12/2026 (Le propriétaire : « pq ya une
 // section niger aussi ca enleve ca a evolué ») : depuis le 24/11, Niger est la
 // page du pays, ses chiffres et ses entreprises, rangée dans le menu avec
 // Apprendre et Simulateurs. Ses articles restent dans « Dernières actualités »
@@ -94,6 +94,7 @@ export default async function HomePage() {
   // récent est la grande vedette.
   const recentVedette = latestArticles[0] ?? null;
   const recentSecondary = latestArticles.slice(1, 4);
+  const resumeVedette = resumeDeCarte(recentVedette?.excerpt);
 
   // Un article n'apparaît qu'une seule fois sur l'accueil. Chaque rubrique,
   // dans l'ordre de la page, ne garde que les articles pas encore montrés ;
@@ -109,7 +110,7 @@ export default async function HomePage() {
     return { sectionKey, articles };
   });
 
-  // Mise en page : maquette D « L'actuelle, corrigée », choisie par Raouf le
+  // Mise en page : maquette D « L'actuelle, corrigée », choisie par le propriétaire le
   // 02/12/2026. La structure d'avant, sans petites capitales au dessus des
   // titres, sans présentations en italique, avec des liens en minuscules ; le
   // pouls économique reste à sa place, après les rubriques (sa demande).
@@ -119,14 +120,12 @@ export default async function HomePage() {
           (référencement et lecteurs d'écran) suffit. Le bloc de marque est
           réservé au site réellement vide. */}
       {recentVedette ? (
-        <h1 className="sr-only">
-          NFI Report, actualités économiques et financières du Niger
-        </h1>
+        <h1 className="sr-only">{TITRE_DU_SITE}</h1>
       ) : (
         <div className="border-b border-black/10 py-20 text-center">
           <p className="text-[15px] text-gray-500">Atlas économique du Niger</p>
           <h1 className="mt-2 text-[clamp(2rem,4vw,3rem)] font-black text-foreground">
-            NFI Report
+            {NOM_DU_SITE}
           </h1>
         </div>
       )}
@@ -178,9 +177,12 @@ export default async function HomePage() {
                     dangerouslySetInnerHTML={titreRegle(recentVedette.title)}
                   />
                 </ReglageLignes>
-                {recentVedette.excerpt ? (
-                  <p className="mt-2.5 text-[16px] leading-[1.55] text-gray-700 line-clamp-3">
-                    {typographieFr(recentVedette.excerpt)}
+                {/* La première phrase du résumé, entière, comme sur les cartes des
+                    rubriques : coupé à trois lignes par le navigateur, il finissait par
+                    « logistiqu… » sur iPhone SE et « logistique.… » sur Android (23/12/2026). */}
+                {resumeVedette ? (
+                  <p className="mt-2.5 text-[16px] leading-[1.55] text-gray-700">
+                    {souder(resumeVedette, 24)}
                   </p>
                 ) : null}
               </article>
@@ -210,9 +212,13 @@ export default async function HomePage() {
                       </div>
                       <div className="flex-1 min-w-0 max-[319px]:mt-3">
                         <p className="mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(a)}</p>
+                        {/* Le titre entier : coupé à trois lignes, il finissait au milieu
+                            d'un mot sur iPhone SE (« ou un investissemen… », 23/12/2026). Sous
+                            337 px, la taille suit l'écran (15,2 px à 320 px) : à 16 px, la
+                            colonne de 176 px laissait « Marchés » seul sur la première ligne. */}
                         <ReglageLignes>
                           <h3
-                            className="text-[16px] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors line-clamp-3"
+                            className="text-[length:clamp(15px,4.75vw,16px)] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors"
                             dangerouslySetInnerHTML={titreRegle(a.title)}
                           />
                         </ReglageLignes>
@@ -281,8 +287,8 @@ export default async function HomePage() {
         <NewsletterForm />
       </section>
 
-      {/* Simulateurs (gratuits et Premium), remis comme avant à la demande de
-          Raouf le 02/12/2026 : « le truc des simulateur remet comme c'etait ». */}
+      {/* Simulateurs (gratuits et Premium), remis comme avant à la demande du
+          propriétaire le 02/12/2026 : « le truc des simulateur remet comme c'etait ». */}
       <PracticalTools />
     </div>
   );

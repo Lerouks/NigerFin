@@ -162,8 +162,10 @@ describe('corps d’une leçon', () => {
     const html = rendu('On parle ici des **actions cotées** chaque matin très tôt.');
     // « des » reste collé au mot en gras qui le suit.
     expect(html).toContain(`des${NB}<strong>actions`);
-    // La fin de phrase reste sécable : elle se règle à l'écran, à la largeur réelle.
-    expect(html).toContain('chaque matin très tôt.');
+    // « chaque » est un mot-outil depuis le 23/12/2026 (typographie-fr.ts) : il reste
+    // collé à « matin ». Le reste de la fin de phrase reste sécable : il se règle à
+    // l'écran, à la largeur réelle.
+    expect(html).toContain(`chaque${NB}matin très tôt.`);
   });
 
   it('l’apostrophe devant un gras ou un lien devient typographique', () => {

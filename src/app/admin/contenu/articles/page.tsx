@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { ArticlesManager } from '../../ArticlesManager';
 
 export const metadata: Metadata = {
-  title: 'Articles · NFI Cockpit',
+  title: 'Articles',
   description: 'Publier, modifier et organiser les articles éditoriaux.',
   robots: { index: false },
 };

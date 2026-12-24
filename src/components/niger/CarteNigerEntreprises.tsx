@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { CARTE_NIGER } from '@/components/coming-soon/carte-niger';
+import { CARTE_NIGER, POINTS_EN_TRAIT } from '@/components/coming-soon/carte-niger';
 
 /**
  * Le Niger en points (la carte de la page d'attente, sans animation), avec les
@@ -15,24 +15,15 @@ export interface EntrepriseSurCarte {
   ville: string;
 }
 
-const { largeur, hauteur, pas, lignes, villes } = CARTE_NIGER;
-
-/** Points du pays, décodés une fois. */
-const POINTS: { x: number; y: number }[] = [];
-lignes.forEach((plages, rang) => {
-  for (let i = 0; i < plages.length; i += 2) {
-    for (let colonne = plages[i]!; colonne <= plages[i + 1]!; colonne += 1) {
-      POINTS.push({ x: pas / 2 + colonne * pas, y: pas / 2 + rang * pas });
-    }
-  }
-});
+const { largeur, hauteur, villes } = CARTE_NIGER;
 
 /**
  * Place des noms de ville, la même sur tous les écrans (reprise de la page
  * d'attente) : chaque nom reste DANS le pays. Écrit sous son point, « Maradi »
- * tombait au Nigeria (la ville est à 40 km de la frontière), remarqué par
- * Raouf le 24/11/2026 : Maradi et Diffa au-dessus, Zinder à droite. Dosso et
- * Tillabéri gardent leur point sans nom, pour laisser lire le repère de Niamey.
+ * tombait au Nigeria (la ville est à 40 km de la frontière), remarqué par le
+ * propriétaire le 24/11/2026 : Maradi et Diffa au-dessus, Zinder à droite.
+ * Dosso et Tillabéri gardent leur point sans nom, pour laisser lire le repère
+ * de Niamey.
  */
 const PLACE_DU_NOM: Record<string, 'droite' | 'gauche' | 'dessus' | 'dessous' | 'aucune'> = {
   Maradi: 'dessus',
@@ -67,11 +58,8 @@ export function CarteNigerEntreprises({ entreprises }: { entreprises: Entreprise
         role="img"
         aria-label="Carte du Niger : villes principales et sièges des entreprises stratégiques"
       >
-        <g fill="#8a8e95" opacity="0.5">
-          {POINTS.map((p) => (
-            <circle key={`${p.x}-${p.y}`} cx={p.x} cy={p.y} r="2.7" />
-          ))}
-        </g>
+        {/* Les 2 496 points du pays en un seul tracé (voir POINTS_EN_TRAIT). */}
+        <path {...POINTS_EN_TRAIT} fill="none" stroke="#8a8e95" opacity={0.5} />
         {villes
           .filter((v) => !villesAvecRepere.has(v.nom))
           .map((v) => (

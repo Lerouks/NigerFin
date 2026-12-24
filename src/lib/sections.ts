@@ -13,7 +13,7 @@ export const SECTION_META: Record<string, { label: string; path: string }> =
 
 /**
  * L'ancienne rubrique Entreprises mène à la rubrique du menu qui l'accueille
- * (choix de Raouf, 01/12/2026), jamais à une page qui n'est plus une rubrique :
+ * (choix du propriétaire, 01/12/2026), jamais à une page qui n'est plus une rubrique :
  * « entreprises » s'affiche Niger et ouvre la page Niger, où les articles sur
  * les entreprises sont rangés, à côté du mur des logos. « marches » est depuis
  * le 04/12/2026 la clé de la rubrique Bourse : son étiquette dit « Bourse » et

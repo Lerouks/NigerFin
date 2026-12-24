@@ -1,7 +1,7 @@
 import { SITE_URL } from '@/lib/config';
 
 /**
- * Design « Cadre » des e-mails de NFI REPORT (choisi par Raouf le 23/11/2026,
+ * Design « Cadre » des e-mails de NFI REPORT (choisi par le propriétaire le 23/11/2026,
  * à la place du design « Édition » du même jour).
  *
  * Aux couleurs du site : le noir ouvre et ferme le mail (bandeau avec le logo
@@ -15,7 +15,7 @@ import { SITE_URL } from '@/lib/config';
  *   NFI REPORT et le slogan gardent un liseré sombre qui les laisse lisibles ;
  * - NFI REPORT et le slogan en images Playfair (Gmail ne charge pas les polices) ;
  * - des tableaux et des styles en ligne, lus par tous les clients mail ;
- * - un mail centré, comme le veut Raouf sur téléphone (11/12/2026) : bandeau,
+ * - un mail centré, comme le veut le propriétaire sur téléphone (11/12/2026) : bandeau,
  *   titre, paragraphes, encarts, boutons et signature au milieu ; seuls restent
  *   alignés à gauche ce que le design commande (citation d'un message reçu,
  *   libellés et valeurs d'une fiche de plusieurs lignes) ;
@@ -58,6 +58,14 @@ const PETITS =
 // règle un texte HTML (src/emails/regleur-lignes.ts) : « <a>de</a> la » se soude aussi.
 const RE_PETITS = new RegExp(`(^|[\\s\\u00a0(“\\ue000-\\uf8ff])(${PETITS}) (?=\\S)`, 'giu');
 
+// Locutions qui ne se coupent jamais : mesurées sur les mails rendus à 375, 390
+// et 430 px le 23/12/2026 (« mot / de passe », « prend / fin », « là / où »…).
+const LOCUTIONS = ['mot de passe', 'prend fin', 'pris fin', 'là où', 'tout NFI+', 'budget familial', 'liste d’attente', 'qu’une fois', 'la durée choisie'];
+const RE_LOCUTIONS = new RegExp(
+  LOCUTIONS.map((l) => l.replace(/\+/g, '\\+').replace(/ /g, '[ \\u00a0]')).join('|'),
+  'giu',
+);
+
 /** Apostrophes courbes, insécables avant : ; ? ! %, mots courts soudés au mot suivant. */
 export function typo(s: string): string {
   let t = s.replace(/'/g, '’');
@@ -66,6 +74,7 @@ export function typo(s: string): string {
     avant = t;
     t = t.replace(RE_PETITS, (_m, p1: string, mot: string) => `${p1}${mot}${NB}`);
   } while (t !== avant);
+  t = t.replace(RE_LOCUTIONS, (m) => m.replace(/ /g, NB));
   return t
     .replace(/ ([:;?!%])/g, `${NB}$1`)
     .replace(/NFI REPORT/g, `NFI${NB}REPORT`)
@@ -180,9 +189,10 @@ export function rangee(contenu: string, haut = 0, bas = 0): string {
  * Un titre modifié dans le Cockpit qui ne finit par aucune d'elles reste tout en noir.
  */
 const SUITES_GRISES = [
-  'est passé en lecture gratuite', 'prend fin bientôt', 'pour votre inscription', 'votre nouvelle adresse',
-  'de vérification', 'de connexion', 'sur NFI REPORT', 'est disponible', 'votre compte', 'mot de passe',
+  'est passé en lecture gratuite', 'arrive à sa fin', 'pour votre inscription', 'votre nouvelle adresse',
+  'de vérification', 'de connexion', 'sur NFI REPORT', 'certifiée', 'votre compte', 'mot de passe',
   'a pris fin', 'est activé', 'est ouvert', 'non validé', 'bien reçu', 'de contact', 'modifié', 'supprimé',
+  'ajouté', 'noté',
 ];
 
 /**
@@ -290,7 +300,7 @@ export function encart(contenu: string): string {
 }
 
 /**
- * Panneau noir au milieu du mail (le noir du bandeau), choisi par Raouf le
+ * Panneau noir au milieu du mail (le noir du bandeau), choisi par le propriétaire le
  * 11/12/2026 pour le bloc des réseaux (« B. Panneau noir ») : identique en mode
  * clair et en mode sombre, titre blanc, texte argent.
  */
@@ -382,12 +392,14 @@ export interface DocumentEdition {
   raison?: string;
   /** Pied de reçu (mentions de la société) à la place du slogan. */
   recu?: { lignes: string[] };
+  /** Modèles fixes (mails de connexion de Supabase) : pas d'année, qui vieillirait. */
+  sansAnnee?: boolean;
   /** Liens du pied de page, à la place de nfireport.com, Confidentialité et Contact. */
   liens?: Array<[string, string]>;
 }
 
 /** Mentions de bas de mail, comme au pied du site : droits, puis adresse postale. */
-const DROITS = () => typo(`© ${new Date().getFullYear()} NFI REPORT. Tous droits réservés.`);
+const DROITS = (sansAnnee = false) => typo(`© ${sansAnnee ? '' : `${new Date().getFullYear()} `}NFI REPORT. Tous droits réservés.`);
 const ADRESSE = typo('Quartier Plateau, 8001 Niamey, Niger');
 
 /** Lien qui ouvre un message à contact@nfireport.com, avec un objet prérempli si besoin. */
@@ -409,7 +421,7 @@ export function documentEdition(d: DocumentEdition): string {
   const longs = tous.filter(([l]) => l.length > 16);
   const liens = [courts.map(lien).join(sep), ...longs.map(lien)].filter(Boolean).join('<br>');
   const texteBande = (taille: number, coul: string) => `font-family:${SANS};font-size:${taille}px;line-height:${taille >= 13 ? 20 : 19}px;color:${coul};`;
-  const mentions = `<p style="margin:0;">${DROITS()}</p>` + (d.recu ? '' : `<p style="margin:0;">${ADRESSE}</p>`);
+  const mentions = `<p style="margin:0;">${DROITS(d.sansAnnee)}</p>` + (d.recu ? '' : `<p style="margin:0;">${ADRESSE}</p>`);
 
   // Le corps se termine par un blanc, puis le pied noir ferme le mail.
   const finCorps = `<tr><td class="f-papier" style="background:${C.papier};height:48px;font-size:0;line-height:0;">&nbsp;</td></tr>`;

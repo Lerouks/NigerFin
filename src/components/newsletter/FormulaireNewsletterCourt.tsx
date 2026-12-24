@@ -81,8 +81,8 @@ export function FormulaireNewsletterCourt({
             setEmail(e.target.value);
             if (erreur) setErreur(null);
           }}
-          placeholder="Votre adresse email"
-          aria-label="Adresse email"
+          placeholder="Votre adresse e-mail"
+          aria-label="Adresse e-mail"
           aria-invalid={erreur !== null}
           required
           autoComplete="email"

@@ -1,3 +1,4 @@
+import type { Metadata } from 'next';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
@@ -10,6 +11,16 @@ import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 import { formatDate } from '@/lib/utils';
 import type { Article } from '@/types';
+import { titreOnglet } from '@/lib/metadonnees';
+
+// L'onglet d'une page introuvable le dit (il reprenait le titre de l'accueil),
+// avec la marque : titre complet, la page 404 ne passant pas toujours par le
+// gabarit du layout. Une seule consigne aux robots : noindex, liens suivis.
+export const metadata: Metadata = {
+  title: titreOnglet('Page introuvable'),
+  description: 'Cette page n’existe pas ou a changé d’adresse.',
+  robots: { index: false, follow: true },
+};
 
 /** « Économie · 17 avril 2026 », comme dans « Dernières actualités » de l'accueil. */
 function metaArticle(a: Article): string {
@@ -20,7 +31,7 @@ function metaArticle(a: Article): string {
 }
 
 /**
- * Page 404, maquette A « Pour continuer à lire », choisie par Raouf le
+ * Page 404, maquette A « Pour continuer à lire », choisie par le propriétaire le
  * 02/12/2026 : sans grand « 404 » en filigrane, puis les trois derniers
  * articles. En-tête centré comme les pages Société depuis le 04/12/2026 (son
  * choix : « Centrée »), la liste restant comme dans les rubriques. Le lecteur arrivé par un vieux
@@ -36,7 +47,7 @@ export default async function NotFound() {
   }
   return (
     <div className="min-h-[70vh] bg-background">
-      <EnTetePage centre code="Erreur 404" titre="Page introuvable" phrase="L'adresse est peut-être mal écrite, ou la page a changé de place.">
+      <EnTetePage centre code="Erreur 404" titre="Page introuvable" phrase="L’adresse est peut-être mal écrite, ou la page a changé de place.">
         <Link href="/" className="mt-6 inline-flex min-h-[44px] items-center gap-1.5 text-[14px] font-semibold text-[#1a1a1a] underline-offset-4 hover:underline">
           Retour à l’accueil <span aria-hidden="true">→</span>
         </Link>

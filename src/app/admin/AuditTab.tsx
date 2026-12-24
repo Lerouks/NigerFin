@@ -21,7 +21,7 @@ interface AuditResponse {
   total: number;
 }
 
-const SUITE_ABSENTE = "Le serveur n'a pas renvoyé la suite du journal. Réessayez dans un instant.";
+const SUITE_ABSENTE = "Le serveur n’a pas renvoyé la suite du journal. Réessayez dans un instant.";
 
 export function AuditTab() {
   const [auditLog, setAuditLog] = useState<AuditEntry[]>([]);
@@ -52,7 +52,7 @@ export function AuditTab() {
 
     const donnees = resultat.donnees;
     if (!donnees || !Array.isArray(donnees.data)) {
-      setErreur("Le serveur n'a pas renvoyé le journal des actions. Réessayez dans un instant.");
+      setErreur("Le serveur n’a pas renvoyé le journal des actions. Réessayez dans un instant.");
       setChargement(false);
       return;
     }
@@ -145,7 +145,7 @@ export function ListeDuJournal({ lignes }: { lignes: AuditEntry[] }) {
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5">
               <AuditActionBadge action={entry.action} />
               <span className="text-[12px] text-gray-500 whitespace-nowrap">
-                {new Date(entry.created_at).toLocaleString('fr-FR')}
+                {new Date(entry.created_at).toLocaleString('fr-FR', { timeZone: 'Africa/Niamey' })}
               </span>
             </div>
             <p className="mt-2 text-[12px] [overflow-wrap:anywhere]">{auteurDeLaLigne(entry)}</p>
@@ -170,7 +170,7 @@ export function ListeDuJournal({ lignes }: { lignes: AuditEntry[] }) {
           {lignes.map((entry) => (
             <tr key={entry.id} className="border-b border-black/3 last:border-0">
               <td className="px-4 py-3 text-[12px] text-gray-500 whitespace-nowrap">
-                {new Date(entry.created_at).toLocaleString('fr-FR')}
+                {new Date(entry.created_at).toLocaleString('fr-FR', { timeZone: 'Africa/Niamey' })}
               </td>
               <td className="px-4 py-3 text-[12px]">
                 {auteurDeLaLigne(entry)}

@@ -91,20 +91,20 @@ export function EnTeteCorbeille() {
       <div className="mt-2 max-w-2xl space-y-2 text-[13px] text-gray-600 leading-relaxed">
         <p>
           <Phrases
-            texte={`Les articles, les leçons et leurs catégories, les fiches\u00a0entreprises, les sections des pages légales et les numéros de newsletter pas encore envoyés que vous supprimez arrivent ici, avec ce que la base efface avec eux : les leçons d'une catégorie, les étapes de parcours et la progression des lecteurs d'une leçon, les événements d'envoi d'un numéro. Ils y restent ${DUREE_CONSERVATION_JOURS}\u00a0jours, jusqu’à la date affichée incluse (heure de Niamey), puis sont supprimés définitivement. Remettre un élément en place le remet en entier, ou pas\u00a0du tout : jamais à moitié.`}
+            texte={`Les articles, les leçons et leurs catégories, les fiches\u00a0entreprises, les sections des pages légales et les numéros du Relevé NFI pas encore envoyés que vous supprimez arrivent ici, avec ce que la base efface avec eux\u00a0: les leçons d’une catégorie, les étapes de parcours et la progression des lecteurs d’une leçon, les événements d’envoi d’un numéro. Ils y restent ${DUREE_CONSERVATION_JOURS}\u00a0jours, jusqu’à la date affichée incluse (heure de Niamey), puis sont supprimés définitivement. Remettre un élément en place le remet en entier, ou pas\u00a0du tout\u00a0: jamais à moitié.`}
           />
         </p>
         <p>
           <Phrases
             texte={
-              'Les commentaires et les j\u2019aime d\u2019un article restent en place tant qu\u2019il est ici : la modération les montre sous « Article\u00a0supprimé », et il les retrouve s\u2019il revient. S\u2019il est supprimé définitivement, ou à la fin de son délai, il les emporte avec lui. Quand un lecteur supprime son compte, sa progression est retirée d\u2019ici aussi.'
+              'Les commentaires et les j\u2019aime d\u2019un article restent en place tant qu\u2019il est ici\u00a0: la modération les montre sous « Article\u00a0supprimé », et il les retrouve s\u2019il revient. S\u2019il est supprimé définitivement, ou à la fin de son délai, il les emporte avec lui. Quand un lecteur supprime son compte, sa progression est retirée d\u2019ici aussi.'
             }
           />
         </p>
       </div>
       <p className="text-[12px] text-gray-500 mt-2 leading-relaxed max-w-2xl">
         {/* Une chaîne JavaScript, pas un attribut JSX entre guillemets : \u00a0 n'y serait pas lu comme une insécable. */}
-        <Phrases texte={'Ne passent pas par la corbeille, et sont supprimés définitivement : les commentaires modérés, les messages\u00a0reçus, les abonnés, les comptes et les données de marché.'} />
+        <Phrases texte={'Ne passent pas par la corbeille, et sont supprimés définitivement\u00a0: les commentaires modérés, les messages\u00a0reçus, les abonnés, les comptes et les données de marché.'} />
       </p>
     </header>
   );
@@ -234,7 +234,7 @@ function Confirmation(props: PropsLigne & { idTitre: string }) {
       : dependants
         ? ` avec ${dependants}`
         : '';
-  const avertissement = `Définitif : ${nom} disparaîtra${avec}, sans retour possible.`;
+  const avertissement = `Définitif\u00a0: ${nom} disparaîtra${avec}, sans retour possible.`;
   return (
     <div className="flex flex-col gap-2 @3xl:items-end @3xl:shrink-0 @3xl:max-w-xs">
       <p className="text-[12px] text-red-700 flex items-start gap-1.5 leading-relaxed">

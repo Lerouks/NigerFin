@@ -2,13 +2,15 @@
 
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { souder } from '@/lib/soudure-lignes';
 import { createBrowserSupabaseClient } from '@/lib/supabase-browser';
 import { Eye, EyeOff, Lock, CheckCircle, XCircle } from 'lucide-react';
 import { AuthLayout } from '@/components/AuthLayout';
 import { chargementComplet } from '@/lib/chargement-complet';
-import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
+import { AIDE_MOT_DE_PASSE, erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
 import { Soudure } from '@/components/Soudure';
+import { reprendreSuiteMotDePasse } from '@/lib/auth/suite-mot-de-passe';
+import { sessionDeRecuperation } from '@/lib/auth/session-de-recuperation';
 
 /**
  * Page de definition d'un nouveau mot de passe apres un lien recu par courriel.
@@ -22,7 +24,8 @@ import { Soudure } from '@/components/Soudure';
  */
 
 // La règle commune du mot de passe (src/lib/mot-de-passe.ts) : 8 caractères
-// au moins, sans autre exigence, et pas un mot de passe trop courant.
+// au moins, sans majuscule ni chiffre obligatoire, et pas un mot de passe trop
+// facile à deviner. Son aide est la même que dans « Mon compte ».
 
 export default function NouveauMotDePassePage() {
   const [motDePasse, setMotDePasse] = useState('');
@@ -31,6 +34,7 @@ export default function NouveauMotDePassePage() {
   const [enCours, setEnCours] = useState(false);
   const [message, setMessage] = useState<{ type: 'succes' | 'erreur'; texte: string } | null>(null);
   const [sessionPrete, setSessionPrete] = useState<boolean | null>(null);
+  const verifieeRef = useRef(false);
   const minuteurRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Le lien recu par courriel ouvre une session temporaire. Sans elle, le
@@ -41,13 +45,24 @@ export default function NouveauMotDePassePage() {
     const client = createBrowserSupabaseClient();
     if (!client) { setSessionPrete(false); return; }
 
+    // Une session est là : de récupération, le formulaire s'ouvre ; sinon,
+    // « Mon compte », où le mot de passe actuel est demandé.
+    const trancher = async () => {
+      if (verifieeRef.current) return;
+      verifieeRef.current = true;
+      const recuperation = await sessionDeRecuperation(client).catch(() => false);
+      if (annule) return;
+      if (recuperation) setSessionPrete(true);
+      else chargementComplet('/compte#securite', { remplacer: true });
+    };
+
     const { data: ecoute } = client.auth.onAuthStateChange((_evenement, session) => {
-      if (!annule && session) setSessionPrete(true);
+      if (!annule && session) void trancher();
     });
 
     client.auth.getSession().then(({ data }) => {
       if (annule) return;
-      if (data.session) { setSessionPrete(true); return; }
+      if (data.session) { void trancher(); return; }
       // Pas encore de session : le jeton du lien arrive dans l'adresse et met un
       // instant a etre traite. Conclure tout de suite ferait clignoter un
       // avertissement faux sur une connexion lente, et celle de la direction coupe
@@ -55,7 +70,9 @@ export default function NouveauMotDePassePage() {
       const minuteur = setTimeout(() => {
         if (annule) return;
         client.auth.getSession().then(({ data: seconde }) => {
-          if (!annule) setSessionPrete(Boolean(seconde.session));
+          if (annule) return;
+          if (seconde.session) void trancher();
+          else setSessionPrete(false);
         });
       }, 2000);
       minuteurRef.current = minuteur;
@@ -88,14 +105,18 @@ export default function NouveauMotDePassePage() {
         // L'alerte « mot de passe changé », comme depuis « Mon compte » : c'est
         // ainsi qu'on découvre qu'un compte a été pris.
         fetch('/api/user/alerte-mot-de-passe', { method: 'POST' }).catch(() => {});
-        // L'administrateur retrouve son cockpit, un lecteur son compte (le
-        // cockpit lui est fermé). Sans réponse du profil : le compte.
-        let destination = '/compte';
-        try {
-          const profil = await fetch('/api/user/profile', { cache: 'no-store' });
-          if (profil.ok && ((await profil.json()) as { role?: string }).role === 'admin') destination = '/admin';
-        } catch {
-          // Réseau coupé : le compte, ouvert à tous les rôles.
+        // La page d'où venait la demande (le paiement, un article), si ce
+        // navigateur l'a gardée ; sinon l'administrateur retrouve son cockpit,
+        // un lecteur son compte (le cockpit lui est fermé). Sans réponse du
+        // profil : le compte.
+        let destination = reprendreSuiteMotDePasse() ?? '/compte';
+        if (destination === '/compte') {
+          try {
+            const profil = await fetch('/api/user/profile', { cache: 'no-store' });
+            if (profil.ok && ((await profil.json()) as { role?: string }).role === 'admin') destination = '/admin';
+          } catch {
+            // Réseau coupé : le compte, ouvert à tous les rôles.
+          }
         }
         setTimeout(() => chargementComplet(destination, { remplacer: true }), 1200);
       }
@@ -112,16 +133,22 @@ export default function NouveauMotDePassePage() {
   return (
     <AuthLayout>
       <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
-        <div className="text-center mb-8">
-          <h1 className="text-2xl font-bold mb-3">Nouveau mot de passe</h1>
+        {/* Le titre (10,7 em, mesuré) tient sur une ligne jusque sur l'iPhone SE, où
+            « Nouveau » restait seul au-dessus de « mot de passe » (23/12/2026). */}
+        <div className="@container text-center mb-8">
+          <h1 className="text-[length:min(1.5rem,calc(100cqi/11))] font-bold mb-3">Nouveau mot de passe</h1>
           <p className="text-gray-500 text-sm">Il remplacera l’ancien.</p>
         </div>
 
+        {/* Seul dans la carte, l'encadré est centré comme le titre. « il a déjà servi »
+            reste d'un bloc : jamais « il » en bout de ligne (iPhone 17, 23/12/2026). */}
         {sessionPrete === false && (
-          <div role="alert" className="bg-gray-50 border border-black/10 text-[#111] text-sm px-4 py-3 rounded-lg mb-6">
-            <p>{paragrapheFr('Ce lien n’est plus valable. Les liens de réinitialisation expirent au bout d’une heure.', 24)}</p>
+          <div role="alert" className="bg-gray-50 border border-black/10 text-[#111] text-sm text-center px-4 py-3 rounded-lg mb-6">
+            <p className="[text-wrap:balance]">
+              <Soudure texte={souder('Ce lien ne fonctionne plus : il a déjà\u00a0servi ou il a expiré.')} />
+            </p>
             <p className="mt-1">
-              <Link href="/connexion" className="underline font-medium">{'Demander un nouveau\u00a0lien'}</Link>.
+              <Link href="/connexion?oubli=1" className="underline font-medium">{'Demander un nouveau\u00a0lien'}</Link>.
             </p>
           </div>
         )}
@@ -140,63 +167,68 @@ export default function NouveauMotDePassePage() {
           </div>
         )}
 
-        <form onSubmit={envoyer} className="space-y-6">
-          <div>
-            <label htmlFor="nouveau" className="block text-sm font-medium mb-2.5">Nouveau mot de passe</label>
-            <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-              <input
-                id="nouveau"
-                type={visible ? 'text' : 'password'}
-                required
-                autoComplete="new-password"
-                value={motDePasse}
-                disabled={sessionPrete === false}
-                onChange={(e) => setMotDePasse(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
-                className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
-              />
-              <button
-                type="button"
-                onClick={() => setVisible(!visible)}
-                className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
-                aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
-              >
-                {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
-              </button>
+        {/* Lien mort : l'encadré seul, avec son lien pour en redemander un. Avant le
+            23/12/2026, le formulaire restait dessous, ses champs bloqués sans en avoir l'air. */}
+        {sessionPrete !== false && (
+          <form onSubmit={envoyer} className="space-y-6">
+            <div>
+              <label htmlFor="nouveau" className="block text-sm font-medium mb-2.5">Nouveau mot de passe</label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+                <input
+                  id="nouveau"
+                  type={visible ? 'text' : 'password'}
+                  required
+                  autoComplete="new-password"
+                  value={motDePasse}
+                  onChange={(e) => setMotDePasse(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
+                  className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
+                />
+                <button
+                  type="button"
+                  onClick={() => setVisible(!visible)}
+                  className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-11 w-11 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
+                  aria-label={visible ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
+                >
+                  {visible ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                </button>
+              </div>
+              <p className={`mt-2 text-[12px] text-pretty ${erreurRegle ? 'text-red-600' : 'text-gray-500'}`}>
+                {erreurRegle ?? AIDE_MOT_DE_PASSE}
+              </p>
             </div>
-            <p className={`mt-2 text-[12px] text-pretty ${erreurRegle ? 'text-red-600' : 'text-gray-500'}`}>
-              {erreurRegle ?? '8\u00a0caractères au moins, rien d’autre.'}
-            </p>
-          </div>
 
-          <div>
-            <label htmlFor="confirmation" className="block text-sm font-medium mb-2.5">Confirmer le mot de passe</label>
-            <div className="relative">
-              <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
-              <input
-                id="confirmation"
-                type={visible ? 'text' : 'password'}
-                required
-                autoComplete="new-password"
-                value={confirmation}
-                disabled={sessionPrete === false}
-                onChange={(e) => setConfirmation(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
-                className="w-full border border-black/8 rounded-xl pl-12 pr-4 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
-              />
+            <div>
+              <label htmlFor="confirmation" className="block text-sm font-medium mb-2.5">Confirmer le mot de passe</label>
+              <div className="relative">
+                <Lock className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-gray-500" />
+                <input
+                  id="confirmation"
+                  type={visible ? 'text' : 'password'}
+                  required
+                  autoComplete="new-password"
+                  value={confirmation}
+                  onChange={(e) => setConfirmation(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
+                  className="w-full border border-black/8 rounded-xl pl-12 pr-4 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
+                />
+              </div>
+              {confirmation.length > 0 && !identiques && (
+                <p className="mt-2 text-[12px] text-red-600">Les deux saisies ne sont pas identiques.</p>
+              )}
             </div>
-            {confirmation.length > 0 && !identiques && (
-              <p className="mt-2 text-[12px] text-red-600">Les deux saisies ne sont pas identiques.</p>
-            )}
-          </div>
 
-          <button
-            type="submit"
-            disabled={!envoyable}
-            className="w-full bg-[#111] text-white px-4 py-3.5 rounded-xl hover:bg-[#222] transition-all duration-200 disabled:opacity-50 text-[15px] font-medium active:scale-[0.98]"
-          >
-            {enCours ? 'Enregistrement…' : <Soudure texte={'Enregistrer le\u00a0nouveau\u00a0mot\u00a0de\u00a0passe'} />}
-          </button>
-        </form>
+            {/* « Enregistrer le mot de passe » tient sur une ligne dès 320 px : « Enregistrer le
+                nouveau mot de passe » laissait « Enregistrer » seul au-dessus sur les petits
+                téléphones. Le titre de la page dit déjà « Nouveau mot de passe ». */}
+            <button
+              type="submit"
+              disabled={!envoyable}
+              className="w-full bg-[#111] text-white px-4 py-3.5 rounded-xl hover:bg-[#222] transition-all duration-200 disabled:opacity-50 text-[15px] font-medium active:scale-[0.98]"
+            >
+              {enCours ? 'Enregistrement…' : <Soudure texte={'Enregistrer le\u00a0mot\u00a0de\u00a0passe'} />}
+            </button>
+          </form>
+        )}
 
         <p className="mt-6 text-center text-[13px] text-gray-500">
           <Link href="/connexion" className="-my-[5px] inline-block py-[5px] hover:text-gold transition-colors">Revenir à la connexion</Link>

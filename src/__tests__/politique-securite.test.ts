@@ -131,7 +131,7 @@ describe('politique fixe des pages publiques, gardées en cache', () => {
 describe('pages publiques gardées en cache', () => {
   // Lire les en-têtes ou les cookies de la visite oblige Next.js à calculer la
   // page à chaque visite. Aucune exception depuis le 12/12/2026 : la page des
-  // simulateurs ne lit plus le nonce (accord de Raouf pour cette tâche).
+  // simulateurs ne lit plus le nonce (accord du propriétaire pour cette tâche).
   const EXCEPTIONS = new Set<string>();
 
   it('ne lisent ni en-têtes ni cookies de la visite', () => {

@@ -7,6 +7,8 @@ import { dureeFormule } from '@/lib/emails/textes';
 import { premierDuMois } from '@/lib/typographie-fr';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { ajouterSansDoublon, libelleDeLaSuite, pagesDeLaSuite } from '@/lib/pagination';
+import { compte } from '@/app/admin/audience/utilisateurs/acces';
 
 interface PaymentRequest {
   id: string;
@@ -23,7 +25,36 @@ interface PaymentRequest {
   verified_at?: string | null;
   subscription_expires_at?: string | null;
   user_profiles?: { email: string; full_name: string } | null;
+  /** Paiement validé dont la facture certifiée est déjà déposée (admin seulement). */
+  facture_certifiee?: boolean;
 }
+
+interface ReponsePaiements {
+  data?: PaymentRequest[];
+  pagination?: { total?: number };
+}
+
+/** Paiements lus par page : la route plafonnait en silence à 20, sans page suivante. */
+const PAR_PAGE = 50;
+
+const ERREUR_FORMAT = "Le serveur a répondu dans un format inattendu. La liste des paiements n’a pas pu être lue.";
+
+function listeLisible(brut: ReponsePaiements | null): { lignes: PaymentRequest[]; total: number } | null {
+  if (!brut || !Array.isArray(brut.data)) return null;
+  const total = typeof brut.pagination?.total === 'number' ? brut.pagination.total : brut.data.length;
+  return { lignes: brut.data, total: Math.max(total, brut.data.length) };
+}
+
+const lirePage = (status: Filtre, numero: number) =>
+  appelAdmin<ReponsePaiements>(`/api/payment/list?status=${status}&page=${numero}&limit=${PAR_PAGE}`);
+
+/** Le nombre de paiements du filtre, dit en toutes lettres. */
+const TOTAL_DU_FILTRE: Record<Filtre, [string, string]> = {
+  pending: ['paiement en attente', 'paiements en attente'],
+  abandoned: ['demande abandonnée', 'demandes abandonnées'],
+  verified: ['paiement validé', 'paiements validés'],
+  rejected: ['paiement rejeté', 'paiements rejetés'],
+};
 
 interface VenteACertifier {
   demandeId: string;
@@ -87,7 +118,7 @@ function ChampACopier({ libelle, valeur }: { libelle: string; valeur: string | n
           type="button"
           onClick={copier}
           className="shrink-0 inline-flex items-center gap-1 text-[12px] px-2 py-1 rounded-sm border border-black/6 bg-white hover:bg-gray-50"
-          aria-label={`Copier : ${libelle}`}
+          aria-label={`Copier\u00a0: ${libelle}`}
         >
           {copie ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
           {copie ? 'Copié' : 'Copier'}
@@ -112,7 +143,7 @@ async function deposerPdf(demandeId: string, fichier: File, remplacer: boolean):
     ok: true,
     message: resultat.donnees.mailEnvoye
       ? 'Facture certifiée déposée et envoyée au lecteur.'
-      : 'Facture certifiée déposée. Le mail n’est pas parti : la tâche de nuit le renverra.',
+      : 'Facture certifiée déposée. Le mail n’est pas parti\u00a0: la tâche de nuit le renverra.',
   };
 }
 
@@ -187,7 +218,7 @@ function JoursOfferts() {
       return;
     }
     const pluriel = n > 1 ? 's' : '';
-    if (!window.confirm(`Ajouter ${n} jour${pluriel} à tous les accès NFI+ en cours ? Cette action ne s’annule pas.`)) return;
+    if (!window.confirm(`Ajouter ${n} jour${pluriel} à tous les accès NFI+ en cours\u202f? Cette action ne s’annule pas.`)) return;
     setEnvoi(true);
     setMessage(null);
     const resultat = await envoiAdmin<{ success: boolean; comptes: number }>('/api/admin/jours-offerts', 'POST', { jours: n });
@@ -207,7 +238,7 @@ function JoursOfferts() {
         Les jours perdus s’ajoutent d’office à tous les accès NFI+ en cours, comme le prévoient les conditions de vente.
       </p>
       <p className="text-[12px] text-gray-600">
-        Au-delà de 3 jours, un membre peut préférer le remboursement de ces jours : remboursez-le, puis retirez-les de son accès (Utilisateurs, durée personnalisée).
+        Au-delà de 3 jours, un membre peut préférer le remboursement de ces jours. Remboursez-le, puis retirez ces jours de son accès&nbsp;: Utilisateurs, Gérer, Retirer des jours.
       </p>
       <div className="flex flex-wrap items-center gap-2">
         <input
@@ -235,6 +266,13 @@ function JoursOfferts() {
 
 export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   const [payments, setPayments] = useState<PaymentRequest[]>([]);
+  const [total, setTotal] = useState(0);
+  const [page, setPage] = useState(1);
+  // Lignes retirées de l'écran depuis la dernière lecture : voir pagesDeLaSuite.
+  const [retirees, setRetirees] = useState(0);
+  const [chargementSuite, setChargementSuite] = useState(false);
+  const [erreurSuite, setErreurSuite] = useState<string | null>(null);
+  const generation = useRef(0);
   const [loading, setLoading] = useState(false);
   const [processingPayment, setProcessingPayment] = useState<string | null>(null);
   const [paymentFilter, setPaymentFilter] = useState<Filtre>('pending');
@@ -245,7 +283,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   const [messages, setMessages] = useState<Record<string, { ok: boolean; texte: string }>>({});
   const [ventes, setVentes] = useState<VenteACertifier[] | null>(null);
   const [erreurVentes, setErreurVentes] = useState<string | null>(null);
-  const remplacement = useRef<{ id: string } | null>(null);
+  const remplacement = useRef<{ id: string; remplacer: boolean } | null>(null);
   const champRemplacement = useRef<HTMLInputElement>(null);
 
   const fetchVentes = useCallback(async () => {
@@ -259,16 +297,18 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   }, []);
 
   const fetchPayments = useCallback(async (status: Filtre) => {
+    // Un filtre choisi pendant le chargement d'un autre : seule la dernière réponse compte.
+    const appel = ++generation.current;
     setLoading(true);
     setPaymentFilter(status);
     setError('');
     setErreurListe(null);
+    setErreurSuite(null);
     setHorsLigne(false);
     setMessages({});
 
-    const resultat = await appelAdmin<PaymentRequest[] | { data?: PaymentRequest[] }>(
-      `/api/payment/list?status=${status}`,
-    );
+    const resultat = await lirePage(status, 1);
+    if (appel !== generation.current) return;
 
     if (!resultat.ok) {
       // Sans cette branche, la liste restait vide en silence et laissait croire
@@ -279,11 +319,57 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
       return;
     }
 
-    const brut = resultat.donnees;
-    const list = Array.isArray(brut) ? brut : brut?.data;
-    if (Array.isArray(list)) setPayments(list);
+    const lue = listeLisible(resultat.donnees);
+    if (lue) {
+      setPayments(lue.lignes);
+      setTotal(lue.total);
+      setPage(1);
+      setRetirees(0);
+    } else {
+      setErreurListe(ERREUR_FORMAT);
+    }
     setLoading(false);
   }, []);
+
+  const chargerLaSuite = async () => {
+    const pages = pagesDeLaSuite(page, retirees, PAR_PAGE);
+    if (!pages) {
+      void fetchPayments(paymentFilter);
+      return;
+    }
+    const appel = generation.current;
+    setChargementSuite(true);
+    setErreurSuite(null);
+    const reponses = await Promise.all(pages.map((n) => lirePage(paymentFilter, n)));
+    if (appel !== generation.current) {
+      setChargementSuite(false);
+      return;
+    }
+    const lues = reponses.map((r) => (r.ok ? listeLisible(r.donnees) : null));
+    const echec = reponses.find((r) => !r.ok);
+    if (lues.every((l) => l !== null)) {
+      const nouvelles = lues.flatMap((l) => l?.lignes ?? []);
+      setPayments((avant) => ajouterSansDoublon(avant, nouvelles));
+      setTotal(lues[lues.length - 1]?.total ?? total);
+      setPage(pages[pages.length - 1] ?? page + 1);
+      setRetirees(0);
+    } else {
+      setErreurSuite(echec && !echec.ok ? echec.message : ERREUR_FORMAT);
+    }
+    setChargementSuite(false);
+  };
+
+  /**
+   * Une ligne qui quitte le filtre (confirmée, rejetée) quitte l'écran et le
+   * total. `appel` est la lecture en cours quand l'action a commencé : si un
+   * autre filtre a été choisi entre-temps, la ligne n'est plus à l'écran.
+   */
+  const retirer = (id: string, appel: number) => {
+    if (appel !== generation.current) return;
+    setPayments((prev) => prev.filter((x) => x.id !== id));
+    setTotal((t) => Math.max(0, t - 1));
+    setRetirees((r) => r + 1);
+  };
 
   useEffect(() => {
     fetchPayments('pending');
@@ -293,6 +379,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   const noter = (id: string, ok: boolean, texte: string) => setMessages((m) => ({ ...m, [id]: { ok, texte } }));
 
   const interroger = async (p: PaymentRequest) => {
+    const appel = generation.current;
     setProcessingPayment(p.id);
     setError('');
     const referenceIpay = references[p.id]?.trim() || undefined;
@@ -308,18 +395,19 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
       return;
     }
     if (!resultat.donnees.success) {
-      noter(p.id, false, `iPay répond « ${resultat.donnees.statutIpay ?? 'inconnu'} » : le paiement n’est pas confirmé, rien n’est ouvert.`);
+      noter(p.id, false, `iPay répond « ${resultat.donnees.statutIpay ?? 'inconnu'} »\u00a0: le paiement n’est pas confirmé, rien n’est ouvert.`);
       return;
     }
-    noter(p.id, true, `Paiement confirmé par iPay : accès ouvert jusqu’au ${dateCourte(resultat.donnees.expiresAt)}.`);
-    setTimeout(() => setPayments((prev) => prev.filter((x) => x.id !== p.id)), 2500);
+    noter(p.id, true, `Paiement confirmé par iPay\u00a0: accès ouvert jusqu’au ${dateCourte(resultat.donnees.expiresAt)}.`);
+    setTimeout(() => retirer(p.id, appel), 2500);
     onStatsRefresh();
     fetchVentes();
   };
 
   const rejeter = async (p: PaymentRequest) => {
     const qui = p.user_profiles?.full_name || p.user_profiles?.email || 'ce lecteur';
-    if (!window.confirm(`Classer ce paiement en échec ? ${qui} recevra un mail lui disant que son paiement n’a pas abouti.`)) return;
+    if (!window.confirm(`Classer ce paiement en échec\u202f? ${qui} recevra un mail lui disant que son paiement n’a pas abouti.`)) return;
+    const appel = generation.current;
     setProcessingPayment(p.id);
     setError('');
     const resultat = await envoiAdmin('/api/payment/verify', 'POST', {
@@ -329,29 +417,38 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
     });
     setProcessingPayment(null);
     if (resultat.ok) {
-      setPayments((prev) => prev.filter((x) => x.id !== p.id));
+      retirer(p.id, appel);
       onStatsRefresh();
     } else {
       setError(resultat.message);
     }
   };
 
-  const choisirRemplacement = (p: PaymentRequest) => {
-    remplacement.current = { id: p.id };
+  // « Remplacer la facture » pour un paiement qui en a déjà une, « Déposer la
+  // facture certifiée » pour les autres : le premier bouton s'affichait aussi
+  // sur les ventes encore « À certifier », qui n'ont aucune facture.
+  const choisirPdf = (p: PaymentRequest) => {
+    remplacement.current = { id: p.id, remplacer: Boolean(p.facture_certifiee) };
     champRemplacement.current?.click();
   };
 
-  const remplacer = async (fichier: File | undefined) => {
+  const deposerChoisi = async (fichier: File | undefined) => {
     const cible = remplacement.current;
     remplacement.current = null;
     if (champRemplacement.current) champRemplacement.current.value = '';
     if (!cible || !fichier) return;
-    if (!window.confirm('Remplacer la facture certifiée de ce paiement ? Le nouveau PDF sera envoyé au lecteur.')) return;
+    const question = cible.remplacer
+      ? 'Remplacer la facture certifiée de ce paiement\u202f? Le nouveau PDF sera envoyé au lecteur.'
+      : 'Déposer ce PDF comme facture certifiée de ce paiement\u202f? Il sera envoyé au lecteur.';
+    if (!window.confirm(question)) return;
     setProcessingPayment(cible.id);
-    const resultat = await deposerPdf(cible.id, fichier, true);
+    const resultat = await deposerPdf(cible.id, fichier, cible.remplacer);
     setProcessingPayment(null);
     noter(cible.id, resultat.ok, resultat.message);
-    if (resultat.ok) fetchVentes();
+    if (resultat.ok) {
+      setPayments((prev) => prev.map((x) => (x.id === cible.id ? { ...x, facture_certifiee: true } : x)));
+      fetchVentes();
+    }
   };
 
   const handleExport = () => {
@@ -359,6 +456,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
   };
 
   const actionsVisibles = paymentFilter === 'pending' || paymentFilter === 'abandoned' || paymentFilter === 'verified';
+  const suiteDesPaiements = libelleDeLaSuite(total, payments.length, PAR_PAGE);
 
   return (
     <div className="space-y-6">
@@ -368,7 +466,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
             À certifier sur e-SECeF{ventes && ventes.length > 0 ? ` (${ventes.length})` : ''}
           </h2>
           <p className="text-[12px] text-gray-600">
-            Pour chaque vente : faites la facture sur e-SECeF avec ces informations, téléchargez le PDF certifié, puis déposez-le ici. Le lecteur le reçoit par mail et le retrouve dans son compte.
+            Pour chaque vente&nbsp;: faites la facture sur e-SECeF avec ces informations, téléchargez le PDF certifié, puis déposez-le ici. Le lecteur le reçoit par mail et le retrouve dans son compte.
           </p>
         </div>
         {erreurVentes && <p className="text-[13px] text-red-700">{erreurVentes}</p>}
@@ -408,7 +506,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
 
         {paymentFilter === 'abandoned' && (
           <p className="text-[12px] text-gray-600">
-            Demandes restées sans suite plus de 24 heures : le lecteur a fermé la fenêtre de paiement. Si un lecteur dit avoir payé, interrogez iPay.
+            Demandes restées sans suite plus de 24 heures&nbsp;: le lecteur a fermé la fenêtre de paiement. Si un lecteur dit avoir payé, interrogez iPay.
           </p>
         )}
 
@@ -423,15 +521,19 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
           type="file"
           accept="application/pdf"
           className="sr-only"
-          onChange={(e) => remplacer(e.target.files?.[0])}
+          onChange={(e) => deposerChoisi(e.target.files?.[0])}
         />
+
+        {!loading && !erreurListe && payments.length > 0 && (
+          <p className="text-[12px] text-gray-500">{compte(total, ...TOTAL_DU_FILTRE[paymentFilter])}</p>
+        )}
 
         <EtatListe
           chargement={loading}
           erreur={erreurListe}
           horsLigne={horsLigne}
           vide={payments.length === 0}
-          texteVide={paymentFilter === 'pending' ? 'Aucun paiement en attente' : 'Aucun paiement'}
+          texteVide={paymentFilter === 'pending' ? 'Aucun paiement en attente.' : 'Aucun paiement.'}
           onReessayer={() => fetchPayments(paymentFilter)}
         />
 
@@ -464,7 +566,7 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
                       <td className="px-4 py-3 text-sm font-medium whitespace-nowrap">{formatPrice(p.amount)}</td>
                       <td className="px-4 py-3">
                         <p className="text-[12px] font-mono text-gray-700">{p.transaction_number}</p>
-                        {p.reference_ipay && <p className="text-[11px] font-mono text-gray-500">iPay : {p.reference_ipay}</p>}
+                        {p.reference_ipay && <p className="text-[11px] font-mono text-gray-500">iPay&nbsp;: {p.reference_ipay}</p>}
                         {paymentFilter === 'rejected' && p.rejection_reason && (
                           <p className="text-[11px] text-gray-500">{p.rejection_reason}</p>
                         )}
@@ -476,11 +578,11 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
                         <td className="px-4 py-3">
                           {paymentFilter === 'verified' ? (
                             <button
-                              onClick={() => choisirRemplacement(p)}
+                              onClick={() => choisirPdf(p)}
                               disabled={enCours}
                               className="text-[12px] bg-white border border-black/10 px-3 py-1.5 rounded-sm hover:bg-gray-50 disabled:opacity-50 whitespace-nowrap"
                             >
-                              {enCours ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Remplacer la facture'}
+                              {enCours ? <Loader2 className="w-3 h-3 animate-spin" /> : p.facture_certifiee ? 'Remplacer la facture' : 'Déposer la facture certifiée'}
                             </button>
                           ) : (
                             <div className="flex flex-col gap-2 min-w-[220px]">
@@ -524,6 +626,26 @@ export function PaymentsTab({ onStatsRefresh }: PaymentsTabProps) {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+
+        {!loading && !erreurListe && (suiteDesPaiements || erreurSuite) && (
+          <div className="flex flex-col items-center gap-2">
+            {payments.length < total && (
+              <p className="text-[12px] text-gray-500">{`${compte(payments.length, 'affiché', 'affichés')} sur ${compte(total, 'paiement', 'paiements')}.`}</p>
+            )}
+            {suiteDesPaiements && (
+              <button
+                type="button"
+                onClick={chargerLaSuite}
+                disabled={chargementSuite}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-black/10 bg-white text-[13px] font-medium hover:bg-gray-50 disabled:opacity-50"
+              >
+                {chargementSuite && <Loader2 className="w-4 h-4 animate-spin" />}
+                {suiteDesPaiements}
+              </button>
+            )}
+            {erreurSuite && <p role="alert" className="text-[12px] text-red-700 text-center">{erreurSuite}</p>}
           </div>
         )}
       </section>

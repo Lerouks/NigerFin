@@ -6,6 +6,7 @@ import { sendTransactionalEmail } from '@/lib/email';
 import { passwordChangedEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { logAuditEvent } from '@/lib/audit';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
  * L'alerte « mot de passe changé » après un nouveau mot de passe choisi depuis
@@ -15,17 +16,18 @@ import { logAuditEvent } from '@/lib/audit';
  */
 export async function POST() {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || !user.email) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  if (!user || !user.email) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   const rl = await checkRateLimit(`alerte-mot-de-passe:${user.id}`, 3, 60 * 60 * 1000);
   if (rl.limited) return NextResponse.json({ ok: true });
 
   try {
-    const nom = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : user.email.split('@')[0];
-    const modele = await applyOverridesTo('password_changed', passwordChangedEmail(nom || 'Client'));
+    // Sans nom, « Bonjour, » : jamais « Client » ni le début de l'adresse mail.
+    const nom = typeof user.user_metadata?.full_name === 'string' ? user.user_metadata.full_name : '';
+    const modele = await applyOverridesTo('password_changed', passwordChangedEmail(nom));
     await sendTransactionalEmail({ to: user.email, ...modele, emailType: 'password_changed', userId: user.id });
     await logAuditEvent(user.id, 'password_reset_done', 'user', user.id);
   } catch (err) {

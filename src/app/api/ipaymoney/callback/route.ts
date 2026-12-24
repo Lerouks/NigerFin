@@ -8,6 +8,7 @@ import { SITE_URL } from '@/lib/config';
 import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
 import { verifyIPayPayment, isIPaySucceeded, isIPayFailed } from '@/lib/ipaymoney';
 import * as Sentry from '@sentry/nextjs';
+import { SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 type ServiceClient = NonNullable<ReturnType<typeof createServiceClient>>;
 
@@ -160,7 +161,7 @@ export async function POST(request: NextRequest) {
 
     const serviceClient = createServiceClient();
     if (!serviceClient) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     // 2) Authenticité AVANT toute autre opération (defense-in-depth) : un appelant
@@ -400,21 +401,28 @@ export async function POST(request: NextRequest) {
 }
 
 /**
- * GET, User redirect after payment on iPayMoney.
- * Checks payment status and redirects to success or failure page.
+ * GET : le retour du lecteur après la fenêtre iPay. Ne fait que lire la
+ * demande : c'est le rappel du serveur (POST) qui ouvre l'accès.
+ * - validée : « Mon compte », avec l'avis « Paiement reçu » ;
+ * - refusée ou en échec : la page de paiement, avec « Le paiement n'a pas abouti » ;
+ * - encore en attente : « Mon compte », qui le dit et relit le profil.
+ * Avant le 23/12/2026, une annulation ou une erreur menait à /pricing, une
+ * ancienne adresse renvoyée vers les tarifs, sans aucun message.
  */
 export async function GET(request: NextRequest) {
   const ref = request.nextUrl.searchParams.get('ref');
   const siteUrl = SITE_URL;
+  const versLePaiement = (issue: 'annule' | 'erreur' | 'echec', cycle?: string | null) =>
+    NextResponse.redirect(`${siteUrl}/paiement?paiement=${issue}${cycle ? `&cycle=${encodeURIComponent(cycle)}` : ''}`);
 
   if (!ref) {
-    return NextResponse.redirect(`${siteUrl}/pricing?checkout=cancelled`);
+    return versLePaiement('annule');
   }
 
   try {
     const serviceClient = createServiceClient();
     if (!serviceClient) {
-      return NextResponse.redirect(`${siteUrl}/pricing?checkout=error`);
+      return versLePaiement('erreur');
     }
 
     // Find matching payment request
@@ -426,7 +434,7 @@ export async function GET(request: NextRequest) {
       .single();
 
     if (!paymentRequest) {
-      return NextResponse.redirect(`${siteUrl}/pricing?checkout=error`);
+      return versLePaiement('erreur');
     }
 
     if (paymentRequest.status === 'verified') {
@@ -434,11 +442,15 @@ export async function GET(request: NextRequest) {
       return NextResponse.redirect(`${siteUrl}/compte?checkout=success`);
     }
 
-    // Payment not yet confirmed, show a pending page
-    // The callback POST may arrive shortly after the redirect
-    return NextResponse.redirect(`${siteUrl}/compte?checkout=pending`);
+    if (paymentRequest.status !== 'pending') {
+      return versLePaiement('echec', paymentRequest.billing_cycle);
+    }
+
+    // Pas encore confirmé : le rappel du serveur d'iPay peut arriver juste après.
+    // La référence suit : « Mon compte » demande l'état de cette demande-là.
+    return NextResponse.redirect(`${siteUrl}/compte?checkout=pending&ref=${encodeURIComponent(ref)}`);
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'ipaymoney-callback-redirect' } });
-    return NextResponse.redirect(`${siteUrl}/pricing?checkout=error`);
+    return versLePaiement('erreur');
   }
 }

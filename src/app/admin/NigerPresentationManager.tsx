@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { ACCEPT_IMAGES, TEXTE_FORMATS, preparerImage } from '@/components/admin/envoi-image';
 
 interface Presentation {
   map_image_url: string;
@@ -125,11 +126,19 @@ export function NigerPresentationManager() {
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
     setUploading(true);
     setMessage('');
+    // Réduite dans le navigateur si besoin : au-delà de 4 Mo, Vercel coupe l'envoi.
+    const preparee = await preparerImage(file);
+    if (!preparee.ok) {
+      setMessage(preparee.message);
+      setUploading(false);
+      return;
+    }
     const formData = new FormData();
-    formData.append('file', file);
+    formData.append('file', preparee.fichier);
     // Un envoi de fichier n'est jamais rejoué tout seul : cela créerait un doublon.
     const resultat = await appelAdmin<{ url?: string } | null>('/api/admin/upload', {
       method: 'POST',
@@ -143,7 +152,7 @@ export function NigerPresentationManager() {
       if (url) {
         setPresentation((prev) => ({ ...prev, map_image_url: url }));
       } else {
-        setMessage("L'image n'a pas pu être envoyée : le serveur n'a renvoyé aucune adresse.");
+        setMessage("L’image n’a pas pu être envoyée\u00a0: le serveur n’a renvoyé aucune adresse.");
       }
     }
     setUploading(false);
@@ -171,7 +180,7 @@ export function NigerPresentationManager() {
   return (
     <div className="space-y-4">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-lg font-semibold">Section Niger</h2>
         <button
           onClick={handleSave}
@@ -288,15 +297,16 @@ function PresentationEditor({
               type="text"
               value={presentation.map_image_url}
               onChange={(e) => setPresentation((prev) => ({ ...prev, map_image_url: e.target.value }))}
-              placeholder="URL de l'image"
+              placeholder="Adresse de l’image"
               className="w-full border border-black/8 rounded-lg px-3 py-2 text-sm bg-background focus:outline-hidden focus:border-black/15"
             />
             <div className="mt-2">
-              <label className="flex items-center gap-2 px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-[12px] cursor-pointer transition-colors w-fit">
-                <Upload className="w-3.5 h-3.5" />
-                {uploading ? 'Envoi en cours...' : 'Uploader une image'}
-                <input type="file" accept="image/*" onChange={onImageUpload} className="hidden" />
+              <label className="flex items-center gap-2 min-h-11 px-3 bg-gray-100 hover:bg-gray-200 rounded-lg text-[12px] cursor-pointer transition-colors w-fit has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-black">
+                <Upload className="w-3.5 h-3.5" aria-hidden="true" />
+                {uploading ? 'Envoi en cours…' : 'Envoyer une image'}
+                <input type="file" accept={ACCEPT_IMAGES} onChange={onImageUpload} disabled={uploading} className="sr-only" />
               </label>
+              <p className="mt-1 text-[11px] text-gray-500">{TEXTE_FORMATS}</p>
             </div>
           </div>
           {presentation.map_image_url && (
@@ -308,7 +318,7 @@ function PresentationEditor({
       </div>
 
       <div>
-        <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Alt text de la carte</label>
+        <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Texte alternatif de la carte</label>
         <input
           type="text"
           value={presentation.map_image_alt}
@@ -328,7 +338,7 @@ function PresentationEditor({
       </div>
 
       <div>
-        <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Texte d&apos;introduction</label>
+        <label className="text-[11px] uppercase tracking-wider text-gray-500 block mb-2">Texte d’introduction</label>
         <textarea
           value={presentation.intro_text}
           onChange={(e) => setPresentation((prev) => ({ ...prev, intro_text: e.target.value }))}
@@ -486,7 +496,7 @@ function RegionsEditor({ regions, setRegions }: { regions: Region[]; setRegions:
                 />
                 <div className="flex-1 min-w-0">
                   <span className="text-[13px] font-medium">{region.name}</span>
-                  <span className="text-[11px] text-gray-500 ml-2">Capitale : {region.capital}</span>
+                  <span className="text-[11px] text-gray-500 ml-2">Capitale&nbsp;: {region.capital}</span>
                 </div>
                 <span className={`text-[11px] px-2 py-0.5 rounded ${
                   region.security_level === 'stable' ? 'bg-emerald-50 text-emerald-700' :
@@ -622,6 +632,15 @@ function ResourcesEditor({ resources, setResources }: { resources: Resource[]; s
     moderee: 'Modérée',
   };
 
+  // Le type tel qu'on le lit : « petrole » est le code enregistré, « Pétrole » le mot.
+  const TYPES_DE_RESSOURCE: Record<string, string> = {
+    uranium: 'Uranium',
+    petrole: 'Pétrole',
+    or: 'Or',
+    charbon: 'Charbon',
+    autre: 'Autre',
+  };
+
   return (
     <div className="bg-white rounded-xl border border-black/6 p-6 space-y-4">
       <div className="flex items-center justify-between">
@@ -665,7 +684,7 @@ function ResourcesEditor({ resources, setResources }: { resources: Resource[]; s
                 }`}>
                   {IMPORTANCE_LABELS[res.economic_importance] || res.economic_importance}
                 </span>
-                <span className="text-[11px] text-gray-500">{res.type}</span>
+                <span className="text-[11px] text-gray-500">{TYPES_DE_RESSOURCE[res.type] || res.type}</span>
                 <button
                   onClick={() => setExpandedId(isExpanded ? null : res.id)}
                   className="p-1.5 rounded-sm hover:bg-gray-200 text-gray-500 transition-colors"
@@ -693,11 +712,9 @@ function ResourcesEditor({ resources, setResources }: { resources: Resource[]; s
                         onChange={(e) => update(res.id, 'type', e.target.value)}
                         className="w-full border border-black/8 rounded-sm px-2 py-1.5 text-[13px] bg-white focus:outline-hidden"
                       >
-                        <option value="uranium">Uranium</option>
-                        <option value="petrole">Pétrole</option>
-                        <option value="or">Or</option>
-                        <option value="charbon">Charbon</option>
-                        <option value="autre">Autre</option>
+                        {Object.entries(TYPES_DE_RESSOURCE).map(([code, libelle]) => (
+                          <option key={code} value={code}>{libelle}</option>
+                        ))}
                       </select>
                     </div>
                     <div>

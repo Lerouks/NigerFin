@@ -15,9 +15,11 @@ import { NoterSurCetAppareil } from './NoterSurCetAppareil';
 // Page lue avec le cookie du lien du mail : jamais mise en cache.
 export const dynamic = 'force-dynamic';
 
+// La newsletter par son nom, « Le Relevé NFI » (19/12/2026) : celui de ses mails,
+// dont le lien « Se désabonner du Relevé NFI » mène ici (23/12/2026).
 export const metadata: Metadata = {
-  title: 'Désabonnement de la newsletter',
-  description: 'Se désabonner de la newsletter de NFI REPORT.',
+  title: 'Désabonnement du Relevé NFI',
+  description: 'Se désabonner du Relevé NFI, la newsletter de NFI REPORT.',
   robots: { index: false },
 };
 
@@ -32,24 +34,24 @@ interface SearchParams {
 type Etat = EtatDesabonnement['etat'];
 
 const CONTACT = 'contact@nfireport.com';
-/** Fin de titre qui ne se coupe pas : « de la newsletter ? » reste d'un bloc. */
+/** Fin de titre qui ne se coupe pas : « du Relevé NFI ? » reste d'un bloc. */
 const bloc = (s: string) => typo(s).replace(/ /g, NB);
 
 /** Titres en deux tons, comme sur le reste du site : le début en noir, la fin en gris. */
 const TITRES: Record<Etat, [string, string]> = {
-  question: ['Se désabonner', bloc('de la newsletter ?')],
+  question: ['Se désabonner', bloc('du Relevé NFI ?')],
   fait: ['Désabonnement', 'confirmé'],
   reabonne: ['Abonnement', 'rétabli'],
   inactif: ['Ce lien', bloc('n’est plus valable')],
-  'sans-lien': ['Se désabonner', bloc('de la newsletter')],
+  'sans-lien': ['Se désabonner', bloc('du Relevé NFI')],
   erreur: ['Une erreur', bloc('est survenue')],
 };
 
 const CORPS: Record<Etat, string> = {
-  question: soude('Vous ne la recevrez plus à cette adresse.'),
-  fait: soude('Nous n’enverrons plus la newsletter à cette adresse.'),
-  reabonne: soude('Cette adresse est de nouveau inscrite à la newsletter.'),
-  inactif: soude('Si vous recevez encore notre newsletter, utilisez le lien en bas du dernier envoi.'),
+  question: soude('Vous ne le recevrez plus à cette adresse.'),
+  fait: soude('Nous n’enverrons plus le Relevé NFI à cette adresse.'),
+  reabonne: soude('Cette adresse est de nouveau inscrite au Relevé NFI.'),
+  inactif: soude('Si vous recevez encore le Relevé NFI, utilisez le lien en bas du dernier envoi.'),
   'sans-lien': soude('Le lien de désabonnement se trouve en bas de chacun de nos envois.'),
   erreur: soude('Réessayez dans un instant, ou écrivez-nous si le problème continue.'),
 };
@@ -74,7 +76,7 @@ export default async function PageDesabonnement({
   const [debut, fin] = TITRES[etat.etat];
 
   return (
-    // Tout au centre, sur tous les écrans (Raouf, 07/12/2026 : sur téléphone, plus rien de collé à gauche).
+    // Tout au centre, sur tous les écrans (Le propriétaire, 07/12/2026 : sur téléphone, plus rien de collé à gauche).
     <div className="mx-auto w-full max-w-[640px] px-6 pb-16 pt-[9svh] text-center sm:px-10 sm:pt-[13vh]" data-reglage-centre="">
       <h1 className="text-[clamp(31px,10.2vw,38px)] font-bold leading-[1.06] tracking-[-0.03em] text-[#111] sm:text-[52px] sm:leading-[1.05] sm:tracking-[-0.035em]">
         {debut} <span className="text-[#8a8e95]">{fin}</span>
@@ -95,7 +97,7 @@ export default async function PageDesabonnement({
           <form action={seDesabonner} className="w-full sm:w-auto">
             <BoutonEnvoi className={BOUTON} enCours="Un instant…">Me désabonner</BoutonEnvoi>
           </form>
-          <Link href="/" className={LIEN}>Garder la newsletter</Link>
+          <Link href="/" className={LIEN}>{typo('Garder le Relevé NFI')}</Link>
         </div>
       )}
 

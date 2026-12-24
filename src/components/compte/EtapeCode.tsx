@@ -7,7 +7,7 @@ import { phraseErreurAuth } from '@/lib/auth/messages';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 
 /**
- * L'étape du code à 6 chiffres (décision de Raouf, 26/11/2026) : la personne
+ * L'étape du code à 6 chiffres (décision du propriétaire, 26/11/2026) : la personne
  * tape le code reçu par e-mail sans quitter la page, ce qui la garde sur son
  * article ou sur son paiement, même si elle lit le mail sur un autre appareil.
  * Le lien du même mail marche aussi.

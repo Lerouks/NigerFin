@@ -16,16 +16,48 @@ const remplacements = [
 ].map(([, ancien = '', nouveau = '']) => [ancien, nouveau] as const);
 const avant00042 = (texte: string) =>
   remplacements.reduceRight((t, [ancien, nouveau]) => t.split(nouveau).join(ancien), texte);
+// Puis 00049, qui n'y change que la casse de la marque (décision du 23/11/2026).
+const sql00049 = lire('00049_contenus_textes_et_faits.sql');
+const avant00049 = (texte: string) => texte.split('NFI REPORT').join('NFI Report');
+// Puis 00050 (23/12/2026), qui en reprend les fins de ligne : chaque section réécrite
+// passe d'un texte exact à un autre, ciblée par son id et par ce texte d'avant.
+const sql00050 = lire('00050_textes_legaux_coupures.sql');
+const reecritures00050 = [
+  ...sql00050.matchAll(
+    /-- (\S+), « ([^»]+) » : [^\n]*\nupdate public\.legal_sections\n {3}set text = \$t\$((?:(?!\$t\$)[\s\S])*)\$t\$,\n {7}updated_at = now\(\)\n where id = '[0-9a-f-]{36}'\n {3}and text = \$t\$((?:(?!\$t\$)[\s\S])*)\$t\$;/g,
+  ),
+].map(([, page = '', heading = '', nouveau = '', ancien = '']) => ({ page, heading, nouveau, ancien }));
+const avant00050 = (texte: string) => reecritures00050.find((r) => r.nouveau === texte)?.ancien ?? texte;
 
 describe('conditions générales de vente', () => {
-  it('la base, après 00039 puis 00042, porte exactement les sections de la page, dans le même ordre', () => {
+  it('la base, après 00039, 00042, 00049 puis 00050, porte exactement les sections de la page, dans le même ordre', () => {
     CGV_SECTIONS.forEach((s, i) => {
-      expect(sql).toContain(`(${enSql(s.heading)}, ${enSql(avant00042(s.text))}, ${i + 1})`);
+      expect(sql).toContain(`(${enSql(s.heading)}, ${enSql(avant00042(avant00049(avant00050(s.text))))}, ${i + 1})`);
     });
+    // Chaque section qui nomme la marque la reçoit en capitales de 00049, mot pour mot.
+    const avecLaMarque = CGV_SECTIONS.filter((s) => s.text.includes('NFI REPORT'));
+    expect(avecLaMarque).toHaveLength(4);
+    for (const s of avecLaMarque) {
+      expect(sql00049).toContain(`set text = $t$${avant00050(s.text)}$t$`);
+      expect(s.text).not.toContain('NFI Report');
+    }
     expect(sql.match(/^ {2}\('/gm)).toHaveLength(CGV_SECTIONS.length);
     expect(remplacements).toHaveLength(3);
     for (const [, nouveau] of remplacements) {
-      expect(CGV_SECTIONS.filter((s) => s.text.includes(nouveau))).toHaveLength(1);
+      expect(CGV_SECTIONS.filter((s) => avant00050(s.text).includes(nouveau))).toHaveLength(1);
+    }
+  });
+
+  it('reprend mot pour mot chaque texte que 00050 pose dans les CGV', () => {
+    // Toutes les mises à jour de 00050 sont lues : aucune n'échappe au motif.
+    expect(reecritures00050).toHaveLength((sql00050.match(/^update public\.legal_sections$/gm) ?? []).length);
+    const cgv = reecritures00050.filter((r) => r.page === 'cgv');
+    expect(cgv).toHaveLength(7);
+    for (const r of cgv) {
+      const section = CGV_SECTIONS.find((s) => s.heading === r.heading);
+      expect(section, r.heading).toBeDefined();
+      expect(section!.text).toBe(r.nouveau);
+      expect(r.ancien).not.toBe(r.nouveau);
     }
   });
 

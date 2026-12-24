@@ -21,15 +21,23 @@ export const contentType = 'image/png';
  * fait l'entreprise, et la carte du Niger en points avec le siège allumé.
  */
 
+/**
+ * La fiche visible de cette adresse, ou null si elle n'existe pas. Une lecture
+ * en échec lève son erreur : sinon une panne passagère de la base dessinait,
+ * et gardait en cache, la carte générique « Entreprise » (23/12/2026).
+ */
 async function getEnterprise(slug: string) {
   const service = createServiceClient();
   if (!service) return null;
-  const { data } = await service
+  const { data, error } = await service
     .from('strategic_enterprises')
     .select('name, full_name, headquarters, logo_url')
     .eq('slug', slug)
     .eq('is_visible', true)
-    .single();
+    .maybeSingle();
+  if (error) {
+    throw new Error(`strategic_enterprises : lecture de « ${slug} » impossible (${error.message})`, { cause: error });
+  }
   return data;
 }
 

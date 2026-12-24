@@ -82,7 +82,7 @@ const RESEAUX: { nom: string; url: string | undefined; gris: ReactNode; couleur:
 
 /**
  * Les quatre réseaux de la page d'attente : gris au repos, à leurs couleurs
- * au survol de la souris, au toucher et au clavier (demande de Raouf du
+ * au survol de la souris, au toucher et au clavier (demande du propriétaire du
  * 05/12/2026). Les logos de tiers gardent leurs couleurs d'origine.
  */
 export function Reseaux() {

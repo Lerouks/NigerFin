@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import { Heart } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { nombreFr } from '@/lib/typographie-fr';
+import { useToast } from '@/components/Toast';
+
+const ECHEC = 'Votre réaction n’a pas pu être enregistrée. Réessayez.';
+// Les refus qui ont une raison lisible (compte bloqué, article retiré, trop
+// d'essais, service arrêté) la disent ; les autres réponses du serveur sont
+// techniques (« Erreur création like ») et gardent le message général.
+const REFUS_EXPLIQUES = new Set([403, 404, 429, 503]);
 
 interface ArticleLikesProps {
   articleId: string;
@@ -18,13 +25,14 @@ interface EtatJaime {
 }
 
 /**
- * « J'aime » en bas d'un article (version C choisie par Raouf le 04/12/2026).
+ * « J'aime » en bas d'un article (version C choisie par le propriétaire le 04/12/2026).
  * Un lecteur pas connecté qui le touche part se connecter, puis revient ici :
  * le bouton ne reste plus muet.
  */
 export function ArticleLikes({ articleId, connexion }: ArticleLikesProps) {
   const { isSignedIn, isLoading } = useAuth();
   const router = useRouter();
+  const { show } = useToast();
   const [etat, setEtat] = useState<EtatJaime>({ count: 0, isLiked: false });
   const [envoi, setEnvoi] = useState(false);
 
@@ -50,15 +58,26 @@ export function ArticleLikes({ articleId, connexion }: ArticleLikesProps) {
     setEnvoi(true);
     const avant = etat;
     setEtat({ isLiked: !avant.isLiked, count: avant.isLiked ? Math.max(0, avant.count - 1) : avant.count + 1 });
+    // Avant le 23/12/2026, un refus remettait le cœur à l'état d'avant sans
+    // rien dire : le lecteur ne savait ni pourquoi, ni quoi faire.
     try {
       const res = await fetch('/api/likes', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ article_id: articleId }),
       });
-      if (!res.ok) throw new Error(String(res.status));
+      if (res.status === 401) {
+        // Session expirée : la connexion, qui ramène ici.
+        setEtat(avant);
+        router.push(connexion);
+      } else if (!res.ok) {
+        const corps = (await res.json().catch(() => null)) as { error?: unknown } | null;
+        setEtat(avant);
+        show(REFUS_EXPLIQUES.has(res.status) && typeof corps?.error === 'string' ? corps.error : ECHEC, 'error');
+      }
     } catch {
       setEtat(avant);
+      show(ECHEC, 'error');
     }
     setEnvoi(false);
   };

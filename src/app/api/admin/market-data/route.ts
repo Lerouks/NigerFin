@@ -4,6 +4,7 @@ import { z } from 'zod';
 import { requireAdmin } from '@/lib/admin-auth';
 import { serverError } from '@/lib/api-error';
 import { parseJsonBody, isValidUUID } from '@/lib/validation';
+import { lireValeurDeCours } from '@/components/admin/valeur-de-cours';
 
 // Sec H-2 : allowlist explicite des champs autorises en POST/PUT.
 // Avant : { id, ...updates } => mass-assignment possible sur n'importe
@@ -22,7 +23,7 @@ const CreateBody = z.object({
 });
 
 const UpdateBody = z.object({
-  id: z.string().refine((v) => isValidUUID(v), { message: 'id invalide' }),
+  id: z.string().refine((v) => isValidUUID(v), { message: 'Identifiant de cours invalide.' }),
   name: z.string().min(1).max(120).optional(),
   symbol: z.string().min(1).max(32).optional(),
   type: MARKET_TYPE.optional(),
@@ -35,6 +36,23 @@ const UpdateBody = z.object({
 
 function revalidateMarketPages() {
   revalidatePath('/');
+}
+
+/**
+ * La valeur reçue, ou une réponse 400. Jusqu'au 23/12/2026, une valeur vide ou
+ * illisible devenait 0 à la création et NaN (enregistré nul) à la modification :
+ * 0 partait sur le site public, avec une variation de -100 %.
+ */
+function valeurRecue(brute: string | number | undefined): { ok: true; valeur: number } | { ok: false; reponse: NextResponse } {
+  const vide = brute === undefined || (typeof brute === 'string' && (brute.trim() === '' || brute.trim() === '-'));
+  if (vide) {
+    return { ok: false, reponse: NextResponse.json({ error: 'Valeur manquante.' }, { status: 400 }) };
+  }
+  const valeur = lireValeurDeCours(brute);
+  if (valeur === null) {
+    return { ok: false, reponse: NextResponse.json({ error: 'Valeur illisible. Écrivez un nombre, par exemple 655,96.' }, { status: 400 }) };
+  }
+  return { ok: true, valeur };
 }
 
 // GET: list all market data (admin only)
@@ -66,6 +84,8 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
   const { name, symbol, type, value, unit, source, description, education_link } = parsed.data;
+  const lue = valeurRecue(value);
+  if (!lue.ok) return lue.reponse;
 
   const { data, error } = await serviceClient
     .from('market_data')
@@ -73,7 +93,7 @@ export async function POST(request: NextRequest) {
       name,
       symbol,
       type,
-      value: typeof value === 'string' ? parseFloat(value.replace(',', '.')) || 0 : Number(value) || 0,
+      value: lue.valeur,
       // Une ligne qui vient d'etre creee n'a AUCUNE variation mesuree : on laisse
       // NULL. Ecrire 0 ici faisait naitre chaque nouvel indicateur avec une
       // variation « nulle » que l'interface presentait ensuite comme « Stable »,
@@ -122,37 +142,37 @@ export async function PUT(request: NextRequest) {
   if (rawUpdates.description !== undefined) updates.description = rawUpdates.description;
   if (rawUpdates.education_link !== undefined) updates.education_link = rawUpdates.education_link;
 
-  // Normalize value: accept comma as decimal separator
+  // Une valeur absente de la demande laisse celle de la base telle quelle
+  // (une ligne « indisponible » reste indisponible) ; une valeur envoyée vide
+  // ou illisible est refusée.
   if (rawUpdates.value !== undefined) {
-    const v = typeof rawUpdates.value === 'string'
-      ? parseFloat(rawUpdates.value.replace(',', '.'))
-      : Number(rawUpdates.value);
+    const lue = valeurRecue(rawUpdates.value);
+    if (!lue.ok) return lue.reponse;
+    const v = lue.valeur;
     updates.value = v;
 
     // Auto-calculate daily variation based on previous_close
-    if (!isNaN(v)) {
-      const { data: current } = await serviceClient
-        .from('market_data')
-        .select('value, previous_close')
-        .eq('id', id)
-        .single();
+    const { data: current } = await serviceClient
+      .from('market_data')
+      .select('value, previous_close')
+      .eq('id', id)
+      .single();
 
-      // La variation n'est calculee que si une cloture precedente EXISTE
-      // reellement. Sans elle, on laisse NULL : autrefois le code retombait sur
-      // la valeur courante, ce qui donnait mecaniquement une variation de 0
-      // affichee comme « Stable », alors qu'aucune comparaison n'avait eu lieu.
-      if (current) {
-        const cloturePrecedente =
-          current.previous_close === null ? null : Number(current.previous_close);
+    // La variation n'est calculee que si une cloture precedente EXISTE
+    // reellement. Sans elle, on laisse NULL : autrefois le code retombait sur
+    // la valeur courante, ce qui donnait mecaniquement une variation de 0
+    // affichee comme « Stable », alors qu'aucune comparaison n'avait eu lieu.
+    if (current) {
+      const cloturePrecedente =
+        current.previous_close === null ? null : Number(current.previous_close);
 
-        if (cloturePrecedente !== null && cloturePrecedente !== 0) {
-          updates.change = Math.round((v - cloturePrecedente) * 100) / 100;
-          updates.change_percent =
-            Math.round(((v - cloturePrecedente) / cloturePrecedente) * 10000) / 100;
-        } else {
-          updates.change = null;
-          updates.change_percent = null;
-        }
+      if (cloturePrecedente !== null && cloturePrecedente !== 0) {
+        updates.change = Math.round((v - cloturePrecedente) * 100) / 100;
+        updates.change_percent =
+          Math.round(((v - cloturePrecedente) / cloturePrecedente) * 10000) / 100;
+      } else {
+        updates.change = null;
+        updates.change_percent = null;
       }
     }
   }
@@ -182,7 +202,7 @@ export async function DELETE(request: NextRequest) {
   const id = searchParams.get('id');
 
   if (!id || !isValidUUID(id)) {
-    return NextResponse.json({ error: 'ID invalide (UUID requis)' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant de cours manquant ou invalide.' }, { status: 400 });
   }
 
   const { error } = await serviceClient

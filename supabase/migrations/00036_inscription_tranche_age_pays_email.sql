@@ -1,4 +1,4 @@
--- 00036 : inscription et « Mon compte », décisions de Raouf du 26 et 27/11/2026.
+-- 00036 : inscription et « Mon compte », décisions du propriétaire du 26 et 27/11/2026.
 --
 -- 1. La tranche d'âge, facultative, remplace la date de naissance dans les
 --    formulaires. Les tranches sont celles de Meta (src/lib/regles-du-compte.ts).

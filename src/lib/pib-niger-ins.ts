@@ -8,7 +8,7 @@ export interface PointAnnuel {
 /**
  * Série du PIB nominal du Niger en francs CFA : celle de la Banque mondiale,
  * sauf l'année que l'INS a publiée dans ses comptes nationaux, où le chiffre
- * de l'INS fait foi (choix de Raouf du 05/12/2026).
+ * de l'INS fait foi (choix du propriétaire du 05/12/2026).
  *
  * Sans série de la Banque mondiale (service injoignable), rien n'est ajouté :
  * la page dit alors « Données indisponibles », comme pour les autres chiffres.
@@ -26,7 +26,7 @@ export function pibAvecChiffreIns(serie: readonly PointAnnuel[]): PointAnnuel[] 
  * 12 354 milliards pour 27,9 millions d'habitants, soit environ 442 500 FCFA ;
  * la Banque mondiale, sur son propre PIB, en donnait 451 200. Les autres
  * années restent celles de la Banque mondiale (même PIB que l'INS en 2024).
- * Choix de Raouf du 05/12/2026.
+ * Choix du propriétaire du 05/12/2026.
  *
  * Sans population pour cette année, la série reste celle de la Banque
  * mondiale ; sans série du tout, rien n'est inventé.

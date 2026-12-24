@@ -8,7 +8,7 @@
  * Sortie : supabase/templates/*.html et supabase/templates/objets.json
  *
  * La mise en ligne (configuration auth du projet Supabase) se fait à part, avec
- * scripts/appliquer-modeles-connexion.mjs, et seulement avec l'accord de Raouf.
+ * scripts/appliquer-modeles-connexion.mjs, et seulement avec l'accord du propriétaire.
  */
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -21,8 +21,8 @@ const URL_ = '§URL§';
 const EMAIL_ = '§EMAIL§';
 const NOUVELLE_ = '§NOUVELLE§';
 const CODE_ = '§CODE§';
-const variables = (h: string) => h
-  .replaceAll(URL_, '{{ .ConfirmationURL }}')
+const variables = (h: string, lien = '{{ .ConfirmationURL }}') => h
+  .replaceAll(URL_, lien)
   .replaceAll(EMAIL_, '{{ .Email }}')
   .replaceAll(NOUVELLE_, '{{ .NewEmail }}')
   .replaceAll(CODE_, '{{ .Token }}');
@@ -42,14 +42,24 @@ interface Modele {
   code?: boolean;
   /** Le code se lit avant le bouton (inscription : le code d'abord, le lien en secours). */
   codeAvant?: boolean;
+  /** HTML déjà prêt (un lien) : la phrase de fin ne passe pas par l'échappement de para. */
   fin: string;
+  finHtml?: boolean;
+  /**
+   * Le lien du bouton, à la place de {{ .ConfirmationURL }}. Le mot de passe
+   * oublié passe par /auth/confirm, qui vérifie le jeton côté serveur : le
+   * lien marche dans n'importe quel navigateur (celui de Gmail sur iPhone
+   * compris), alors que ConfirmationURL ne marchait que dans le navigateur qui
+   * avait fait la demande (23/12/2026).
+   */
+  lien?: string;
   raison: string;
 }
 
 const MODELES: Modele[] = [
   {
-    // Le code à 6 chiffres d'abord, tapé sur le site sans le quitter (décision de
-    // Raouf, 26/11/2026) ; le bouton reste pour qui préfère cliquer.
+    // Le code à 6 chiffres d'abord, tapé sur le site sans le quitter (décision du
+    // propriétaire, 26/11/2026) ; le bouton reste pour qui préfère cliquer.
     fichier: 'confirmation', cle: 'confirmation',
     objet: 'Confirmez votre adresse pour activer votre compte',
     apercu: 'Votre code à 6 chiffres, à taper sur le site.',
@@ -86,6 +96,7 @@ const MODELES: Modele[] = [
     ],
     bouton: 'Choisir un nouveau mot\u00a0de\u00a0passe',
     validite: 'Ce lien reste valable une heure.',
+    lien: '{{ .SiteURL }}/auth/confirm?token_hash={{ .TokenHash }}&amp;type=recovery&amp;next=/connexion/nouveau-mot-de-passe',
     fin: "Si vous n'avez rien demandé, ignorez ce message : votre mot de passe actuel reste valable.",
     raison: "Vous recevez ce message parce qu'un nouveau mot de passe a été demandé pour votre compte.",
   },
@@ -130,7 +141,9 @@ const MODELES: Modele[] = [
     titre: 'Votre adresse a changé',
     corps: ["L'adresse e-mail de votre compte NFI REPORT vient de changer. Les messages du site partiront désormais vers la nouvelle."],
     adresse: ['Nouvelle adresse', EMAIL_],
-    fin: "Si ce changement ne vient pas de vous, écrivez-nous à contact@nfireport.com.",
+    // L'adresse en lien : c'est une alerte de sécurité, on doit pouvoir écrire d'un geste.
+    fin: 'Si ce changement ne vient pas de vous, écrivez\u2011nous\u00a0à <a href="mailto:contact@nfireport.com" class="c-encre" style="color:#111111;text-decoration:underline;">contact@nfireport.com</a>.',
+    finHtml: true,
     raison: "Vous recevez ce message parce que l'adresse de votre compte NFI REPORT a changé.",
   },
 ];
@@ -151,15 +164,18 @@ for (const m of MODELES) {
       + adresseBrute(URL_);
   }
   if (m.code && !m.codeAvant) corps += blocCode;
-  corps += blanc(24) + filet() + para(m.fin, { role: 'doux', taille: 14, hauteur: 22, marge: '18px 0 0' }) + signature();
+  const optionsFin = { role: 'doux', taille: 14, hauteur: 22, marge: '18px 0 0' } as const;
+  corps += blanc(24) + filet() + (m.finHtml ? paraHtml(m.fin, optionsFin) : para(m.fin, optionsFin)) + signature();
   const html = documentEdition({
     objet: m.objet,
     apercu: m.apercu,
     folio: ['Votre compte', 'nfireport.com'],
     raison: m.raison,
     corps: rangee(corps, 42),
+    // Un modèle fixe ne sait pas calculer l'année : « © 2026 » serait resté en 2027.
+    sansAnnee: true,
   });
-  writeFileSync(join(sortie, `${m.fichier}.html`), variables(html), 'utf-8');
+  writeFileSync(join(sortie, `${m.fichier}.html`), variables(html, m.lien), 'utf-8');
   objets[m.cle] = m.objet;
 }
 writeFileSync(join(sortie, 'objets.json'), `${JSON.stringify(objets, null, 2)}\n`, 'utf-8');

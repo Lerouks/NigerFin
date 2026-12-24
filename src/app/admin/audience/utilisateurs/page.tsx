@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { UsersTabWrapper } from './UsersTabWrapper';
 
 export const metadata: Metadata = {
-  title: 'Utilisateurs · NFI Cockpit',
+  title: 'Utilisateurs',
   description: 'Gestion des comptes lecteurs et NFI+.',
   robots: { index: false },
 };

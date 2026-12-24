@@ -1,7 +1,12 @@
 /**
- * Les thèmes regroupés le 26/11/2026 (choix de Raouf : « 5 thèmes », Immobilier
+ * Les thèmes regroupés le 26/11/2026 (choix du propriétaire : « 5 thèmes », Immobilier
  * retiré) : l'ancienne adresse d'un thème mène au thème qui l'a repris. Une
  * chaîne vide renvoie à la page Apprendre (thème retiré).
+ *
+ * next.config.js ne peut pas lire ce fichier (CommonJS) : chaque ancien thème
+ * y demande sa propre redirection, de /education/<ancien thème> vers la même
+ * adresse qu'ici, placée avant la règle générique « /education/:cours ». Sans
+ * elle, l'ancienne adresse fait deux redirections de suite (constat L13).
  */
 export const ANCIENS_COURS: Readonly<Record<string, string>> = {
   'economie-niger': 'economie-monnaie',

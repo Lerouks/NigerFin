@@ -36,12 +36,12 @@ export async function GET(_req: NextRequest, ctx: { params: Promise<Params> }) {
 
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
 
     const issue = await getIssue(id);
     if (!issue) {
-      return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Ce numéro n’existe plus.' }, { status: 404 });
     }
 
     // Agregat en direct via RPC. Repli sur les compteurs denormalises en cas d'erreur.

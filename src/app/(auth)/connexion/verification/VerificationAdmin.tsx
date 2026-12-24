@@ -4,23 +4,29 @@ import { useEffect, useId, useMemo, useRef, useState } from 'react';
 import { ShieldCheck } from 'lucide-react';
 import { createBrowserSupabaseClient } from '@/lib/supabase-browser';
 import { chargementComplet } from '@/lib/chargement-complet';
+import { NOM_DU_SITE } from '@/lib/config';
 import { paragrapheFr } from '@/lib/typographie-fr';
 
 const LONGUEUR_CODE = 6;
-const NOM_APPLICATION = 'NFI Report';
+/**
+ * Le nom sous lequel l'application de codes range NFI : la marque, écrite
+ * « NFI REPORT » (23/12/2026). Il ne vaut que pour un nouvel ajout : une
+ * entrée déjà créée garde son nom, et ses codes restent bons.
+ */
+const NOM_APPLICATION = NOM_DU_SITE;
 /**
  * Texte affiché : typographie du site, mots-outils et fin de phrase soudés, et
  * les noms propres jamais coupés (« Mots / de passe » vu sur iPhone SE et sur
  * ordinateur le 11/12/2026).
  */
 const texte = (phrase: string) =>
-  paragrapheFr(phrase.replace('NFI Report', 'NFI\u00a0Report').replace('Mots de passe', 'Mots\u00a0de\u00a0passe'));
+  paragrapheFr(phrase.replace('NFI REPORT', 'NFI\u00a0REPORT').replace('Mots de passe', 'Mots\u00a0de\u00a0passe'));
 /**
  * Titre de l'étape 1, soudé à la main : la soudure automatique s'arrête à 32
  * signes et laissait « votre » en bout de ligne sur téléphone. Deux coupures
- * possibles seulement, après « Ajoutez » et après « Report ».
+ * possibles seulement, après « Ajoutez » et après « REPORT ».
  */
-const ETAPE_1 = '1.\u00a0Ajoutez NFI\u00a0Report à\u00a0votre\u00a0application\u00a0de\u00a0codes.';
+const ETAPE_1 = '1.\u00a0Ajoutez NFI\u00a0REPORT à\u00a0votre\u00a0application\u00a0de\u00a0codes.';
 
 /** La clé à recopier, par groupes de quatre signes, quatre groupes par ligne. */
 function lignesDeLaCle(secret: string): string[] {
@@ -282,7 +288,7 @@ export function VerificationAdmin({ inscrit }: { inscrit: boolean }) {
     <div>
       {titre}
       <p className="text-gray-600 text-[15px] text-center mb-7 text-balance">
-        {texte('Tapez le code NFI Report affiché par votre application.')}
+        {texte('Tapez le code NFI REPORT affiché par votre application.')}
       </p>
       {alerte}
       {formulaire}

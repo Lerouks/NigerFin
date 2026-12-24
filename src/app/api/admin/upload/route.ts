@@ -2,6 +2,14 @@ import { randomUUID } from 'crypto';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { compressImageBuffer } from '@/lib/image-compress';
+import { serverError } from '@/lib/api-error';
+
+// Vercel refuse le corps d'une requête au-delà de 4,5 Mo avant même que cette
+// route ne le lise (même limite que src/lib/factures/certifiee.ts) : annoncer
+// 5 Mo, comme avant le 23/12/2026, promettait un envoi que la plateforme
+// coupait. L'écran réduit les photos trop lourdes avant l'envoi
+// (src/components/admin/envoi-image.ts).
+const TAILLE_MAX = 4 * 1024 * 1024;
 
 export async function POST(req: NextRequest) {
   // Contrôle d'accès unique, le même que toutes les autres routes /api/admin :
@@ -11,19 +19,25 @@ export async function POST(req: NextRequest) {
   const service = auth.serviceClient;
 
   // Parse form data
-  const formData = await req.formData();
-  const file = formData.get('file') as File | null;
-  if (!file) return NextResponse.json({ error: 'No file provided' }, { status: 400 });
+  let formData: FormData;
+  try {
+    formData = await req.formData();
+  } catch {
+    return NextResponse.json({ error: 'Envoi illisible. Choisissez l’image à nouveau.' }, { status: 400 });
+  }
+  const file = formData.get('file');
+  if (!(file instanceof File) || file.size === 0) {
+    return NextResponse.json({ error: 'Aucune image reçue. Choisissez l’image à nouveau.' }, { status: 400 });
+  }
 
   // Validate file type
   const allowedTypes = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
   if (!allowedTypes.includes(file.type)) {
-    return NextResponse.json({ error: 'Invalid file type' }, { status: 400 });
+    return NextResponse.json({ error: 'Format non accepté. Choisissez une image JPG, PNG, WebP ou GIF.' }, { status: 415 });
   }
 
-  // Validate file size (max 5MB)
-  if (file.size > 5 * 1024 * 1024) {
-    return NextResponse.json({ error: 'File too large (max 5MB)' }, { status: 400 });
+  if (file.size > TAILLE_MAX) {
+    return NextResponse.json({ error: 'Image trop lourde\u00a0: 4\u00a0Mo au plus.' }, { status: 413 });
   }
 
   // Generate unique filename with cryptographically secure random ID
@@ -45,7 +59,7 @@ export async function POST(req: NextRequest) {
     });
 
   if (uploadError) {
-    return NextResponse.json({ error: uploadError.message }, { status: 500 });
+    return serverError(uploadError, 'admin-upload');
   }
 
   // Get public URL

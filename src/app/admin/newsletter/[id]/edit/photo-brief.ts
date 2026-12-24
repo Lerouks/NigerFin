@@ -2,18 +2,20 @@
  * Préparation des photos du Relevé NFI dans le navigateur, avant leur envoi au serveur.
  *
  * - « portrait » : la une, en 1200 × 800. La recette du portrait de Franklin validé par
- *   Raouf le 14/12/2026 : noir et blanc, contraste ×1,08, le point noir de la photo ramené
+ *   le propriétaire le 14/12/2026 : noir et blanc, contraste ×1,08, le point noir de la photo ramené
  *   au noir du bandeau (#0b0b0c) et jamais plus sombre, bords fondus dans ce noir.
  * - « info » : l'info de la semaine et les brèves, en couleur, au format 16:9, 1200 × 675.
  *
  * Les réglages choisissent la partie gardée (taille, position) et, pour la une, la
  * profondeur des noirs : 30 est la valeur du portrait validé.
  *
- * Crédit gravé (choix de Raouf du 19/12/2026) : le crédit d'une photo « info » s'écrit en
+ * Crédit gravé (choix du propriétaire du 19/12/2026) : le crédit d'une photo « info » s'écrit en
  * petit et en blanc dans son coin en bas à droite, sur un léger voile, comme la mention
  * « Images RTN » des vidéos NFI. Le serveur garde la photo propre et la photo gravée : un
  * crédit corrigé se regrave sur la photo propre.
  */
+
+import { phraseDuServeur } from '@/app/admin/lib/appel-admin';
 
 export type FormePhoto = 'portrait' | 'info';
 
@@ -147,7 +149,7 @@ function policeDuCredit(largeur: number): string {
 /** Attend la police du crédit : sans elle, la gravure partirait dans une police de secours. */
 export async function policeDuCreditPrete(): Promise<void> {
   try {
-    await document.fonts.load(policeDuCredit(1200), 'Photo : DGI');
+    await document.fonts.load(policeDuCredit(1200), 'Photo\u00a0: DGI');
   } catch {
     // La police de secours (Helvetica, Arial) reste lisible : on grave quand même.
   }
@@ -231,6 +233,9 @@ export async function envoyerPhoto(fichier: File): Promise<string> {
   donnees.append('file', fichier);
   const res = await fetch('/api/admin/newsletter/upload-asset', { method: 'POST', body: donnees });
   const json = (await res.json().catch(() => ({}))) as { url?: string; error?: string };
-  if (!res.ok || !json.url) throw new Error(json.error ?? `L’envoi de la photo a échoué (erreur ${res.status}).`);
+  if (!res.ok || !json.url) {
+    const phrase = typeof json.error === 'string' ? phraseDuServeur(json.error) : null;
+    throw new Error(phrase ?? `L’envoi de la photo a échoué (erreur ${res.status}).`);
+  }
   return json.url;
 }

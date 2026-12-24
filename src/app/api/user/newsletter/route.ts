@@ -9,6 +9,7 @@ import { newsletterWelcomeEmail } from '@/lib/email-templates';
 import { applyOverridesTo } from '@/lib/emails/overrides';
 import { lienDesinscription } from '@/lib/newsletter/subscribers';
 import { changerNewsletterDuCompte } from '@/lib/newsletter/compte';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 const Changement = z.object({ recevoir: z.boolean() });
 
@@ -19,10 +20,10 @@ const Changement = z.object({ recevoir: z.boolean() });
  */
 export async function PUT(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
   if (!user.email || !user.email_confirmed_at) {
     return NextResponse.json({ error: 'Confirmez d’abord votre adresse e-mail.' }, { status: 403 });
   }

@@ -34,8 +34,8 @@ function classesDesBoutons(html: string): { libelle: string; classes: string[] }
 describe('bandeau des cookies', () => {
   const html = renderToStaticMarkup(<ContenuBandeauCookies onChoix={() => undefined} />);
 
-  it('dit à quoi servent les cookies, et le mot « cookies » mène à leur politique', () => {
-    expect(texte(html)).toBe('On utilise des cookies pour mesurer l’audience. Refuser Accepter');
+  it('dit à quoi servent les cookies (audience et erreurs, comme leur politique), et le mot « cookies » y mène', () => {
+    expect(texte(html)).toBe('On utilise des cookies pour mesurer l’audience et suivre les erreurs. Refuser Accepter');
     const lien = html.match(/<a [^>]*>cookies<\/a>/)?.[0] ?? '';
     expect(lien).toContain('href="/cookies"');
     expect(lien).toContain('aria-label="En savoir plus sur les cookies"');
@@ -54,10 +54,12 @@ describe('bandeau des cookies', () => {
     expect(refuser?.classes).toContain('h-11');
   });
 
-  it('coupe la phrase en deux moitiés soudées, jamais « l’audience. » seul', () => {
+  it('coupe la phrase en trois groupes soudés, jamais « erreurs. » seul, aucun trop long pour 320 px', () => {
     const groupes = Array.from(html.matchAll(/<span class="whitespace-nowrap">(.*?)<\/span>(?= |$|<\/p>)/g));
-    expect(groupes).toHaveLength(2);
-    expect(texte(groupes[1]?.[1] ?? '')).toBe('pour mesurer l’audience.');
+    expect(groupes).toHaveLength(3);
+    expect(texte(groupes[1]?.[1] ?? '')).toBe('pour mesurer l’audience');
+    expect(texte(groupes[2]?.[1] ?? '')).toBe('et suivre les erreurs.');
+    for (const g of groupes) expect(texte(g[1] ?? '').length).toBeLessThanOrEqual(30);
   });
 });
 

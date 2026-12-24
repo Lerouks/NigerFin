@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { sessionVerifiee } from '@/lib/admin-auth';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 // LOW-PERF-1 : ExcelJS (~1 MB) charge dynamiquement uniquement quand l'export
 // XLSX est demande. Sans ca, le cold start de cette route inclut ExcelJS meme
@@ -21,7 +23,7 @@ export async function GET() {
   // Authenticate user
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
   }
 
   const {
@@ -29,22 +31,30 @@ export async function GET() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+    return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
   }
 
   // Check for premium or admin role
   const serviceClient = createServiceClient();
   if (!serviceClient) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
   }
 
   const { data: profile } = await serviceClient
     .from('user_profiles')
-    .select('role')
+    .select('role, subscription_status, subscription_end')
     .eq('id', user.id)
     .single();
 
-  if (!profile || (profile.role !== 'premium' && profile.role !== 'admin')) {
+  // Même règle que les articles : un accès NFI+ échu ne compte plus, même
+  // avant le passage de la tâche de nuit qui retire le rôle.
+  const membreActif =
+    profile?.role === 'premium' &&
+    profile.subscription_status === 'active' &&
+    !!profile.subscription_end &&
+    new Date(profile.subscription_end) > new Date();
+  const adminVerifie = profile?.role === 'admin' && (await sessionVerifiee(supabase));
+  if (!membreActif && !adminVerifie) {
     return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403 });
   }
 
@@ -62,7 +72,7 @@ export async function GET() {
   // Build XLSX workbook (ExcelJS dynamic-loaded ici)
   const { default: ExcelJS } = await import('exceljs');
   const workbook = new ExcelJS.Workbook();
-  workbook.creator = 'NFI Report';
+  workbook.creator = 'NFI REPORT';
   workbook.created = new Date();
 
   const sheet = workbook.addWorksheet('Données de marché');

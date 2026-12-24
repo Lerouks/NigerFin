@@ -8,12 +8,15 @@
  * n'envoie le mail de bienvenue qu'à une adresse nouvelle ou revenue.
  */
 
+import { PAS_PRET, turnstileActif } from '@/components/securite/Turnstile';
+
 export type IssueInscription =
   | 'inscrit'
   | 'deja-inscrit'
   | 'adresse-invalide'
   | 'trop-de-tentatives'
   | 'controle-robot'
+  | 'controle-pas-pret'
   | 'adresse-bloquee'
   | 'erreur'
   | 'hors-ligne';
@@ -25,6 +28,8 @@ export const MESSAGES_ECHEC: Record<EchecInscription, string> = {
   'adresse-invalide': 'Cette adresse e-mail n’est pas valide. Vérifiez-la et réessayez.',
   'trop-de-tentatives': 'Trop de tentatives. Réessayez dans un moment.',
   'controle-robot': 'La vérification anti-robots a échoué. Rechargez la page, puis réessayez.',
+  // Envoyé avant la fin du contrôle : il suffit d'attendre une seconde, pas de recharger.
+  'controle-pas-pret': PAS_PRET,
   // Les mots de « Mon compte » pour la même situation (rebond, plainte).
   'adresse-bloquee': 'L’envoi vers cette adresse ne peut pas être rétabli d’ici. Écrivez-nous à contact@nfireport.com.',
   erreur: 'Un souci est survenu. Réessayez dans un instant.',
@@ -33,8 +38,12 @@ export const MESSAGES_ECHEC: Record<EchecInscription, string> = {
 
 export const MESSAGE_ADRESSE_DEJA_INSCRITE = 'Cette adresse est déjà inscrite à la newsletter.';
 
-/** Le même message de réussite sur tous les formulaires (07/12/2026). */
-export const MESSAGE_INSCRIPTION_CONFIRMEE = 'Inscription confirmée, merci.';
+/**
+ * Le même message de réussite sur tous les formulaires (07/12/2026). Il nomme
+ * la newsletter comme ses mails, « Le Relevé NFI », d'un seul tenant
+ * (23/12/2026).
+ */
+export const MESSAGE_INSCRIPTION_CONFIRMEE = 'Inscription au\u00a0Relevé\u00a0NFI confirmée, merci.';
 
 export function estUnEchec(issue: IssueInscription): issue is EchecInscription {
   return issue !== 'inscrit' && issue !== 'deja-inscrit';
@@ -46,6 +55,7 @@ export async function inscrireALaNewsletter(
   /** Le jeton de Turnstile, le contrôle anti-robots, quand il est en service. */
   captchaToken?: string | null,
 ): Promise<IssueInscription> {
+  if (turnstileActif && !captchaToken) return 'controle-pas-pret';
   let reponse: Response;
   try {
     reponse = await fetch('/api/newsletter', {

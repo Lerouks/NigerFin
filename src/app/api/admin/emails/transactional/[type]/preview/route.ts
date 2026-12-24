@@ -26,7 +26,7 @@ export async function GET(req: NextRequest, ctx: { params: Promise<Params> }) {
     const { type } = await ctx.params;
     const def = getTransactionalDef(type);
     if (!def) {
-      return NextResponse.json({ error: "Type d'e-mail inconnu" }, { status: 404 });
+      return NextResponse.json({ error: 'Ce mail automatique n’existe pas.' }, { status: 404 });
     }
 
     let args: TransactionalArgs = { ...def.sampleArgs };

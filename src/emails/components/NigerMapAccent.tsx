@@ -58,12 +58,16 @@ export function NigerMapAccent({
   const pathFill = variant === 'fill' ? fill : 'none';
   const pathStroke = isOutline ? stroke : isFrame ? stroke : 'none';
   const pathStrokeWidth = isOutline ? strokeWidth : isFrame ? Math.max(strokeWidth, 6) : 0;
+  // Hauteur tirée de la largeur et des proportions du contour (1000 × 748) : « auto »
+  // n'est pas une valeur permise de l'attribut height d'un dessin, et le navigateur
+  // l'écrivait en erreur à chaque aperçu du mail (contrôle des écrans, 24/12/2026).
+  const hauteur = height ?? (typeof width === 'number' ? Math.round((width * 748) / 1000) : undefined);
   return (
     <svg
       role="img"
       aria-label={ariaLabel}
       width={width}
-      height={height ?? 'auto'}
+      height={hauteur}
       viewBox="0 0 1000 748"
       xmlns="http://www.w3.org/2000/svg"
       style={{

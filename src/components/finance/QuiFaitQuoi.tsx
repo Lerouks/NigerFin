@@ -26,6 +26,12 @@ export interface InstitutionAffichee {
   presentation: string[];
   pourVous: string[];
   chiffres: ChiffreAffiche[];
+  /**
+   * Le titre au-dessus des chiffres, propre à chaque fiche : « Ses chiffres du
+   * jour » ne vaut que pour des chiffres relevés chaque jour (taux de la BCEAO,
+   * séance de la BRVM), pas pour des estimations annuelles (23/12/2026).
+   */
+  titreChiffres: string;
   /** Une phrase par élément. */
   sources: string[];
   site?: { libelle: string; url: string };
@@ -159,7 +165,7 @@ function Fiche({
 
         {/* Sans chiffres, le texte prend toute la largeur de la fiche : limité à 780 px, la
             phrase de la BAD se coupait en deux sur ordinateur avec toute la place à droite
-            (« pq tu mets pas tt sur la meme ligne », Raouf, 05/12/2026). */}
+            (« pq tu mets pas tt sur la meme ligne », le propriétaire, 05/12/2026). */}
         <div className={avecChiffres ? 'mt-3.5 grid gap-0 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-14' : 'mt-3.5'}>
           <div>
             {institution.presentation.map((phrase, index) => (
@@ -184,7 +190,7 @@ function Fiche({
           </div>
           {avecChiffres ? (
             <div className="mt-6 border-t border-black/[0.08] pt-5 md:mt-0 md:self-start md:border-t-0 md:border-l md:pt-0 md:pl-9">
-              <h4 className="text-[16px] font-bold text-[#111]">Ses chiffres du jour</h4>
+              <h4 className="text-[16px] font-bold text-[#111]">{institution.titreChiffres}</h4>
               <dl className="mt-3 grid gap-y-4 md:gap-y-[18px]">
                 {institution.chiffres.map((c) => (
                   <div key={c.libelle}>
@@ -215,13 +221,13 @@ type DocumentAvecTransitions = Document & { startViewTransition?: (rappel: () =>
 
 /**
  * « Le système financier de l'UEMOA », dans la page Apprendre sous les cours
- * depuis le 03/12/2026 (choix de Raouf : « Apprendre seulement ») ; avant, dans
+ * depuis le 03/12/2026 (choix du propriétaire : « Apprendre seulement ») ; avant, dans
  * la page Finance sous les cours du jour (26/11/2026 : « je voulais que ça
  * fasse partie de la page finance » ; l'ancien titre « Qui fait quoi dans la
  * finance » jugé « amateur »).
  *
  * Depuis le 02/12/2026, une carte blanche comme celles du dessus, et non plus
- * la carte noire du 26/11 (Raouf : « pq le fond est noir c moche », « pas tt
+ * la carte noire du 26/11 (le propriétaire : « pq le fond est noir c moche », « pas tt
  * sur la meme ligne bref propre » ; maquette choisie : « B · Logos avec
  * rôle »). Chaque logo est suivi de son sigle et de son rôle, le rôle toujours
  * sur une seule ligne : une liste sur téléphone, deux colonnes sur tablette,
@@ -233,7 +239,7 @@ type DocumentAvecTransitions = Document & { startViewTransition?: (rappel: () =>
  *
  * Depuis le 03/12/2026, les partenaires internationaux (FMI, Banque mondiale,
  * BAD) suivent les neuf institutions de l'Union, sous leur propre titre, dans
- * une grille identique (choix de Raouf : « Oui, groupe à part »).
+ * une grille identique (choix du propriétaire : « Oui, groupe à part »).
  *
  * La fiche claire de l'institution choisie s'ouvre juste dessous, une pointe
  * vers son logo. Toutes les fiches sont dans la page dès le serveur (lisibles

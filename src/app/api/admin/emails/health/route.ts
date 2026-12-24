@@ -69,25 +69,27 @@ export async function GET() {
 
     // Verdict : vert / orange / rouge. Seuils sender-score : rebond > 2 %, plainte > 0,1 %.
     const domainVerified = domain?.status === 'verified';
+    // « 2,5 % » : virgule décimale, espace insécable avant le signe.
+    const pourcent = (taux: number) => `${taux.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}\u00a0%`;
     let verdict: 'green' | 'orange' | 'red' = 'green';
     const alerts: string[] = [];
     if (!domain) {
       verdict = 'orange';
-      alerts.push("Statut du domaine Resend indisponible (clé API absente ou erreur réseau).");
+      alerts.push('Statut du domaine Resend indisponible (clé API absente ou erreur réseau).');
     } else if (!domainVerified) {
       verdict = 'red';
-      alerts.push(`Domaine d'envoi non vérifié (statut Resend : ${domain.status ?? 'inconnu'}).`);
+      alerts.push(`Domaine d’envoi non vérifié (statut Resend\u00a0: ${domain.status ?? 'inconnu'}).`);
     }
     if (bounceRate > 2) {
       verdict = 'red';
-      alerts.push(`Taux de rebond élevé : ${bounceRate} % (seuil 2 %).`);
+      alerts.push(`Taux de rebond élevé\u00a0: ${pourcent(bounceRate)} (seuil de 2\u00a0%).`);
     } else if (bounceRate > 1 && verdict === 'green') {
       verdict = 'orange';
-      alerts.push(`Taux de rebond à surveiller : ${bounceRate} %.`);
+      alerts.push(`Taux de rebond à surveiller\u00a0: ${pourcent(bounceRate)}.`);
     }
     if (complaintRate > 0.1) {
       verdict = 'red';
-      alerts.push(`Taux de plainte élevé : ${complaintRate} % (seuil 0,1 %).`);
+      alerts.push(`Taux de plainte élevé\u00a0: ${pourcent(complaintRate)} (seuil de 0,1\u00a0%).`);
     }
 
     return NextResponse.json(

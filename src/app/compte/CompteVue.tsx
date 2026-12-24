@@ -1,12 +1,13 @@
 'use client';
 
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { useFenetreModale } from '@/hooks/useFenetreModale';
 import { paragrapheFr } from '@/lib/typographie-fr';
 import { ChevronDown, Loader2 } from 'lucide-react';
 import { PhoneField, validatePhone } from '@/components/PhoneField';
-import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
+import { AIDE_MOT_DE_PASSE, erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
 import { dateFr, dureeDeFormule, montantFcfa, telephoneLisible, type EtatAbonnement, type FactureDuCompte } from '@/lib/compte';
 import { CIVILITES, erreurNom, estCivilite, libelleTrancheAge, NOM_MAX, PROFESSIONS, TRANCHES_AGE } from '@/lib/regles-du-compte';
 import { AUTRES_PAYS, PAYS_AFRIQUE_OUEST, PAYS_AUTRE } from '@/lib/pays';
@@ -14,7 +15,7 @@ import { isValidEmail } from '@/lib/validation';
 
 /**
  * « Mon compte », la présentation seule (maquette A « Cadre », choisie par
- * Raouf le 24/11/2026) : un bandeau noir, un sommaire, puis une fiche par
+ * le propriétaire le 24/11/2026) : un bandeau noir, un sommaire, puis une fiche par
  * rubrique. Aucune requête ici : AccountDashboard fournit les données et les
  * actions, ce qui permet de contrôler la page sur tous les écrans avec des
  * données d'exemple.
@@ -43,7 +44,8 @@ export interface ProfilAffiche {
 export interface DonneesCompte {
   salutation: string;
   email: string;
-  membreDepuis: string | null;
+  /** La date de création du compte (« membre » désigne partout un membre NFI+). */
+  compteCreeLe: string | null;
   role: 'reader' | 'premium' | 'admin';
   abonnement: EtatAbonnement;
   /** undefined : en cours de chargement ; null : lecture impossible. */
@@ -54,8 +56,11 @@ export interface DonneesCompte {
   newsletter: { recoit: boolean; bloquee: boolean } | null | undefined;
   /** Le résumé du compte n'a pas pu être lu (réseau, serveur). */
   erreurChargement: boolean;
-  /** Arrivée par le lien « mot de passe oublié » : on définit un nouveau mot de passe sans l'ancien. */
-  reinitialisation: boolean;
+  /**
+   * Un avis en tête de page : retour d'un paiement, facture introuvable. ok
+   * faux : un problème à signaler (role="alert").
+   */
+  avis: Reponse | null;
   /** Prix mensuel affiché aux lecteurs, en FCFA. */
   prixMensuel: number;
 }
@@ -180,8 +185,10 @@ function Message({ reponse }: { reponse: Reponse | null }) {
         reponse.ok ? 'border-[#d4d4d8] bg-[#f4f4f5] text-[#111]' : 'border-red-200 bg-red-50 text-red-800'
       }`}
     >
+      {/* Chaque phrase à la française (insécable avant « : », fines insécables)
+          et sans mot seul en bas : les messages viennent aussi du serveur. */}
       {phrases(reponse.message).map((phrase, i) => (
-        <span key={i} className="block">{phrase}</span>
+        <span key={i} className="block">{paragrapheFr(phrase)}</span>
       ))}
     </p>
   );
@@ -222,7 +229,7 @@ function BlocAbonnement({ etat, prixMensuel }: { etat: EtatAbonnement; prixMensu
             des lignes évite à chaque largeur une ligne creuse ou une fin de ligne courte. */}
         <ReglageLignes>
           <p className="mt-4 text-[15px] max-[359px]:text-[14.5px] leading-[1.5] text-[#1a1a1a]">
-            {paragrapheFr('NFI+ ouvre les articles réservés, la newsletter en entier, les simulateurs avancés et les leçons réservées.')}
+            {paragrapheFr('NFI+ ouvre les articles réservés, le Relevé NFI en entier, les simulateurs avancés et les leçons réservées.')}
           </p>
         </ReglageLignes>
         <div className="mt-[18px] flex flex-wrap items-center gap-x-[18px] gap-y-3">
@@ -541,8 +548,8 @@ function ChampMotDePasse({ etiquette, valeur, onChange, autoComplete }: {
 }
 
 function FormulaireMotDePasse({ mode, changer, fermer, contexte }: {
-  /** modifier : l'ancien est demandé ; creer : compte Google ; reinitialiser : lien « mot de passe oublié ». */
-  mode: 'modifier' | 'creer' | 'reinitialiser';
+  /** modifier : l'ancien est demandé ; creer : compte Google, qui n'en a pas encore. */
+  mode: 'modifier' | 'creer';
   changer: ActionsCompte['changerMotDePasse'];
   fermer: (reponse: Reponse | null) => void;
   /** L'adresse et le nom, que le mot de passe ne doit pas reprendre. */
@@ -574,19 +581,23 @@ function FormulaireMotDePasse({ mode, changer, fermer, contexte }: {
       {mode === 'modifier' && <ChampMotDePasse etiquette="Mot de passe actuel" valeur={actuel} onChange={setActuel} autoComplete="current-password" />}
       <div>
         <ChampMotDePasse etiquette="Nouveau mot de passe" valeur={nouveau} onChange={setNouveau} autoComplete="new-password" />
-        <p className="mt-1.5 text-[13px] leading-[1.45] text-[#5f636b]">8{NB}caractères au moins, rien d’autre.</p>
+        <p className="mt-1.5 text-[13px] leading-[1.45] text-[#5f636b]">{AIDE_MOT_DE_PASSE}</p>
       </div>
       <ChampMotDePasse etiquette="Confirmer le nouveau mot de passe" valeur={confirmation} onChange={setConfirmation} autoComplete="new-password" />
       <Message reponse={reponse} />
+      {/* Seule la création d'un premier mot de passe (compte Google) demande une
+          reconnexion : avec Google, comme plus bas. /connexion renvoie aussitôt
+          un lecteur déjà connecté vers « next », et le lien tournait en rond
+          (relecture du 24/12/2026). */}
       {reponse?.reconnexion && (
-        <p className={TEXTE}><Link href="/connexion?next=/compte%23securite" className={LIEN}>Se reconnecter</Link></p>
+        <p className={TEXTE}><a href="/api/auth/google?next=%2Fcompte%23securite" className={LIEN}>Se reconnecter avec Google</a></p>
       )}
       <div className="flex flex-wrap gap-3">
         <button type="submit" disabled={enCours} className={BOUTON}>
           {enCours && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           {mode === 'creer' ? 'Créer le mot de passe' : 'Enregistrer'}
         </button>
-        {mode !== 'reinitialiser' && <button type="button" onClick={() => fermer(null)} disabled={enCours} className={BOUTON_LIGNE}>Annuler</button>}
+        <button type="button" onClick={() => fermer(null)} disabled={enCours} className={BOUTON_LIGNE}>Annuler</button>
       </div>
     </form>
   );
@@ -652,12 +663,11 @@ function FenetreSuppression({ supprimer, fermer, avecMotDePasse }: {
   const [reponse, setReponse] = useState<Reponse | null>(null);
   const titreId = useId();
   const champId = useId();
+  const fenetreRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const echap = (e: KeyboardEvent) => { if (e.key === 'Escape' && !enCours) fermer(); };
-    window.addEventListener('keydown', echap);
-    return () => window.removeEventListener('keydown', echap);
-  }, [enCours, fermer]);
+  // Focus dans le premier champ, Tab retenu dans la fenêtre, Échap qui ferme
+  // (sauf pendant la suppression), focus rendu au bouton qui l'a ouverte.
+  useFenetreModale(fenetreRef, true, () => { if (!enCours) fermer(); });
 
   async function confirmer() {
     setEnCours(true);
@@ -670,7 +680,7 @@ function FenetreSuppression({ supprimer, fermer, avecMotDePasse }: {
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/50" onClick={() => !enCours && fermer()} aria-hidden="true" />
-      <div role="dialog" aria-modal="true" aria-labelledby={titreId} className="relative w-full max-w-[440px] rounded-lg bg-white p-6 shadow-xl">
+      <div ref={fenetreRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titreId} className="relative w-full max-w-[440px] rounded-lg bg-white p-6 shadow-xl focus:outline-hidden">
         <h2 id={titreId} className="text-[19px] font-bold tracking-[-0.012em] text-[#b42318]">Supprimer mon compte</h2>
         <p className={`${TEXTE} mt-3`}>Effacés aussitôt{NB}:</p>
         <ul className={`${TEXTE} mt-1 list-disc pl-5`}>
@@ -725,7 +735,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
   const [rubriqueActive, setRubriqueActive] = useState<string>('abonnement');
   const [editionInfos, setEditionInfos] = useState(false);
   const [reponseInfos, setReponseInfos] = useState<Reponse | null>(null);
-  const [motDePasse, setMotDePasse] = useState<'ferme' | 'ouvert'>(donnees.reinitialisation ? 'ouvert' : 'ferme');
+  const [motDePasse, setMotDePasse] = useState<'ferme' | 'ouvert'>('ferme');
   const [editionEmail, setEditionEmail] = useState(false);
   const [reponseEmail, setReponseEmail] = useState<Reponse | null>(null);
   const [reponseMotDePasse, setReponseMotDePasse] = useState<Reponse | null>(null);
@@ -752,14 +762,10 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
     return () => observateur.disconnect();
   }, []);
 
-  // Arrivée par le lien « mot de passe oublié » : on va droit au formulaire.
-  useEffect(() => {
-    if (donnees.reinitialisation) document.getElementById('securite')?.scrollIntoView();
-  }, [donnees.reinitialisation]);
-
-  const modeMotDePasse: 'modifier' | 'creer' | 'reinitialiser' = donnees.reinitialisation
-    ? 'reinitialiser'
-    : connexion && !connexion.motDePasse ? 'creer' : 'modifier';
+  // Sans session de récupération, un nouveau mot de passe demande toujours
+  // l'actuel : l'ancien mode « ?reset=true » le contournait (23/12/2026). Le
+  // lien « mot de passe oublié » mène à /connexion/nouveau-mot-de-passe.
+  const modeMotDePasse: 'modifier' | 'creer' = connexion && !connexion.motDePasse ? 'creer' : 'modifier';
 
   async function basculerNewsletter() {
     if (!etatNewsletter || newsletterEnCours) return;
@@ -791,11 +797,19 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
             {donnees.salutation} <span data-deux-tons className="whitespace-nowrap max-[319px]:whitespace-normal text-[#7d8189]">voici votre{NB}compte.</span>
           </h1>
           <p className="mt-3.5 break-all text-[14px] leading-[1.5] text-[#a9adb4]">{donnees.email}</p>
-          {donnees.membreDepuis && (
-            <p className="text-[14px] leading-[1.5] text-[#a9adb4]">Membre depuis le <span className="whitespace-nowrap">{donnees.membreDepuis}</span></p>
+          {donnees.compteCreeLe && (
+            <p className="text-[14px] leading-[1.5] text-[#a9adb4]">Compte créé le <span className="whitespace-nowrap">{donnees.compteCreeLe}</span></p>
           )}
         </div>
       </section>
+
+      {donnees.avis && (
+        <div className="mx-auto max-w-[1200px] px-3.5 pt-4 lg:px-8 lg:pt-8">
+          <div className="lg:ml-[256px] lg:max-w-[860px]">
+            <Message reponse={donnees.avis} />
+          </div>
+        </div>
+      )}
 
       <div className="mx-auto max-w-[1200px] px-3.5 pb-9 pt-4 lg:grid lg:grid-cols-[200px_minmax(0,860px)] lg:items-start lg:gap-14 lg:px-8 lg:pb-14 lg:pt-8">
         <nav
@@ -876,7 +890,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                 etiquette="Mot de passe"
                 valeur={connexion === undefined
                   ? <span className="font-normal text-[#6b6f76]">…</span>
-                  : connexion.motDePasse || donnees.reinitialisation ? '••••••••••' : <span className="font-normal">Connexion avec Google</span>}
+                  : connexion.motDePasse ? '••••••••••' : <span className="font-normal">Connexion avec Google</span>}
                 action={motDePasse === 'ferme' && connexion !== undefined && (
                   <button
                     type="button"

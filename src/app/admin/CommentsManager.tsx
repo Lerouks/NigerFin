@@ -58,7 +58,7 @@ export function CommentsManager() {
 
     const donnees = resultat.donnees;
     if (!donnees || !Array.isArray(donnees.data)) {
-      setErreur("Le serveur n'a pas renvoyé la liste des commentaires. Réessayez dans un instant.");
+      setErreur("Le serveur n’a pas renvoyé la liste des commentaires. Réessayez dans un instant.");
       setLoading(false);
       return;
     }
@@ -89,8 +89,9 @@ export function CommentsManager() {
   };
 
   const formatDate = (dateStr: string) => {
+    // À l'heure de Niamey, comme toutes les dates de l'admin, et non à celle de l'appareil.
     return premierDuMois(new Date(dateStr).toLocaleDateString('fr-FR', {
-      day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      timeZone: 'Africa/Niamey', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
     }));
   };
 
@@ -104,7 +105,7 @@ export function CommentsManager() {
             <h2 className="text-lg font-bold text-gray-900">Commentaires</h2>
             {!erreur && (
               <p className="text-[13px] text-gray-500">
-                {total} commentaire{total !== 1 ? 's' : ''} au total
+                {total} commentaire{total > 1 ? 's' : ''} au total
               </p>
             )}
           </div>
@@ -181,26 +182,35 @@ export function CommentsManager() {
                   {deleteConfirm === comment.id ? (
                     <div className="flex items-center gap-1.5">
                       <button
+                        type="button"
                         onClick={() => handleDelete(comment.id)}
                         disabled={deleting === comment.id}
-                        className="px-2.5 py-1 bg-red-500 text-white rounded-sm text-[11px] font-medium hover:bg-red-600 disabled:opacity-50"
+                        className="inline-flex items-center justify-center min-h-11 min-w-11 px-3 bg-red-500 text-white rounded-lg text-[13px] font-medium hover:bg-red-600 disabled:opacity-50"
                       >
-                        {deleting === comment.id ? <Loader2 className="w-3 h-3 animate-spin" /> : 'Supprimer'}
+                        {deleting === comment.id ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" aria-hidden="true" />
+                            <span className="sr-only">Suppression…</span>
+                          </>
+                        ) : 'Supprimer'}
                       </button>
                       <button
+                        type="button"
                         onClick={() => setDeleteConfirm(null)}
-                        className="px-2.5 py-1 border border-gray-200 text-gray-600 rounded-sm text-[11px] hover:bg-gray-50"
+                        className="inline-flex items-center justify-center min-h-11 min-w-11 px-3 border border-gray-200 text-gray-600 rounded-lg text-[13px] hover:bg-gray-50"
                       >
                         Non
                       </button>
                     </div>
                   ) : (
                     <button
+                      type="button"
                       onClick={() => setDeleteConfirm(comment.id)}
-                      className="p-2 rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors"
+                      className="inline-flex items-center justify-center min-h-11 min-w-11 rounded-lg text-gray-500 hover:text-red-500 hover:bg-red-50 transition-colors"
                       title="Supprimer ce commentaire"
+                      aria-label="Supprimer ce commentaire"
                     >
-                      <Trash2 className="w-4 h-4" />
+                      <Trash2 className="w-4 h-4" aria-hidden="true" />
                     </button>
                   )}
                 </div>
@@ -214,21 +224,25 @@ export function CommentsManager() {
       {!erreur && totalPages > 1 && (
         <div className="flex items-center justify-center gap-2">
           <button
+            type="button"
             onClick={() => setPage((p) => Math.max(1, p - 1))}
             disabled={page <= 1}
+            aria-label="Page précédente"
             className="flex items-center gap-1 px-3 py-2 rounded-lg text-[13px] text-gray-500 hover:bg-secondary disabled:opacity-30 transition-colors min-w-[44px] min-h-[44px] justify-center"
           >
-            <ChevronLeft className="w-4 h-4" />
+            <ChevronLeft className="w-4 h-4" aria-hidden="true" />
           </button>
           <span className="text-[13px] text-gray-500">
             Page {page} sur {totalPages}
           </span>
           <button
+            type="button"
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
             disabled={page >= totalPages}
+            aria-label="Page suivante"
             className="flex items-center gap-1 px-3 py-2 rounded-lg text-[13px] text-gray-500 hover:bg-secondary disabled:opacity-30 transition-colors min-w-[44px] min-h-[44px] justify-center"
           >
-            <ChevronRight className="w-4 h-4" />
+            <ChevronRight className="w-4 h-4" aria-hidden="true" />
           </button>
         </div>
       )}

@@ -41,7 +41,7 @@ export async function POST(request: NextRequest) {
   const { title, slug, icon, available, sort_order, description } = body;
 
   if (!title || !slug) {
-    return NextResponse.json({ error: 'Titre et slug requis' }, { status: 400 });
+    return NextResponse.json({ error: 'Indiquez le titre et l’adresse de la catégorie.' }, { status: 400 });
   }
 
   const { data, error } = await serviceClient
@@ -75,7 +75,7 @@ export async function PUT(request: NextRequest) {
   const { id, ...updates } = body;
 
   if (!id) {
-    return NextResponse.json({ error: 'ID requis' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant de catégorie manquant.' }, { status: 400 });
   }
 
   updates.updated_at = new Date().toISOString();

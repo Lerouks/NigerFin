@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 /**
  * Liste d'attente du pré-lancement : la page promet « Votre adresse ne sert
  * qu'à vous prévenir de l'ouverture ». Ces adresses ne reçoivent donc pas la
- * newsletter, sauf si la personne s'y abonne elle-même ensuite (décision de
- * Raouf, 23/11/2026).
+ * newsletter, sauf si la personne s'y abonne elle-même ensuite (décision du
+ * propriétaire, 23/11/2026).
  */
 
 let existant: Record<string, unknown> | null = null;

@@ -119,7 +119,7 @@ export const RATE_LIMITS = {
   // un opérateur mobile fait souvent sortir beaucoup de téléphones par la même
   // adresse : à 5, la sixième personne d'une même connexion était refusée un
   // jour de forte audience. Les mails ne se répètent pas pour autant : une
-  // adresse déjà inscrite n'en reçoit aucun (décision de Raouf, 23/11/2026).
+  // adresse déjà inscrite n'en reçoit aucun (décision du propriétaire, 23/11/2026).
   newsletter: { limit: 30, windowMs: 60 * 60 * 1000 },        // 30/hour
   // Contact : 10 par heure et par adresse IP (27/11/2026). À 3, une même
   // adresse d'opérateur mobile, partagée par beaucoup de téléphones au Niger,

@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type RefObject } from 'react';
+import { useEffect, useRef, useState, type RefObject } from 'react';
 import { X } from 'lucide-react';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import type { ApercuArticle } from '@/lib/newsletter/apercu-telephone';
@@ -10,13 +10,14 @@ import { FormulaireNewsletterCourt } from './FormulaireNewsletterCourt';
 import { TelephoneSite } from './TelephoneSite';
 import { TitreNewsletter } from './TitreNewsletter';
 import { noterFermeture, useChoixCookiesFait, useFinDuTexteAtteinte, usePeutProposer } from './regles-affichage';
+import { useFenetreModale } from '@/hooks/useFenetreModale';
 
 /**
- * La fenêtre de la newsletter sur un article : la maquette C, choisie par Raouf
+ * La fenêtre de la newsletter sur un article : la maquette C, choisie par le propriétaire
  * le 07/12/2026 (« j'aime bien le fait que ça apparaisse comme ça »). Elle
  * s'ouvre à la fin du texte, et non plus au bout de 30 secondes, jamais en même
  * temps que le bandeau des cookies, sans flèche, avec la phrase de la page
- * Newsletter. Le téléphone reste (Raouf le trouve « original », 05/12/2026) et
+ * Newsletter. Le téléphone reste (le propriétaire le trouve « original », 05/12/2026) et
  * son écran montre les derniers articles publiés.
  */
 export function FenetreNewsletter({
@@ -32,6 +33,7 @@ export function FenetreNewsletter({
   const finAtteinte = useFinDuTexteAtteinte(repere);
   const [fermee, setFermee] = useState(false);
   const [entree, setEntree] = useState(false);
+  const fenetreRef = useRef<HTMLDivElement>(null);
   const visible = peut && cookies && finAtteinte && !fermee;
 
   const fermer = () => {
@@ -40,17 +42,15 @@ export function FenetreNewsletter({
     setTimeout(() => setFermee(true), 300);
   };
 
+  // Le focus entre dans la fenêtre (la fenêtre elle-même : elle s'ouvre sans
+  // qu'on l'ait demandée, le clavier du téléphone ne doit pas surgir), Tab y
+  // reste, Échap la ferme.
+  useFenetreModale(fenetreRef, visible, fermer, 'fenetre');
+
   useEffect(() => {
     if (!visible) return;
     const image = requestAnimationFrame(() => requestAnimationFrame(() => setEntree(true)));
-    const touche = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') fermer();
-    };
-    document.addEventListener('keydown', touche);
-    return () => {
-      cancelAnimationFrame(image);
-      document.removeEventListener('keydown', touche);
-    };
+    return () => cancelAnimationFrame(image);
   }, [visible]);
 
   if (!visible) return null;
@@ -63,10 +63,12 @@ export function FenetreNewsletter({
         aria-hidden="true"
       />
       <div
+        ref={fenetreRef}
+        tabIndex={-1}
         role="dialog"
         aria-modal="true"
         aria-labelledby="fenetre-newsletter-titre"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-91 sm:inset-0 sm:flex sm:items-center sm:justify-center"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-91 focus:outline-hidden sm:inset-0 sm:flex sm:items-center sm:justify-center"
       >
         <div
           className={`pointer-events-auto relative w-full rounded-t-xl bg-white shadow-2xl transition-all duration-300 ease-out sm:mx-4 sm:max-w-[420px] sm:rounded-xl ${

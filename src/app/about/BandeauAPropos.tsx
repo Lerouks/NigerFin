@@ -10,7 +10,7 @@ const LARGEUR_EM = 12.4;
 
 /**
  * Bandeau d'À propos : fond noir, logo NFI, titre et phrase au centre. Remis le
- * 03/12/2026 à la demande de Raouf (« pq tu as enlever l'ancien truc avec le logo
+ * 03/12/2026 à la demande du propriétaire (« pq tu as enlever l'ancien truc avec le logo
  * nfi et tout dans qui sommes nous »), sans le trait doré, le quadrillage ni le
  * surtitre doré de l'ancien bandeau (zéro doré, zéro tic de site fait par l'IA).
  * Titre en deux morceaux qui ne se coupent jamais, taille bornée sous 640 px
@@ -23,7 +23,7 @@ export function BandeauAPropos() {
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-16 md:py-24 text-center" data-reglage-centre="">
         <Image
           src="/logo-about.png"
-          alt="NFI Report"
+          alt="NFI REPORT"
           width={160}
           height={114}
           className="mx-auto mb-8 h-auto w-[120px] md:w-[160px]"

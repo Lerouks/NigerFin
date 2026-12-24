@@ -28,7 +28,7 @@ describe('chaque formule vendue a sa durée et son nom', () => {
   });
 
   it('le mail « paiement reçu » d’un abonné d’un an dit « NFI+, 1 an »', () => {
-    const paiement = { name: 'Raouf', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T12:00:00Z' };
+    const paiement = { name: 'Lecteur', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T12:00:00Z' };
     expect(lisible(paymentConfirmationEmail({ ...paiement, billingCycle: 'yearly', expiresAt: '2027-12-01T12:00:00Z' }).html)).toContain('NFI+, 1 an');
     expect(lisible(paymentConfirmationEmail({ ...paiement, billingCycle: 'quarterly', amount: 13500, expiresAt: '2027-03-01T12:00:00Z' }).html)).toContain('NFI+, 3 mois');
   });

@@ -18,6 +18,7 @@ import { SITE_URL } from '@/lib/config';
 import {
   checkArticleAccess,
   getContentTypeFromArticle,
+  roleEffectif,
   type AccessResult,
 } from '@/lib/access-control';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
@@ -39,8 +40,11 @@ interface ArticleContentProps {
 }
 
 export function ArticleContent({ article, htmlBody, relatedArticles = [], header, encadreCours, apercuTelephone = [] }: ArticleContentProps) {
-  const { user, isLoading, userRole } = useAuth();
+  const { user, isLoading, userRole, profile } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
+  // Le serveur a refusé le texte (session expirée, accès échu, admin sans le
+  // code à six chiffres) : on montre le mur, sans redemander le texte en boucle.
+  const [refuse, setRefuse] = useState(false);
   // Texte gratuit : déjà nettoyé par le serveur, affiché dès le premier rendu.
   const [resolvedBody, setResolvedBody] = useState<string | null>(htmlBody || null);
   const [bodyError, setBodyError] = useState(false);
@@ -56,25 +60,35 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
   const connexionVers = (ancre: string) =>
     `/connexion?next=${encodeURIComponent(`${cheminArticle}#${ancre}`)}`;
 
+  const abonnement = profile
+    ? { subscription_status: profile.subscription_status, subscription_end: profile.subscription_end }
+    : null;
+  const role = roleEffectif(userRole, abonnement);
+
   useEffect(() => {
     if (isLoading) return;
 
-    setAccessResult(checkArticleAccess(contentType, userRole));
-  }, [contentType, userRole, isLoading]);
+    setAccessResult(checkArticleAccess(contentType, role));
+  }, [contentType, role, isLoading]);
 
   useEffect(() => {
     if (htmlBody) return;
     if (!accessResult?.allowed) return;
     if (resolvedBody) return;
+    if (refuse) return;
     let cancelled = false;
     setBodyError(false);
     fetch(`/api/articles/${article.slug.current}/content`, { credentials: 'include' })
       .then((r) => {
+        if (r.status === 401 || r.status === 403) {
+          if (!cancelled) setRefuse(true);
+          return null;
+        }
         if (!r.ok) throw new Error(`HTTP ${r.status}`);
         return r.json();
       })
       .then((data) => {
-        if (cancelled) return;
+        if (cancelled || data === null) return;
         if (data?.body) {
           setResolvedBody(data.body);
         } else {
@@ -83,7 +97,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
       })
       .catch(() => { if (!cancelled) setBodyError(true); });
     return () => { cancelled = true; };
-  }, [accessResult, htmlBody, article.slug, resolvedBody]);
+  }, [accessResult, htmlBody, article.slug, resolvedBody, refuse]);
 
   // Chrome de lecture commun aux deux rendus (article complet / paywall) :
   // barre de progression en haut + bouton "remonter en haut" flottant.
@@ -96,10 +110,12 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
 
   const isPremiumContent = contentType === 'premium';
   const authResolved = accessResult !== null;
-  const accessAllowed = authResolved && accessResult.allowed;
-  const showPaywall = isPremiumContent && !accessAllowed;
+  // Tant que la session et le profil ne sont pas lus, ni mur ni texte : des
+  // lignes grises. Avant le 23/12/2026, un membre NFI+ voyait d'abord le mur.
+  const enAttente = isPremiumContent && !authResolved;
+  const showPaywall = isPremiumContent && (refuse || (authResolved && !accessResult.allowed));
 
-  if (showPaywall) {
+  if (showPaywall || enAttente) {
     return (
       <div className="min-h-screen bg-background">
         {progressBar}
@@ -119,7 +135,15 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
                   </p>
                 )}
 
-                <PremiumPaywall fondu={false} />
+                {enAttente ? (
+                  <div className="space-y-4 py-8" aria-hidden="true">
+                    <div className="h-4 bg-gray-100 rounded-sm w-full" />
+                    <div className="h-4 bg-gray-100 rounded-sm w-11/12" />
+                    <div className="h-4 bg-gray-100 rounded-sm w-9/12" />
+                  </div>
+                ) : (
+                  <PremiumPaywall fondu={false} />
+                )}
               </div>
             </article>
           </div>
@@ -209,8 +233,12 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
                   <h2 className="text-xl font-semibold">Articles similaires</h2>
                   <div className="flex-1 h-px bg-black/6" />
                 </div>
+                {/* Un nombre pair de cartes dans cette grille de deux colonnes : la
+                    troisième restait seule sur sa rangée, une case vide à côté, sur
+                    tablette et sur ordinateur (23/12/2026). Les mêmes cartes sur tous
+                    les écrans. */}
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                  {relatedArticles.map((related) => (
+                  {(relatedArticles.length > 1 ? relatedArticles.slice(0, relatedArticles.length - (relatedArticles.length % 2)) : relatedArticles).map((related) => (
                     <ArticleCard key={related._id} article={related} />
                   ))}
                 </div>

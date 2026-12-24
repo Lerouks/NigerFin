@@ -34,21 +34,28 @@ function redirection(origin: string, chemin: string, cookiesSession: CookieSessi
 /** Retour de Google après « Continuer avec Google ». */
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
-  const echec = () => redirection(origin, '/connexion?erreur=google');
+  const depart = decoderEtat(request.cookies.get(COOKIE_GOOGLE)?.value);
+  // La page d'où le lecteur était parti (un article, le paiement) : elle reste
+  // la suite de la connexion même si Google échoue ou si le lecteur annule.
+  const avecSuite = (chemin: string) => {
+    const suite = depart?.suite;
+    if (!suite || suite === '/') return chemin;
+    return `${chemin}${chemin.includes('?') ? '&' : '?'}next=${encodeURIComponent(suite)}`;
+  };
+  const echec = () => redirection(origin, avecSuite('/connexion?erreur=google'));
 
   // Le lecteur a refusé ou fermé la fenêtre de Google : simple retour à la connexion.
-  if (searchParams.get('error') === 'access_denied') return redirection(origin, '/connexion');
+  if (searchParams.get('error') === 'access_denied') return redirection(origin, avecSuite('/connexion'));
   if (searchParams.get('error')) return echec();
 
   const identifiants = identifiantsGoogle();
-  const depart = decoderEtat(request.cookies.get(COOKIE_GOOGLE)?.value);
   const code = searchParams.get('code');
   if (!identifiants || !depart || !code || !memesChaines(depart.etat, searchParams.get('state') ?? '')) {
     return echec();
   }
   // Le même contrôle qu'au départ : sans lui, un retour fabriqué à la main
   // ouvrirait un compte pendant le pré-lancement (20/12/2026).
-  if (!(await googleDisponible())) return redirection(origin, '/connexion');
+  if (!(await googleDisponible())) return redirection(origin, avecSuite('/connexion'));
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;

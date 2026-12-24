@@ -33,6 +33,10 @@ const UNITE_APRES_NOMBRE = new RegExp(
  * Articles, prépositions, conjonctions et possessifs, rien d'autre : souder
  * aussi les pronoms sujets formait des blocs insécables trop longs (« ce que
  * vous les supprimiez »), qui forçaient des coupures pires que celles évitées.
+ * Cette soudure générale sert aussi aux simulateurs (textes, régleur des
+ * lignes, PDF), auxquels on ne touche pas sans l'accord du propriétaire : elle
+ * reste telle quelle. Les mots de plus du contrôle des fins de ligne sont dans
+ * MOTS_OUTILS_DES_PAGES.
  */
 export const MOTS_OUTILS = [
   'à', 'a', 'au', 'aux', 'avec', 'ce', 'ces', 'cet', 'cette', 'chez', 'dans', 'de', 'des', 'du',
@@ -42,6 +46,28 @@ export const MOTS_OUTILS = [
 ];
 // Aussi après une apostrophe : « d’une leçon » ne se coupe pas après « d’une ».
 const MOT_OUTIL = new RegExp(`(^|[\\s«(’'])(${MOTS_OUTILS.join('|')}) (?=\\S)`, 'giu');
+
+/**
+ * Prépositions et déterminants que le contrôle des fins de ligne (verif-lignes)
+ * refuse aussi en bout de ligne, plus « selon ». Ajoutés le 23/12/2026 :
+ * « depuis » et « via » restaient en bout de ligne sur téléphone (« son
+ * électricité depuis / le Nigeria », fiche de la NIGELEC), « certaines » sur
+ * la page À propos (« dont certaines / leçons »). Mis d'abord dans MOTS_OUTILS,
+ * ils changeaient aussi les coupures des simulateurs (relecture du 24/12/2026) :
+ * seuls les textes des pages les soudent, par typographieDesPages
+ * (texte-regle.ts), et les régleurs d'Apprendre et des cartes d'articles, par
+ * MOTS_OUTILS_ETENDUS. Les conjonctions et les relatifs (« dont », « comme »…)
+ * n'y sont pas : soudés partout, ils feraient des blocs trop longs dans les
+ * textes courants (voir PRONOMS_ET_ADVERBES, qui a « quand ») ; le texte
+ * centré soude « dont » à part (texte-regle.ts).
+ */
+export const MOTS_OUTILS_DES_PAGES = [
+  'après', 'avant', 'chaque', 'contre', 'depuis', 'dès', 'durant', 'envers', 'hormis', 'hors', 'malgré',
+  'parmi', 'pendant', 'sauf', 'selon', 'via',
+  'aucun', 'aucune', 'certaines', 'certains', 'plusieurs', 'quel', 'quelle', 'quelles', 'quels', 'quelques',
+];
+export const MOTS_OUTILS_ETENDUS = [...MOTS_OUTILS, ...MOTS_OUTILS_DES_PAGES];
+const MOT_OUTIL_DES_PAGES = new RegExp(`(^|[\\s«(’'])(${MOTS_OUTILS_DES_PAGES.join('|')}) (?=\\S)`, 'giu');
 
 export function souderMotsOutils(texte: string): string {
   // Deux mots-outils qui se suivent (« de la ») demandent deux passages : la
@@ -111,6 +137,26 @@ export function ponctuationFr(texte: string): string {
 export function typographieFr(texte: string): string {
   if (!texte) return texte;
   return souderLocutions(souderMotsOutils(ponctuationFr(texte)));
+}
+
+/** Soude au mot suivant les mots de MOTS_OUTILS_DES_PAGES, comme souderMotsOutils. */
+export function souderMotsOutilsDesPages(texte: string): string {
+  let avant = '';
+  let apres = texte;
+  while (apres !== avant) {
+    avant = apres;
+    apres = avant.replace(MOT_OUTIL_DES_PAGES, (_, debut: string, mot: string) => `${debut}${mot}${INSECABLE}`);
+  }
+  return apres;
+}
+
+/**
+ * typographieFr, plus la soudure des mots de MOTS_OUTILS_DES_PAGES : pour les
+ * textes des pages du site, jamais pour ceux des simulateurs.
+ */
+export function typographieDesPages(texte: string): string {
+  if (!texte) return texte;
+  return souderMotsOutilsDesPages(typographieFr(texte));
 }
 
 /** « 1 450 » : nombre à la française, milliers en fine insécable. */

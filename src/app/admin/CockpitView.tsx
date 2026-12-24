@@ -7,9 +7,7 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Bell,
-  Play,
   RefreshCw,
-  Sparkles,
   Wallet,
   MessageSquare,
   UserPlus,
@@ -20,18 +18,19 @@ import type { LucideIcon } from 'lucide-react';
 import { useAdminApiPolling } from './hooks/useAdminApi';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { NotificationsManager } from './NotificationsManager';
-import { premierDuMois } from '@/lib/typographie-fr';
+import { nombreFr, premierDuMois } from '@/lib/typographie-fr';
 import { EVENEMENT_VUS, lireDerniereVisite, marquerCommentairesVus } from '@/app/admin/lib/commentaires-vus';
 
 interface OverviewData {
   mrr: number;
   viewsToday: number;
-  viewsTodayGrowthPercent: number;
+  /** Null quand hier vaut zéro : une évolution depuis zéro n'a pas de sens. */
+  viewsTodayGrowthPercent: number | null;
   newUsersToday: number;
-  newUsersTodayGrowthPercent: number;
+  newUsersTodayGrowthPercent: number | null;
   articlesPublishedToday: number;
   revenueToday: number;
-  revenueTodayGrowthPercent: number;
+  revenueTodayGrowthPercent: number | null;
   viewsSparkline: number[];
   premiumActive: number;
   newPremiumThisMonth: number;
@@ -52,11 +51,11 @@ function lireErreur(erreur: unknown): { message: string; horsLigne: boolean } | 
   if (!erreur) return null;
   if (erreur instanceof Error) {
     return {
-      message: erreur.message.trim() || "Les données n'ont pas pu être chargées.",
+      message: erreur.message.trim() || "Les données n’ont pas pu être chargées.",
       horsLigne: erreur.name === 'HorsLigne',
     };
   }
-  return { message: "Les données n'ont pas pu être chargées.", horsLigne: false };
+  return { message: "Les données n’ont pas pu être chargées.", horsLigne: false };
 }
 
 export function CockpitView({ greeting }: { greeting: ProfileGreeting }) {
@@ -97,7 +96,7 @@ export function CockpitView({ greeting }: { greeting: ProfileGreeting }) {
           titre={
             echec.horsLigne
               ? 'Connexion perdue'
-              : "Les chiffres du jour n'ont pas pu être chargés"
+              : "Les chiffres du jour n’ont pas pu être chargés"
           }
           message={echec.message}
           horsLigne={echec.horsLigne}
@@ -118,7 +117,6 @@ export function CockpitView({ greeting }: { greeting: ProfileGreeting }) {
             newUsers={overview?.newUsersToday ?? null}
             newUsersGrowth={overview?.newUsersTodayGrowthPercent ?? null}
             mrr={overview?.mrr ?? null}
-            mrrGrowth={overview?.revenueTodayGrowthPercent ?? null}
           />
         </>
       )}
@@ -241,20 +239,15 @@ function HeroCardViews({
   growthPercent: number | null;
   sparkline: number[];
 }) {
-  const positive = (growthPercent ?? 0) >= 0;
+  // Sans évolution connue (hier à zéro), ni flèche ni couleur : le vert et la
+  // flèche montante s'affichaient sur une valeur inconnue.
+  const sens = growthPercent === null ? null : growthPercent >= 0 ? 'hausse' : 'baisse';
   return (
     <section className="mb-3">
-      <div
-        className="rounded-3xl p-6 border border-black/4"
-        style={{
-          background:
-            'radial-gradient(circle at 20% 0%, rgba(255,140,66,0.08) 0%, transparent 50%), radial-gradient(circle at 80% 100%, rgba(138,142,149,0.12) 0%, transparent 50%), #ffffff',
-        }}
-      >
+      <div className="rounded-3xl p-6 border border-black/6 bg-white">
         <div className="flex items-start justify-between mb-1">
-          <p className="text-[11px] tracking-widest uppercase text-foreground/45 font-semibold">
-            Lecteurs aujourd&apos;hui
-          </p>
+          {/* La valeur compte des pages vues, pas des personnes : « Lecteurs » promettait autre chose. */}
+          <p className="text-[13px] text-foreground/55 font-semibold">Pages vues aujourd’hui</p>
           <span className="text-[11px] text-foreground/40">en direct</span>
         </div>
         <div className="flex items-baseline gap-2 mt-3">
@@ -262,76 +255,76 @@ function HeroCardViews({
             <AnimatedNumber value={value} />
           </span>
         </div>
-        <div className="flex items-center gap-2 mt-3">
-          <span
-            className={[
-              'inline-flex items-center gap-1 text-[12px] font-bold px-2 py-1 rounded-md',
-              positive ? 'bg-[#00c805]/10 text-[#00a004]' : 'bg-red-500/10 text-red-600',
-            ].join(' ')}
-          >
-            {positive ? (
-              <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-            ) : (
-              <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
-            )}
-            {growthPercent === null ? '-' : `${positive ? '+' : ''}${growthPercent}%`}
-          </span>
-          <span className="text-[12px] text-foreground/45">vs hier</span>
-        </div>
-        <Sparkline data={sparkline} className="mt-5 w-full h-[70px]" positive={positive} />
+        {sens !== null && growthPercent !== null && (
+          <div className="flex items-center gap-2 mt-3">
+            <span
+              className={[
+                'inline-flex items-center gap-1 text-[12px] font-bold px-2 py-1 rounded-md',
+                sens === 'hausse' ? 'bg-[#00c805]/10 text-[#00a004]' : 'bg-red-500/10 text-red-600',
+              ].join(' ')}
+            >
+              {sens === 'hausse' ? (
+                <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+              ) : (
+                <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
+              )}
+              {pourcentageSigne(growthPercent)}
+            </span>
+            <span className="text-[12px] text-foreground/45">sur la veille</span>
+          </div>
+        )}
+        <Sparkline data={sparkline} className="mt-5 w-full h-[70px]" sens={sens} />
       </div>
     </section>
   );
+}
+
+/** « +12 % », « -5 % », « 0 % ». */
+export function pourcentageSigne(valeur: number): string {
+  return `${valeur > 0 ? '+' : ''}${valeur.toLocaleString('fr-FR')}\u00a0%`;
 }
 
 function StatsRow({
   newUsers,
   newUsersGrowth,
   mrr,
-  mrrGrowth,
 }: {
   newUsers: number | null;
   newUsersGrowth: number | null;
   mrr: number | null;
-  mrrGrowth: number | null;
 }) {
-  const positive = (mrrGrowth ?? 0) >= 0;
-  const newUsersPositive = (newUsersGrowth ?? 0) >= 0;
   return (
     <section className="grid grid-cols-2 gap-3 mb-6">
-      <div className="bg-black/2.5 rounded-2xl p-4">
-        <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
-          Nouveaux lecteurs
-        </p>
+      <div className="bg-black/2.5 rounded-2xl p-4 min-w-0">
+        <p className="text-[12px] text-foreground/55 font-semibold">Inscrits aujourd’hui</p>
         <p className="font-extrabold text-[28px] leading-tight mt-2 tabular-nums">
           <AnimatedNumber value={newUsers} />
         </p>
-        <span
-          className={[
-            'inline-flex items-center gap-1 text-[11px] font-bold mt-1',
-            newUsersPositive ? 'text-[#00a004]' : 'text-red-600',
-          ].join(' ')}
-        >
-          {newUsersPositive ? '▲' : '▼'}{' '}
-          {newUsersGrowth === null ? '-' : `${newUsersPositive ? '+' : ''}${newUsersGrowth}%`}
-        </span>
+        {newUsersGrowth !== null && (
+          <span
+            className={[
+              'inline-flex flex-wrap items-center gap-x-1 text-[11px] font-bold mt-1',
+              newUsersGrowth >= 0 ? 'text-[#00a004]' : 'text-red-600',
+            ].join(' ')}
+          >
+            <span className="whitespace-nowrap">{newUsersGrowth >= 0 ? '▲' : '▼'} {pourcentageSigne(newUsersGrowth)}</span>
+            <span className="font-normal text-foreground/45 whitespace-nowrap">sur la veille</span>
+          </span>
+        )}
       </div>
-      <div className="rounded-2xl p-4 border border-[#8a8e95]/15 bg-linear-to-br from-[#8a8e95]/8 to-[#ff8c42]/4">
-        <p className="text-[10px] tracking-widest uppercase text-[#8a8e95] font-semibold">
-          MRR NFI+
-        </p>
-        <p className="font-extrabold text-[22px] leading-tight mt-2 tabular-nums">
+      {/*
+        Le revenu mensuel récurrent : les accès payés en cours, ramenés au mois.
+        Sa pastille montrait l'écart des encaissements du jour avec ceux
+        d'hier, un autre chiffre : aucune évolution de ce revenu n'est calculée.
+      */}
+      <div className="rounded-2xl p-4 border border-black/6 bg-white min-w-0">
+        <p className="text-[12px] text-foreground/55 font-semibold">Revenu récurrent</p>
+        {/* « FCFA par mois » sous le montant : sur un iPhone de 320 points, la
+            demi-carte n'a pas la place du montant et de sa devise sur une ligne. */}
+        <p className="font-extrabold text-[20px] min-[375px]:text-[22px] leading-tight mt-2 tabular-nums">
           <AnimatedNumber value={mrr} />
-          <span className="text-[12px] text-foreground/40 font-medium ml-1">FCFA</span>
         </p>
-        <span
-          className={[
-            'inline-flex items-center gap-1 text-[11px] font-bold mt-1',
-            positive ? 'text-[#8a8e95]' : 'text-red-600',
-          ].join(' ')}
-        >
-          {positive ? '▲' : '▼'} {mrrGrowth === null ? '-' : `${positive ? '+' : ''}${mrrGrowth}%`}
-        </span>
+        <p className="text-[11px] text-foreground/45 mt-1">FCFA par mois</p>
       </div>
     </section>
   );
@@ -404,11 +397,12 @@ function ActivitySection() {
     <section className="mb-6">
       <div className="flex items-center justify-between mb-3">
         <h2 className="font-bold text-[16px]">Activité en direct</h2>
+        {/* L'ancien tableau de bord n'est plus lié d'ici : le journal garde l'historique complet. */}
         <Link
-          href="/admin/legacy"
+          href="/admin/site/journal"
           className="text-[12px] text-[#8a8e95] font-semibold hover:underline"
         >
-          Tout voir
+          Voir le journal
         </Link>
       </div>
 
@@ -430,7 +424,7 @@ function ActivitySection() {
             erreur={echecListe?.message ?? null}
             horsLigne={echecListe?.horsLigne}
             vide={events.length === 0}
-            texteVide="Aucune activité récente. Profite du calme."
+            texteVide="Aucune activité récente."
             onReessayer={reessayer}
           />
         </div>
@@ -524,15 +518,12 @@ function TopArticleSection({
     <section className="mb-6">
       <h2 className="font-bold text-[16px] mb-3">Article qui monte</h2>
       <Link
-        href={`/admin/legacy?tab=articles&article=${top.id}`}
-        className="block rounded-2xl p-4 text-white bg-linear-to-br from-black to-foreground hover:from-foreground hover:to-[#2a2a2a] transition"
+        href={`/admin/contenu/articles?article=${top.id}`}
+        className="block rounded-2xl p-4 text-white bg-foreground hover:bg-[#2a2a2a] transition"
       >
-        <div className="text-[10px] tracking-widest uppercase text-[#8a8e95] font-semibold mb-2 flex items-center gap-1">
-          <Sparkles className="w-3 h-3" aria-hidden="true" /> Top du moment
-        </div>
         <p className="font-semibold text-[14px] leading-tight line-clamp-2">{top.title}</p>
-        <p className="text-[11px] font-mono text-white/70 mt-3 tabular-nums">
-          {top.views.toLocaleString('fr-FR')} vues ce mois
+        <p className="text-[11px] text-white/70 mt-3 tabular-nums">
+          {`${nombreFr(top.views)}\u00a0${top.views >= 2 ? 'vues' : 'vue'} depuis le 1er du mois`}
         </p>
       </Link>
     </section>
@@ -549,29 +540,13 @@ function BriefingCard({ overview }: { overview: OverviewData | null }) {
         newUsersToday: overview.newUsersToday,
       })
     : 'Chiffres du jour en cours de chargement.';
+  // Plus de bouton Lecture désactivé ni d'« audio bientôt disponible » : une
+  // fonction qui n'existe pas ne s'annonce pas.
   return (
     <section className="mb-10">
-      <div className="rounded-3xl p-5 text-white bg-linear-to-br from-foreground to-black">
-        <div className="flex items-center gap-4">
-          <button
-            type="button"
-            aria-label="Écouter le briefing (bientôt)"
-            disabled
-            className="w-14 h-14 rounded-full bg-linear-to-br from-[#8a8e95] to-[#ff8c42] flex items-center justify-center shrink-0 shadow-lg opacity-70 cursor-not-allowed"
-          >
-            <Play className="w-[18px] h-[18px] text-white fill-current" />
-          </button>
-          <div>
-            <p className="text-[11px] tracking-widest uppercase text-[#8a8e95] font-bold">
-              Briefing du jour
-            </p>
-            <p className="text-[15px] font-bold mt-1">Aujourd&apos;hui en bref</p>
-            <p className="text-[12px] text-white/55 mt-0.5">
-              Audio bientôt disponible
-            </p>
-          </div>
-        </div>
-        <p className="text-[13px] text-white/80 leading-relaxed mt-4">{narrative}</p>
+      <div className="rounded-3xl p-5 text-white bg-foreground">
+        <h2 className="text-[15px] font-bold">Aujourd’hui en bref</h2>
+        <p className="text-[13px] text-white/80 leading-relaxed mt-2">{narrative}</p>
       </div>
     </section>
   );
@@ -587,27 +562,19 @@ function buildNarrative({
   newUsersToday: number;
 }): string {
   if (viewsToday === 0 && revenueToday === 0 && newUsersToday === 0) {
-    return 'Pas encore d\'activité aujourd\'hui. La journée commence à peine.';
+    return 'Pas encore d’activité aujourd’hui.';
   }
   const parts: string[] = [];
   if (viewsToday > 0) {
-    parts.push(
-      `${viewsToday.toLocaleString('fr-FR')} ${
-        viewsToday > 1 ? 'pages lues' : 'page lue'
-      }`
-    );
+    parts.push(`${nombreFr(viewsToday)}\u00a0${viewsToday >= 2 ? 'pages vues' : 'page vue'}`);
   }
   if (newUsersToday > 0) {
-    parts.push(
-      `${newUsersToday.toLocaleString('fr-FR')} ${
-        newUsersToday > 1 ? 'nouveaux lecteurs' : 'nouveau lecteur'
-      }`
-    );
+    parts.push(`${nombreFr(newUsersToday)}\u00a0${newUsersToday >= 2 ? 'inscriptions' : 'inscription'}`);
   }
   if (revenueToday > 0) {
-    parts.push(`${revenueToday.toLocaleString('fr-FR')} FCFA encaissés`);
+    parts.push(`${nombreFr(revenueToday)}\u00a0FCFA encaissés`);
   }
-  return `Aujourd'hui : ${parts.join(', ')}.`;
+  return `Aujourd’hui\u00a0: ${parts.join(', ')}.`;
 }
 
 function AnimatedNumber({ value }: { value: number | null }) {
@@ -642,11 +609,11 @@ function AnimatedNumber({ value }: { value: number | null }) {
 function Sparkline({
   data,
   className,
-  positive,
+  sens,
 }: {
   data: number[];
   className?: string;
-  positive: boolean;
+  sens: 'hausse' | 'baisse' | null;
 }) {
   if (!data || data.length === 0) {
     return <div className={[className, 'opacity-30'].filter(Boolean).join(' ')} />;
@@ -663,8 +630,8 @@ function Sparkline({
   });
   const path = `M${points.join(' L')}`;
   const area = `${path} L${width},${height} L0,${height} Z`;
-  const color = positive ? '#00c805' : '#dc2626';
-  const gradientId = positive ? 'spark-pos' : 'spark-neg';
+  const color = sens === 'hausse' ? '#00c805' : sens === 'baisse' ? '#dc2626' : '#8a8e95';
+  const gradientId = `spark-${sens ?? 'neutre'}`;
 
   return (
     <svg viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" className={className} aria-hidden="true">
@@ -680,11 +647,13 @@ function Sparkline({
   );
 }
 
+/** « mercredi 23 décembre », à Niamey : le jour des chiffres, quel que soit le fuseau de l'iPhone. */
 function formatToday(): string {
   const now = new Date();
   return premierDuMois(now.toLocaleDateString('fr-FR', {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    timeZone: 'Africa/Niamey',
   }));
 }

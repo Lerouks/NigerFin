@@ -178,15 +178,14 @@ interface CasDeSuppression {
   nom: string;
   table: string;
   appeler: (id: string) => Promise<Response | undefined>;
-  /** La route des articles a sa propre garde, qui répond toujours 401. */
-  statutRefus?: number;
 }
 
+// Toutes les routes, articles compris depuis le 23/12/2026, rendent le refus
+// de requireAdmin tel quel : le statut et le message lisible arrivent à l'écran.
 const CAS: CasDeSuppression[] = [
   {
     nom: 'article',
     table: 'articles',
-    statutRefus: 401,
     appeler: async (id) => (await import('@/app/api/admin/articles/route')).DELETE(requete(`/api/admin/articles?id=${id}`, { method: 'DELETE' })),
   },
   {
@@ -258,7 +257,8 @@ describe('les suppressions éditoriales passent par corbeille_mettre', () => {
 
     const reponse = definie(await cas.appeler(uuid(100)));
 
-    expect(reponse.status).toBe(cas.statutRefus ?? 403);
+    expect(reponse.status).toBe(403);
+    expect((await reponse.json()).error).toBe('Accès refusé');
     expect(factice.rpc).not.toHaveBeenCalled();
   });
 

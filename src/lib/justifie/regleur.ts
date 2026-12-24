@@ -3,12 +3,16 @@
  * celles de leurs intertitres.
  *
  * Le texte est aligné à gauche sur téléphone et justifié à partir de 640 px,
- * sans césure (TexteJustifie.module.css, décision de Raouf du 08/12/2026). Une
+ * sans césure (TexteJustifie.module.css, décision du propriétaire du 08/12/2026). Une
  * bonne fin de ligne, c'est :
  * - en justifié (tablette et ordinateur), jamais un mot-outil en bout de ligne
  *   (« de », « les », « pour »…) ; sur téléphone, il est permis, comme chez
  *   les grands sites, pour que les lignes restent pleines (12/12/2026) ;
- * - jamais un début de phrase de un à trois mots en bout de ligne ;
+ * - jamais un début de phrase de un à quatre mots en bout de ligne (trois
+ *   dans un intertitre) ;
+ * - en justifié, des blancs aussi égaux que possible : au-delà de 1,1 fois la
+ *   taille du texte, une ligne étirée se voit et le paragraphe est recoupé
+ *   si une coupe moins étirée respecte les autres règles (23/12/2026) ;
  * - jamais une ponctuation en tête de ligne ;
  * - jamais une dernière ligne de paragraphe de un à trois mots, ni à moitié
  *   vide quand un autre paragraphe suit ;
@@ -29,7 +33,7 @@
  * rendant à chaque nœud de texte son contenu d'origine.
  */
 
-import { couper, defautsDe, type Coupe, type Unite } from './coupure';
+import { couper, defautsDe, plusLegere, type Coupe, type Unite } from './coupure';
 import { defautsDeLigne, estUnMot, finitUnePhrase, NUMERO, ouvreUnePhrase, type Defaut } from './regles';
 
 interface Mot {
@@ -67,8 +71,12 @@ const STYLE_SOUDURE = 'white-space:nowrap';
 /**
  * Règle les fins de ligne du bloc. `seuil` : le plus grand blanc toléré entre
  * deux mots d'une ligne justifiée, en em (1,6 em, soit 24 px en corps 15).
+ * `souple` : le blanc, en em, à partir duquel une ligne justifiée se voit
+ * étirée (1,1 em, soit 16,5 px en corps 15, pour une espace normale de 4 px) :
+ * le régleur cherche alors une coupe moins étirée, sans enfreindre les autres
+ * règles (des blancs de 20 à 24 px restaient tolérés, relevé du 23/12/2026).
  */
-export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
+export function reglerBloc(bloc: HTMLElement, seuil = 1.6, souple = 1.1): Bilan {
   const bilan: Bilan = { soudures: 0, essais: 0, restants: [] };
   const pile = annulations.get(bloc) ?? [];
   annulations.set(bloc, pile);
@@ -80,6 +88,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
   // Texte courant aligné à gauche (téléphone), à distinguer d'un intertitre centré.
   const drapeau = !justifie && bloc.hasAttribute('data-justifie');
   const blancMax = seuil * corps;
+  const blancSouple = souple * corps;
   const colonne = bloc.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   const plage = document.createRange();
   let mots: Mot[] = [];
@@ -177,6 +186,23 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     for (let e = n.parentElement; e && e !== bloc; e = e.parentElement) if (getComputedStyle(e).whiteSpace === 'nowrap') return true;
     return false;
   };
+  /**
+   * Chrome coupe encore à un <wbr> placé dans un élément insécable (Safari
+   * non) : un courriel soudé en tête de ligne y laissait « contact@ » au bout
+   * de la ligne d'avant, la coupe n'était pas tenue et tout le paragraphe
+   * restait tel quel (Politique de confidentialité à 1 280 px, 23/12/2026).
+   * La soudure retire donc ses <wbr>, et les remet en se défaisant.
+   */
+  const sansCoupureInterne = (soudure: Element) => {
+    for (const w of soudure.querySelectorAll('wbr')) {
+      const parent = w.parentNode!;
+      const suivant = w.nextSibling;
+      w.remove();
+      pile.push(() => {
+        parent.insertBefore(w, suivant);
+      });
+    }
+  };
   /** Enveloppe les caractères [debut, fin) du nœud dans un span nowrap, de façon réversible. */
   const envelopper = (n: Text, debut: number, fin: number) => {
     const apres = fin < n.data.length ? n.splitText(fin) : null;
@@ -246,6 +272,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
         coupe.remove();
       }
     });
+    sansCoupureInterne(span);
     return true;
   };
   /**
@@ -256,7 +283,8 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
   const bloquer = (debutK: number, finK: number) => {
     const a = mots[debutK]!;
     const b = mots[finK]!;
-    if (a.noeud === b.noeud) return !dansUnNowrap(a.noeud) && envelopper(a.noeud, a.debut, b.fin);
+    // Des mots déjà dans un élément insécable (une adresse seule en tête de ligne) sont déjà d'un seul tenant.
+    if (a.noeud === b.noeud) return dansUnNowrap(a.noeud) || envelopper(a.noeud, a.debut, b.fin);
     plage.setStart(a.noeud, a.debut);
     plage.setEnd(b.noeud, b.fin);
     const parent = plage.commonAncestorContainer;
@@ -292,6 +320,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
         coupeA.remove();
       }
     });
+    sansCoupureInterne(span);
     return true;
   };
   /** Le mot k d'un seul tenant (sans césure), sans le souder au suivant. */
@@ -371,6 +400,27 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
     plage.setEnd(mots[k]!.noeud, mots[k]!.debut);
     return /[ \t\n]/.test(plage.toString());
   };
+  /** Rien entre les mots j et k, pas même une espace insécable : deux morceaux d'un même mot. */
+  const colles = (j: number, k: number) => {
+    plage.setStart(mots[j]!.noeud, mots[j]!.fin);
+    plage.setEnd(mots[k]!.noeud, mots[k]!.debut);
+    return plage.toString() === '';
+  };
+  /**
+   * Les mots d'une unité, tels que le lecteur les compte : les morceaux collés
+   * n'en font qu'un. Un courriel est fait de deux nœuds de texte (« contact@ »,
+   * <wbr>, « nfireport.com ») suivis du point : il comptait pour deux mots, et
+   * « écrire à contact@nfireport.com. » passait pour une dernière ligne de
+   * quatre mots (Mentions légales à 1 280 px, 23/12/2026).
+   */
+  const motsDe = (g: number[]) => {
+    const sortie: string[] = [];
+    g.forEach((k, i) => {
+      if (i > 0 && colles(g[i - 1]!, k)) sortie[sortie.length - 1] += mots[k]!.texte;
+      else sortie.push(mots[k]!.texte);
+    });
+    return sortie;
+  };
   /** Un retour à la ligne imposé devant le mot k, défait au prochain réglage. */
   const couperAvant = (k: number) => {
     const m = mots[k]!;
@@ -441,7 +491,7 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
       const debutsDeLigne = () =>
         groupes.map((g, i) => i).filter((i) => i === 0 || !memeHaut(tete(groupes[i]![0]!), queue(groupes[i - 1]![groupes[i - 1]!.length - 1]!)));
       const coupees = groupes.filter((g) => !entiere(g)).length;
-      const unites: Unite[] = groupes.map((g) => ({ largeur: largeurDe(g), mots: g.map((k) => mots[k]!.texte) }));
+      const unites: Unite[] = groupes.map((g) => ({ largeur: largeurDe(g), mots: motsDe(g) }));
       const blancs = groupes.slice(0, -1).map((g, i) => {
         const a = queue(g[g.length - 1]!);
         const b = tete(groupes[i + 1]![0]!);
@@ -452,11 +502,16 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
       const espaces = blancs.map((x) => (Number.isNaN(x) ? type : x));
       const naturels = debutsDeLigne();
       const suite = ip < pleins.length - 1;
-      // Un mot coupé par le navigateur compte comme un défaut grave : un numéro ou une adresse ne se coupent pas.
-      const avant = defautsDe(unites, espaces, { colonne, suite, blancMax: justifie ? blancMax : undefined }, naturels);
+      // Un mot coupé par le navigateur compte comme deux défauts graves : un numéro ou une adresse ne se
+      // coupent pas, et le morceau renvoyé fait une ligne de plus que le calcul ne voit pas. Un seul ne
+      // suffisait plus depuis que le courriel compte pour un mot : sur iPhone SE, « contact@ ⏎
+      // nfireport.com. » pesait autant que « écrire à contact@nfireport.com. » en dernière ligne, et
+      // restait coupé (23/12/2026).
+      const avant = defautsDe(unites, espaces, justifie ? { colonne, suite, blancMax, blancSouple } : { colonne, suite }, naturels);
       avant.defauts += coupees;
-      avant.poids += 3 * coupees;
-      if (avant.poids === 0) continue;
+      avant.poids += 2 * 3 * coupees;
+      // Rien à régler : aucune fin de ligne fautive, aucune ligne visiblement étirée.
+      if (avant.poids === 0 && avant.souple === 0) continue;
       const texte = () => p.map((k) => mots[k]!.texte).join(' ');
       const nom = justifie ? 'justifié' : 'drapeau';
       const largeurDepuis = (a: number, b: number) => {
@@ -501,12 +556,12 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6): Bilan {
       let coupe: Coupe | null = null;
       let posees = -1;
       for (const debord of marges) {
-        coupe = couper(unites, espaces, justifie ? { colonne, suite, blancMax, debord } : { colonne, suite });
-        if (!coupe || coupe.poids >= avant.poids) break;
+        coupe = couper(unites, espaces, justifie ? { colonne, suite, blancMax, blancSouple, debord } : { colonne, suite });
+        if (!coupe || !plusLegere(coupe, avant)) break;
         posees = poser(coupe, debord);
         if (posees >= 0) break;
       }
-      if (!coupe || coupe.poids >= avant.poids) {
+      if (!coupe || !plusLegere(coupe, avant)) {
         bilan.restants.push(`${nom} ${avant.defauts} | ${texte()}`);
         continue;
       }

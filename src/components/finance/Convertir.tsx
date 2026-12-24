@@ -29,7 +29,7 @@ export async function Convertir({ aujourdhui = new Date(), className }: { aujour
       <ConvertisseurFcfa
         monnaies={monnaies}
         // Le naira vient de la Banque centrale du Nigeria, avec sa propre date : la phrase la dit quand elle diffère.
-        // « hors frais de change » (validé par Raouf le 04/12/2026) : le changeur ou la banque prend sa marge.
+        // « hors frais de change » (validé par le propriétaire le 04/12/2026) : le changeur ou la banque prend sa marge.
         // Insécables : « du » reste avec sa date, « hors frais de change » ne se coupe pas.
         mention={`Aux cours de référence du\u00a0${dateLongueFr(dernier.date)}${
           naira?.date && naira.date !== dernier.date && monnaies.some((m) => m.libelle === 'Nairas') ? ` (naira\u00a0${auJourFr(naira.date)})` : ''

@@ -10,7 +10,9 @@ import { compressImageBuffer } from '@/lib/image-compress';
 // SVG dans un e-mail : le format ne rendait aucun service et portait à lui seul
 // le risque d'injection de code dans un envoi signé du domaine.
 const ALLOWED_MIME = new Set(['image/png', 'image/jpeg', 'image/webp', 'image/gif']);
-const MAX_SIZE = 5 * 1024 * 1024; // 5 MB
+// 4 Mo : Vercel refuse le corps d'une requête au-delà de 4,5 Mo avant même
+// que la route ne le lise (voir src/components/admin/envoi-image.ts).
+const MAX_SIZE = 4 * 1024 * 1024;
 const BUCKET = 'newsletter-assets';
 
 function safeFilename(name: string): string {
@@ -36,23 +38,25 @@ export async function POST(req: NextRequest) {
     if ('error' in auth) return auth.error;
     const { serviceClient } = auth;
 
-    const formData = await req.formData();
-    const file = formData.get('file');
-    if (!(file instanceof File)) {
-      return NextResponse.json({ error: 'Champ "file" manquant' }, { status: 400 });
+    let formData: FormData;
+    try {
+      formData = await req.formData();
+    } catch {
+      return NextResponse.json({ error: 'Envoi illisible. Choisissez l’image à nouveau.' }, { status: 400 });
     }
-    if (file.size === 0) {
-      return NextResponse.json({ error: 'Fichier vide' }, { status: 400 });
+    const file = formData.get('file');
+    if (!(file instanceof File) || file.size === 0) {
+      return NextResponse.json({ error: 'Aucune image reçue. Choisissez l’image à nouveau.' }, { status: 400 });
     }
     if (file.size > MAX_SIZE) {
-      return NextResponse.json({ error: 'Fichier trop volumineux (5 MB max)' }, { status: 413 });
+      return NextResponse.json({ error: 'Image trop lourde\u00a0: 4\u00a0Mo au plus.' }, { status: 413 });
     }
     if (!ALLOWED_MIME.has(file.type)) {
       return NextResponse.json(
         {
           error: file.type === 'image/svg+xml'
-            ? "Le format SVG n'est pas accepté : les messageries ne l'affichent pas. Enregistrez l'image en PNG."
-            : `Type de fichier non supporté (${file.type}). Formats acceptés : PNG, JPEG, WebP, GIF.`,
+            ? 'Le format SVG n’est pas accepté\u00a0: les messageries ne l’affichent pas. Enregistrez l’image en PNG.'
+            : 'Format non accepté. Choisissez une image JPG, PNG, WebP ou GIF.',
         },
         { status: 415 },
       );
@@ -70,9 +74,8 @@ export async function POST(req: NextRequest) {
       upsert: false,
     });
 
-    if (upErr) {
-      return NextResponse.json({ error: `Échec upload : ${upErr.message}` }, { status: 500 });
-    }
+    // Le message brut du stockage n'a rien à faire à l'écran : il part à Sentry.
+    if (upErr) return serverError(upErr, 'admin-newsletter-upload-asset');
 
     const { data: pub } = serviceClient.storage.from(BUCKET).getPublicUrl(path);
     return NextResponse.json({ url: pub.publicUrl, path });

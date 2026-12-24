@@ -1,7 +1,7 @@
 /**
  * Affichage des simulateurs à la française (30/11/2026).
  *
- * Raouf a demandé de corriger l'affichage des simulateurs SANS toucher aux
+ * Le propriétaire a demandé de corriger l'affichage des simulateurs SANS toucher aux
  * calculs : ces tests vérifient les formats (virgule décimale, espace fine
  * avant « % », milliers espacés) et que le champ de saisie transmet au
  * simulateur exactement la chaîne brute qu'un champ « number » transmettait.

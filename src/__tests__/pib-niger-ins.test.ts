@@ -4,7 +4,7 @@ import { pibAvecChiffreIns, pibParHabitantAvecChiffreIns } from '@/lib/pib-niger
 /**
  * Indices économiques : le PIB 2025 est celui de l'INS (12 354 milliards de
  * francs CFA), pas l'estimation de la Banque mondiale (12 597 milliards).
- * Choix de Raouf du 05/12/2026 : le site affiche le même PIB partout.
+ * Choix du propriétaire du 05/12/2026 : le site affiche le même PIB partout.
  */
 const MILLIARD = 1_000_000_000;
 

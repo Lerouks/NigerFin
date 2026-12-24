@@ -1,6 +1,6 @@
 -- Retour arrière de 00042_textes_legaux_fins_de_ligne.sql : remet les dix-neuf phrases
 -- des CGU, des CGV, des mentions légales, de la page Cookies et de la politique de
--- confidentialité telles qu'avant le 11/12/2026. À n'appliquer qu'avec l'accord de Raouf :
+-- confidentialité telles qu'avant le 11/12/2026. À n'appliquer qu'avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/retours/00042_retour.sql
 -- Le code n'en a pas besoin : il affiche ce que la base contient.
 

@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { StatsManager } from '../../StatsManager';
 
 export const metadata: Metadata = {
-  title: 'Statistiques · NFI Cockpit',
-  description: 'Top articles, top pages, vues quotidiennes sur 30 jours.',
+  title: 'Statistiques',
+  description: 'Les articles et les pages les plus lus, les vues de chaque jour sur 30\u00a0jours.',
   robots: { index: false },
 };
 

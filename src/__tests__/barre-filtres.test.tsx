@@ -166,8 +166,9 @@ describe('la barre sur la page', () => {
     expect(html).not.toContain('aria-haspopup');
   });
 
-  it('une rubrique vide le dit en une phrase', () => {
-    expect(texte(rendu([]))).toBe('Aucun article dans cette rubrique pour l’instant. De nouveaux contenus arrivent bientôt.');
+  it('une rubrique vide le dit en une phrase, sans promettre de parution', () => {
+    expect(texte(rendu([]))).toBe('Aucun article dans cette rubrique pour l’instant.');
+    expect(texte(rendu([]))).not.toMatch(/bientôt/);
   });
 
   it('le bouton fait au moins 44 px de haut', () => {

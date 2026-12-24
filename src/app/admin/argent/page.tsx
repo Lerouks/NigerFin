@@ -2,8 +2,8 @@ import type { Metadata } from 'next';
 import { ArgentView } from './ArgentView';
 
 export const metadata: Metadata = {
-  title: 'Argent · NFI Cockpit',
-  description: 'MRR, ARR, transactions iPayMoney, tarifs et paywall en direct.',
+  title: 'Argent',
+  description: 'Le revenu récurrent, les transactions iPayMoney et les tarifs, en direct.',
   robots: { index: false },
 };
 

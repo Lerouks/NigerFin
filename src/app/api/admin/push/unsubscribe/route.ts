@@ -35,7 +35,7 @@ export async function DELETE(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { error: 'Impossible de supprimer la subscription' },
+      { error: 'Le désabonnement de cet appareil n’a pas été enregistré. Réessayez.' },
       { status: 500 },
     );
   }

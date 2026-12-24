@@ -198,10 +198,22 @@ function ajusterBloc(bloc: Element) {
   if (Number.isNaN(insecable)) return;
   // La règle la plus stricte qui retrouve les lignes affichées : une ligne
   // prévue au pixel près ne doit pas passer pour pleine si elle déborde.
-  const tolerance = [-1, -0.5, 0, 0.3, 1, 2].find((t) =>
+  let tolerance = [-1, -0.5, 0, 0.3, 1, 2].find((t) =>
     memesLignes(simuler(mots, seps, new Set(), largeur, t, insecable).ligneDe, mise.ligneDe),
   );
-  if (tolerance === undefined) return;
+  if (tolerance === undefined) {
+    // Titre équilibré (text-wrap: balance) : le navigateur ne remplit pas
+    // chaque ligne au plus tôt, la simulation ne retrouve donc jamais ses
+    // lignes, et le titre restait tel quel (« Stratégies d’investissement / à
+    // long terme », dernière ligne de moins de la moitié de la première, sur
+    // iPhone 15 et 17, 23/12/2026). Les soudures y sont seulement proposées
+    // par le calcul : chacune est jugée plus bas sur le rendu réel, et gardée
+    // seulement si elle fait mieux sans déborder.
+    const style = getComputedStyle(bloc);
+    const equilibre = /balance/.test(`${style.getPropertyValue('text-wrap-style')} ${style.getPropertyValue('text-wrap')}`);
+    if (!equilibre) return;
+    tolerance = 0;
+  }
 
   const solutions = chercher(mots, seps, largeur, tolerance, insecable, 6, finDeParagraphe);
   if (solutions.length === 0) return;

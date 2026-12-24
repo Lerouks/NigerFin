@@ -26,11 +26,29 @@ import { paragrapheFr } from '@/lib/typographie-fr';
  */
 type Etat = 'formulaire' | 'ici' | 'adresse' | 'confirmee';
 
+/**
+ * Le message qui confirme l'inscription : il nomme la newsletter comme ses
+ * mails, « Le Relevé NFI » (nom du 19/12/2026), d'un seul tenant.
+ */
+export const MERCI_INSCRIPTION = 'Merci, vous êtes inscrit au\u00a0Relevé\u00a0NFI.';
+
 export function NewsletterForm({
   phrase = true,
+  mention = true,
+  niveauTitre = 3,
 }: {
   /** La phrase qui présente la newsletter ; la page Newsletter l'a déjà en tête de page. */
   phrase?: boolean;
+  /**
+   * « Gratuit. Désinscription à tout moment. » sous le formulaire ; la page
+   * Newsletter le dit déjà dans « Ce que vous recevez » (point « Gratuite »).
+   */
+  mention?: boolean;
+  /**
+   * Niveau du titre du bloc : h3 sous le h2 « Newsletter » de l'accueil, h2 sur
+   * la page Newsletter, où il suit directement le H1 (jamais de niveau sauté).
+   */
+  niveauTitre?: 2 | 3;
 }) {
   const { profile, isLoading } = useAuth();
   const { show } = useToast();
@@ -44,6 +62,7 @@ export function NewsletterForm({
   // Un appareil partagé ne doit pas empêcher une deuxième personne de s'inscrire.
   const [autreAdresse, setAutreAdresse] = useState(false);
   const champ = useRef<HTMLInputElement>(null);
+  const Titre = niveauTitre === 2 ? 'h2' : 'h3';
   // Un lecteur connecté pas encore inscrit trouve l'adresse de son compte dans
   // le champ : un clic sur « S'inscrire » suffit (07/12/2026).
   const adresseCompte = useAdresseDuCompte();
@@ -96,7 +115,7 @@ export function NewsletterForm({
       setEtat('adresse');
     } else {
       setEtat('confirmee');
-      show(paragrapheFr('Merci, vous êtes inscrit à la newsletter NFI Report.'), 'success');
+      show(paragrapheFr(MERCI_INSCRIPTION), 'success');
     }
   };
 
@@ -121,15 +140,16 @@ export function NewsletterForm({
   );
 
   return (
-    // Tout au centre, sur tous les écrans, comme la fenêtre des articles (Raouf,
+    // Tout au centre, sur tous les écrans, comme la fenêtre des articles (le propriétaire,
     // 07/12/2026 : sur téléphone, plus rien de collé à gauche).
     <div id="newsletter" className="relative overflow-hidden rounded-xl bg-[#111] p-6 min-[375px]:p-8 md:p-10 scroll-mt-[180px] text-center">
-      {/* La taille suit la largeur du bloc (26 px au plus) : « La finance du Niger
-          à Wall Street » tient toujours sur une ligne, le titre sur deux au plus. */}
+      {/* La taille suit la largeur du bloc (26 px au plus) : « la finance du Niger
+          à Wall Street » tient toujours sur une ligne. Au-dessus, seul sur sa ligne, le
+          nom de la newsletter, celui de ses mails (23/12/2026). */}
       <div className="@container mb-2">
-        <h3 className="text-[length:min(26px,6.2cqw)] text-white leading-tight font-semibold">
-          <TitreNewsletter />
-        </h3>
+        <Titre className="text-[length:min(26px,6.2cqw)] text-white leading-tight font-semibold">
+          <TitreNewsletter avecNom />
+        </Titre>
       </div>
       {/* La phrase de la page Newsletter et de la fenêtre des articles : une seule promesse (07/12/2026). */}
       {phrase ? (
@@ -156,8 +176,8 @@ export function NewsletterForm({
                 setEmail(e.target.value);
                 if (erreur) setErreur(null);
               }}
-              placeholder="Votre adresse email"
-              aria-label="Adresse email pour la newsletter"
+              placeholder="Votre adresse e-mail"
+              aria-label="Adresse e-mail pour la newsletter"
               aria-invalid={erreur !== null}
               aria-describedby={erreur ? 'newsletter-erreur' : undefined}
               autoComplete="email"
@@ -181,7 +201,7 @@ export function NewsletterForm({
           <Turnstile onJeton={setJeton} tour={tour} action="newsletter-accueil" />
         </form>
       )}
-      <p className="text-[12px] text-white/55 mt-4">Gratuit. Désinscription à tout moment.</p>
+      {mention ? <p className="text-[12px] text-white/55 mt-4">Gratuit. Désinscription à tout moment.</p> : null}
     </div>
   );
 }

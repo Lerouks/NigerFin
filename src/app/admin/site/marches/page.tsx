@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { MarketDataManager } from '../../MarketDataManager';
 
 export const metadata: Metadata = {
-  title: 'Marchés BRVM · NFI Cockpit',
+  title: 'Marchés BRVM',
   description:
     'Gestion des indices, devises et matières premières affichés sur le site.',
   robots: { index: false },
@@ -19,7 +19,7 @@ export default function SiteMarchesPage() {
           Marchés BRVM
         </h1>
         <p className="text-[14px] text-foreground/60 mt-2 leading-relaxed max-w-[560px]">
-          Indices, devises et matières premières affichés sur la page d&apos;accueil et
+          Indices, devises et matières premières affichés sur la page d’accueil et
           dans le bandeau Marchés.
         </p>
       </header>

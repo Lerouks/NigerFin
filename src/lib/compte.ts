@@ -29,13 +29,24 @@ export function dateFr(iso: string | null | undefined): string | null {
   return texte.replace(/^1 /, '1er ').replace(/ /g, INSECABLE);
 }
 
-/** Jours restants jusqu'à la fin, arrondis au jour supérieur ; 0 si c'est passé, null si inconnu. */
+/** Le jour civil d'un instant à Niamey, en millisecondes à minuit UTC de ce jour. */
+function jourCivilNiamey(ms: number): number {
+  const [a, m, j] = new Date(ms).toLocaleDateString('fr-CA', { timeZone: 'Africa/Niamey' }).split('-').map(Number);
+  return Date.UTC(a!, m! - 1, j!);
+}
+
+/**
+ * Jours de calendrier jusqu'à la fin, à l'heure de Niamey : 0 si l'accès finit
+ * aujourd'hui ou s'il est déjà fini, null si la date est inconnue. Avant le
+ * 23/12/2026, l'arrondi au jour supérieur annonçait « 1 jour restant » pour un
+ * accès qui finissait le soir même.
+ */
 export function joursRestants(finIso: string | null | undefined, maintenant: number): number | null {
   if (!finIso) return null;
   const fin = new Date(finIso).getTime();
   if (Number.isNaN(fin)) return null;
-  const reste = fin - maintenant;
-  return reste > 0 ? Math.ceil(reste / JOUR_MS) : 0;
+  if (fin <= maintenant) return 0;
+  return Math.max(0, Math.round((jourCivilNiamey(fin) - jourCivilNiamey(maintenant)) / JOUR_MS));
 }
 
 /**
@@ -84,6 +95,7 @@ export interface ProfilLu {
   last_name?: string | null;
   subscription_start?: string | null;
   subscription_end?: string | null;
+  subscription_status?: string | null;
   billing_cycle?: string | null;
 }
 
@@ -119,6 +131,13 @@ export function etatAbonnement(entree: {
   if (role === 'admin') return { type: 'admin' };
   if (role === 'premium') {
     const finIso = profil?.subscription_end || abonnement?.current_period_end || null;
+    // Accès échu, pas encore retiré par la tâche de nuit (2 h UTC) : le compte
+    // est déjà en lecture gratuite, comme le juge le serveur.
+    const finMs = finIso ? new Date(finIso).getTime() : NaN;
+    const statut = profil?.subscription_status;
+    if ((statut && statut !== 'active') || (Number.isFinite(finMs) && finMs <= maintenant)) {
+      return { type: 'lecteur', ancienneFin: dateFr(finIso) };
+    }
     const debutIso = abonnement?.current_period_start || profil?.subscription_start || null;
     const jours = joursRestants(finIso, maintenant);
     const debut = debutIso ? new Date(debutIso).getTime() : NaN;
@@ -143,7 +162,7 @@ export function etatAbonnement(entree: {
   return { type: 'lecteur', ancienneFin };
 }
 
-/** « Bonjour M. Barkiré, », sinon le prénom, sinon « Bonjour, ». */
+/** « Bonjour M. Diallo, », sinon le prénom, sinon « Bonjour, ». */
 export function salutation(profil: ProfilLu | null): string {
   const civilite = profil?.civility?.trim();
   const nom = profil?.last_name?.trim();
@@ -154,7 +173,7 @@ export function salutation(profil: ProfilLu | null): string {
   return 'Bonjour,';
 }
 
-/** « M. Raouf Barkiré », la civilité soudée au prénom. */
+/** « M. Moussa Diallo », la civilité soudée au prénom. */
 export function nomComplet(profil: ProfilLu | null): string | null {
   const morceaux = [profil?.first_name?.trim(), profil?.last_name?.trim()].filter(Boolean).join(' ');
   if (!morceaux) return null;

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
-import { typographieFr } from '@/lib/typographie-fr';
+import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import {
   apresSuppression,
   dateCommentaire,
@@ -13,7 +13,7 @@ import {
   type CommentaireAffiche,
 } from '@/lib/commentaires-affichage';
 
-// La discussion sous un article : la version C choisie par Raouf le 04/12/2026,
+// La discussion sous un article : la version C choisie par le propriétaire le 04/12/2026,
 // dans la carte de l'article, sans avatars. Elle corrige l'état des lieux du
 // même jour : tous les commentaires se chargent (par 100, puis « Voir plus »
 // à partir du dernier chargé, sans en sauter après une suppression),
@@ -57,6 +57,10 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
   const [curseur, setCurseur] = useState<string | null>(null);
   const [aEncore, setAEncore] = useState(false);
   const [chargement, setChargement] = useState(true);
+  // L'échec du premier chargement, distinct d'une erreur d'envoi : la liste
+  // vide ne dit plus « Aucun commentaire » quand elle n'a pas pu être lue.
+  const [echecChargement, setEchecChargement] = useState(false);
+  const [essai, setEssai] = useState(0);
   const [suiteEnCours, setSuiteEnCours] = useState(false);
   const [texte, setTexte] = useState('');
   const [reponseA, setReponseA] = useState<string | null>(null);
@@ -90,7 +94,7 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
         setAEncore(Boolean(p.suite));
       })
       .catch(() => {
-        if (!annule) setErreur('Impossible de charger les commentaires.');
+        if (!annule) setEchecChargement(true);
       })
       .finally(() => {
         if (!annule) setChargement(false);
@@ -98,7 +102,13 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
     return () => {
       annule = true;
     };
-  }, [lirePage]);
+  }, [lirePage, essai]);
+
+  const reessayer = () => {
+    setEchecChargement(false);
+    setChargement(true);
+    setEssai((n) => n + 1);
+  };
 
   // Le curseur va dans le champ de réponse qui vient de s'ouvrir.
   useEffect(() => {
@@ -273,7 +283,10 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
       aria-labelledby="titre-discussion"
       className="mt-10 scroll-mt-[calc(var(--header-height)+1rem)] border-t border-black/8 pt-8"
     >
-      <div className="flex items-baseline justify-between gap-4">
+      {/* Centré sur téléphone comme tout ce qui le suit (invitation à se connecter,
+          « Aucun commentaire pour l’instant. ») ; à gauche dès 640 px, comme eux
+          (23/12/2026). */}
+      <div className="flex items-baseline justify-center gap-4 text-center sm:justify-between sm:text-left">
         <h2 id="titre-discussion" className="text-[20px] font-semibold text-gray-900">
           Discussion
         </h2>
@@ -306,7 +319,9 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
         </form>
       ) : (
         <div className="mt-4 flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
-          <p className="text-[15px] text-gray-600">{typographieFr('Connectez-vous pour commenter cet article.')}</p>
+          {/* La fin de la phrase reste d'un bloc : plus de « cet article. » seul sur
+              la deuxième ligne (Android 360, 23/12/2026). */}
+          <p className="text-[15px] text-gray-600">{paragrapheFr('Connectez-vous pour commenter cet article.')}</p>
           <Link
             href={connexion}
             className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-black/12 px-5 text-[14px] font-medium text-gray-900 transition-colors hover:bg-gray-50"
@@ -318,6 +333,17 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
 
       {chargement ? (
         <p className="mt-6 text-center text-[15px] text-gray-500 sm:text-left">Chargement des commentaires…</p>
+      ) : echecChargement ? (
+        <div className="mt-6 flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between sm:text-left">
+          <p role="alert" className="text-[15px] text-gray-600">{typographieFr('Les commentaires n’ont pas pu être chargés.')}</p>
+          <button
+            type="button"
+            onClick={reessayer}
+            className="inline-flex min-h-[44px] shrink-0 items-center rounded-full border border-black/12 px-5 text-[14px] font-medium text-gray-900 transition-colors hover:bg-gray-50"
+          >
+            Réessayer
+          </button>
+        </div>
       ) : racines.length === 0 ? (
         <p className="mt-6 text-center text-[15px] text-gray-500 sm:text-left">Aucun commentaire pour l’instant.</p>
       ) : (

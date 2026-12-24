@@ -1,26 +1,31 @@
 import { VariationDuJour } from '@/components/data/VariationDuJour';
-import { getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
+import { dateLongueFr, getCoursDuJour, type Cours } from '@/lib/cours-du-jour';
 import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
 import { MentionCours } from './MentionCours';
 import { SourcesDesCours, type SourceDeCours } from './SourcesDesCours';
 
 /**
  * « Les cours du jour », en tête de la page Bourse depuis le 04/12/2026
- * (maquette « S1 · Tableau de bord », choisie par Raouf) : un bandeau des huit
+ * (maquette « S1 · Tableau de bord », choisie par le propriétaire) : un bandeau des huit
  * cours, la BRVM en tête, sans courbe (les courbes sont dans les cartes du
  * dessous). Faite pour Finance le 24/11/2026 : dollar, naira, BRVM Composite,
  * BOA Niger (25/11/2026, seule société nigérienne cotée), or, Brent, puis
  * l'euro et le taux directeur de la BCEAO, qui ne bougent pas chaque jour.
  * Une source en panne retire son cours ; le bandeau disparaît s'il ne reste
- * que l'euro. Les sources s'ouvrent par le bouton « Sources » (choix de Raouf
+ * que l'euro. Les sources s'ouvrent par le bouton « Sources » (choix du propriétaire
  * le 24/11/2026, à la place d'un paragraphe sous les cours).
  */
 
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
 
+/**
+ * « mardi 22 décembre 2026 » : avec l'année, comme la date des autres cartes de
+ * la page (« cours du 22 décembre 2026 »). Sans elle, le bandeau était la seule
+ * date de la page à n'en pas avoir (23/12/2026).
+ */
 const dateLongue = (iso: string) =>
-  premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' }));
+  `${new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { weekday: 'long', timeZone: 'UTC' })} ${dateLongueFr(iso)}`;
 
 const dateCourte = (iso: string) =>
   premierDuMois(new Date(`${iso}T12:00:00Z`).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', timeZone: 'UTC' }));

@@ -100,7 +100,7 @@ export interface LeconEnIdees {
 }
 
 /**
- * Le corps d'une leçon d'une minute, au format choisi par Raouf le 26/11/2026
+ * Le corps d'une leçon d'une minute, au format choisi par le propriétaire le 26/11/2026
  * (« une phrase d'entrée, trois idées, une phrase de fin, puis la question ») :
  * une liste numérotée « 1. **Idée.** Explication. », puis la phrase de fin.
  * Null quand le corps suit un autre format : il est alors rendu tel quel.
@@ -129,7 +129,7 @@ export function decouperIdees(corps: string): LeconEnIdees | null {
  * Les phrases d'un texte : un point, un point d'exclamation ou d'interrogation
  * suivi d'une majuscule, mais pas après « M. », « art. », « p. » ou « n° ».
  * Sert aux accroches (chapeau, question de fin) : une phrase par ligne, pour
- * qu'aucune ne commence en bout de ligne (règle de Raouf pour les sites).
+ * qu'aucune ne commence en bout de ligne (règle du propriétaire pour les sites).
  */
 export function phrases(texte: string): string[] {
   const sortie: string[] = [];

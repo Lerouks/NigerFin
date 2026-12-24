@@ -1,5 +1,5 @@
 /**
- * L'offre NFI+ décidée par Raouf le 07/12/2026 : ce qu'elle ouvre, ses trois
+ * L'offre NFI+ décidée par le propriétaire le 07/12/2026 : ce qu'elle ouvre, ses trois
  * durées (prix TVA comprise de src/config/pricing.ts) et les réponses aux
  * questions des lecteurs. Les pages /plus, /plus/tarifs, le mur des contenus
  * réservés et la page de paiement lisent tous ce fichier.
@@ -39,11 +39,33 @@ export function dureeDe(cycle: string | null | undefined): Duree {
 /** Le prix d'entrée, celui d'un mois. */
 export const PRIX_UN_MOIS = PREMIUM_MONTHLY_PRICE;
 
-/** Ce que NFI+ ouvre : les mêmes mots que le mail de paiement validé le 07/12/2026. */
+/** La durée dans une phrase : « un mois », « 3 mois », « un an ». */
+function dureeEnLettres(d: Duree): string {
+  if (d.mois === 12) return 'un an';
+  if (d.mois === 1) return 'un mois';
+  return `${d.mois}\u00a0mois`;
+}
+
+/**
+ * Les prix des trois durées en une phrase (description de la page Tarifs),
+ * lus dans DUREES, jamais recopiés à la main (23/12/2026).
+ */
+export const PHRASE_DES_PRIX = `NFI+ coûte ${DUREES.map((d) => `${prixFr(d.prix)} pour ${dureeEnLettres(d)}`).join(', ')}.`;
+
+/**
+ * Ce que NFI+ ouvre : les mêmes mots que le mail de paiement validé le
+ * 07/12/2026. Les articles réservés se lisent « en entier » : le quota du
+ * compte gratuit, retiré le 01/12/2026, ne laisse plus de « limite de
+ * lecture » à lever (sans NFI+, ils ne s'ouvrent pas).
+ *
+ * La newsletter porte son nom, « Le Relevé NFI » (19/12/2026), comme dans le
+ * mail de bienvenue de la newsletter, et sa phrase ne redit plus « en entier »
+ * (23/12/2026). « compte gratuit » et « budget familial » ne se coupent jamais.
+ */
 export const OUVRE = [
-  { titre: 'Les articles réservés', texte: 'Nos analyses de l’économie du Niger, sans limite de lecture.' },
-  { titre: 'La newsletter en entier', texte: 'Vous la recevez en entier, là\u00a0où un compte gratuit n’en lit que le début.' },
-  { titre: 'Les simulateurs avancés', texte: 'Salaire net, intérêts composés et budget familial : chaque résultat se télécharge en PDF.' },
+  { titre: 'Les articles réservés', texte: 'Nos analyses de l’économie du Niger, en entier.' },
+  { titre: 'Le Relevé NFI en entier', texte: 'Vous le recevez complet, là\u00a0où un compte\u00a0gratuit n’en lit que le début.' },
+  { titre: 'Les simulateurs avancés', texte: 'Salaire net, intérêts composés et budget\u00a0familial : chaque résultat se télécharge en PDF.' },
   { titre: 'Les leçons réservées', texte: 'Toutes les leçons d’éducation\u00a0financière publiées sur le site.' },
 ];
 

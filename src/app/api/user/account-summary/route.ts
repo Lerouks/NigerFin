@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import { createServerSupabaseClient } from '@/lib/supabase';
 import { etatNewsletterDuCompte, type EtatNewsletterCompte } from '@/lib/newsletter/compte';
 import { connexionDuCompte, type ResumeDuCompte } from '@/lib/compte';
+import { SESSION_EXPIREE } from '@/lib/api/messages';
 
 /** Ce que « Mon compte » affiche en plus du profil (voir ResumeDuCompte). */
 
@@ -16,7 +17,7 @@ export async function GET() {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) {
-    return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+    return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
   }
 
   const [abonnement, factures] = await Promise.all([

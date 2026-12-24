@@ -1,5 +1,5 @@
 /**
- * La ligne « À venir » d'un cours, mot pour mot comme Raouf l'a choisie le
+ * La ligne « À venir » d'un cours, mot pour mot comme le propriétaire l'a choisie le
  * 26/11/2026 : « À venir : Lire un graphique boursier, et 15 autres leçons. »
  * Aucune date. « et 9 autres leçons » reste d'un seul tenant : la ligne ne
  * finit jamais sur « leçons. » seul ni sur « et ».

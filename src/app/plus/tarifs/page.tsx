@@ -3,29 +3,27 @@ import Link from 'next/link';
 import { CarteDuree } from '@/components/nfi-plus/CarteDuree';
 import { Coche, DeuxTons, MoyensDePaiement, Phrases, Questions } from '@/components/nfi-plus/elements';
 import { BandeauMembre } from '@/components/nfi-plus/EtatDuLecteur';
-import { DUREES, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { DUREES, PHRASE_DES_PRIX, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
 
-export const metadata: Metadata = {
-  title: 'Tarifs NFI+',
-  description:
-    'NFI+ coûte 5 000 FCFA pour un mois, 13 500 FCFA pour 3 mois et 50 000 FCFA pour un an. Vous payez une seule fois, par Mobile Money ou par carte : rien n’est prélevé ensuite.',
-  alternates: { canonical: '/plus/tarifs' },
-  openGraph: {
-    title: 'Tarifs NFI+',
-    description:
-      'Dès 5 000 FCFA pour un mois. Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou carte Visa ou Mastercard. Rien n’est prélevé ensuite.',
-    type: 'website',
-    url: '/plus/tarifs',
-  },
-};
+export const metadata: Metadata = metadonneesDePage({
+  titre: 'Tarifs NFI+',
+  // Sous 160 signes, pour que Google ne coupe pas la fin (23/12/2026) ; les
+  // prix sont lus dans l'offre, jamais recopiés.
+  description: `${PHRASE_DES_PRIX} Vous payez une seule fois : rien n’est prélevé ensuite.`,
+  chemin: '/plus/tarifs',
+  descriptionPartage: `Dès ${prixFr(PRIX_UN_MOIS)} pour un mois. Vous payez par Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou par carte Visa ou Mastercard. Rien n’est prélevé ensuite.`,
+  // L'image de partage est celle de opengraph-image.tsx, à côté.
+  image: false,
+});
 
-/** Ce qui est ouvert, au compte gratuit et à NFI+. */
+/** Ce qui est ouvert, au compte gratuit et à NFI+ ; la newsletter par son nom (19/12/2026). */
 const LIGNES: { quoi: string; gratuit: string | boolean; plus: string | boolean }[] = [
   { quoi: 'Articles gratuits', gratuit: true, plus: true },
   { quoi: 'Simulateurs gratuits', gratuit: true, plus: true },
-  { quoi: 'Newsletter', gratuit: 'Le début', plus: 'En entier' },
+  { quoi: 'Le\u00a0Relevé\u00a0NFI', gratuit: 'Le début', plus: 'En entier' },
   { quoi: 'Articles réservés', gratuit: false, plus: true },
   { quoi: 'Simulateurs avancés', gratuit: false, plus: true },
   { quoi: 'Leçons réservées', gratuit: false, plus: true },
@@ -57,7 +55,7 @@ function Case({ v }: { v: string | boolean }) {
 }
 
 /**
- * Les tarifs de NFI+, version V3 « tout en noir » choisie par Raouf le 07/12/2026
+ * Les tarifs de NFI+, version V3 « tout en noir » choisie par le propriétaire le 07/12/2026
  * (à la place de la V2) : les durées, puis le compte gratuit et NFI+ côte à côte,
  * puis les questions, sur le même fond noir que la page NFI+.
  */

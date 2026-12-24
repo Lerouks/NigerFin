@@ -3,6 +3,7 @@ import { requireAdmin } from '@/lib/admin-auth';
 import { renderPremiumBriefingHtml } from '@/emails/render';
 import { getDemoIssue } from '@/data/newsletter-issues';
 import { SITE_URL } from '@/lib/config';
+import { RESEAUX_DES_MAILS } from '@/lib/reseaux-sociaux';
 
 export const dynamic = 'force-dynamic';
 
@@ -34,10 +35,7 @@ export async function GET(req: NextRequest) {
     siteUrl: SITE_URL,
     managePreferencesUrl: `${SITE_URL}/compte`,
     unsubscribeUrl: `${SITE_URL}/compte`,
-    socials: {
-      instagram: 'https://www.instagram.com/nfireport',
-      facebook: 'https://www.facebook.com/nfireport',
-    },
+    socials: RESEAUX_DES_MAILS,
   });
 
   if (format === 'text') {

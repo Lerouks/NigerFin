@@ -8,7 +8,7 @@ import { compute } from '@/components/tools/SimulateurSalaire';
  * - art. 143 d) : abattement de 13 % pour frais professionnels.
  * - art. 148 et 149 : l'abattement pour charges de famille réduit le revenu, pas l'impôt.
  * - art. 145 : base arrondie au millier inférieur ; art. 624, 5) : impôt à la dizaine.
- * - CNSS réglée d'office à 5,25 % (salarié) et 16,40 % (employeur), modifiable (accord de Raouf, 01/12/2026).
+ * - CNSS réglée d'office à 5,25 % (salarié) et 16,40 % (employeur), modifiable (accord du propriétaire, 01/12/2026).
  */
 describe('simulateur de salaire', () => {
   it.each([

@@ -52,7 +52,7 @@ export async function POST(request: NextRequest) {
 
   if (error) {
     return NextResponse.json(
-      { error: 'Impossible d\'enregistrer la subscription' },
+      { error: 'L’abonnement de cet appareil n’a pas été enregistré. Réessayez.' },
       { status: 500 },
     );
   }

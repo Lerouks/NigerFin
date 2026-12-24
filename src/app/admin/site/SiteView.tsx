@@ -51,7 +51,8 @@ interface SupabaseHealthCheck {
   message: string;
 }
 
-interface CronHealthCheck {
+/** Appels aux fournisseurs de données externes sur 24 h (route site-health, sources.ts). */
+interface SourcesHealthCheck {
   status: HealthStatus;
   message: string;
   lastEventAt: string | null;
@@ -70,7 +71,9 @@ interface IpayHealthCheck {
 interface SiteHealthData {
   site: SiteHealthCheck;
   supabase: SupabaseHealthCheck;
-  cron: CronHealthCheck;
+  sources?: SourcesHealthCheck;
+  /** Ancien nom de « sources », que la route envoie encore. */
+  cron?: SourcesHealthCheck;
   ipaymoney: IpayHealthCheck;
   checkedAt: string;
 }
@@ -105,7 +108,7 @@ interface AuditResponse {
 function messageErreur(erreur: unknown): string | null {
   if (!erreur) return null;
   if (erreur instanceof Error && erreur.message) return erreur.message;
-  return "Les données n'ont pas pu être chargées. Réessayez dans un instant.";
+  return "Les données n’ont pas pu être chargées. Réessayez dans un instant.";
 }
 
 function erreurHorsLigne(erreur: unknown): boolean {
@@ -154,6 +157,7 @@ function HealthSection() {
   const horsLigne = erreurHorsLigne(error);
   const IconeErreur = horsLigne ? WifiOff : AlertTriangle;
   const lastCheckedRelative = data?.checkedAt ? relativeTime(data.checkedAt) : '';
+  const sources = data?.sources ?? data?.cron ?? null;
 
   return (
     <section className="mb-10">
@@ -161,8 +165,8 @@ function HealthSection() {
         <h2 className="font-bold text-[16px]">Santé du site</h2>
         <span className="text-[11px] text-foreground/45">
           {lastCheckedRelative
-            ? `Dernière vérif ${lastCheckedRelative}`
-            : 'rafraichi chaque minute'}
+            ? `Dernière vérification ${lastCheckedRelative}`
+            : 'Rafraîchi chaque minute'}
         </span>
       </div>
 
@@ -227,16 +231,24 @@ function HealthSection() {
           lastChecked={data?.checkedAt ?? null}
           isLoading={isLoading}
         />
+        {/* Les appels aux fournisseurs de cours, pas les tâches programmées :
+            la carte s'appelait « Cron jobs » avant le 23/12/2026, sans jamais
+            les avoir mesurées. */}
         <HealthCard
           icon={Clock}
-          label="Cron jobs"
+          // Mesuré dans WebKit avec Inter : l'étiquette tient sur une ligne
+          // dès 360 px de large (109 px de texte pour 120 à 135 px de carte).
+          // « de données » reste soudé : sur un écran de 320 px, la coupure
+          // tombe après « Sources », et rien ne déborde.
+          label={'Sources de\u00a0données'}
           okLabel="OK"
           warnLabel="À surveiller"
           errorLabel="En échec"
-          status={data?.cron.status ?? null}
-          message={data?.cron.message ?? null}
-          lastChecked={data?.cron.lastEventAt ?? data?.checkedAt ?? null}
+          status={sources?.status ?? null}
+          message={sources?.message ?? null}
+          lastChecked={sources?.lastEventAt ?? data?.checkedAt ?? null}
           isLoading={isLoading}
+          lien={{ href: '/admin/api-status', texte: 'Voir chaque source' }}
         />
         <HealthCard
           icon={CreditCard}
@@ -264,6 +276,7 @@ function HealthCard({
   message,
   lastChecked,
   isLoading,
+  lien,
 }: {
   icon: LucideIcon;
   label: string;
@@ -274,6 +287,8 @@ function HealthCard({
   message: string | null;
   lastChecked: string | null;
   isLoading: boolean;
+  /** Facultatif : la page qui détaille ce que la carte résume. */
+  lien?: { href: string; texte: string };
 }) {
   if (isLoading && status === null) {
     return (
@@ -311,7 +326,9 @@ function HealthCard({
           aria-hidden="true"
         />
       </div>
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mt-1">
+      {/* Casse normale : en capitales espacées (10 px), « SOURCES DE DONNÉES »
+          mesurait 133 px et passait à la ligne sur un iPhone de 375 px. */}
+      <p className="text-[11px] leading-snug text-foreground/60 font-semibold mt-1">
         {label}
       </p>
       <p className={`font-bold text-[14px] leading-tight ${visual.statusColor}`}>
@@ -326,6 +343,15 @@ function HealthCard({
         <p className="text-[10px] text-foreground/35 mt-auto">
           Dernière vérif {relativeTime(lastChecked)}
         </p>
+      )}
+      {lien && (
+        <Link
+          href={lien.href}
+          className={`inline-flex items-center gap-1 min-h-11 text-[12px] font-semibold text-foreground/70 hover:text-foreground hover:underline ${lastChecked ? '' : 'mt-auto'}`}
+        >
+          {lien.texte}
+          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
+        </Link>
       )}
     </div>
   );
@@ -427,7 +453,7 @@ function ActivitySection() {
               }`}
             >
               <span className="font-semibold">
-                {horsLigne ? 'Connexion perdue. ' : "Le journal n'a pas pu être rafraîchi. "}
+                {horsLigne ? 'Connexion perdue. ' : "Le journal n’a pas pu être rafraîchi. "}
               </span>
               {erreur} Les lignes ci-dessous datent du dernier relevé réussi.
               <button
@@ -597,7 +623,7 @@ function ReferenceDataSection() {
     {
       href: '/admin/site/journal',
       icon: Scroll,
-      title: "Journal d'audit",
+      title: "Journal d’audit",
       description: ['Vous y retrouvez chaque action', 'des admins et du système.'],
     },
   ];
@@ -722,7 +748,7 @@ function MarketTickerInlineToggle() {
         // Le serveur n'a rien confirmé : on redemande l'état réel plutôt que de
         // laisser l'écran afficher ce qu'il espérait.
         setErreurBascule(
-          "Le serveur n'a pas confirmé le réglage. L'état affiché vient d'être revérifié.",
+          "Le serveur n’a pas confirmé le réglage. L’état affiché vient d’être revérifié.",
         );
         await relire();
         return;
@@ -735,7 +761,7 @@ function MarketTickerInlineToggle() {
       if (relu) {
         setDoute(false);
         setErreurBascule(
-          `Le réglage n'a pas abouti. ${resultat.message} L'état vient d'être revérifié : le bandeau est ${
+          `Le réglage n’a pas abouti. ${resultat.message} L’état vient d’être revérifié\u00a0: le bandeau est ${
             relu.market_ticker_enabled ? 'visible' : 'désactivé'
           }.`,
         );
@@ -751,7 +777,7 @@ function MarketTickerInlineToggle() {
         );
         setDoute(false);
         setErreurBascule(
-          `Le réglage n'a pas été enregistré, le bandeau reste ${
+          `Le réglage n’a pas été enregistré, le bandeau reste ${
             avant ? 'visible' : 'désactivé'
           }. ${resultat.message}`,
         );
@@ -766,7 +792,7 @@ function MarketTickerInlineToggle() {
       setErreurBascule(
         `${resultat.cause ?? resultat.message} Le bandeau a peut-être été ${
           suivant ? 'activé' : 'désactivé'
-        } sur le site : l'état sera revérifié dès le retour de la connexion.`,
+        } sur le site\u00a0: l’état sera revérifié dès le retour de la connexion.`,
       );
     } finally {
       setEnvoiEnCours(false);
@@ -774,7 +800,9 @@ function MarketTickerInlineToggle() {
   };
 
   // Une phrase courte par état : la colonne ne fait que 128 px sur le plus
-  // petit iPhone, et les anciennes phrases y laissaient « pages. » seul.
+  // petit iPhone, et les anciennes phrases y laissaient « pages. » seul. Le
+  // bandeau ne s'affiche que sur l'accueil (src/app/page.tsx, seule lecture
+  // du réglage) : « partout » était faux.
   const sousTitre = !data
     ? erreurLecture
       ? 'Son état est illisible.'
@@ -786,8 +814,8 @@ function MarketTickerInlineToggle() {
         : erreurLecture
           ? 'Le réglage est bloqué.'
           : valeurLue
-            ? 'Il est visible partout.'
-            : 'Il est masqué partout.';
+            ? 'Visible sur l’accueil.'
+            : 'Masqué sur l’accueil.';
 
   return (
     <div className="mt-4">
@@ -810,7 +838,7 @@ function MarketTickerInlineToggle() {
           aria-pressed={etatConnu ? afficheActif : undefined}
           aria-label={
             !etatConnu
-              ? 'Bandeau Marchés : état inconnu, réglage indisponible'
+              ? 'Bandeau Marchés\u00a0: état inconnu, réglage indisponible'
               : afficheActif
                 ? 'Désactiver le bandeau Marchés BRVM'
                 : 'Activer le bandeau Marchés BRVM'
@@ -861,7 +889,7 @@ function MarketTickerInlineToggle() {
               className="mt-2 inline-flex items-center gap-1.5 font-semibold hover:underline"
             >
               <RefreshCw className="w-3.5 h-3.5" aria-hidden="true" />
-              {erreurBascule ? "Revérifier l'état" : 'Réessayer'}
+              {erreurBascule ? "Revérifier l’état" : 'Réessayer'}
             </button>
           </div>
         </div>
@@ -878,7 +906,7 @@ function relativeTime(iso: string | null | undefined): string {
   if (Number.isNaN(date.getTime())) return '';
   const diff = Math.max(0, Date.now() - date.getTime());
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return 'à l\'instant';
+  if (sec < 60) return 'à l’instant';
   const min = Math.floor(sec / 60);
   if (min < 60) return `il y a ${min} min`;
   const hours = Math.floor(min / 60);
@@ -886,5 +914,5 @@ function relativeTime(iso: string | null | undefined): string {
   const days = Math.floor(hours / 24);
   if (days === 1) return 'hier';
   if (days < 7) return `il y a ${days} j`;
-  return premierDuMois(date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }));
+  return premierDuMois(date.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'short' }));
 }

@@ -5,9 +5,10 @@ import { CompteAvecFactures, deleteUserCompletely } from '@/lib/delete-user';
 import { connexionDuCompte } from '@/lib/compte';
 import { motDePasseCorrect } from '@/lib/auth/verifier-mot-de-passe';
 import { logAuditEvent } from '@/lib/audit';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
- * Supprimer son compte. Une session ouverte ne suffit plus (décision de Raouf,
+ * Supprimer son compte. Une session ouverte ne suffit plus (décision du propriétaire,
  * 27/11/2026, sur le conseil de l'OWASP : s'identifier à nouveau avant une
  * action grave) : le mot de passe est redemandé ; un compte ouvert avec
  * Google, sans mot de passe, doit s'être connecté il y a moins d'un quart
@@ -17,10 +18,10 @@ const FENETRE_GOOGLE_MS = 15 * 60 * 1000;
 
 export async function DELETE(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   // Cinq essais par quart d'heure et par compte : un mot de passe mal tapé ne bloque pas une heure.
   const rl = await checkRateLimit(`delete-account:${user.id}`, 5, 15 * 60 * 1000);
@@ -52,7 +53,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const serviceClient = createServiceClient();
-  if (!serviceClient) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!serviceClient) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   // Get profile for name/email
   const { data: profile } = await serviceClient

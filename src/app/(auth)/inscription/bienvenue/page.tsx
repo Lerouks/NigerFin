@@ -8,24 +8,12 @@ import { useAuth } from '@/lib/auth-context';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { CIVILITES, estCivilite, PROFESSIONS, TRANCHES_AGE, type Civilite } from '@/lib/regles-du-compte';
 import { safeNextPath } from '@/lib/validation';
-import { TITRE_NEWSLETTER } from '@/lib/newsletter/phrases';
+import { PROMESSE_CASE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
-/**
- * La promesse de la case, mot pour mot celle de la newsletter : six groupes
- * soudés par des espaces insécables, la ligne ne se coupe qu'entre deux.
- */
-const PROMESSE_CASE = [
-  'Recevoir la newsletter',
-  'de NFI Report :',
-  ...TITRE_NEWSLETTER.map((g, i) => (i === 0 ? g.charAt(0).toLowerCase() + g.slice(1) : g)),
-  '(désinscription à tout moment).',
-]
-  .map((groupe) => groupe.replace(/ /g, '\u00a0'))
-  .join(' ');
 
 /**
  * L'écran qui suit la confirmation de l'adresse (code, lien du mail ou Google),
- * à la place de l'ancienne page « Complétez votre profil » (décisions de Raouf,
+ * à la place de l'ancienne page « Complétez votre profil » (décisions du propriétaire,
  * 26 et 27/11/2026) :
  * - la civilité, obligatoire, seulement si le compte ne l'a pas encore (Google
  *   ne la donne pas) : elle sert à compter les femmes et les hommes ;
@@ -41,7 +29,7 @@ function BienvenueContenu() {
   const searchParams = useSearchParams();
   const brut = searchParams.get('suite');
   const suite = brut ? safeNextPath(brut) : '/';
-  const { isLoading, isSignedIn, user, profile } = useAuth();
+  const { isLoading, isSignedIn, user, profile, profilEnEchec, refreshProfile } = useAuth();
   const ids = { profession: useId(), age: useId() };
   const [civilite, setCivilite] = useState<Civilite | ''>('');
   const [profession, setProfession] = useState('');
@@ -98,17 +86,44 @@ function BienvenueContenu() {
         return;
       }
       if (!passer && newsletter && !newsletterDejaChoisie) {
-        await fetch('/api/user/newsletter', {
+        // Un échec se dit : le lecteur croirait sinon être abonné. Le profil est
+        // déjà enregistré ; un nouveau clic ne refait que l'abonnement.
+        const abonnement = await fetch('/api/user/newsletter', {
           method: 'PUT',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ recevoir: true }),
-        }).catch(() => {});
+        }).catch(() => null);
+        if (!abonnement?.ok) {
+          const lu = abonnement ? ((await abonnement.json().catch(() => ({}))) as { error?: string }) : {};
+          setErreur(lu.error || 'L’inscription à la newsletter n’a pas abouti. Réessayez, ou passez cette étape.');
+          setEnCours(false);
+          return;
+        }
       }
       chargementComplet(suite, { remplacer: true });
     } catch {
       setErreur('La connexion a échoué. Vérifiez votre réseau puis réessayez.');
       setEnCours(false);
     }
+  }
+
+  // Le profil n'a pas pu être lu (réseau coupé, serveur en panne) : on le dit,
+  // au lieu d'un chargement sans fin.
+  if (!isLoading && isSignedIn && !profile && profilEnEchec) {
+    return (
+      <div className="min-h-[70vh] bg-background flex items-center justify-center px-5">
+        <div role="alert" className="max-w-sm text-center">
+          <p className="phrase text-[15px] leading-relaxed text-[#111]">Votre compte n’a pas pu être chargé. Vérifiez votre réseau, puis réessayez.</p>
+          <button
+            type="button"
+            onClick={() => void refreshProfile()}
+            className="mt-5 inline-flex min-h-[44px] items-center justify-center rounded-full bg-[#111] px-6 text-[15px] font-semibold text-white hover:bg-black"
+          >
+            Réessayer
+          </button>
+        </div>
+      </div>
+    );
   }
 
   if (isLoading || !isSignedIn || !profile) {
@@ -152,12 +167,12 @@ function BienvenueContenu() {
                     return (
                       <label
                         key={option}
-                        className={`flex items-center justify-center gap-2 cursor-pointer border rounded-xl px-4 py-3 text-sm transition-all ${
+                        className={`flex items-center justify-center gap-2 cursor-pointer border rounded-xl px-4 py-3 text-sm transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#111] has-[:focus-visible]:ring-offset-2 ${
                           choisie ? 'border-[#111] bg-background text-[#111]' : 'border-black/8 bg-white text-gray-600 hover:border-black/16'
                         }`}
                       >
-                        <input type="radio" name="civilite" value={option} checked={choisie} onChange={() => setCivilite(option)} className="sr-only" />
-                        <span className="font-medium" aria-label={option === 'M.' ? 'Monsieur' : 'Madame'}>{option}</span>
+                        <input type="radio" name="civilite" value={option} checked={choisie} onChange={() => setCivilite(option)} className="sr-only" aria-label={option === 'M.' ? 'Monsieur' : 'Madame'} />
+                        <span className="font-medium" aria-hidden="true">{option}</span>
                       </label>
                     );
                   })}
@@ -186,7 +201,7 @@ function BienvenueContenu() {
             </div>
 
             {!newsletterDejaChoisie && (
-              // Au centre de la carte (Raouf, 07/12/2026) : la case et son texte forment
+              // Au centre de la carte (le propriétaire, 07/12/2026) : la case et son texte forment
               // un bloc qui se resserre sur sa plus longue ligne, le texte reste aligné
               // sur la case. Le régleur ne coupe qu'entre deux groupes soudés : jamais
               // « de » ni « la » en bout de ligne.
@@ -199,7 +214,7 @@ function BienvenueContenu() {
                     className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
                   />
                   {/* La promesse de la newsletter, la même partout (07/12/2026). */}
-                  <span className="phrase leading-relaxed">{PROMESSE_CASE}</span>
+                  <span className="phrase leading-relaxed">{PROMESSE_CASE_NEWSLETTER}</span>
                 </label>
               </ReglageLignes>
             )}

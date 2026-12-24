@@ -1,14 +1,22 @@
 'use client';
 
-import { useCallback } from 'react';
+import { Suspense, useCallback } from 'react';
 import { UsersTab } from '../../UsersTab';
 
 export function UsersTabWrapper() {
   const handleStatsRefresh = useCallback(() => {
-    // Le tableau de bord global se rafraichit via SWR polling sur /api/admin/overview.
-    // Pas besoin d'action explicite ici, mais on garde le hook pour les actions
-    // UsersTab qui appellent onStatsRefresh apres mutation (block, premium, etc.).
+    // Le tableau de bord global se rafraîchit seul (relecture régulière de
+    // /api/admin/overview). Le rappel reste pour les actions de UsersTab qui
+    // l'appellent après une écriture.
   }, []);
 
-  return <UsersTab onStatsRefresh={handleStatsRefresh} />;
+  // UsersTab lit « ?user= » dans l'adresse (lien vers la fiche d'un compte).
+  // L'admin est rendu à chaque requête (layout en force-dynamic) : la limite
+  // Suspense ne suspend jamais, elle protège seulement la construction du site
+  // si la page devenait statique un jour.
+  return (
+    <Suspense fallback={null}>
+      <UsersTab onStatsRefresh={handleStatsRefresh} />
+    </Suspense>
+  );
 }

@@ -66,32 +66,32 @@ function validerChamps(corps: Record<string, unknown>, creation: boolean): Valid
   const champs: ChampsLecon = {};
 
   if (corps.category_id !== undefined) {
-    if (!isValidUUID(corps.category_id)) return { ok: false, message: 'Catégorie invalide' };
+    if (!isValidUUID(corps.category_id)) return { ok: false, message: 'Catégorie inconnue.' };
     champs.category_id = corps.category_id;
   }
   if (corps.title !== undefined) {
-    if (typeof corps.title !== 'string' || !corps.title.trim()) return { ok: false, message: 'Titre requis' };
+    if (typeof corps.title !== 'string' || !corps.title.trim()) return { ok: false, message: 'Indiquez le titre de la leçon.' };
     champs.title = corps.title.trim();
   }
   if (corps.access_level !== undefined) {
     if (corps.access_level !== 'free' && corps.access_level !== 'premium') {
-      return { ok: false, message: 'Niveau d\'accès invalide' };
+      return { ok: false, message: 'Niveau d’accès inconnu.' };
     }
     champs.access_level = corps.access_level;
   }
   if (corps.sort_order !== undefined) {
     const ordre = Number(corps.sort_order);
-    if (!Number.isInteger(ordre) || ordre < 0 || ordre > 1000) return { ok: false, message: 'Ordre invalide' };
+    if (!Number.isInteger(ordre) || ordre < 0 || ordre > 1000) return { ok: false, message: 'Rang invalide\u00a0: un nombre entier de 0 à 1\u202f000.' };
     champs.sort_order = ordre;
   }
   if (corps.content !== undefined) {
-    if (typeof corps.content !== 'string') return { ok: false, message: 'Contenu invalide' };
+    if (typeof corps.content !== 'string') return { ok: false, message: 'Contenu de la leçon illisible.' };
     champs.content = corps.content;
     champs.duration = `${minutesDeLecture(corps.content)} min`;
   }
   if (corps.slug !== undefined && corps.slug !== null && corps.slug !== '') {
     if (typeof corps.slug !== 'string' || !slugValide(corps.slug)) {
-      return { ok: false, message: 'Adresse invalide : minuscules, chiffres et tirets seulement' };
+      return { ok: false, message: 'Adresse invalide\u00a0: minuscules, chiffres et tirets seulement.' };
     }
     champs.slug = corps.slug;
   } else if (creation || corps.slug === '' || corps.slug === null) {
@@ -99,14 +99,14 @@ function validerChamps(corps: Record<string, unknown>, creation: boolean): Valid
     const deduit = slugifier(titre);
     // Sans adresse, une leçon disparaît des pages publiques : on refuse plutôt
     // que de la retirer en silence.
-    if (!deduit) return { ok: false, message: 'Adresse vide : indiquez une adresse ou le titre de la leçon' };
+    if (!deduit) return { ok: false, message: 'Adresse vide\u00a0: indiquez une adresse ou le titre de la leçon.' };
     champs.slug = deduit;
   }
   if (corps.published_at !== undefined) {
     if (corps.published_at === null || corps.published_at === '') {
       champs.published_at = null;
     } else if (typeof corps.published_at !== 'string' || Number.isNaN(Date.parse(corps.published_at))) {
-      return { ok: false, message: 'Date de publication invalide' };
+      return { ok: false, message: 'Date de publication illisible.' };
     } else {
       champs.published_at = new Date(corps.published_at).toISOString();
     }
@@ -117,7 +117,7 @@ function validerChamps(corps: Record<string, unknown>, creation: boolean): Valid
     } else {
       const quiz = QuizSchema.safeParse(corps.quiz);
       if (!quiz.success) {
-        return { ok: false, message: 'Question de fin incomplète : une question, au moins deux réponses, la bonne réponse et une explication.' };
+        return { ok: false, message: 'Question de fin incomplète\u00a0: une question, au moins deux réponses, la bonne réponse et une explication.' };
       }
       champs.quiz = quiz.data;
     }
@@ -137,7 +137,7 @@ export async function POST(request: NextRequest) {
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || !body.category_id || !body.title) {
-    return NextResponse.json({ error: 'Catégorie et titre requis' }, { status: 400 });
+    return NextResponse.json({ error: 'Indiquez la catégorie et le titre de la leçon.' }, { status: 400 });
   }
 
   const validation = validerChamps(body, true);
@@ -176,7 +176,7 @@ export async function PUT(request: NextRequest) {
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
   if (!body || !isValidUUID(body.id)) {
-    return NextResponse.json({ error: 'ID requis' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant de leçon manquant.' }, { status: 400 });
   }
 
   const validation = validerChamps(body, false);

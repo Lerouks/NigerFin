@@ -26,7 +26,10 @@ export function ContenuLecon({ lecon, chemin }: { lecon: LeconDuCours; chemin: s
           <QuestionLecon questions={lecon.quiz} leconId={lecon.id} />
         </>
       )}
-      <LectureNotee leconId={lecon.id} />
+      {/* Une leçon NFI+ ne se coche « lue » que si son contenu a été ouvert :
+          ContenuPremium pose ce repère lui-même, après le contenu reçu. Avant le
+          23/12/2026, le mur d'un lecteur gratuit la cochait au passage. */}
+      {!lecon.premium && <LectureNotee leconId={lecon.id} />}
     </AjusteurLignes>
   );
 }

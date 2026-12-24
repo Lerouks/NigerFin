@@ -9,6 +9,8 @@ import { suiteAVenir, titreAVenir } from '@/lib/apprendre/a-venir';
 import { adresseDuThemeRegroupe } from '@/lib/apprendre/anciens-cours';
 import { getCours, getLeconsDuCours } from '@/lib/apprendre/donnees';
 import { NOM_DU_SITE, SITE_URL } from '@/lib/config';
+import { coursJsonLd } from '@/lib/apprendre/cours-json-ld';
+import { metadonneesDePage } from '@/lib/metadonnees';
 import { typographieFr } from '@/lib/typographie-fr';
 
 export const revalidate = 3600;
@@ -25,18 +27,20 @@ export async function generateStaticParams() {
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { cours: slug } = await params;
   const cours = (await getCours()).find((c) => c.slug === slug);
-  if (!cours) return { title: 'Cours introuvable', robots: { index: false } };
-  const description = cours.description || `Le cours ${cours.titre} de NFI REPORT, leçon par leçon.`;
-  return {
-    title: `${cours.titre} : le cours`,
-    description,
-    alternates: { canonical: cours.href },
-    openGraph: { title: `${cours.titre} | ${NOM_DU_SITE}`, description, type: 'website' },
-  };
+  // Cours absent : la page redirige un ancien thème ou rend la 404, qui porte
+  // ses propres métadonnées.
+  if (!cours) return {};
+  return metadonneesDePage({
+    titre: `${cours.titre} : le cours`,
+    description: cours.description || `Le cours ${cours.titre} de ${NOM_DU_SITE}, leçon par leçon.`,
+    chemin: cours.href,
+    // L'image de partage est celle de opengraph-image.tsx, à côté.
+    image: false,
+  });
 }
 
 /**
- * La page d'un cours, maquette « Grand format » choisie par Raouf le
+ * La page d'un cours, maquette « Grand format » choisie par le propriétaire le
  * 26/11/2026 : le titre sur une ligne, une phrase, puis les leçons, une ligne
  * chacune, qui s'ouvrent dans la page (plus de page par leçon, plus de « leçon
  * suivante » : la suivante est juste en dessous). Chaque leçon tient en une
@@ -63,15 +67,7 @@ export default async function CoursPage({ params }: Props) {
           { '@type': 'ListItem', position: 3, name: cours.titre, item: `${SITE_URL}${cours.href}` },
         ],
       },
-      {
-        '@type': 'Course',
-        name: cours.titre,
-        description: cours.description || undefined,
-        url: `${SITE_URL}${cours.href}`,
-        inLanguage: 'fr',
-        provider: { '@type': 'Organization', name: NOM_DU_SITE, url: SITE_URL },
-        numberOfLessons: cours.lecons.length,
-      },
+      coursJsonLd(cours),
     ],
   };
 
@@ -89,9 +85,12 @@ export default async function CoursPage({ params }: Props) {
         <h1 className="mt-1 text-[clamp(21px,7vw,32px)] font-bold leading-[1.1] tracking-[-0.03em] text-[#111] text-balance sm:text-[40px] sm:leading-[1.05] lg:text-[48px] lg:tracking-[-0.035em]">
           {typographieFr(cours.titre)}
         </h1>
+        {/* La phrase tient sur une ligne sur ordinateur, comme sous le titre des
+            rubriques (CategoryHero, 896 px) : à 720 px, celle d'« Économie et
+            monnaie » passait à la ligne sur un écran de 1280 px (23/12/2026). */}
         {cours.description && (
           <AjusteurLignes>
-            <p className="mt-2 max-w-[40em] text-[16.5px] leading-[1.5] text-gray-500 sm:mt-3 sm:text-[18px]">{typographieFr(cours.description)}</p>
+            <p className="mt-2 max-w-4xl text-[16.5px] leading-[1.5] text-gray-500 sm:mt-3 sm:text-[18px]">{typographieFr(cours.description)}</p>
           </AjusteurLignes>
         )}
         <LeconsDuCours

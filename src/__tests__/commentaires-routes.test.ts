@@ -176,7 +176,7 @@ function supprimerReq(n: number) {
 beforeEach(() => {
   tables = {
     comments: [],
-    articles: [{ id: ARTICLE }],
+    articles: [{ id: ARTICLE, status: 'published' }],
     user_profiles: [
       { id: AUTEUR, role: 'reader' },
       { id: AUTRE, role: 'reader', first_name: 'Mariama', last_name: 'Issoufou' },
@@ -322,6 +322,15 @@ describe('POST /api/comments', () => {
     connecte = { id: AUTRE };
     const { POST } = await import('@/app/api/comments/route');
     const res = await POST(publier({ article_id: id(99), content: 'Bonjour' }));
+    expect(res.status).toBe(404);
+    expect(tables.comments).toHaveLength(0);
+  });
+
+  it('refuse un article non publié, brouillon ou retiré', async () => {
+    tables.articles = [{ id: ARTICLE, status: 'draft' }];
+    connecte = { id: AUTRE };
+    const { POST } = await import('@/app/api/comments/route');
+    const res = await POST(publier({ article_id: ARTICLE, content: 'Bonjour' }));
     expect(res.status).toBe(404);
     expect(tables.comments).toHaveLength(0);
   });

@@ -21,7 +21,7 @@ import { TableauDesCours } from './TableauDesCours';
 /**
  * « Le franc CFA » : les cours de référence des grandes monnaies du monde en
  * FCFA, chaque jour ouvré, avec leur courbe du dernier mois (carte de la page
- * Bourse, maquette « S1 · Tableau de bord » choisie par Raouf le 04/12/2026).
+ * Bourse, maquette « S1 · Tableau de bord » choisie par le propriétaire le 04/12/2026).
  * Fait pour la page Marchés le 25/11/2026 (« Le franc CFA face aux devises »),
  * replié sous les cours de Finance du 02/12 au 04/12/2026. Depuis le
  * 03/12/2026, le plus récent des cours de la BCEAO et de ceux de la Banque
@@ -36,7 +36,7 @@ const NB = '\u00a0';
 /**
  * Nom de la devise chez la BCEAO, nom affiché (court, comme dans le bandeau des
  * cours du jour), et nombre d'unités par ligne. Après l'euro, les quatre autres
- * grandes monnaies du monde, celles du panier du FMI (choix de Raouf,
+ * grandes monnaies du monde, celles du panier du FMI (choix du propriétaire,
  * 02/12/2026 : « que dollar eur chinoi c deja bon […] un peu les 5 plus fortes
  * c bon »). Il voulait aussi le rouble « si y'a » : la BCEAO ne le publie pas
  * (vérifié le 02/12/2026 sur ses 27 devises), donc il n'y est pas. Le naira

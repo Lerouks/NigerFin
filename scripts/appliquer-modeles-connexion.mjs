@@ -1,7 +1,7 @@
 /**
  * Met en ligne les 7 mails de connexion (objets et contenus) dans la
  * configuration auth du projet Supabase de production.
- * À lancer seulement avec l'accord de Raouf, après relecture des rendus.
+ * À lancer seulement avec l'accord du propriétaire, après relecture des rendus.
  *
  * Usage : SUPABASE_ACCESS_TOKEN=... node scripts/appliquer-modeles-connexion.mjs [--essai]
  * --essai affiche ce qui serait envoyé, sans rien modifier.

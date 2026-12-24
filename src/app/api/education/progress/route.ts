@@ -1,13 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createServerSupabaseClient } from '@/lib/supabase';
+import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { serverError } from '@/lib/api-error';
 import { isValidUUID } from '@/lib/validation';
+import { DEMANDE_ILLISIBLE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
+import { sessionVerifiee } from '@/lib/admin-auth';
+import { roleEffectif } from '@/lib/access-control';
+import type { UserRole } from '@/types';
 
 /** Progression du lecteur connecté dans Apprendre : leçons lues et score des questions de fin. */
 export async function GET() {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
   }
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -30,7 +34,7 @@ export async function GET() {
 export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
   if (!supabase) {
-    return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+    return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
   }
 
   const { data: { user } } = await supabase.auth.getUser();
@@ -42,7 +46,7 @@ export async function POST(request: NextRequest) {
   try {
     body = await request.json();
   } catch {
-    return NextResponse.json({ error: 'JSON invalide' }, { status: 400 });
+    return NextResponse.json({ error: DEMANDE_ILLISIBLE }, { status: 400 });
   }
 
   if (typeof body !== 'object' || body === null) {
@@ -65,6 +69,38 @@ export async function POST(request: NextRequest) {
   }
   if (completed === undefined && quiz_score === undefined) {
     return NextResponse.json({ error: 'Rien à enregistrer' }, { status: 400 });
+  }
+
+  // Une leçon NFI+ ne se note (lue, score) que si son contenu a pu être lu :
+  // la règle de /api/apprendre/lecons/[id], un membre dont l'accès court
+  // encore ou l'administration vérifiée. Décocher reste permis à tous. Avant le
+  // 23/12/2026, le repère de fin, posé sous le mur d'un lecteur gratuit,
+  // cochait une leçon jamais lue.
+  if (completed === true || quiz_score !== undefined) {
+    const service = createServiceClient();
+    if (!service) {
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
+    }
+    const { data: lecon } = await service
+      .from('education_lessons')
+      .select('access_level')
+      .eq('id', lesson_id)
+      .maybeSingle();
+    if (!lecon) {
+      return NextResponse.json({ error: 'Leçon introuvable' }, { status: 404 });
+    }
+    if (lecon.access_level === 'premium') {
+      const { data: profil } = await supabase
+        .from('user_profiles')
+        .select('role, subscription_status, subscription_end')
+        .eq('id', user.id)
+        .maybeSingle();
+      const admin = profil?.role === 'admin' && (await sessionVerifiee(supabase));
+      const membre = roleEffectif((profil?.role ?? null) as UserRole | null, profil) === 'premium';
+      if (!admin && !membre) {
+        return NextResponse.json({ error: 'Réservé aux membres NFI+' }, { status: 403 });
+      }
+    }
   }
 
   const now = new Date().toISOString();

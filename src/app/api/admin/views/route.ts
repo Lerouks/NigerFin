@@ -1,77 +1,94 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { requireAdmin } from '@/lib/admin-auth';
+import { lireToutesLesLignes } from '@/lib/pagination';
+import {
+  cleJourNiamey,
+  derniersJoursNiamey,
+  encaisseDuMois,
+  lirePaiementsVerifies,
+  periodesNiamey,
+} from '../overview/indicateurs';
 
-export async function GET(_req: NextRequest) {
+/**
+ * Les Statistiques de l'admin (Audience, Statistiques).
+ *
+ * « Aujourd'hui », « 7 jours » et « 30 jours » sont des jours entiers du
+ * calendrier de Niamey, aujourd'hui compris : la barre du 23 décembre compte
+ * les vues du 23 décembre à Niamey, pas une tranche de 24 heures à l'heure
+ * UTC du serveur. Les vues des 30 jours sont lues par pages (l'API de
+ * Supabase s'arrête à 1 000 lignes sans le dire), et une lecture qui échoue
+ * fait échouer la réponse au lieu d'afficher des zéros.
+ */
+
+const CHIFFRES_ILLISIBLES = "Les statistiques n'ont pas pu être lues. Réessayez dans un instant.";
+
+export async function GET() {
   const auth = await requireAdmin();
   if ('error' in auth) return auth.error;
 
   const { serviceClient } = auth;
-  const now = new Date();
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate()).toISOString();
-  const weekAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString();
-  const monthAgo = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000).toISOString();
-  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
+  const maintenant = new Date();
+  const { debutJour, debutMois } = periodesNiamey(maintenant);
+  const trenteJours = derniersJoursNiamey(maintenant, 30);
+  const debutSeptJours = trenteJours[23]!.debut;
+  const debutTrenteJours = trenteJours[0]!.debut;
+  const iso = (d: Date) => d.toISOString();
+  const compter = (table: string) => serviceClient.from(table).select('*', { count: 'exact', head: true });
 
-  // Run all queries in parallel
-  const [
-    totalViewsRes,
-    todayViewsRes,
-    weekViewsRes,
-    monthViewsRes,
-    topArticlesRes,
-    topPagesRes,
-    newUsersMonthRes,
-    totalUsersRes,
-    premiumActiveRes,
-    dailyViewsRes,
-  ] = await Promise.all([
-    // Total views
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true }),
-    // Today views
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true }).gte('viewed_at', todayStart),
-    // Week views
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true }).gte('viewed_at', weekAgo),
-    // Month views
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true }).gte('viewed_at', monthAgo),
-    // Top articles (30 days) - articles with views
-    serviceClient
-      .from('page_views')
-      .select('article_id, page_path')
-      .not('article_id', 'is', null)
-      .gte('viewed_at', monthAgo),
-    // Top pages (30 days)
-    serviceClient
-      .from('page_views')
-      .select('page_path')
-      .gte('viewed_at', monthAgo),
-    // New users this month
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }).gte('created_at', thisMonthStart),
-    // Total users
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }),
-    // Premium active
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }).eq('subscription_status', 'active'),
-    // Daily views for last 30 days (get raw data and aggregate)
-    serviceClient
-      .from('page_views')
-      .select('viewed_at')
-      .gte('viewed_at', monthAgo)
-      .order('viewed_at', { ascending: true }),
+  const echec = (erreur: unknown) => {
+    Sentry.captureException(erreur, { tags: { context: 'admin-views' } });
+    return NextResponse.json({ error: CHIFFRES_ILLISIBLES }, { status: 500 });
+  };
+
+  const comptes = await Promise.all([
+    /* 0 */ compter('page_views'),
+    /* 1 */ compter('page_views').gte('viewed_at', iso(debutJour)),
+    /* 2 */ compter('page_views').gte('viewed_at', iso(debutSeptJours)),
+    // Borné à maintenant, comme la lecture des lignes qui suit : le nombre
+    // annoncé et les lignes lues portent sur la même tranche.
+    /* 3 */ compter('page_views').gte('viewed_at', iso(debutTrenteJours)).lt('viewed_at', iso(maintenant)),
+    /* 4 */ compter('user_profiles').gte('created_at', iso(debutMois)),
+    /* 5 */ compter('user_profiles'),
+    /* 6 */ compter('user_profiles').eq('subscription_status', 'active'),
   ]);
+  const erreurComptage = comptes.find((r) => r.error)?.error;
+  if (erreurComptage) return echec(erreurComptage);
+  const nombre = (i: number) => comptes[i]?.count ?? 0;
 
-  // Aggregate top articles
-  const articleViewMap: Record<string, { count: number; path: string }> = {};
-  if (topArticlesRes.data) {
-    for (const row of topArticlesRes.data) {
-      const key = row.article_id;
-      if (!articleViewMap[key]) {
-        articleViewMap[key] = { count: 0, path: row.page_path };
-      }
-      articleViewMap[key].count++;
+  const [vuesRes, paiementsRes] = await Promise.all([
+    lireToutesLesLignes<{ article_id: string | null; page_path: string; viewed_at: string }>(
+      (debut, fin) =>
+        serviceClient
+          .from('page_views')
+          .select('article_id, page_path, viewed_at')
+          .gte('viewed_at', iso(debutTrenteJours))
+          .lt('viewed_at', iso(maintenant))
+          .order('viewed_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(debut, fin),
+      { total: nombre(3) },
+    ),
+    lirePaiementsVerifies(serviceClient),
+  ]);
+  const erreurLecture = vuesRes.error ?? paiementsRes.error;
+  if (erreurLecture) return echec(erreurLecture);
+
+  // Une seule lecture des vues sert aux trois classements.
+  const vuesParArticle: Record<string, { count: number; path: string }> = {};
+  const vuesParPage: Record<string, number> = {};
+  const vuesParJour: Record<string, number> = {};
+  for (const vue of vuesRes.data) {
+    if (vue.article_id) {
+      const article = (vuesParArticle[vue.article_id] ??= { count: 0, path: vue.page_path });
+      article.count += 1;
     }
+    vuesParPage[vue.page_path] = (vuesParPage[vue.page_path] ?? 0) + 1;
+    const jour = cleJourNiamey(new Date(vue.viewed_at));
+    vuesParJour[jour] = (vuesParJour[jour] ?? 0) + 1;
   }
 
-  // Get article titles for top articles
-  const topArticleIds = Object.entries(articleViewMap)
+  const topArticleIds = Object.entries(vuesParArticle)
     .sort(([, a], [, b]) => b.count - a.count)
     .slice(0, 10)
     .map(([id]) => id);
@@ -89,65 +106,38 @@ export async function GET(_req: NextRequest) {
 
   const topArticles = topArticleIds.map((id) => ({
     id,
-    title: articleTitles[id] || articleViewMap[id]?.path || 'Sans titre',
-    views: articleViewMap[id]?.count || 0,
+    title: articleTitles[id] || vuesParArticle[id]?.path || 'Sans titre',
+    views: vuesParArticle[id]?.count ?? 0,
   }));
 
-  // Aggregate top pages
-  const pageViewMap: Record<string, number> = {};
-  if (topPagesRes.data) {
-    for (const row of topPagesRes.data) {
-      pageViewMap[row.page_path] = (pageViewMap[row.page_path] || 0) + 1;
-    }
-  }
-  const topPages = Object.entries(pageViewMap)
+  const topPages = Object.entries(vuesParPage)
     .sort(([, a], [, b]) => b - a)
     .slice(0, 10)
     .map(([path, views]) => ({ path, views }));
 
-  // Aggregate daily views
-  const dailyMap: Record<string, number> = {};
-  if (dailyViewsRes.data) {
-    for (const row of dailyViewsRes.data) {
-      const day = row.viewed_at.slice(0, 10);
-      dailyMap[day] = (dailyMap[day] || 0) + 1;
-    }
-  }
-  // Fill in missing days
-  const dailyViews: { date: string; views: number }[] = [];
-  for (let i = 29; i >= 0; i--) {
-    const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-    const key = d.toISOString().slice(0, 10);
-    dailyViews.push({ date: key, views: dailyMap[key] || 0 });
-  }
+  const dailyViews = trenteJours.map((jour) => ({ date: jour.cle, views: vuesParJour[jour.cle] ?? 0 }));
 
-  // Revenue this month
-  const { data: revenueData } = await serviceClient
-    .from('payment_requests')
-    .select('amount')
-    .eq('status', 'verified')
-    .gte('verified_at', thisMonthStart);
+  // « Encaissé ce mois » : la même définition qu'au Cockpit et dans Argent,
+  // ce que NFI reçoit des paiements validés ce mois, frais d'iPay déduits.
+  const revenueThisMonth = encaisseDuMois(paiementsRes.data, maintenant);
 
-  const revenueThisMonth = (revenueData || []).reduce((sum: number, p: { amount: number }) => sum + (p.amount || 0), 0);
-
-  // Conversion rate
-  const totalUsers = totalUsersRes.count || 0;
-  const premiumActive = premiumActiveRes.count || 0;
-  const conversionRate = totalUsers > 0 ? ((premiumActive / totalUsers) * 100).toFixed(1) : '0';
+  const totalUsers = nombre(5);
+  const premiumActive = nombre(6);
+  const conversionRate = totalUsers > 0 ? parseFloat(((premiumActive / totalUsers) * 100).toFixed(1)) : 0;
 
   return NextResponse.json({
     views: {
-      total: totalViewsRes.count || 0,
-      today: todayViewsRes.count || 0,
-      week: weekViewsRes.count || 0,
-      month: monthViewsRes.count || 0,
+      total: nombre(0),
+      today: nombre(1),
+      week: nombre(2),
+      month: nombre(3),
     },
     topArticles,
     topPages,
     dailyViews,
     users: {
       total: totalUsers,
-      newThisMonth: newUsersMonthRes.count || 0,
+      newThisMonth: nombre(4),
       premiumActive,
       conversionRate,
     },

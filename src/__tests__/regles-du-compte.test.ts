@@ -5,7 +5,7 @@ import { AUTRES_PAYS, nomDePays, PAYS_AFRIQUE_OUEST, TOUS_LES_PAYS } from '@/lib
 import { lienDeConfirmation } from '@/lib/auth-context';
 
 /**
- * Les règles de l'inscription et de « Mon compte », décidées par Raouf le 26 et
+ * Les règles de l'inscription et de « Mon compte », décidées par le propriétaire le 26 et
  * le 27/11/2026 : civilité obligatoire, prénom et nom de 2 à 50 caractères en
  * lettres latines (accents, haoussa et peul compris), tranche d'âge de Meta,
  * téléphone valable pour son pays, pays de l'Afrique de l'Ouest en tête.

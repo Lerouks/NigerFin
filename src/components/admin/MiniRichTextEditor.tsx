@@ -108,7 +108,7 @@ export function MiniRichTextEditor({ value, onChange, placeholder, rows = 4 }: M
             type="url"
             value={linkValue}
             onChange={(e) => setLinkValue(e.target.value)}
-            placeholder="https://nfireport.com/articles/..."
+            placeholder="https://nfireport.com/articles/…"
             className="flex-1 rounded-sm border border-foreground/20 bg-white px-2 py-1 text-xs"
             autoFocus
           />

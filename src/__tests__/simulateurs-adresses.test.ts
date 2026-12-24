@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { SIMULATEURS_MENU } from '@/lib/navigation';
 
 /**
- * Les simulateurs ont changé d'adresse le 25/11/2026 (choix de Raouf, avant
+ * Les simulateurs ont changé d'adresse le 25/11/2026 (choix du propriétaire, avant
  * l'ouverture du site) : /outils devient /simulateurs, et chaque simulateur une
  * adresse courte. Les anciennes adresses ont pu partir dans des mails, des
  * publications ou des favoris : chacune doit mener à la bonne page.

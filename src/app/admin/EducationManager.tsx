@@ -41,7 +41,7 @@ interface Lesson {
  * Le formulaire d'une leçon. La durée n'est plus saisie : le serveur la calcule
  * sur la longueur du texte. La publication est une date : vide, la leçon reste
  * cachée ; dans le futur, elle paraît seule à cette date (une leçon par
- * semaine, décision de Raouf du 25/11/2026).
+ * semaine, décision du propriétaire du 25/11/2026).
  */
 interface FormulaireLecon {
   title: string;
@@ -75,7 +75,7 @@ function etatPublication(lesson: Lesson): { libelle: string; classe: string } {
   const date = new Date(lesson.published_at);
   if (date.getTime() > Date.now()) {
     return {
-      libelle: `Programmée le ${premierDuMois(date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}`,
+      libelle: `Programmée le ${premierDuMois(date.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'short' }))}`,
       classe: 'bg-amber-50 text-amber-800',
     };
   }
@@ -93,10 +93,23 @@ const ACCESS_LEVELS = [
   { value: 'premium', label: 'NFI+', color: 'bg-blue-100 text-blue-700' },
 ];
 
-const ICONS = [
-  'BookOpen', 'TrendingUp', 'BarChart3', 'LineChart', 'Landmark',
-  'PiggyBank', 'Wallet', 'Globe', 'Scale', 'Coins', 'Building2',
-  'Briefcase', 'ShieldCheck', 'Banknote', 'Clock',
+// La base garde le nom de l'icône (« PiggyBank ») ; le choix se lit en français.
+const ICONS: { value: string; label: string }[] = [
+  { value: 'BookOpen', label: 'Livre ouvert' },
+  { value: 'TrendingUp', label: 'Courbe en hausse' },
+  { value: 'BarChart3', label: 'Histogramme' },
+  { value: 'LineChart', label: 'Graphique en courbe' },
+  { value: 'Landmark', label: 'Institution' },
+  { value: 'PiggyBank', label: 'Tirelire' },
+  { value: 'Wallet', label: 'Portefeuille' },
+  { value: 'Globe', label: 'Globe' },
+  { value: 'Scale', label: 'Balance' },
+  { value: 'Coins', label: 'Pièces' },
+  { value: 'Building2', label: 'Immeuble' },
+  { value: 'Briefcase', label: 'Mallette' },
+  { value: 'ShieldCheck', label: 'Bouclier' },
+  { value: 'Banknote', label: 'Billet' },
+  { value: 'Clock', label: 'Horloge' },
 ];
 
 export function EducationManager() {
@@ -253,7 +266,7 @@ export function EducationManager() {
       const remplies = lessonForm.choix.map((texte, i) => ({ texte: texte.trim(), i })).filter((c) => c.texte);
       const bonne = remplies.findIndex((c) => c.i === lessonForm.bonne);
       if (remplies.length < 2 || bonne === -1 || !lessonForm.explication.trim()) {
-        showToast('Question de fin incomplète : au moins deux réponses, la bonne réponse cochée et une explication.', 'error');
+        showToast('Question de fin incomplète\u00a0: au moins deux réponses, la bonne réponse cochée et une explication.', 'error');
         setSaving(false);
         return;
       }
@@ -367,7 +380,7 @@ export function EducationManager() {
 
         <div className="bg-white rounded-xl border border-black/6 p-4">
           <h3 className="font-semibold text-sm">{selectedCategory.title}</h3>
-          <p className="text-[12px] text-gray-500 mt-0.5">{lessons.length} leçon{lessons.length !== 1 ? 's' : ''}</p>
+          <p className="text-[12px] text-gray-500 mt-0.5">{lessons.length} leçon{lessons.length > 1 ? 's' : ''}</p>
         </div>
 
         {/* Lesson form */}
@@ -382,7 +395,7 @@ export function EducationManager() {
                     type="text"
                     value={lessonForm.title}
                     onChange={(e) => setLessonForm({ ...lessonForm, title: e.target.value })}
-                    placeholder="Ex: Introduction à la finance"
+                    placeholder="Ex.&nbsp;: Introduction à la finance"
                     className="w-full border border-black/8 rounded-lg px-3 py-2 text-sm bg-background focus:outline-hidden focus:ring-1 focus:ring-black"
                   />
                 </div>
@@ -440,9 +453,9 @@ export function EducationManager() {
               </div>
               <p className="text-[12px] text-gray-500">
                 {lessonForm.publie
-                  ? 'Une date future programme la leçon : elle paraît seule à cette date, dans l’heure qui suit.'
+                  ? 'Une date future programme la leçon\u00a0: elle paraît seule à cette date, dans l’heure qui suit.'
                   : 'Sans date de publication, la leçon reste cachée au public.'}{' '}
-                Durée de lecture calculée : {minutesDeLecture(lessonForm.content)}&nbsp;min.
+                Durée de lecture calculée&nbsp;: {minutesDeLecture(lessonForm.content)}&nbsp;min.
               </p>
               <div>
                 <label className="text-[10px] text-gray-500 uppercase tracking-wider block mb-1">Contenu</label>
@@ -450,7 +463,7 @@ export function EducationManager() {
                   value={lessonForm.content}
                   onChange={(e) => setLessonForm({ ...lessonForm, content: e.target.value })}
                   rows={16}
-                  placeholder="Contenu de la leçon..."
+                  placeholder="Contenu de la leçon…"
                   className="w-full border border-black/8 rounded-lg px-3 py-2 text-sm bg-background focus:outline-hidden focus:ring-1 focus:ring-black resize-y"
                 />
               </div>
@@ -523,7 +536,7 @@ export function EducationManager() {
                   {lesson.sort_order}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-sm font-medium truncate">{lesson.title}</p>
+                  <p className="text-sm font-medium break-words">{lesson.title}</p>
                   <p className="text-[11px] text-gray-500 truncate">
                     {lesson.duration}
                     {lesson.slug ? ` · /apprendre/${selectedCategory.slug}/${lesson.slug}` : ''}
@@ -575,7 +588,7 @@ export function EducationManager() {
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <p className="text-[13px] text-gray-500">{categories.length} catégories</p>
+        <p className="text-[13px] text-gray-500">{categories.length} catégorie{categories.length > 1 ? 's' : ''}</p>
         <button
           onClick={() => { resetCatForm(); setShowCatForm(true); }}
           className="flex items-center gap-1.5 px-4 py-2.5 bg-[#111] text-white rounded-lg text-[13px] hover:bg-[#333] transition-colors"
@@ -601,7 +614,7 @@ export function EducationManager() {
                     const slug = editCatId ? catForm.slug : title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
                     setCatForm({ ...catForm, title, slug });
                   }}
-                  placeholder="Ex: Les bases de la finance"
+                  placeholder="Ex.&nbsp;: Les bases de la finance"
                   className="w-full border border-black/8 rounded-lg px-3 py-2 text-sm bg-background focus:outline-hidden focus:ring-1 focus:ring-black"
                 />
               </div>
@@ -634,7 +647,7 @@ export function EducationManager() {
                   className="w-full border border-black/8 rounded-lg px-3 py-2 text-sm bg-background focus:outline-hidden"
                 >
                   {ICONS.map((ic) => (
-                    <option key={ic} value={ic}>{ic}</option>
+                    <option key={ic.value} value={ic.value}>{ic.label}</option>
                   ))}
                 </select>
               </div>
@@ -692,8 +705,8 @@ export function EducationManager() {
                 <BookOpen className="w-4 h-4" />
               </div>
               <div className="min-w-0">
-                <p className="text-sm font-medium truncate">{cat.title}</p>
-                <p className="text-[11px] text-gray-500">{cat.lesson_count} leçon{cat.lesson_count !== 1 ? 's' : ''} · /{cat.slug}</p>
+                <p className="text-sm font-medium break-words">{cat.title}</p>
+                <p className="text-[11px] text-gray-500">{cat.lesson_count} leçon{cat.lesson_count > 1 ? 's' : ''} · /{cat.slug}</p>
                 {cat.description && <p className="text-[11px] text-gray-500 truncate mt-0.5">{cat.description}</p>}
               </div>
             </button>

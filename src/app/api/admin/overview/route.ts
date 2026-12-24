@@ -1,157 +1,128 @@
 import { NextResponse } from 'next/server';
+import * as Sentry from '@sentry/nextjs';
 import { requireAdmin } from '@/lib/admin-auth';
 import { moisDeFormule, montantRecu } from '@/config/pricing';
+import { lireToutesLesLignes } from '@/lib/pagination';
+import {
+  derniersJoursNiamey,
+  derniersMoisNiamey,
+  encaisseEntre,
+  encaisseParMois,
+  evolution,
+  lirePaiementsVerifies,
+  periodesNiamey,
+} from './indicateurs';
+
+/**
+ * Les chiffres du Cockpit, d'Argent, d'Audience et de Contenu.
+ *
+ * Jours et mois se comptent à l'heure de Niamey (voir ./indicateurs). Les
+ * nombres sont comptés par la base ; les lignes qu'il faut additionner ou
+ * classer (paiements, accès, vues d'articles) sont lues par pages, sinon
+ * l'API de Supabase s'arrête à 1 000 lignes sans le dire. Une lecture qui
+ * échoue fait échouer la réponse : un zéro à la place d'un chiffre illisible
+ * ferait mentir le tableau de bord.
+ */
+
+const CHIFFRES_ILLISIBLES = "Les chiffres n'ont pas pu être lus. Réessayez dans un instant.";
 
 export async function GET() {
   const auth = await requireAdmin();
   if ('error' in auth) return auth.error;
 
   const { serviceClient } = auth;
-  const now = new Date();
-  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59);
-  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
-  const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1, 0, 0, 0);
-  const yesterdayEnd = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0);
+  const maintenant = new Date();
+  const { debutJour, debutHier, debutMois, debutMoisPrecedent } = periodesNiamey(maintenant);
+  const septJours = derniersJoursNiamey(maintenant, 7);
+  const sixMois = derniersMoisNiamey(maintenant, 6);
+  const iso = (d: Date) => d.toISOString();
+  const compter = (table: string) => serviceClient.from(table).select('*', { count: 'exact', head: true });
 
-  // ─── Parallel queries ──────────────────────────────────────────────────────
+  const echec = (erreur: unknown) => {
+    Sentry.captureException(erreur, { tags: { context: 'admin-overview' } });
+    return NextResponse.json({ error: CHIFFRES_ILLISIBLES }, { status: 500 });
+  };
 
-  const [
-    totalUsersRes,
-    premiumActiveRes,
-    newUsersThisMonthRes,
-    newUsersLastMonthRes,
-    newPremiumThisMonthRes,
-    expiredThisMonthRes,
-    totalArticlesRes,
-    articlesThisMonthRes,
-    viewsThisMonthRes,
-    viewsLastMonthRes,
-    allPaymentsRes,
-    allSubscriptionsRes,
-    topArticleViewsRes,
-    usersStartOfMonthRes,
-    monthlyUsersRawRes,
-  ] = await Promise.all([
-    // Total users
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }),
-    // Premium active
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }).eq('subscription_status', 'active'),
-    // New users this month
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true }).gte('created_at', thisMonthStart.toISOString()),
-    // New users last month
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', lastMonthStart.toISOString())
-      .lte('created_at', lastMonthEnd.toISOString()),
-    // New premium subscribers this month (subscription started this month)
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .eq('subscription_status', 'active')
-      .gte('subscription_start', thisMonthStart.toISOString()),
-    // Expired subscriptions this month
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .eq('subscription_status', 'expired')
-      .gte('subscription_end', thisMonthStart.toISOString())
-      .lte('subscription_end', now.toISOString()),
-    // Total articles published
-    serviceClient.from('articles').select('*', { count: 'exact', head: true }).eq('status', 'published'),
-    // Articles published this month
-    serviceClient.from('articles').select('*', { count: 'exact', head: true })
-      .eq('status', 'published')
-      .gte('published_at', thisMonthStart.toISOString()),
-    // Page views this month
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true })
-      .gte('viewed_at', thisMonthStart.toISOString()),
-    // Page views last month
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true })
-      .gte('viewed_at', lastMonthStart.toISOString())
-      .lte('viewed_at', lastMonthEnd.toISOString()),
-    // All verified payments (for revenue calculations)
-    serviceClient.from('payment_requests')
-      .select('user_id, amount, tier, billing_cycle, payment_method, created_at, verified_at, subscription_expires_at, status')
-      .eq('status', 'verified')
-      .order('created_at', { ascending: true }),
-    // All subscriptions for LTV calculation (active + expired)
-    serviceClient.from('user_profiles')
-      .select('subscription_start, subscription_end, subscription_status, billing_cycle')
-      .not('subscription_start', 'is', null),
-    // Top articles by views this month
-    serviceClient.from('page_views')
-      .select('article_id, page_path')
-      .not('article_id', 'is', null)
-      .gte('viewed_at', thisMonthStart.toISOString()),
-    // Users at start of month (created before this month) for churn denominator
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .eq('subscription_status', 'active')
-      .lt('subscription_start', thisMonthStart.toISOString()),
-    // Monthly user registrations for the last 6 months (raw data)
-    serviceClient.from('user_profiles')
-      .select('created_at')
-      .gte('created_at', new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString())
-      .order('created_at', { ascending: true }),
+  // ─── Nombres comptés par la base ───────────────────────────────────────────
+
+  const [comptes, vuesParJour, inscritsParMois] = await Promise.all([
+    Promise.all([
+      /* 0 */ compter('user_profiles'),
+      /* 1 */ compter('user_profiles').eq('subscription_status', 'active'),
+      /* 2 */ compter('user_profiles').gte('created_at', iso(debutMois)),
+      /* 3 */ compter('user_profiles').gte('created_at', iso(debutMoisPrecedent)).lt('created_at', iso(debutMois)),
+      // Accès en cours ouverts ce mois.
+      /* 4 */ compter('user_profiles').eq('subscription_status', 'active').gte('subscription_start', iso(debutMois)),
+      // Accès arrivés à leur fin ce mois.
+      /* 5 */ compter('user_profiles')
+        .eq('subscription_status', 'expired')
+        .gte('subscription_end', iso(debutMois))
+        .lte('subscription_end', iso(maintenant)),
+      /* 6 */ compter('articles').eq('status', 'published'),
+      /* 7 */ compter('articles').eq('status', 'published').gte('published_at', iso(debutMois)),
+      /* 8 */ compter('page_views').gte('viewed_at', iso(debutMois)).lt('viewed_at', iso(maintenant)),
+      /* 9 */ compter('page_views').gte('viewed_at', iso(debutMoisPrecedent)).lt('viewed_at', iso(debutMois)),
+      // Accès en cours ouverts avant ce mois, pour le taux de désabonnement.
+      /* 10 */ compter('user_profiles').eq('subscription_status', 'active').lt('subscription_start', iso(debutMois)),
+      /* 11 */ compter('page_views').gte('viewed_at', iso(debutJour)),
+      /* 12 */ compter('page_views').gte('viewed_at', iso(debutHier)).lt('viewed_at', iso(debutJour)),
+      /* 13 */ compter('user_profiles').gte('created_at', iso(debutJour)),
+      /* 14 */ compter('user_profiles').gte('created_at', iso(debutHier)).lt('created_at', iso(debutJour)),
+      /* 15 */ compter('articles').eq('status', 'published').gte('published_at', iso(debutJour)),
+      // Vues d'articles de ce mois : le nombre de lignes à lire pour l'article qui monte.
+      /* 16 */ compter('page_views')
+        .not('article_id', 'is', null)
+        .gte('viewed_at', iso(debutMois))
+        .lt('viewed_at', iso(maintenant)),
+    ]),
+    Promise.all(septJours.map((j) => compter('page_views').gte('viewed_at', iso(j.debut)).lt('viewed_at', iso(j.fin)))),
+    Promise.all(sixMois.map((m) => compter('user_profiles').gte('created_at', iso(m.debut)).lt('created_at', iso(m.fin)))),
   ]);
 
-  // Today and yesterday stats (parallel)
-  const [
-    viewsTodayRes,
-    viewsYesterdayRes,
-    newUsersTodayRes,
-    newUsersYesterdayRes,
-    articlesPublishedTodayRes,
-    paymentsTodayRes,
-    paymentsYesterdayRes,
-    last7DaysViewsRes,
-  ] = await Promise.all([
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true })
-      .gte('viewed_at', todayStart.toISOString()),
-    serviceClient.from('page_views').select('*', { count: 'exact', head: true })
-      .gte('viewed_at', yesterdayStart.toISOString())
-      .lt('viewed_at', yesterdayEnd.toISOString()),
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', todayStart.toISOString()),
-    serviceClient.from('user_profiles').select('*', { count: 'exact', head: true })
-      .gte('created_at', yesterdayStart.toISOString())
-      .lt('created_at', yesterdayEnd.toISOString()),
-    serviceClient.from('articles').select('*', { count: 'exact', head: true })
-      .eq('status', 'published')
-      .gte('published_at', todayStart.toISOString()),
-    serviceClient.from('payment_requests').select('amount, payment_method')
-      .eq('status', 'verified')
-      .gte('verified_at', todayStart.toISOString()),
-    serviceClient.from('payment_requests').select('amount, payment_method')
-      .eq('status', 'verified')
-      .gte('verified_at', yesterdayStart.toISOString())
-      .lt('verified_at', yesterdayEnd.toISOString()),
-    serviceClient.from('page_views').select('viewed_at')
-      .gte('viewed_at', new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000).toISOString()),
+  const erreurComptage = [...comptes, ...vuesParJour, ...inscritsParMois].find((r) => r.error)?.error;
+  if (erreurComptage) return echec(erreurComptage);
+  const nombre = (i: number) => comptes[i]?.count ?? 0;
+
+  // ─── Lignes lues par pages ─────────────────────────────────────────────────
+
+  const [paiementsRes, accesRes, vuesArticlesRes] = await Promise.all([
+    lirePaiementsVerifies(serviceClient),
+    lireToutesLesLignes<{ subscription_start: string; subscription_end: string | null }>((debut, fin) =>
+      serviceClient
+        .from('user_profiles')
+        .select('subscription_start, subscription_end')
+        .not('subscription_start', 'is', null)
+        .order('id', { ascending: true })
+        .range(debut, fin),
+    ),
+    lireToutesLesLignes<{ article_id: string }>(
+      (debut, fin) =>
+        serviceClient
+          .from('page_views')
+          .select('article_id')
+          .not('article_id', 'is', null)
+          .gte('viewed_at', iso(debutMois))
+          .lt('viewed_at', iso(maintenant))
+          .order('viewed_at', { ascending: true })
+          .order('id', { ascending: true })
+          .range(debut, fin),
+      { total: nombre(16) },
+    ),
   ]);
+  const erreurLecture = paiementsRes.error ?? accesRes.error ?? vuesArticlesRes.error;
+  if (erreurLecture) return echec(erreurLecture);
 
-  // ─── Revenue calculations ─────────────────────────────────────────────────
+  // ─── Encaissements ─────────────────────────────────────────────────────────
 
-  const payments = allPaymentsRes.data || [];
-  let totalRevenue = 0;
-  let thisMonthRevenue = 0;
-  let lastMonthRevenue = 0;
-  const monthlyRevenueMap: Record<string, number> = {};
+  // Ce que NFI reçoit vraiment, frais d'iPay déduits, au mois de la validation.
+  const payments = paiementsRes.data;
+  const parMois = encaisseParMois(payments);
+  const totalRevenue = Object.values(parMois).reduce((somme, montant) => somme + montant, 0);
+  const thisMonthRevenue = parMois[sixMois[5]!.cle] ?? 0;
+  const lastMonthRevenue = parMois[sixMois[4]!.cle] ?? 0;
+  const revenueGrowthPercent = evolution(thisMonthRevenue, lastMonthRevenue);
 
-  // Les revenus sont ce que NFI reçoit vraiment, frais d'iPay déduits.
-  for (const p of payments) {
-    const amount = montantRecu(p);
-    totalRevenue += amount;
-    const date = new Date(p.verified_at || p.created_at);
-    if (date >= thisMonthStart) thisMonthRevenue += amount;
-    if (date >= lastMonthStart && date <= lastMonthEnd) lastMonthRevenue += amount;
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    monthlyRevenueMap[key] = (monthlyRevenueMap[key] || 0) + amount;
-  }
-
-  const revenueGrowthPercent = lastMonthRevenue > 0
-    ? Math.round(((thisMonthRevenue - lastMonthRevenue) / lastMonthRevenue) * 100)
-    : thisMonthRevenue > 0 ? 100 : 0;
-
-  // MRR: active subscribers x monthly equivalent price
-  const premiumActive = premiumActiveRes.count || 0;
-  const subscriptions = allSubscriptionsRes.data || [];
+  const premiumActive = nombre(1);
 
   // Revenu mensuel récurrent : les seuls paiements dont la période couvre
   // aujourd'hui, ramenés au mois (un an à 50 000 FCFA compte pour un
@@ -164,153 +135,98 @@ export async function GET() {
     const fin = new Date(p.subscription_expires_at);
     const debut = new Date(fin);
     debut.setUTCMonth(debut.getUTCMonth() - mois);
-    if (debut <= now && now < fin) {
+    if (debut <= maintenant && maintenant < fin) {
       mrr += montantRecu(p) / mois;
       if (p.user_id) payeursActifs.add(p.user_id);
     }
   }
   mrr = Math.round(mrr);
-
   const arr = mrr * 12;
 
-  // Monthly revenue time series (last 6 months)
-  const monthlyRevenue: { month: string; revenue: number }[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
-    monthlyRevenue.push({ month: label, revenue: monthlyRevenueMap[key] || 0 });
-  }
+  const monthlyRevenue = sixMois.map((m) => ({ month: m.libelle, revenue: parMois[m.cle] ?? 0 }));
 
-  // ─── Subscriber metrics ───────────────────────────────────────────────────
+  // ─── Membres NFI+ ──────────────────────────────────────────────────────────
 
-  const totalUsers = totalUsersRes.count || 0;
-  const newUsersThisMonth = newUsersThisMonthRes.count || 0;
-  const newUsersLastMonth = newUsersLastMonthRes.count || 0;
-  const newPremiumThisMonth = newPremiumThisMonthRes.count || 0;
-  const expiredThisMonth = expiredThisMonthRes.count || 0;
-  const subscribersStartOfMonth = (usersStartOfMonthRes.count || 0) + newPremiumThisMonth;
+  const totalUsers = nombre(0);
+  const newUsersThisMonth = nombre(2);
+  const newUsersLastMonth = nombre(3);
+  const newPremiumThisMonth = nombre(4);
+  const expiredThisMonth = nombre(5);
+  const subscribersStartOfMonth = nombre(10) + newPremiumThisMonth;
 
-  // Churn rate
   const churnRate = subscribersStartOfMonth > 0
     ? parseFloat(((expiredThisMonth / subscribersStartOfMonth) * 100).toFixed(1))
     : 0;
 
-  // LTV: average MRR per subscriber x average subscription duration
+  // Valeur moyenne d'un membre : revenu mensuel par payeur x durée moyenne des accès.
   let ltv = 0;
-  const completedSubs = subscriptions.filter(s => s.subscription_start && s.subscription_end);
+  const completedSubs = accesRes.data.filter((s) => s.subscription_start && s.subscription_end);
   if (completedSubs.length > 0 && premiumActive > 0) {
     let totalMonths = 0;
     for (const sub of completedSubs) {
       const start = new Date(sub.subscription_start);
-      const end = new Date(sub.subscription_end);
-      const months = Math.max(1, (end.getTime() - start.getTime()) / (30 * 24 * 60 * 60 * 1000));
-      totalMonths += months;
+      const end = new Date(sub.subscription_end as string);
+      totalMonths += Math.max(1, (end.getTime() - start.getTime()) / (30 * 24 * 60 * 60 * 1000));
     }
     const avgMonths = totalMonths / completedSubs.length;
     const avgMrrPerSub = payeursActifs.size > 0 ? mrr / payeursActifs.size : 0;
     ltv = Math.round(avgMrrPerSub * avgMonths);
   }
 
-  // Conversion rate
   const conversionRate = totalUsers > 0
     ? parseFloat(((premiumActive / totalUsers) * 100).toFixed(1))
     : 0;
 
-  // ─── Content metrics ──────────────────────────────────────────────────────
+  // ─── Contenu ───────────────────────────────────────────────────────────────
 
-  const totalArticles = totalArticlesRes.count || 0;
-  const articlesThisMonth = articlesThisMonthRes.count || 0;
-  const viewsThisMonth = viewsThisMonthRes.count || 0;
-  const viewsLastMonth = viewsLastMonthRes.count || 0;
-  const viewsGrowthPercent = viewsLastMonth > 0
-    ? Math.round(((viewsThisMonth - viewsLastMonth) / viewsLastMonth) * 100)
-    : viewsThisMonth > 0 ? 100 : 0;
+  const totalArticles = nombre(6);
+  const articlesThisMonth = nombre(7);
+  const viewsThisMonth = nombre(8);
+  const viewsLastMonth = nombre(9);
+  const viewsGrowthPercent = evolution(viewsThisMonth, viewsLastMonth);
 
-  // Top article this month
-  const articleViewMap: Record<string, number> = {};
-  if (topArticleViewsRes.data) {
-    for (const row of topArticleViewsRes.data) {
-      articleViewMap[row.article_id] = (articleViewMap[row.article_id] || 0) + 1;
-    }
+  // L'article qui monte : le plus lu depuis le 1er du mois, toutes ses vues comptées.
+  const vuesParArticle: Record<string, number> = {};
+  for (const ligne of vuesArticlesRes.data) {
+    vuesParArticle[ligne.article_id] = (vuesParArticle[ligne.article_id] ?? 0) + 1;
   }
   let topArticle: { id: string; title: string; views: number } | null = null;
-  const topArticleId = Object.entries(articleViewMap).sort(([, a], [, b]) => b - a)[0];
-  if (topArticleId) {
+  const premier = Object.entries(vuesParArticle).sort(([, a], [, b]) => b - a)[0];
+  if (premier) {
     const { data: articleData } = await serviceClient
       .from('articles')
       .select('id, title')
-      .eq('id', topArticleId[0])
+      .eq('id', premier[0])
       .single();
     if (articleData) {
-      topArticle = { id: articleData.id, title: articleData.title, views: topArticleId[1] };
+      topArticle = { id: articleData.id, title: articleData.title, views: premier[1] };
     }
   }
 
-  // ─── Monthly users time series (last 6 months) ────────────────────────────
+  const monthlyUsers = sixMois.map((m, i) => ({ month: m.libelle, users: inscritsParMois[i]?.count ?? 0 }));
+  const newUsersGrowthPercent = evolution(newUsersThisMonth, newUsersLastMonth);
 
-  const monthlyUsersMap: Record<string, number> = {};
-  if (monthlyUsersRawRes.data) {
-    for (const row of monthlyUsersRawRes.data) {
-      const d = new Date(row.created_at);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-      monthlyUsersMap[key] = (monthlyUsersMap[key] || 0) + 1;
-    }
-  }
+  // ─── Aujourd'hui et hier, à Niamey (Cockpit) ───────────────────────────────
 
-  const monthlyUsers: { month: string; users: number }[] = [];
-  for (let i = 5; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    const label = d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' });
-    monthlyUsers.push({ month: label, users: monthlyUsersMap[key] || 0 });
-  }
+  const viewsToday = nombre(11);
+  const viewsYesterday = nombre(12);
+  const viewsTodayGrowthPercent = evolution(viewsToday, viewsYesterday);
 
-  // New users growth
-  const newUsersGrowthPercent = newUsersLastMonth > 0
-    ? Math.round(((newUsersThisMonth - newUsersLastMonth) / newUsersLastMonth) * 100)
-    : newUsersThisMonth > 0 ? 100 : 0;
+  const newUsersToday = nombre(13);
+  const newUsersYesterday = nombre(14);
+  const newUsersTodayGrowthPercent = evolution(newUsersToday, newUsersYesterday);
 
-  // ─── Today vs Yesterday metrics (for Cockpit hero cards) ─────────────────
+  const articlesPublishedToday = nombre(15);
 
-  const viewsToday = viewsTodayRes.count || 0;
-  const viewsYesterday = viewsYesterdayRes.count || 0;
-  const viewsTodayGrowthPercent = viewsYesterday > 0
-    ? Math.round(((viewsToday - viewsYesterday) / viewsYesterday) * 100)
-    : viewsToday > 0 ? 100 : 0;
+  const revenueToday = encaisseEntre(payments, debutJour, septJours[6]!.fin);
+  const revenueYesterday = encaisseEntre(payments, debutHier, debutJour);
+  const revenueTodayGrowthPercent = evolution(revenueToday, revenueYesterday);
 
-  const newUsersToday = newUsersTodayRes.count || 0;
-  const newUsersYesterday = newUsersYesterdayRes.count || 0;
-  const newUsersTodayGrowthPercent = newUsersYesterday > 0
-    ? Math.round(((newUsersToday - newUsersYesterday) / newUsersYesterday) * 100)
-    : newUsersToday > 0 ? 100 : 0;
-
-  const articlesPublishedToday = articlesPublishedTodayRes.count || 0;
-
-  const revenueToday = (paymentsTodayRes.data || []).reduce((sum, p) => sum + montantRecu(p), 0);
-  const revenueYesterday = (paymentsYesterdayRes.data || []).reduce((sum, p) => sum + montantRecu(p), 0);
-  const revenueTodayGrowthPercent = revenueYesterday > 0
-    ? Math.round(((revenueToday - revenueYesterday) / revenueYesterday) * 100)
-    : revenueToday > 0 ? 100 : 0;
-
-  // 7-day sparkline data (views per day)
-  const viewsSparkline: number[] = [];
-  if (last7DaysViewsRes.data) {
-    const buckets: Record<string, number> = {};
-    for (const row of last7DaysViewsRes.data) {
-      const d = new Date(row.viewed_at);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      buckets[key] = (buckets[key] || 0) + 1;
-    }
-    for (let i = 6; i >= 0; i--) {
-      const d = new Date(now.getTime() - i * 24 * 60 * 60 * 1000);
-      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-      viewsSparkline.push(buckets[key] || 0);
-    }
-  }
+  // Les vues des sept derniers jours de Niamey, aujourd'hui compris.
+  const viewsSparkline = vuesParJour.map((r) => r.count ?? 0);
 
   return NextResponse.json({
-    // Revenue
+    // Encaissements
     mrr,
     arr,
     thisMonthRevenue,
@@ -319,20 +235,20 @@ export async function GET() {
     totalRevenue,
     monthlyRevenue,
 
-    // Subscribers
+    // Membres NFI+
     premiumActive,
     newPremiumThisMonth,
     expiredThisMonth,
     churnRate,
     ltv,
 
-    // Acquisition
+    // Inscriptions
     totalUsers,
     newUsersThisMonth,
     newUsersGrowthPercent,
     conversionRate,
 
-    // Content
+    // Contenu
     totalArticles,
     articlesThisMonth,
     topArticle,
@@ -340,7 +256,7 @@ export async function GET() {
     viewsLastMonth,
     viewsGrowthPercent,
 
-    // Today (Cockpit hero cards)
+    // Aujourd'hui (Cockpit)
     viewsToday,
     viewsTodayGrowthPercent,
     newUsersToday,
@@ -350,7 +266,7 @@ export async function GET() {
     revenueTodayGrowthPercent,
     viewsSparkline,
 
-    // Charts
+    // Graphiques
     monthlyRevenue_chart: monthlyRevenue,
     monthlyUsers_chart: monthlyUsers,
   });

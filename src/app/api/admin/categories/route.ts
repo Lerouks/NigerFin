@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
   if ('error' in auth) return auth.error;
 
   const { name, slug, description } = await request.json();
-  if (!name || !slug) return NextResponse.json({ error: 'Name and slug required' }, { status: 400 });
+  if (!name || !slug) return NextResponse.json({ error: 'Indiquez le nom et l’adresse de la catégorie.' }, { status: 400 });
 
   const { data, error } = await auth.serviceClient
     .from('categories')
@@ -37,7 +37,7 @@ export async function PUT(request: NextRequest) {
   if ('error' in auth) return auth.error;
 
   const { id, name, slug, description } = await request.json();
-  if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'Identifiant de catégorie manquant.' }, { status: 400 });
 
   const { data, error } = await auth.serviceClient
     .from('categories')
@@ -55,7 +55,7 @@ export async function DELETE(request: NextRequest) {
   if ('error' in auth) return auth.error;
 
   const id = request.nextUrl.searchParams.get('id');
-  if (!id) return NextResponse.json({ error: 'ID required' }, { status: 400 });
+  if (!id) return NextResponse.json({ error: 'Identifiant de catégorie manquant.' }, { status: 400 });
 
   const { error } = await auth.serviceClient.from('categories').delete().eq('id', id);
 

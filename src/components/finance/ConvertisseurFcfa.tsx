@@ -43,7 +43,7 @@ function positionApres(texte: string, n: number): number {
  * cours affichés dans la page, ou l'inverse. Rien n'est envoyé nulle part : le
  * calcul se fait dans le navigateur.
  *
- * Dans les deux sens depuis le 04/12/2026 (Raouf, « Convertir dans les deux
+ * Dans les deux sens depuis le 04/12/2026 (le propriétaire, « Convertir dans les deux
  * sens ») : le bouton « Inverser » fait taper un montant en euros, en dollars,
  * en nairas ou en yuans et lire sa valeur en francs CFA. Chaque sens garde son
  * propre montant.

@@ -1,11 +1,25 @@
+import type { Metadata } from 'next';
 import Link from 'next/link';
+import { exigerAdminPage } from '@/lib/admin-auth';
 import { listIssues, type NewsletterIssueRow } from '@/lib/newsletter/issues';
+import { libelleAudience, libelleStatutNumero } from '@/app/admin/lib/libelles-base';
 import { CreateDraftButton } from './CreateDraftButton';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+export const metadata: Metadata = {
+  title: 'Le Relevé NFI',
+  robots: { index: false },
+};
+
+/** « 23/12/2026 », à l'heure de Niamey : la page est rendue par un serveur en UTC. */
+function dateDeNiamey(iso: string): string {
+  return new Date(iso).toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey' });
+}
+
 export default async function NewsletterAdminPage() {
+  await exigerAdminPage();
   const issues = await listIssues();
   const drafts = issues.filter((i) => i.status === 'draft');
   const scheduled = issues.filter((i) => i.status === 'scheduled' || i.status === 'sending');
@@ -17,9 +31,9 @@ export default async function NewsletterAdminPage() {
         <div className="mx-auto max-w-5xl px-6 py-6 flex items-start justify-between gap-4 flex-wrap">
           <div>
             <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">La newsletter</p>
-            <h1 className="mt-1 text-2xl font-bold">Newsletter NFI Report</h1>
+            <h1 className="mt-1 text-2xl font-bold">Le Relevé NFI</h1>
             <p className="mt-1 text-sm text-white/70">
-              Composez, prévisualisez et envoyez les éditions de la newsletter à vos abonnés.
+              Composez, prévisualisez et envoyez les numéros du Relevé NFI à vos&nbsp;abonnés.
             </p>
           </div>
           <CreateDraftButton />
@@ -29,7 +43,7 @@ export default async function NewsletterAdminPage() {
       <main className="mx-auto max-w-5xl px-6 py-10 space-y-12">
         <IssueSection title="Brouillons" empty="Aucun brouillon. Créez un nouveau numéro." issues={drafts} />
         <IssueSection title="Programmés" empty="Aucun envoi programmé." issues={scheduled} />
-        <IssueSection title="Envoyés" empty="Aucun envoi historique." issues={sent} />
+        <IssueSection title="Envoyés" empty="Aucun numéro envoyé." issues={sent} />
       </main>
     </div>
   );
@@ -59,21 +73,21 @@ function IssueSection({
             <Link
               key={iss.id}
               href={`/admin/newsletter/${iss.id}/edit`}
-              className="group block rounded-2xl border border-foreground/10 bg-white p-5 shadow-xs transition hover:-translate-y-0.5 hover:border-gold hover:shadow-md"
+              className="group block rounded-2xl border border-foreground/10 bg-white p-5 shadow-xs transition hover:border-gold hover:shadow-md"
             >
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-gold">
-                N°{String(iss.number).padStart(2, '0')} · {iss.audience} · {iss.status}
+                N°{String(iss.number).padStart(2, '0')} · {libelleAudience(iss.audience)} · {libelleStatutNumero(iss.status)}
               </p>
               <h3 className="mb-2 text-base font-bold leading-tight text-foreground line-clamp-2">
                 {iss.subject || 'Sans sujet'}
               </h3>
-              <p className="line-clamp-2 text-sm text-foreground/70">{iss.preheader || '—'}</p>
+              {iss.preheader ? <p className="line-clamp-2 text-sm text-foreground/70">{iss.preheader}</p> : null}
               <p className="mt-4 text-xs text-foreground/55">
                 {iss.sent_at
-                  ? `Envoyé le ${new Date(iss.sent_at).toLocaleDateString('fr-FR')}`
+                  ? `Envoyé le ${dateDeNiamey(iss.sent_at)}`
                   : iss.scheduled_at
-                    ? `Programmé pour le ${new Date(iss.scheduled_at).toLocaleDateString('fr-FR')}`
-                    : `Mis à jour le ${new Date(iss.updated_at).toLocaleDateString('fr-FR')}`}
+                    ? `Programmé pour le ${dateDeNiamey(iss.scheduled_at)}`
+                    : `Mis à jour le ${dateDeNiamey(iss.updated_at)}`}
               </p>
             </Link>
           ))}

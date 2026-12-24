@@ -8,7 +8,7 @@ import { signalerErreur } from '@/lib/sentry-navigateur';
  * pied de page compris, sans Tailwind ni polices du site. Même parti que la
  * page d'erreur (maquette A du 02/12/2026) : « Page indisponible », une
  * phrase par ligne, sans « 500 » ni promesse ; centrée depuis le 04/12/2026,
- * comme la 404 (choix de Raouf).
+ * comme la 404 (choix du propriétaire).
  */
 export default function GlobalError({
   error,

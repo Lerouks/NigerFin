@@ -1,12 +1,14 @@
 'use client';
 
-import { Suspense } from 'react';
+import { Suspense, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import { AuthLayout } from '@/components/AuthLayout';
 import { BoutonGoogle, useGoogleDisponible } from '@/components/auth/ConnexionGoogle';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { safeNextPath } from '@/lib/validation';
+import { useAuth } from '@/lib/auth-context';
+import { chargementComplet } from '@/lib/chargement-complet';
 
 /**
  * Créer un compte : le formulaire commun (src/components/compte/FormulaireInscription.tsx),
@@ -19,6 +21,16 @@ function InscriptionContent() {
   const brut = searchParams.get('redirect') ?? searchParams.get('next');
   const suite = brut ? safeNextPath(brut) : null;
   const connexion = suite ? `/connexion?next=${encodeURIComponent(suite)}` : '/connexion';
+  const { isLoading, isSignedIn } = useAuth();
+
+  // Déjà connecté en arrivant (retour arrière après l'inscription, ancien
+  // onglet) : on passe à la suite au lieu de proposer un second compte.
+  const arriveeVue = useRef(false);
+  useEffect(() => {
+    if (isLoading || arriveeVue.current) return;
+    arriveeVue.current = true;
+    if (isSignedIn) chargementComplet(suite ?? '/compte', { remplacer: true });
+  }, [isLoading, isSignedIn, suite]);
 
   return (
     <AuthLayout>
@@ -29,7 +41,7 @@ function InscriptionContent() {
           entete={
             <div className="text-center mb-8">
               <h1 className="text-2xl font-bold mb-2">Créer un compte</h1>
-              <p className="text-gray-500 text-sm">Rejoignez NFI{' '}Report gratuitement</p>
+              <p className="text-gray-500 text-sm">Rejoignez NFI{' '}REPORT gratuitement</p>
             </div>
           }
           pied={

@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { sanitizeHtmlClient } from '@/lib/sanitize-html.client';
-import { buildWatermarkSvgDataUrl, isBlockedShortcut } from './ProtectedArticleBody.helpers';
+import { buildWatermarkSvgDataUrl, estDansUnChamp, isBlockedShortcut } from './ProtectedArticleBody.helpers';
 
 interface ProtectedArticleBodyProps {
   html: string;
@@ -26,7 +26,7 @@ export function ProtectedArticleBody({ html, watermarkLabel }: ProtectedArticleB
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (isBlockedShortcut(e)) {
+      if (isBlockedShortcut(e, estDansUnChamp(e.target as Element | null))) {
         e.preventDefault();
         flashHint();
       }

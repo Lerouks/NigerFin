@@ -7,9 +7,10 @@ import { checkRateLimit } from '@/lib/rate-limit';
 import { logAuditEvent } from '@/lib/audit';
 import { connexionDuCompte } from '@/lib/compte';
 import { motDePasseCorrect } from '@/lib/auth/verifier-mot-de-passe';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
- * Changer soi-même d'adresse e-mail depuis « Mon compte » (décision de Raouf,
+ * Changer soi-même d'adresse e-mail depuis « Mon compte » (décision du propriétaire,
  * 27/11/2026), au lieu d'« écrivez-nous ».
  *
  * Le mot de passe actuel est exigé. Supabase envoie ensuite un mail de
@@ -27,10 +28,10 @@ const Corps = z.object({
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible.' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user || !user.email) return NextResponse.json({ error: 'Non authentifié.' }, { status: 401 });
+  if (!user || !user.email) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
 
   const rl = await checkRateLimit(`change-email:${user.id}`, 5, 15 * 60 * 1000);
   if (rl.limited) return NextResponse.json({ error: 'Trop de tentatives. Réessayez dans 15 minutes.' }, { status: 429 });

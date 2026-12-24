@@ -5,14 +5,14 @@
  * (src/lib/emails/slots.ts) lisent ces mêmes phrases, passées par la même
  * typographie : un texte ne peut donc pas diverger entre l'envoi et l'édition.
  *
- * Règles de rédaction (Raouf, 22-23/11/2026) : phrases complètes, vouvoiement,
+ * Règles de rédaction (Le propriétaire, 22-23/11/2026) : phrases complètes, vouvoiement,
  * aucune promesse (ni délai de réponse, ni garantie, ni fonction qui n'existe
  * pas), NFI REPORT comme seul nom public, avantages NFI+ identiques à ceux de
  * la page NFI+ (src/components/nfi-plus/offre.ts).
  */
 
 const AVANTAGES_NFI_PLUS =
-  'tout NFI+ : les articles\u00a0réservés, la newsletter en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées';
+  'tout NFI+ : les articles\u00a0réservés, le Relevé\u00a0NFI en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées';
 
 export const TEXTES = {
   welcome_signup: {
@@ -28,25 +28,25 @@ export const TEXTES = {
     simulateurs: 'Ils calculent vos emprunts et vos placements.',
     simulateursLien: 'Ouvrir les simulateurs',
     premiumTitre: 'L’offre NFI+',
-    premium: 'Elle ouvre les articles\u00a0réservés, la newsletter en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées.',
+    premium: 'Elle ouvre les articles\u00a0réservés, le Relevé\u00a0NFI en\u00a0entier, les simulateurs\u00a0avancés et les leçons\u00a0réservées.',
     premiumLien: 'Découvrir NFI+',
     bouton: 'Lire les derniers articles',
     salut: 'Bonne lecture,',
     raison: 'Vous recevez ce message parce que vous avez créé un compte sur nfireport.com.',
   },
   newsletter_welcome: {
-    objet: 'Bienvenue dans la newsletter de NFI REPORT',
+    objet: 'Bienvenue au Relevé NFI, la newsletter de NFI REPORT',
     apercu: 'Votre inscription est confirmée.',
-    folio: 'Newsletter',
+    folio: 'Le Relevé NFI',
     titre: 'Merci pour votre inscription',
-    intro: 'Votre adresse est bien inscrite à la newsletter de NFI REPORT, consacrée à l’économie et à la finance du Niger.',
+    intro: 'Votre adresse est bien inscrite au Relevé NFI, la newsletter de NFI REPORT consacrée à l’économie et à la finance du Niger.',
     articles: 'Nos derniers articles sont déjà en ligne, si vous voulez commencer tout de suite.',
     bouton: 'Lire les derniers articles',
-    premiumTitre: 'La newsletter en intégralité',
-    premium: 'Les membres NFI+ reçoivent la newsletter en\u00a0entier, et ont aussi accès aux articles\u00a0réservés, aux simulateurs\u00a0avancés et aux leçons\u00a0réservées.',
+    premiumTitre: 'Le Relevé NFI en entier',
+    premium: 'Les membres NFI+ reçoivent le Relevé NFI en\u00a0entier. Ils ont aussi accès aux articles\u00a0réservés, aux simulateurs\u00a0avancés et aux leçons\u00a0réservées.',
     premiumLien: 'Découvrir NFI+',
-    raison: 'Vous recevez ce message parce que cette adresse vient d’être inscrite à la newsletter de NFI REPORT.',
-    desabonner: 'Se désabonner de la newsletter',
+    raison: 'Vous recevez ce message parce que cette adresse vient d’être inscrite au Relevé NFI, la newsletter de NFI REPORT.',
+    desabonner: 'Se désabonner du Relevé NFI',
   },
   contact_confirmation: {
     objet: 'Nous avons bien reçu votre message',
@@ -77,9 +77,11 @@ export const TEXTES = {
     facture: 'Vous allez recevoir votre facture certifiée par mail.',
     ouvreTitre: 'Ce que votre accès vous ouvre',
     articlesTitre: 'Les articles réservés',
-    articles: 'Nos analyses de l’économie du Niger, sans limite de lecture.',
-    newsletterTitre: 'La newsletter en entier',
-    newsletter: 'Vous la recevez en entier, là où un compte gratuit n’en lit que le début.',
+    // Les mêmes mots que la page NFI+ (OUVRE de offre.ts) : « en entier »
+    // (23/12/2026), et « Le Relevé NFI », le nom de la newsletter (24/12/2026).
+    articles: 'Nos analyses de l’économie du Niger, en entier.',
+    newsletterTitre: 'Le Relevé NFI en entier',
+    newsletter: 'Vous le recevez complet, là\u00a0où un compte\u00a0gratuit n’en lit que le début.',
     simulateursTitre: 'Les simulateurs avancés',
     simulateurs: 'Salaire net, intérêts composés et budget familial : chaque résultat se télécharge en PDF.',
     simulateursLien: 'Ouvrir les simulateurs',
@@ -107,7 +109,7 @@ export const TEXTES = {
     objet0: 'Votre accès NFI+ prend fin aujourd’hui',
     objet0Fini: 'Votre accès NFI+ a pris fin aujourd’hui',
     apercu: 'Prolongez-le pour continuer sans interruption.',
-    apercuFini: 'Vous pouvez le prolonger quand vous le souhaitez.',
+    apercuFini: 'Vous pouvez retrouver votre accès NFI+ quand vous le souhaitez.',
     folio: 'NFI+',
     titre: 'Votre accès NFI+ arrive à sa fin',
     titreFini: 'Votre accès NFI+ a pris fin',
@@ -115,19 +117,20 @@ export const TEXTES = {
     apresAujourdhui: 'Après cette heure, votre compte reviendra en lecture gratuite.',
     prolonger: 'Pour continuer sans interruption, prolongez votre accès : la durée choisie s’ajoute à la fin de votre accès en cours, sans perdre un seul jour.',
     gratuit: 'Votre compte est revenu en lecture gratuite.',
-    reprendre: 'Pour le prolonger, choisissez la durée qui vous convient : 1 mois, 3 mois ou 1 an.',
+    reprendre: 'Pour retrouver votre accès NFI+, choisissez la durée qui vous convient : 1 mois, 3 mois ou 1 an.',
     bouton: 'Prolonger mon accès',
+    boutonFini: 'Retrouver mon accès',
     raison: 'Vous recevez ce message parce que votre accès NFI+ arrive à sa fin.',
     raisonFini: 'Vous recevez ce message parce que votre accès NFI+ a pris fin aujourd’hui.',
   },
   subscription_expired: {
     objet: 'Votre accès NFI+ a pris fin',
-    apercu: 'Vous pouvez le prolonger quand vous le souhaitez.',
+    apercu: 'Vous pouvez retrouver votre accès NFI+ quand vous le souhaitez.',
     folio: 'NFI+',
     titre: 'Votre accès NFI+ a pris fin',
     gratuit: 'Votre compte est revenu en lecture gratuite.',
-    reprendre: 'Pour le prolonger, choisissez la durée qui vous convient : 1 mois, 3 mois ou 1 an.',
-    bouton: 'Prolonger mon accès',
+    reprendre: 'Pour retrouver votre accès NFI+, choisissez la durée qui vous convient : 1 mois, 3 mois ou 1 an.',
+    bouton: 'Retrouver mon accès',
     raison: 'Vous recevez ce message parce que votre accès NFI+ a pris fin il y a trois jours.',
   },
   admin_premium_granted: {
@@ -145,8 +148,8 @@ export const TEXTES = {
     apercu: 'Votre accès NFI+ a été retiré.',
     folio: 'Votre compte',
     titre: 'Votre compte est passé en lecture gratuite',
-    retire: 'Votre compte passe en lecture gratuite : votre accès NFI+ a été retiré.',
-    effet: 'Le changement est immédiat. Vous gardez nos articles gratuits.',
+    retire: 'Votre accès NFI+ a été retiré, avec effet immédiat.',
+    effet: 'Vous gardez l’accès à tous nos articles gratuits.',
     retour: 'Vous pouvez retrouver l’accès NFI+ à tout\u00a0moment depuis la page des tarifs.',
     bouton: 'Voir les tarifs',
     raison: 'Vous recevez ce message parce que le statut de votre compte NFI REPORT a changé.',
@@ -163,13 +166,21 @@ export const TEXTES = {
     bouton: 'Ouvrir la page de connexion',
     raison: 'Vous recevez ce message parce que votre mot de passe a été modifié.',
   },
+  password_created: {
+    objet: 'Un mot de passe a été ajouté à votre compte',
+    apercu: 'Si c’était bien vous, vous n’avez rien à faire.',
+    folio: 'Votre compte',
+    titre: 'Mot de passe ajouté',
+    ajoute: 'Un mot de passe vient d’être ajouté à votre compte NFI REPORT : vous pouvez désormais vous connecter avec votre adresse e‑mail et ce mot de passe, en plus de Google.',
+    raison: 'Vous recevez ce message parce qu’un mot de passe a été ajouté à votre compte.',
+  },
   account_deleted: {
     objet: 'Votre compte NFI REPORT a été supprimé',
     apercu: 'La suppression de votre compte est terminée.',
     folio: 'Votre compte',
     titre: 'Compte supprimé',
-    supprime: 'Votre compte NFI REPORT et toutes vos données personnelles ont été supprimés définitivement.',
-    supprimeFactures: 'Votre compte NFI REPORT a été supprimé et vos données personnelles effacées, sauf vos factures : la loi nous oblige à les garder dix ans.',
+    supprime: 'Votre compte NFI REPORT a été supprimé définitivement, avec les données qui y étaient rattachées.',
+    supprimeFactures: 'Votre compte NFI REPORT a été supprimé définitivement, avec les données qui y étaient rattachées, sauf vos factures : la loi nous oblige à les garder dix ans.',
     adresse: 'Adresse du compte',
     pasVous: 'Si vous n’avez pas demandé cette suppression, répondez à ce message pour nous prévenir.',
     raison: 'Vous recevez ce message parce que votre compte NFI REPORT vient d’être supprimé.',

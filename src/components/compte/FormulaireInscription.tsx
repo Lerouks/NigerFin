@@ -6,16 +6,16 @@ import { Eye, EyeOff, Lock, Mail, User } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
 import { chargementComplet } from '@/lib/chargement-complet';
 import { phraseErreurAuth } from '@/lib/auth/messages';
-import { erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
+import { AIDE_MOT_DE_PASSE, erreurMotDePasse, MOT_DE_PASSE_MAX } from '@/lib/mot-de-passe';
 import { CIVILITES, erreurNom, estCivilite, normaliserNom, NOM_MAX, type Civilite } from '@/lib/regles-du-compte';
 import { isValidEmail } from '@/lib/validation';
-import { typographieFr } from '@/lib/typographie-fr';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import { EtapeCode } from '@/components/compte/EtapeCode';
+import { PROMESSE_CASE_NEWSLETTER } from '@/lib/newsletter/phrases';
 
 /**
  * Le seul formulaire d'inscription du site, partagé par /inscription et par
- * /paiement (décisions de Raouf, 26 et 27/11/2026) : civilité, prénom et nom
+ * /paiement (décisions du propriétaire, 26 et 27/11/2026) : civilité, prénom et nom
  * obligatoires, adresse e-mail, mot de passe de 8 caractères au moins, case
  * newsletter à cocher soi-même, puis le code à 6 chiffres reçu par e-mail.
  */
@@ -118,7 +118,7 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
       onConnecte?.();
       return;
     }
-    chargementComplet(suite ? `/inscription/bienvenue?suite=${encodeURIComponent(suite)}` : '/inscription/bienvenue');
+    chargementComplet(suite ? `/inscription/bienvenue?suite=${encodeURIComponent(suite)}` : '/inscription/bienvenue', { remplacer: true });
   }
 
   if (etape === 'code') {
@@ -178,7 +178,7 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
             return (
               <label
                 key={option}
-                className={`flex items-center justify-center gap-2 cursor-pointer border rounded-xl px-4 py-3 text-sm transition-all ${
+                className={`flex items-center justify-center gap-2 cursor-pointer border rounded-xl px-4 py-3 text-sm transition-all has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-[#111] has-[:focus-visible]:ring-offset-2 ${
                   choisie ? 'border-[#111] bg-background text-[#111]' : montre('civilite') ? 'border-red-300 bg-white text-gray-600' : 'border-black/8 bg-white text-gray-600 hover:border-black/16'
                 }`}
               >
@@ -189,8 +189,9 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
                   checked={choisie}
                   onChange={() => setCivilite(option)}
                   className="sr-only"
+                  aria-label={option === 'M.' ? 'Monsieur' : 'Madame'}
                 />
-                <span className="font-medium" aria-label={option === 'M.' ? 'Monsieur' : 'Madame'}>{option}</span>
+                <span className="font-medium" aria-hidden="true">{option}</span>
               </label>
             );
           })}
@@ -284,7 +285,7 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
           </button>
         </div>
         <p id={`${ids.mdp}-aide`} className={`text-[12px] mt-1.5 text-pretty ${montre('motDePasse') ? 'text-red-600' : 'text-gray-500'}`}>
-          {montre('motDePasse') ?? '8 caractères au moins, rien d’autre.'}
+          {montre('motDePasse') ?? AIDE_MOT_DE_PASSE}
         </p>
       </div>
 
@@ -314,10 +315,8 @@ export function FormulaireInscription({ suite, variante = 'page', emailInitial =
           onChange={(e) => setNewsletter(e.target.checked)}
           className="mt-0.5 w-4 h-4 shrink-0 text-[16px] rounded-sm border-black/20 text-[#111] focus:ring-2 focus:ring-gold/30 focus:ring-offset-0"
         />
-        <span className="leading-relaxed text-balance">
-          {typographieFr('Recevoir la newsletter de NFI\u00a0Report sur l’économie du Niger')}{' '}
-          <span className="whitespace-nowrap">(désinscription à tout moment).</span>
-        </span>
+        {/* La même phrase que l'écran de bienvenue (src/lib/newsletter/phrases.ts). */}
+        <span className="phrase leading-relaxed">{PROMESSE_CASE_NEWSLETTER}</span>
       </label>
 
       <Turnstile onJeton={setJeton} tour={tour} action="inscription" />

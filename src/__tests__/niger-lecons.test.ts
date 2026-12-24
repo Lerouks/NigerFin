@@ -4,7 +4,7 @@ vi.mock('next/cache', () => ({ unstable_cache: <T,>(f: T) => f }));
 vi.mock('@/lib/supabase', () => ({ createServiceClient: () => null }));
 
 import { lienDeLecon, type Cours } from '@/lib/apprendre/donnees';
-import { EN_UN_AN } from '@/data/niger-chiffres';
+import { CHIFFRES_CLES } from '@/data/niger-chiffres';
 
 /** Un cours ouvert réduit à ce que lit lienDeLecon : son adresse et celles de ses leçons publiées. */
 const cours = (slug: string, lecons: string[]) =>
@@ -25,12 +25,15 @@ describe('Le « i » des chiffres de la page Niger mène à Apprendre (04/12/202
     expect(lienDeLecon([], 'economie-monnaie', 'pib-croissance-et-recession')).toBeNull();
   });
 
-  it('chaque évolution « En un an » nomme sa propre leçon', () => {
-    for (const e of EN_UN_AN) {
-      expect(e.lecon.cours).toMatch(/^[a-z-]+$/);
-      expect(e.lecon.lecon).toMatch(/^[a-z0-9-]+$/);
-      expect(e.lecon.sujet.trim()).not.toBe('');
+  // Depuis le 23/12/2026, les « i » sont sur les chiffres clés : le bloc « En un an » est retiré.
+  it('chaque chiffre clé relié à Apprendre nomme sa propre leçon', () => {
+    const lecons = CHIFFRES_CLES.flatMap((c) => (c.lecon ? [c.lecon] : []));
+    expect(lecons.length).toBeGreaterThanOrEqual(3);
+    for (const l of lecons) {
+      expect(l.cours).toMatch(/^[a-z-]+$/);
+      expect(l.lecon).toMatch(/^[a-z0-9-]+$/);
+      expect(l.sujet.trim()).not.toBe('');
     }
-    expect(new Set(EN_UN_AN.map((e) => e.lecon.lecon)).size).toBe(EN_UN_AN.length);
+    expect(new Set(lecons.map((l) => l.lecon)).size).toBe(lecons.length);
   });
 });

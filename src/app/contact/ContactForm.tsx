@@ -1,20 +1,15 @@
 'use client';
 
-import { Turnstile } from '@/components/securite/Turnstile';
+import { PAS_PRET, Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import { useState, useEffect } from 'react';
 import { ChevronDown, Send } from 'lucide-react';
-import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { regleCentre } from '@/components/page/texte-regle';
 import { useToast } from '@/components/Toast';
-
-interface ContactSection {
-  heading: string;
-  text: string;
-  display_order: number;
-}
+import { lienDAppel, lignesHoraires, lireCoordonnees, type SectionContact } from './coordonnees';
+import { messageDErreurEnvoi } from './erreur-envoi';
+import { SUJETS_DU_CONTACT } from './sujets';
 
 /**
- * Coordonnées et formulaire de la page Contact (maquette A choisie par Raouf le
+ * Coordonnées et formulaire de la page Contact (maquette A choisie par le propriétaire le
  * 02/12/2026) : liste à filets, champs simples, aucune carte ni icône noire.
  */
 export function ContactForm() {
@@ -25,7 +20,7 @@ export function ContactForm() {
   const [submitted, setSubmitted] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
-  const [contactInfo, setContactInfo] = useState<ContactSection[]>([]);
+  const [contactInfo, setContactInfo] = useState<SectionContact[]>([]);
 
   useEffect(() => {
     fetch('/api/legal-sections?page=contact')
@@ -36,18 +31,15 @@ export function ContactForm() {
       .catch(() => {});
   }, []);
 
-  const getInfo = (order: number, fallback: string) => {
-    const section = contactInfo.find((s) => s.display_order === order);
-    return section?.text || fallback;
-  };
-
-  const address = getInfo(1, 'Quartier Plateau\n8001 Niamey, Niger');
-  const email = getInfo(2, 'contact@nfireport.com');
-  const phone = getInfo(3, '+227 91 70 71 94');
-  const hoursText = getInfo(4, 'Lundi au vendredi : 08h00 à 18h00 | Samedi : 09h00 à 13h00 | Dimanche : fermé');
+  // Chaque coordonnée est lue par son intitulé (Adresse, E-mail, Téléphone,
+  // Horaires), plus par son rang : réordonner les sections dans le Cockpit ne
+  // met plus le numéro dans le lien du courriel. Aucun horaire écrit dans le
+  // code : le bloc n'apparaît que si une section « Horaires » est saisie.
+  const { adresse: address, email, telephone: phone, horaires: hoursText } = lireCoordonnees(contactInfo);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (turnstileActif && !jeton) { setError(PAS_PRET); return; }
     setLoading(true);
     setError('');
     try {
@@ -58,8 +50,7 @@ export function ContactForm() {
       });
       setTour((t) => t + 1);
       if (!res.ok) {
-        const data = await res.json().catch(() => null);
-        const msg = data?.error || 'Une erreur est survenue. Veuillez réessayer.';
+        const msg = messageDErreurEnvoi(res.status, await res.json().catch(() => null));
         setError(msg);
         show(msg, 'error');
         return;
@@ -80,14 +71,11 @@ export function ContactForm() {
   const LIBELLE = 'block text-[14px] font-medium text-[#111] mb-1.5';
   // Courriel et téléphone : zone à toucher de 44 px de haut, on les touche pour écrire ou appeler.
   const LIEN = 'inline-flex min-h-[44px] items-center text-[#111] underline decoration-black/20 underline-offset-4 hover:decoration-black transition-colors';
-  const heures = hoursText.split('|').map((ligne) => {
-    const morceaux = ligne.trim().split(/\s*:\s*/);
-    return { jour: morceaux[0] || '', horaire: morceaux.slice(1).join(':') || '' };
-  });
+  const heures = lignesHoraires(hoursText);
 
   return (
     <div className="border-t border-black/8">
-      {/* Tout au centre (choix de Raouf du 03/12/2026) : coordonnées puis formulaire, l'un sous
+      {/* Tout au centre (choix du propriétaire du 03/12/2026) : coordonnées puis formulaire, l'un sous
           l'autre. Les champs gardent leurs libellés à gauche, plus faciles à remplir. */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16 space-y-14 md:space-y-16">
         <section aria-labelledby="contact-coordonnees" className="mx-auto max-w-[34rem] text-center">
@@ -103,19 +91,19 @@ export function ContactForm() {
             </div>
             <div className="border-b border-black/10 py-3">
               <dt className="text-[13px] text-gray-500">Téléphone</dt>
-              <dd className="text-[16px]"><a href={`tel:${phone.replace(/\s/g, '')}`} className={LIEN}>{phone}</a></dd>
+              <dd className="text-[16px]"><a href={lienDAppel(phone)} className={LIEN}>{phone}</a></dd>
             </div>
-            <div className="border-b border-black/10 py-3">
+            {heures.length > 0 && <div className="border-b border-black/10 py-3">
               <dt className="text-[13px] text-gray-500">Heures d’ouverture</dt>
               <dd className="mt-1 space-y-1 text-[15px]">
-                {heures.map((h) => (
-                  <span key={h.jour} className="mx-auto flex max-w-[18rem] justify-between gap-4">
+                {heures.map((h, i) => (
+                  <span key={`${i}-${h.jour}`} className="mx-auto flex max-w-[18rem] justify-between gap-4">
                     <span className="text-gray-600">{h.jour}</span>
                     <span className="font-medium text-[#111] tabular-nums">{h.horaire}</span>
                   </span>
                 ))}
               </dd>
-            </div>
+            </div>}
           </dl>
         </section>
 
@@ -133,24 +121,18 @@ export function ContactForm() {
             </div>
           ) : (
             <form onSubmit={handleSubmit}>
+              {/* Le titre suffit : la phrase qui le suivait le répétait (« pour nous écrire »),
+                  et sa version d'avant promettait une réponse rapide (23/12/2026). */}
               <h2 id="contact-message" className={`${H2} text-center`}>Envoyez-nous un message</h2>
-              <ReglageLignes>
-                {/* Texte centré : ses fins de ligne suivent les règles du centre (07/12/2026). */}
-                <p
-                  className="mt-3 text-center text-[15px] md:text-[16px] leading-relaxed text-gray-600"
-                  data-reglage-centre=""
-                  dangerouslySetInnerHTML={regleCentre('Remplissez le formulaire ci-dessous, nous vous répondrons rapidement.')}
-                />
-              </ReglageLignes>
               <div className="mt-6 space-y-5">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                   <div>
                     <label htmlFor="name" className={LIBELLE}>Nom complet</label>
-                    <input id="name" type="text" required value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className={CHAMP} placeholder="Votre nom" />
+                    <input id="name" type="text" required minLength={2} autoComplete="name" value={formData.name} onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))} className={CHAMP} placeholder="Votre nom" />
                   </div>
                   <div>
-                    <label htmlFor="email" className={LIBELLE}>Email</label>
-                    <input id="email" type="email" required value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className={CHAMP} placeholder="votre@email.com" />
+                    <label htmlFor="email" className={LIBELLE}>Adresse e-mail</label>
+                    <input id="email" type="email" required autoComplete="email" value={formData.email} onChange={(e) => setFormData(prev => ({ ...prev, email: e.target.value }))} className={CHAMP} placeholder="votre@email.com" />
                   </div>
                 </div>
                 <div>
@@ -158,18 +140,14 @@ export function ContactForm() {
                   <div className="relative">
                     <select id="subject" required value={formData.subject} onChange={(e) => setFormData(prev => ({ ...prev, subject: e.target.value }))} className={`${CHAMP} appearance-none pr-11`}>
                       <option value="">Choisir un sujet</option>
-                      <option value="general">Question générale</option>
-                      <option value="partenariat">Partenariat / Publicité</option>
-                      <option value="redaction">Proposition d’article</option>
-                      <option value="technique">Support technique</option>
-                      <option value="abonnement">Accès NFI+</option>
+                      {SUJETS_DU_CONTACT.map((s) => <option key={s.code} value={s.code}>{s.libelle}</option>)}
                     </select>
                     <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                   </div>
                 </div>
                 <div>
                   <label htmlFor="message" className={LIBELLE}>Message</label>
-                  <textarea id="message" required rows={6} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className={`${CHAMP} resize-none`} placeholder="Votre message…" />
+                  <textarea id="message" required minLength={10} rows={6} value={formData.message} onChange={(e) => setFormData(prev => ({ ...prev, message: e.target.value }))} className={`${CHAMP} resize-none`} placeholder="Votre message…" />
                 </div>
                 {error && (
                   <div role="alert" className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</div>

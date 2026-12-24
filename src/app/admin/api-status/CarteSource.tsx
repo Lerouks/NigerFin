@@ -1,4 +1,5 @@
 import { CheckCircle, XCircle, Clock, Database, Unplug } from 'lucide-react';
+import { nombreFr } from '@/lib/typographie-fr';
 
 export interface ServiceStatus {
   /**
@@ -63,7 +64,7 @@ export function CarteSource({ label, service }: CarteSourceProps) {
             <span className="text-[10px] text-gray-500">Temps</span>
           </div>
           <p className="text-[14px] font-semibold tabular-nums">
-            {nonBranchee ? '-' : `${service.responseTime}ms`}
+            {nonBranchee ? '-' : `${nombreFr(service.responseTime)}\u00a0ms`}
           </p>
         </div>
 
@@ -71,7 +72,7 @@ export function CarteSource({ label, service }: CarteSourceProps) {
         <div className="text-center">
           <div className="flex items-center justify-center gap-1 mb-1">
             <CheckCircle className="w-3 h-3 text-gray-500" />
-            <span className="text-[10px] text-gray-500">24h</span>
+            <span className="text-[10px] text-gray-500">24&nbsp;h</span>
           </div>
           <p className={`text-[14px] font-semibold tabular-nums ${
             !nonBranchee && service.successRate24h !== null && service.successRate24h >= 90
@@ -80,7 +81,7 @@ export function CarteSource({ label, service }: CarteSourceProps) {
                 ? 'text-amber-500'
                 : 'text-gray-500'
           }`}>
-            {!nonBranchee && service.successRate24h !== null ? `${service.successRate24h}%` : '-'}
+            {!nonBranchee && service.successRate24h !== null ? `${nombreFr(service.successRate24h)}\u00a0%` : '-'}
           </p>
         </div>
 
@@ -99,7 +100,8 @@ export function CarteSource({ label, service }: CarteSourceProps) {
       {/* Last successful fetch */}
       {service.lastSuccessful && (
         <p className="text-[10px] text-gray-500 mt-3 pt-2 border-t border-black/4">
-          Dernier succès : {new Date(service.lastSuccessful).toLocaleString('fr-FR', {
+          Dernier succès&nbsp;: {new Date(service.lastSuccessful).toLocaleString('fr-FR', {
+            timeZone: 'Africa/Niamey',
             day: '2-digit', month: '2-digit', year: 'numeric',
             hour: '2-digit', minute: '2-digit',
           })}

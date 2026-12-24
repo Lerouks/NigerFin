@@ -16,16 +16,17 @@ export default async function NewsletterPreviewPage({
   return (
     <div className="min-h-screen bg-muted">
       <header className="sticky top-0 z-10 border-b border-foreground/10 bg-primary text-white">
-        <div className="mx-auto flex max-w-7xl items-center justify-between gap-4 px-6 py-4">
-          <div className="flex items-baseline gap-3">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 py-4">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
             <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
-              La newsletter
+              Le Relevé NFI
             </span>
-            <span className="text-sm font-semibold">
-              N°{String(issue.number).padStart(2, '0')} — {issue.subject}
+            {/* Lignes équilibrées : sur téléphone, « le cap » finissait seul le titre (24/12/2026). */}
+            <span className="text-sm font-semibold text-balance">
+              N°{String(issue.number).padStart(2, '0')} · {issue.subject}
             </span>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <a
               href={`/api/newsletter/premium/preview?issue=${slug}`}
               target="_blank"
@@ -40,7 +41,7 @@ export default async function NewsletterPreviewPage({
               rel="noreferrer"
               className="rounded-sm border border-white/30 px-3 py-1.5 text-xs font-semibold text-white transition hover:bg-white hover:text-primary"
             >
-              Plain text ↗
+              Texte brut ↗
             </a>
             <a
               href={`/api/newsletter/premium/preview?issue=${slug}&format=json`}

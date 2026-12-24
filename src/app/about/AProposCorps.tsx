@@ -10,7 +10,7 @@ const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02e
 const P = 'mt-4 text-[16px] md:text-[17px] leading-[1.75] text-gray-700';
 
 /**
- * Corps de la page À propos, tout centré (Raouf, 03/12/2026 : « pq tu serre ca
+ * Corps de la page À propos, tout centré (le propriétaire, 03/12/2026 : « pq tu serre ca
  * sur la marge a gauche », puis « B mais pq tu peux pas faire en sorte que ca
  * soit mieux lisible ») : lignes d'environ 60 signes, texte un peu plus grand et
  * plus aéré, des listes à filets, ni carte ni bloc noir. Textes de la base
@@ -56,7 +56,7 @@ export function AProposCorps({ sections }: { sections: Section[] }) {
         <section className={COLONNE}>
           <h2 className={H2}>{typographieFr(couverture?.heading ?? 'Notre couverture')}</h2>
           <ReglageLignes>
-            <p className={P} dangerouslySetInnerHTML={texteCentre('Les secteurs de l’économie nigérienne que nous suivons :')} />
+            <p className={P} dangerouslySetInnerHTML={texteCentre('Les sujets que nous suivons :')} />
           </ReglageLignes>
           <ul className="mt-5 grid grid-cols-1 md:grid-cols-2 md:gap-x-6 border-t border-black/10">
             {secteurs.map((t) => (
@@ -64,8 +64,9 @@ export function AProposCorps({ sections }: { sections: Section[] }) {
             ))}
           </ul>
         </section>
+        {/* Vers la liste de tous les articles, pas vers l'accueil (23/12/2026). */}
         <p className={COLONNE}>
-          <Link href="/" className="inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold text-[#111] hover:text-[#111]/70 transition-colors">
+          <Link href="/articles" className="inline-flex min-h-[44px] items-center gap-2 text-[15px] font-semibold text-[#111] hover:text-[#111]/70 transition-colors">
             Découvrir nos articles <span aria-hidden="true">→</span>
           </Link>
         </p>

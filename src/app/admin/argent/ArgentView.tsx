@@ -18,7 +18,9 @@ import {
   Tooltip,
   ResponsiveContainer,
 } from 'recharts';
-import { BILLING_OPTIONS, getBillingCycleLabel } from '@/config/pricing';
+import { BILLING_OPTIONS, formatPrice, getBillingCycleLabel } from '@/config/pricing';
+import { libelleOffre } from '@/app/admin/lib/libelles-base';
+import { cleMoisNiamey } from '@/app/api/admin/overview/indicateurs';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { useAdminApi, useAdminApiPolling } from '@/app/admin/hooks/useAdminApi';
 
@@ -32,7 +34,8 @@ interface OverviewData {
   arr: number;
   thisMonthRevenue: number;
   lastMonthRevenue: number;
-  revenueGrowthPercent: number;
+  /** Évolution de l'encaissé du mois ; null quand le mois dernier vaut zéro. */
+  revenueGrowthPercent: number | null;
   totalRevenue: number;
   monthlyRevenue: MonthlyRevenuePoint[];
   premiumActive: number;
@@ -78,7 +81,7 @@ function lireErreur(erreur: unknown): ErreurAdmin | null {
     return { message: erreur.message, horsLigne: erreur.name === 'HorsLigne' };
   }
   return {
-    message: "Les données n'ont pas pu être chargées. Réessayez dans un instant.",
+    message: "Les données n’ont pas pu être chargées. Réessayez dans un instant.",
     horsLigne: false,
   };
 }
@@ -134,7 +137,7 @@ export function ArgentView() {
       */}
       {erreurOverview && !overview ? (
         <BlocErreur
-          titre="Les chiffres n'ont pas pu être chargés"
+          titre="Les chiffres n’ont pas pu être chargés"
           erreur={erreurOverview}
           onReessayer={() => rechargerOverview()}
           className="mb-8"
@@ -284,7 +287,7 @@ function BlocErreur({
               className={`w-4 h-4 ${enCours ? 'animate-spin' : ''}`}
               aria-hidden="true"
             />
-            {enCours ? 'Nouvelle tentative...' : 'Réessayer'}
+            {enCours ? 'Nouvelle tentative…' : 'Réessayer'}
           </button>
         </div>
       </div>
@@ -304,7 +307,7 @@ function ArgentHeader() {
         Argent
       </h1>
       <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
-        Le revenu réel de votre business en direct.
+        Le revenu réel de NFI&nbsp;REPORT, en direct.
       </p>
     </header>
   );
@@ -336,6 +339,7 @@ function MetricsSection({
     <section className="grid grid-cols-2 gap-3 mb-8">
       <MrrCard
         mrr={overview?.mrr ?? null}
+        encaisseDuMois={overview?.thisMonthRevenue ?? null}
         growthPercent={overview?.revenueGrowthPercent ?? null}
         isLoading={isLoading}
       />
@@ -346,31 +350,27 @@ function MetricsSection({
   );
 }
 
+/**
+ * Le revenu mensuel récurrent, puis l'encaissé du mois. La pastille portait
+ * l'évolution de l'encaissé sous le titre du revenu récurrent, comme si elle
+ * mesurait ce dernier : elle suit désormais la ligne de l'encaissé, la même
+ * définition qu'au Cockpit et dans les Statistiques.
+ */
 function MrrCard({
   mrr,
+  encaisseDuMois,
   growthPercent,
   isLoading,
 }: {
   mrr: number | null;
+  encaisseDuMois: number | null;
   growthPercent: number | null;
   isLoading: boolean;
 }) {
-  // Fond vert et fleche ascendante sur une croissance inconnue, c'etait
-  // annoncer une hausse qui n'existe peut-etre pas.
-  const inconnu = growthPercent === null;
-  const positive = (growthPercent ?? 0) >= 0;
   return (
-    <div
-      className="col-span-2 rounded-3xl p-6 border border-[#8a8e95]/15"
-      style={{
-        background:
-          'radial-gradient(circle at 20% 0%, rgba(255,140,66,0.10) 0%, transparent 55%), radial-gradient(circle at 80% 100%, rgba(138,142,149,0.14) 0%, transparent 55%), #ffffff',
-      }}
-    >
+    <div className="col-span-2 rounded-3xl p-6 border border-black/6 bg-white">
       <div className="flex items-start justify-between mb-1">
-        <p className="text-[11px] tracking-widest uppercase text-[#8a8e95] font-bold">
-          Revenu mensuel récurrent
-        </p>
+        <p className="text-[13px] text-foreground/55 font-semibold">Revenu mensuel récurrent</p>
         <span className="text-[11px] text-foreground/40">en direct</span>
       </div>
       <div className="flex items-baseline gap-2 mt-3 flex-wrap">
@@ -379,26 +379,35 @@ function MrrCard({
         </span>
         <span className="text-[14px] text-foreground/45 font-semibold">FCFA</span>
       </div>
-      <div className="flex items-center gap-2 mt-3">
-        <span
-          className={[
-            'inline-flex items-center gap-1 text-[12px] font-bold px-2 py-1 rounded-md',
-            inconnu
-              ? 'bg-black/5 text-foreground/40'
-              : positive
-                ? 'bg-[#00c805]/10 text-[#00a004]'
-                : 'bg-red-500/10 text-red-600',
-          ].join(' ')}
-        >
-          {inconnu ? null : positive ? (
-            <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
-          ) : (
-            <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
-          )}
-          {inconnu ? '·' : `${positive ? '+' : ''}${growthPercent}%`}
-        </span>
-        <span className="text-[12px] text-foreground/45">vs mois dernier</span>
-      </div>
+      {encaisseDuMois !== null && (
+        <>
+          <div className="mt-4 pt-3 border-t border-black/6 flex flex-wrap items-center gap-x-2 gap-y-1">
+            <p className="text-[13px] text-foreground/70">
+              Encaissé ce mois&nbsp;: <span className="font-semibold tabular-nums">{formatPrice(encaisseDuMois)}</span>
+            </p>
+            {/* Sans mois dernier à comparer, ni flèche ni couleur : une hausse inconnue ne s'affiche pas. */}
+            {growthPercent !== null && (
+              <span className="inline-flex items-center gap-1 text-[12px]">
+                <span
+                  className={[
+                    'inline-flex items-center gap-1 font-bold px-2 py-0.5 rounded-md',
+                    growthPercent >= 0 ? 'bg-[#00c805]/10 text-[#00a004]' : 'bg-red-500/10 text-red-600',
+                  ].join(' ')}
+                >
+                  {growthPercent >= 0 ? (
+                    <ArrowUpRight className="w-3 h-3" aria-hidden="true" />
+                  ) : (
+                    <ArrowDownRight className="w-3 h-3" aria-hidden="true" />
+                  )}
+                  {`${growthPercent > 0 ? '+' : ''}${growthPercent.toLocaleString('fr-FR')}\u00a0%`}
+                </span>
+                <span className="text-foreground/45">sur le mois dernier</span>
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-foreground/45 mt-2">Paiements validés depuis le 1er du mois, frais d’iPay déduits.</p>
+        </>
+      )}
     </div>
   );
 }
@@ -452,14 +461,14 @@ function ChurnCard({
   return (
     <div className="bg-white border border-black/6 rounded-2xl p-4">
       <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
-        Taux de churn
+        Taux de désabonnement
       </p>
       <p className="font-extrabold text-[22px] leading-tight mt-2 tabular-nums">
         {isLoading && rate === null ? (
           <span className="text-foreground/20">·</span>
         ) : (
           <>
-            {rate === null ? '·' : rate}
+            {rate === null ? '·' : rate.toLocaleString('fr-FR', { maximumFractionDigits: 1 })}
             <span className="text-[14px] text-foreground/40 font-medium ml-1">
               %
             </span>
@@ -495,7 +504,7 @@ function LtvCard({
   return (
     <div className="col-span-2 bg-white border border-black/6 rounded-2xl p-4">
       <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
-        Valeur vie client (LTV)
+        Valeur moyenne d’un membre
       </p>
       <div className="flex items-baseline gap-2 mt-2 flex-wrap">
         <span className="font-extrabold text-[22px] leading-tight tabular-nums">
@@ -503,7 +512,7 @@ function LtvCard({
         </span>
         <span className="text-[12px] text-foreground/45 font-medium">FCFA</span>
         <span className="text-[11px] text-foreground/40 ml-1">
-          en moyenne par abonné
+          sur la durée moyenne d’un accès
         </span>
       </div>
     </div>
@@ -540,7 +549,7 @@ function RevenueChartSection({
         */}
         {erreur && (
           <BlocErreur
-            titre="Le graphe n'a pas pu être chargé"
+            titre="Le graphe n’a pas pu être chargé"
             erreur={erreur}
             onReessayer={onReessayer}
           />
@@ -606,7 +615,7 @@ function RevenueTooltip({ active, payload, label }: RevenueTooltipProps) {
         {label}
       </p>
       <p className="text-[13px] font-bold tabular-nums mt-0.5">
-        {value.toLocaleString('fr-FR')} FCFA
+        {`${value.toLocaleString('fr-FR')}\u00a0FCFA`}
       </p>
     </div>
   );
@@ -670,12 +679,12 @@ function TransactionsSection({
       {chargementInitial && <TransactionsSkeleton />}
 
       {/* Panne sans aucune ligne : BlocErreur plutot qu'EtatListe, pour que le
-          bouton dise « Nouvelle tentative... ». EtatListe n'a pas de temoin
+          bouton dise « Nouvelle tentative… ». EtatListe n'a pas de temoin
           d'attente, et sur une connexion qui pend l'appel peut mettre une
           cinquantaine de secondes a rendre la main : on recliquait dans le vide. */}
       {etatBloquant && erreur && (
         <BlocErreur
-          titre="Les transactions n'ont pas pu être chargées"
+          titre="Les transactions n’ont pas pu être chargées"
           erreur={erreur}
           onReessayer={onReessayer}
         />
@@ -713,7 +722,7 @@ function TransactionRow({ transaction }: { transaction: TransactionItem }) {
           {transaction.user.displayName}
         </p>
         <p className="text-[11px] text-foreground/45 mt-0.5">
-          {transaction.tier} · {getBillingCycleLabel(transaction.billing_cycle)}
+          {libelleOffre(transaction.tier)} · {getBillingCycleLabel(transaction.billing_cycle)}
           {' · '}
           {transaction.relativeTime}
         </p>
@@ -784,7 +793,7 @@ function PricingSection({
       </div>
       {donneesManquantes && (
         <p className="text-[12px] text-foreground/50 mb-2.5 leading-relaxed">
-          {"Le repère du cycle le plus vendu reste masqué, les transactions n'ayant pas pu être chargées."}
+          {"Le repère du cycle le plus vendu reste masqué, les transactions n’ayant pas pu être chargées."}
         </p>
       )}
       <div className="grid gap-2.5">
@@ -806,14 +815,15 @@ function PricingSection({
 function computePopularity(transactions: TransactionItem[]): PricingPopularity {
   if (!transactions.length) return { popularCycle: null };
 
-  const now = new Date();
-  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
+  // Le mois de Niamey, comme tous les chiffres du mois de l'admin : à
+  // l'heure de l'iPhone, le 1er à 0 h 30 comptait encore le mois précédent.
+  const moisEnCours = cleMoisNiamey(new Date());
   const counts: Record<string, number> = {};
 
   for (const t of transactions) {
     const ref = t.verified_at ?? t.created_at;
     if (!ref) continue;
-    if (new Date(ref) < thisMonthStart) continue;
+    if (cleMoisNiamey(new Date(ref)) !== moisEnCours) continue;
     counts[t.billing_cycle] = (counts[t.billing_cycle] ?? 0) + 1;
   }
 
@@ -884,7 +894,7 @@ function QuickAccessSection() {
       icon: Receipt,
       title: 'Toutes les transactions',
       description:
-        'Liste complète des paiements, validations, exports Excel.',
+        'Tous les paiements, leurs factures et l’export Excel.',
     },
   ];
 

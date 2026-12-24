@@ -1,11 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import { z } from 'zod';
-import { requireAdmin as requireAdminShared } from '@/lib/admin-auth';
+import { requireAdmin } from '@/lib/admin-auth';
 import { serverError } from '@/lib/api-error';
 import { mettreALaCorbeille } from '@/lib/corbeille';
 import { revaliderArticles } from '@/lib/revalidation-contenus';
 import { parseJsonBody, isValidUUID } from '@/lib/validation';
 import { sanitizeHtml } from '@/lib/sanitize-html';
+import { NOM_DU_SITE } from '@/lib/config';
 
 // Sec H-3 / M-8 : allowlist explicite des colonnes editables + sanitize HTML
 // du body cote serveur (defense en profondeur, meme si TipTap genere du HTML
@@ -37,14 +39,11 @@ const CreateArticleBody = z.object({
 });
 
 const UpdateArticleBody = CreateArticleBody.partial().extend({
-  id: z.string().refine((v) => isValidUUID(v), { message: 'id invalide' }),
+  id: z.string().refine((v) => isValidUUID(v), { message: 'Identifiant d’article invalide.' }),
 });
 
-async function requireAdmin(_req: NextRequest) {
-  const auth = await requireAdminShared();
-  if ('error' in auth) return null;
-  return { user: auth.user, service: auth.serviceClient };
-}
+/** Une adresse déjà prise par un autre article (contrainte articles_slug_key). */
+const ADRESSE_PRISE = 'Un autre article utilise déjà cette adresse. Choisissez-en une autre.';
 
 function slugify(text: string): string {
   return text
@@ -55,26 +54,43 @@ function slugify(text: string): string {
     .replace(/(^-|-$)/g, '');
 }
 
+function estDoublon(erreur: { code?: string } | null): boolean {
+  return erreur?.code === '23505';
+}
+
+// Chaque garde renvoie la réponse de requireAdmin telle quelle : 401 sans
+// session, 403 sans le rôle, 403 « Double vérification requise. » sans la
+// seconde étape, 503 si le service manque. Avant le 23/12/2026, la route les
+// ramenait toutes à un 401 « Unauthorized », que l'écran traduisait en
+// « Votre session a expiré », même quand seule la double vérification manquait.
+
 // GET: list all articles (including drafts) for admin
 export async function GET(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
 
   // If id is provided, return full article
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (id) {
-    const { data, error } = await auth.service
+    // Un lien direct (Cockpit, palette de commandes) peut viser un article
+    // supprimé depuis : avant le 23/12/2026, .single() en faisait une erreur
+    // 500, et l'écran parlait d'une panne au lieu de dire qu'il n'existe plus.
+    if (!isValidUUID(id)) {
+      return NextResponse.json({ error: 'Identifiant d’article manquant ou invalide.' }, { status: 400 });
+    }
+    const { data, error } = await auth.serviceClient
       .from('articles')
       .select('*')
       .eq('id', id)
-      .single();
+      .maybeSingle();
     if (error) return serverError(error, 'admin-articles');
+    if (!data) return NextResponse.json({ error: 'Cet article n’existe plus.' }, { status: 404 });
     return NextResponse.json(data);
   }
 
   // Otherwise return all articles with full data for editing
-  const { data, error } = await auth.service
+  const { data, error } = await auth.serviceClient
     .from('articles')
     .select('*')
     .order('created_at', { ascending: false });
@@ -85,15 +101,18 @@ export async function GET(req: NextRequest) {
 
 // POST: create article
 export async function POST(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
 
   const parsed = await parseJsonBody(req, CreateArticleBody);
   if (!parsed.ok) {
     return NextResponse.json({ error: parsed.error }, { status: parsed.status });
   }
   const body = parsed.data;
-  const slug = body.slug || slugify(body.title);
+  const slug = slugify(body.slug ?? '') || slugify(body.title);
+  if (!slug) {
+    return NextResponse.json({ error: 'Indiquez l’adresse de l’article.' }, { status: 400 });
+  }
 
   const contentType = body.content_type ?? 'free';
   const sections = body.sections && body.sections.length > 0
@@ -101,7 +120,7 @@ export async function POST(req: NextRequest) {
     : [body.category || 'economie'];
   const safeBody = body.body ? sanitizeHtml(body.body) : '';
 
-  const { data, error } = await auth.service.from('articles').insert({
+  const { data, error } = await auth.serviceClient.from('articles').insert({
     title: body.title,
     subtitle: body.subtitle ?? null,
     slug,
@@ -109,7 +128,7 @@ export async function POST(req: NextRequest) {
     category: sections[0],
     sections,
     content_type: contentType,
-    author_name: body.author_name || 'NFI Report',
+    author_name: body.author_name || NOM_DU_SITE,
     author_avatar: body.author_avatar ?? null,
     main_image_url: body.main_image_url ?? null,
     main_image_alt: body.main_image_alt ?? null,
@@ -126,6 +145,7 @@ export async function POST(req: NextRequest) {
       : body.published_at ?? null,
   }).select().single();
 
+  if (estDoublon(error)) return NextResponse.json({ error: ADRESSE_PRISE }, { status: 409 });
   if (error) return serverError(error, 'admin-articles');
 
   // Revalidate caches so the article appears immediately on the site
@@ -138,8 +158,8 @@ export async function POST(req: NextRequest) {
 
 // PUT: update article
 export async function PUT(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
 
   const parsed = await parseJsonBody(req, UpdateArticleBody);
   if (!parsed.ok) {
@@ -147,9 +167,20 @@ export async function PUT(req: NextRequest) {
   }
   const body = parsed.data;
 
+  // L'état d'avant : son adresse, pour rafraîchir aussi l'ancienne page quand
+  // l'adresse change (elle doit cesser d'être servie par le cache).
+  const { data: avant, error: erreurLecture } = await auth.serviceClient
+    .from('articles')
+    .select('slug, status')
+    .eq('id', body.id)
+    .maybeSingle();
+  if (erreurLecture) return serverError(erreurLecture, 'admin-articles');
+  if (!avant) return NextResponse.json({ error: 'Article introuvable.' }, { status: 404 });
+  const ancienneAdresse = typeof avant.slug === 'string' ? avant.slug : null;
+
   const updateData: Record<string, unknown> = {};
   const fields = [
-    'title', 'subtitle', 'slug', 'excerpt', 'sections',
+    'title', 'subtitle', 'excerpt', 'sections',
     'author_name', 'author_avatar',
     'main_image_url', 'main_image_alt', 'main_image_caption', 'main_image_source', 'read_time', 'tags',
     'seo_title', 'seo_description', 'status', 'published_at',
@@ -159,6 +190,16 @@ export async function PUT(req: NextRequest) {
     if (body[field] !== undefined) {
       updateData[field] = body[field];
     }
+  }
+
+  // L'adresse n'est réécrite que si elle change : une adresse déjà en base
+  // reste telle quelle, même écrite autrement que slugify ne l'écrirait.
+  if (body.slug !== undefined && body.slug !== ancienneAdresse) {
+    const nouvelleAdresse = slugify(body.slug);
+    if (!nouvelleAdresse) {
+      return NextResponse.json({ error: 'Indiquez l’adresse de l’article.' }, { status: 400 });
+    }
+    if (nouvelleAdresse !== ancienneAdresse) updateData.slug = nouvelleAdresse;
   }
 
   // Sanitize HTML body server-side (TipTap output is already sanitized client-side
@@ -183,18 +224,22 @@ export async function PUT(req: NextRequest) {
     updateData.published_at = new Date().toISOString();
   }
 
-  const { data, error } = await auth.service
+  const { data, error } = await auth.serviceClient
     .from('articles')
     .update(updateData)
     .eq('id', body.id)
     .select()
     .single();
 
+  if (estDoublon(error)) return NextResponse.json({ error: ADRESSE_PRISE }, { status: 409 });
   if (error) return serverError(error, 'admin-articles');
 
-  // Revalidate caches when article is published or updated
-  if (data?.status === 'published') {
-    revaliderArticles(data?.slug);
+  // Après chaque enregistrement réussi, publié ou non : un article repassé en
+  // brouillon ou archivé doit quitter l'accueil, les rubriques et sa page tout
+  // de suite, au lieu d'y rester servi par le cache jusqu'à une heure.
+  revaliderArticles(data?.slug);
+  if (ancienneAdresse && ancienneAdresse !== data?.slug) {
+    revalidatePath(`/articles/${ancienneAdresse}`);
   }
 
   return NextResponse.json(data);
@@ -208,16 +253,16 @@ export async function PUT(req: NextRequest) {
 // ou suppression définitive), ils sont supprimés avec lui. Les pages sont
 // rafraîchies par la corbeille, avec la même liste qu'à la restauration.
 export async function DELETE(req: NextRequest) {
-  const auth = await requireAdmin(req);
-  if (!auth) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  const auth = await requireAdmin();
+  if ('error' in auth) return auth.error;
 
   const { searchParams } = new URL(req.url);
   const id = searchParams.get('id');
   if (!id || !isValidUUID(id)) {
-    return NextResponse.json({ error: 'id invalide (UUID requis)' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant d’article manquant ou invalide.' }, { status: 400 });
   }
 
-  const resultat = await mettreALaCorbeille(auth.service, 'articles', id, auth.user.id);
+  const resultat = await mettreALaCorbeille(auth.serviceClient, 'articles', id, auth.user.id);
   if (!resultat.ok) {
     return NextResponse.json({ error: resultat.motif }, { status: resultat.statut });
   }

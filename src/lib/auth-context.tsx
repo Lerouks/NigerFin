@@ -41,6 +41,8 @@ interface AuthContextType {
   isLoading: boolean;
   isSignedIn: boolean;
   userRole: UserRole | null;
+  /** Le profil n'a pas pu être lu après plusieurs essais (serveur en panne, pas de réseau). */
+  profilEnEchec: boolean;
   error: string | null;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: ErreurAuth | null }>;
   signUp: (entree: EntreeInscription) => Promise<{ error: ErreurAuth | null; existingUser: boolean }>;
@@ -62,6 +64,7 @@ const AuthContext = createContext<AuthContextType>({
   isLoading: true,
   isSignedIn: false,
   userRole: null,
+  profilEnEchec: false,
   error: null,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null, existingUser: false }),
@@ -82,25 +85,46 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     isSupabaseConfigured ? createBrowserSupabaseClient() : null
   );
 
-  const fetchProfile = useCallback(async (retryCount = 0) => {
-    try {
-      const res = await fetch('/api/user/profile');
-      if (res.ok) {
-        setProfile(await res.json());
-      } else if (res.status === 401 && retryCount < 3) {
-        // Cookies may not be synced yet - retry with progressive delay
-        const delay = retryCount === 0 ? 100 : retryCount === 1 ? 500 : 1500;
-        setTimeout(() => fetchProfile(retryCount + 1), delay);
-      } else if (res.status === 401) {
-        setProfile(null);
-      } else if (retryCount < 2) {
-        // Server error - retry once after 2s
-        setTimeout(() => fetchProfile(retryCount + 1), 2000);
+  const [profilEnEchec, setProfilEnEchec] = useState(false);
+
+  /**
+   * Lit le profil, et n'a fini qu'une fois la réponse connue, nouveaux essais
+   * compris : le rôle (membre NFI+, admin) ne se juge qu'après. Avant le
+   * 23/12/2026, les essais partaient en arrière-plan et la page se croyait
+   * chargée sans profil : un membre NFI+ voyait un instant le mur, « Lecteur »
+   * et « Bonjour, ».
+   */
+  const fetchProfile = useCallback(async (): Promise<void> => {
+    const attendre = (ms: number) => new Promise((fin) => setTimeout(fin, ms));
+    let refus = 0;
+    let pannes = 0;
+    for (;;) {
+      try {
+        const res = await fetch('/api/user/profile');
+        if (res.ok) {
+          setProfile(await res.json());
+          setProfilEnEchec(false);
+          return;
+        }
+        if (res.status === 401) {
+          // Les cookies de la session viennent parfois d'être posés : on réessaie un peu plus tard.
+          if (refus < 3) {
+            await attendre([100, 500, 1500][refus++]!);
+            continue;
+          }
+          setProfile(null);
+          return;
+        }
+      } catch {
+        // Pas de réseau : même traitement qu'une panne du serveur.
       }
-    } catch {
-      if (retryCount < 2) {
-        setTimeout(() => fetchProfile(retryCount + 1), 2000);
+      if (pannes < 2) {
+        pannes++;
+        await attendre(2000);
+        continue;
       }
+      setProfilEnEchec(true);
+      return;
     }
   }, []);
 
@@ -125,15 +149,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange(async (_event, session) => {
+    } = supabase.auth.onAuthStateChange((_event, session) => {
       setSession(session);
       setUser(session?.user ?? null);
-      setIsLoading(false);
       if (session?.user) {
-        // Fetch immediately - retry logic handles cookie sync delays
-        fetchProfile(0);
+        // Pas d'attente dans ce rappel (supabase-js l'attend avant de rendre la
+        // main) : le chargement ne finit qu'une fois le profil lu.
+        void fetchProfile().finally(() => setIsLoading(false));
       } else {
         setProfile(null);
+        setIsLoading(false);
       }
     });
 
@@ -255,6 +280,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isLoading,
         isSignedIn: !!session,
         userRole: (profile?.role as UserRole) || null,
+        profilEnEchec,
         error,
         signIn,
         signUp,

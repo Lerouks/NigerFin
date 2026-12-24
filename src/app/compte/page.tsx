@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
 import { Suspense } from 'react';
 import { AccountDashboard } from './AccountDashboard';
+import { titreOnglet } from '@/lib/metadonnees';
 
 export const metadata: Metadata = {
-  title: 'Mon compte : accès et préférences',
-  description: 'Gérez votre accès NFI+, vos préférences newsletter, vos factures et votre profil NFI Report.',
+  title: titreOnglet('Mon compte : accès et préférences'),
+  description: 'Gérez votre accès NFI+, la newsletter, vos factures et votre profil.',
   robots: { index: false },
 };
 

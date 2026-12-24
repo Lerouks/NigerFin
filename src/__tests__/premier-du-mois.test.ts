@@ -32,7 +32,7 @@ describe('premierDuMois : le premier jour du mois en ordinal', () => {
   });
 });
 
-const PAIEMENT = { name: 'Raouf', billingCycle: 'yearly', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T09:00:00Z' };
+const PAIEMENT = { name: 'Lecteur', billingCycle: 'yearly', amount: 50000, reference: 'NFI-0000000000000001', paidAt: '2026-12-01T09:00:00Z' };
 
 describe('dates des mails : « 1er » et heure de Niamey', () => {
   it('paiement reçu : accès jusqu’au 1er décembre 2027, payé le 1er décembre 2026', () => {
@@ -50,18 +50,18 @@ describe('dates des mails : « 1er » et heure de Niamey', () => {
 
   it('le jour de la fin, l’heure est celle de Niamey', () => {
     const texte = (html: string) => lisible(html).replace(/<[^>]+>/g, '');
-    expect(texte(subscriptionExpirationWarningEmail('Raouf', '2027-03-07T13:32:00Z', 0, 'monthly').html)).toContain('prend fin aujourd’hui, à 14 h 32');
-    expect(texte(subscriptionExpirationWarningEmail('Raouf', '2027-03-07T02:05:00Z', 0, 'monthly', true).html)).toContain('a pris fin aujourd’hui, à 3 h 05');
+    expect(texte(subscriptionExpirationWarningEmail('Lecteur', '2027-03-07T13:32:00Z', 0, 'monthly').html)).toContain('prend fin aujourd’hui, à 14 h 32');
+    expect(texte(subscriptionExpirationWarningEmail('Lecteur', '2027-03-07T02:05:00Z', 0, 'monthly', true).html)).toContain('a pris fin aujourd’hui, à 3 h 05');
   });
 
   it('fin proche, fin d’accès, accès offert et facture certifiée', () => {
-    expect(lisible(subscriptionExpirationWarningEmail('Raouf', '2027-01-01T08:00:00Z', 7, 'yearly').html)).toContain('1er janvier 2027');
-    expect(lisible(subscriptionExpiredEmail('Raouf', '2027-03-01T08:00:00Z', 'monthly').html)).toContain('1er mars 2027');
-    const offert = lisible(adminPremiumGrantedEmail('Raouf', '2026-12-01T08:00:00Z', '2027-06-01T08:00:00Z').html);
+    expect(lisible(subscriptionExpirationWarningEmail('Lecteur', '2027-01-01T08:00:00Z', 7, 'yearly').html)).toContain('1er janvier 2027');
+    expect(lisible(subscriptionExpiredEmail('Lecteur', '2027-03-01T08:00:00Z', 'monthly').html)).toContain('1er mars 2027');
+    const offert = lisible(adminPremiumGrantedEmail('Lecteur', '2026-12-01T08:00:00Z', '2027-06-01T08:00:00Z').html);
     expect(offert).toContain('1er décembre 2026');
     expect(offert).toContain('1er juin 2027');
     const facture = lisible(invoiceEmail({
-      customerName: 'Raouf',
+      customerName: 'Lecteur',
       amountXof: 50000,
       paidAt: '2026-12-01T09:00:00Z',
       billingCycle: 'yearly',
@@ -70,7 +70,7 @@ describe('dates des mails : « 1er » et heure de Niamey', () => {
     }).html);
     expect(facture).toContain('1er décembre 2026');
     expect(facture).toContain('50 000 FCFA');
-    // La TVA ne regarde pas l'abonné (Raouf, 07/12/2026) : seule la facture certifiée la détaille.
+    // La TVA ne regarde pas l'abonné (Le propriétaire, 07/12/2026) : seule la facture certifiée la détaille.
     expect(facture).not.toContain('TVA');
   });
 });

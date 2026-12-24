@@ -11,13 +11,17 @@ import { estNonConfirme, phraseErreurAuth } from '@/lib/auth/messages';
 import { safeNextPath } from '@/lib/validation';
 import { dateFr } from '@/lib/compte';
 import { souder } from '@/lib/soudure-lignes';
+import { paragrapheFr } from '@/lib/typographie-fr';
 import { FormulaireInscription } from '@/components/compte/FormulaireInscription';
 import { EtapeCode } from '@/components/compte/EtapeCode';
-import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
+import { PAS_PRET, Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import { Soudure } from '@/components/Soudure';
 import { DeuxTons, MoyensDePaiement, Phrases } from '@/components/nfi-plus/elements';
 import { DUREES, dureeDe, prixFr, type Duree } from '@/components/nfi-plus/offre';
 import { isValidBillingCycle, type BillingCycle } from '@/config/pricing';
+import { isIPayFailed } from '@/lib/ipaymoney-statuts';
+import { garderSuiteMotDePasse } from '@/lib/auth/suite-mot-de-passe';
+import { messageEchecDemarrage, PAIEMENT_NON_DEMARRE } from './erreur-demarrage';
 
 const JOUR = 86_400_000;
 
@@ -46,8 +50,17 @@ function premierRappel(d: Duree, fin: Date): Date {
   return new Date(fin.getTime() - (d.mois >= 3 ? 7 : 3) * JOUR);
 }
 
+/** Le retour de la fenêtre iPay (/api/ipaymoney/callback), dit au lecteur. */
+const RETOURS_DU_PAIEMENT = {
+  annule: 'Le paiement a été interrompu. Vous pouvez réessayer.',
+  echec: 'Le paiement n’a pas abouti. Vous pouvez réessayer.',
+  erreur: 'Le retour du paiement n’a pas pu être vérifié. Ouvrez « Mon compte » pour voir l’état de votre accès, ou écrivez à contact@nfireport.com.',
+} as const;
+const retourDuPaiement = (cle: string | null): string =>
+  cle === 'annule' || cle === 'echec' || cle === 'erreur' ? RETOURS_DU_PAIEMENT[cle] : '';
+
 /**
- * La page de paiement, version P2 « La carte NFI+ » choisie par Raouf le
+ * La page de paiement, version P2 « La carte NFI+ » choisie par le propriétaire le
  * 07/12/2026 : une seule colonne ; la carte de membre, dont la date suit la
  * durée choisie ; le prix ; la durée ; le compte ; la case ; le bouton qui
  * porte le montant ; puis ce qui se passe après le paiement.
@@ -85,7 +98,7 @@ export function PaymentContent() {
   const [resetLoading, setResetLoading] = useState(false);
 
   // Payment state
-  const [paymentError, setPaymentError] = useState('');
+  const [paymentError, setPaymentError] = useState<string>(() => retourDuPaiement(searchParams.get('paiement')));
   const [ipaymoneyLoading, setIpaymoneyLoading] = useState(false);
   // Case obligatoire avant de payer (décision du 07/12/2026) : le lecteur
   // demande l'accès immédiat, qui ne s'annule plus une fois ouvert.
@@ -97,7 +110,8 @@ export function PaymentContent() {
       <div className="flex min-h-[60vh] items-center justify-center bg-background px-5">
         <div className="text-center">
           <AlertCircle className="mx-auto mb-4 h-12 w-12 text-red-400" />
-          <h1 className="mb-2 text-xl font-bold">Plan invalide</h1>
+          {/* Le même mot que la route pour ce cas (« Cette formule n’existe pas »), au lieu de « Plan invalide ». */}
+          <h1 className="mb-2 text-xl font-bold">Cette formule n’existe pas</h1>
           <p className="mb-6 text-gray-500">Choisissez une durée depuis la page des tarifs.</p>
           <Link href="/plus/tarifs" className="rounded-full bg-[#111] px-6 py-2.5 text-[14px] text-white transition-colors hover:bg-[#333]">
             Voir les tarifs
@@ -117,7 +131,6 @@ export function PaymentContent() {
   // ne quitte plus la page de paiement pour confirmer son adresse.
   const requete = searchParams.toString();
   const pageDuPaiement = safeNextPath(requete ? `/paiement?${requete}` : '/paiement');
-  const PAS_PRET = 'La vérification anti-robots n’est pas encore prête. Patientez une seconde, puis réessayez.';
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -129,7 +142,7 @@ export function PaymentContent() {
     setTour((t) => t + 1);
     if (error) {
       if (estNonConfirme(error)) setNonConfirme(true);
-      setAuthError(phraseErreurAuth(error, 'Une erreur est survenue. Veuillez réessayer.'));
+      setAuthError(phraseErreurAuth(error, 'Une erreur est survenue. Réessayez.'));
     }
     setAuthLoading(false);
   };
@@ -148,13 +161,15 @@ export function PaymentContent() {
 
   const handleForgotPassword = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email) { setAuthError('Veuillez entrer votre email.'); return; }
+    if (!email) { setAuthError('Indiquez votre adresse e-mail.'); return; }
     if (turnstileActif && !jeton) { setAuthError(PAS_PRET); return; }
     setAuthError('');
     setResetLoading(true);
     try {
       const supabase = createBrowserSupabaseClient();
-      // La même page que depuis la connexion : /connexion/nouveau-mot-de-passe.
+      // La même page que depuis la connexion : /connexion/nouveau-mot-de-passe,
+      // puis retour ici, à la même durée.
+      garderSuiteMotDePasse(pageDuPaiement);
       const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), {
         redirectTo: `${window.location.origin}/connexion/nouveau-mot-de-passe`,
         ...(jeton ? { captchaToken: jeton } : {}),
@@ -190,8 +205,18 @@ export function PaymentContent() {
       document.head.appendChild(style);
     }
 
+    // L'élément d'où l'on vient (le bouton « Payer ») retrouve le focus à la fermeture.
+    const actifAvant = document.activeElement;
+    const origine = actifAvant instanceof HTMLElement && actifAvant !== document.body ? actifAvant : null;
+
     const overlay = document.createElement('div');
     overlay.className = 'ipaymoney-payment-page';
+    // Une fenêtre annoncée comme telle, fermée par Échap, le focus sur « ✕ » :
+    // avant le 23/12/2026, rien ne l'annonçait et le focus restait derrière le
+    // voile.
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', 'Paiement iPayMoney');
     overlay.style.cssText =
       'position:fixed;inset:0;background:rgba(0,0,0,0.55);z-index:999999;display:flex;align-items:center;justify-content:center;';
 
@@ -209,17 +234,36 @@ export function PaymentContent() {
     overlay.appendChild(closeBtn);
 
     document.body.appendChild(overlay);
+    closeBtn.focus();
 
     let onMessage: ((event: MessageEvent) => void) | null = null;
+    // Échap ferme la fenêtre quand le focus est sur la page (le cadre d'iPay
+    // garde ses propres touches).
+    const onTouche = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeBtn.click();
+      }
+    };
+    document.addEventListener('keydown', onTouche);
     const cleanup = () => {
       if (onMessage) window.removeEventListener('message', onMessage);
+      document.removeEventListener('keydown', onTouche);
+      const ouvert = overlay.isConnected;
       try { overlay.remove(); } catch { /* déjà retiré */ }
+      // Après le rendu qui réactive le bouton « Payer » : un bouton désactivé ne prend pas le focus.
+      if (ouvert && origine?.isConnected) requestAnimationFrame(() => origine.focus());
     };
     closeBtn.onclick = () => { cleanup(); setIpaymoneyLoading(false); };
 
     return {
       close: cleanup,
+      // Fermée par le lecteur pendant la préparation : la suite n'ouvre plus
+      // rien et n'écoute plus rien. Avant le 23/12/2026, un écouteur resté
+      // actif pouvait renvoyer vers l'ancienne demande.
+      estOuvert: () => overlay.isConnected,
       loadPayment(token: string, redirectUrl: string) {
+        if (!overlay.isConnected) return;
         const iframe = document.createElement('iframe');
         iframe.src = `https://i-pay.money/api/sdk/payment_pages?token=${encodeURIComponent(token)}`;
         iframe.setAttribute('allow', 'payment');
@@ -251,16 +295,18 @@ export function PaymentContent() {
           }
           if (payload.type === 'payment.response') {
             const o = payload.other || {};
-            if (o.status === 'succeeded') {
-              // L'activation Premium est faite par le webhook serveur (source de
-              // vérité). Ici on redirige juste vers notre page de retour.
+            if (isIPayFailed(o.status)) {
+              cleanup();
+              setIpaymoneyLoading(false);
+              setPaymentError(RETOURS_DU_PAIEMENT.echec);
+            } else {
+              // Réussi ou encore en attente (Mobile Money à confirmer sur le
+              // téléphone) : l'accès s'ouvre par le rappel du serveur d'iPay,
+              // qui fait foi. La page de retour lit la demande et dit où elle en
+              // est ; avant, un statut en attente affichait « n'a pas abouti ».
               window.location.replace(
                 `${redirectUrl}&transactionId=${encodeURIComponent(o.reference || '')}&status=${encodeURIComponent(o.status || '')}&amount=${encodeURIComponent(String(o.amount ?? ''))}`,
               );
-            } else {
-              cleanup();
-              setIpaymoneyLoading(false);
-              setPaymentError('Le paiement n\'a pas abouti. Vous pouvez réessayer.');
             }
           }
         };
@@ -287,10 +333,20 @@ export function PaymentContent() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ tier: 'premium', billingCycle, accepteAccesImmediat: true }),
       });
-      const data = await res.json();
-      if (!res.ok) {
+      // Une page d'erreur de l'hébergeur n'est pas du JSON : ce n'est pas une
+      // panne du réseau du lecteur, la phrase générale lui est due.
+      const data = (await res.json().catch(() => null)) as {
+        error?: unknown;
+        amount?: string;
+        transactionId?: string;
+        redirectUrl?: string;
+      } | null;
+      // Fenêtre fermée pendant la préparation : sa croix a déjà réactivé
+      // « Payer ». Ne rien remettre ici, une nouvelle demande peut être partie.
+      if (!overlay.estOuvert()) return;
+      if (!res.ok || !data?.redirectUrl) {
         overlay.close();
-        setPaymentError(data.error || 'Erreur lors de l\'initialisation du paiement.');
+        setPaymentError(messageEchecDemarrage(res.status, data));
         setIpaymoneyLoading(false);
         return;
       }
@@ -298,7 +354,7 @@ export function PaymentContent() {
       const publicKey = process.env.NEXT_PUBLIC_IPAYMONEY_PUBLIC_KEY;
       if (!publicKey) {
         overlay.close();
-        setPaymentError('Configuration iPayMoney manquante.');
+        setPaymentError('Le paiement en ligne est momentanément indisponible. Réessayez plus tard, ou écrivez à contact@nfireport.com.');
         setIpaymoneyLoading(false);
         return;
       }
@@ -323,9 +379,12 @@ export function PaymentContent() {
         },
       );
       const tokenData = (await tokenRes.json().catch(() => null)) as { token?: string } | null;
+      // Fenêtre fermée pendant la préparation : sa croix a déjà réactivé
+      // « Payer ». Ne rien remettre ici, une nouvelle demande peut être partie.
+      if (!overlay.estOuvert()) return;
       if (!tokenRes.ok || !tokenData?.token) {
         overlay.close();
-        setPaymentError('Le paiement n\'a pas pu démarrer. Réessayez dans un instant.');
+        setPaymentError(PAIEMENT_NON_DEMARRE);
         setIpaymoneyLoading(false);
         return;
       }
@@ -333,8 +392,10 @@ export function PaymentContent() {
       // 3. Charger la page de paiement iPay dans l'overlay déjà ouvert.
       overlay.loadPayment(tokenData.token, data.redirectUrl);
     } catch {
+      // Fenêtre déjà fermée par le lecteur : rien à lui dire.
+      if (!overlay.estOuvert()) return;
       overlay.close();
-      setPaymentError('Erreur de connexion. Veuillez réessayer.');
+      setPaymentError('La connexion a échoué. Vérifiez votre réseau, puis réessayez.');
       setIpaymoneyLoading(false);
     }
   };
@@ -367,7 +428,7 @@ export function PaymentContent() {
 
       <div className="mx-auto max-w-[30rem] text-center">
         <h1 className="text-[clamp(1.5rem,8vw,1.75rem)] font-bold leading-[1.12] tracking-[-0.02em] text-[#111] sm:text-[2.5rem]">
-          {/* Un membre qui prolonge a déjà tout d’ouvert (texte validé par Raouf le 10/12/2026). */}
+          {/* Un membre qui prolonge a déjà tout d’ouvert (texte validé par le propriétaire le 10/12/2026). */}
           <DeuxTons haut="Une dernière étape," bas={prolonge ? 'et votre accès continue.' : 'et tout s’ouvre.'} />
         </h1>
 
@@ -458,7 +519,7 @@ export function PaymentContent() {
                 <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircle className="w-6 h-6 text-emerald-500" />
                 </div>
-                <h3 className="text-lg font-bold mb-2">Email envoyé</h3>
+                <h3 className="text-lg font-bold mb-2">E-mail envoyé</h3>
                 <p className="text-gray-500 text-sm mb-4">
                   Un lien de réinitialisation a été envoyé à <strong>{email}</strong>.
                 </p>
@@ -480,11 +541,11 @@ export function PaymentContent() {
                 </button>
                 <h3 className="mb-1 text-center text-lg font-bold">Mot de passe oublié</h3>
                 <p className="mb-5 text-center text-[13px] text-gray-500 [text-wrap:balance]">
-                  Entrez votre email pour recevoir un lien de réinitialisation.
+                  Entrez votre adresse e-mail pour recevoir un lien de réinitialisation.
                 </p>
                 {authError && (
                   <div role="alert" className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-600">
-                    {authError}
+                    {paragrapheFr(authError)}
                   </div>
                 )}
                 <form onSubmit={handleForgotPassword} className="space-y-4">
@@ -492,11 +553,12 @@ export function PaymentContent() {
                     <Mail className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
                     <input
                       type="email"
+                      autoComplete="email"
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
-                      aria-label="Adresse email" placeholder="votre@email.com"
+                      aria-label="Adresse e-mail" placeholder="votre@email.com"
                     />
                   </div>
                   <button
@@ -515,9 +577,12 @@ export function PaymentContent() {
                 <h3 className="mb-1 text-center text-lg font-bold">
                   {authMode === 'login' ? 'Connectez-vous' : 'Créez votre compte'}
                 </h3>
+                {/* Sous « Connectez-vous », une information plutôt que le titre redit
+                    (« Connectez-vous pour continuer. », 23/12/2026) : l'accès payé s'ouvre
+                    sur le compte connecté, comme le disent les mails de paiement. */}
                 <p className="mb-5 text-center text-[13px] text-gray-500 [text-wrap:balance]">
                   {authMode === 'login'
-                    ? 'Connectez-vous pour continuer.'
+                    ? souder('Votre accès NFI+ s’ouvrira sur ce compte.', 32)
                     : souder('Créez votre compte, puis tapez le code reçu par e-mail.', 32)}
                 </p>
 
@@ -537,7 +602,7 @@ export function PaymentContent() {
                 <>
                 {authError && (
                   <div role="alert" className="mb-4 rounded-lg border border-red-100 bg-red-50 px-4 py-3 text-center text-sm text-red-600 [text-wrap:balance]">
-                    {authError}
+                    {paragrapheFr(authError)}
                     {nonConfirme && (
                       <button
                         type="button"
@@ -560,7 +625,7 @@ export function PaymentContent() {
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
-                      aria-label="Adresse email" placeholder="Entrez votre email"
+                      aria-label="Adresse e-mail" placeholder="Votre adresse e-mail"
                       autoComplete="email"
                     />
                   </div>
@@ -638,7 +703,7 @@ export function PaymentContent() {
 
         {/* La case, puis le bouton : actifs une fois le lecteur connecté. */}
         <div className={!isSignedIn ? 'pointer-events-none opacity-45' : undefined} aria-disabled={!isSignedIn || undefined}>
-          {/* La case au milieu, comme tout le reste de la page (Raouf, 07/12/2026 : « arrête
+          {/* La case au milieu, comme tout le reste de la page (le propriétaire, 07/12/2026 : « arrête
               de tout centrer à gauche ») : posée devant sa phrase, dont rien ne la sépare. */}
           <label className="mx-auto mt-6 block max-w-[24rem] cursor-pointer text-center text-[14px] leading-[1.6] text-gray-700">
             <span className="block [text-wrap:balance]">
@@ -669,7 +734,9 @@ export function PaymentContent() {
             disabled={!isSignedIn || ipaymoneyLoading || !accepteAccesImmediat}
             className="mt-6 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-[#111] text-[16px] font-semibold text-white transition-colors hover:bg-black disabled:opacity-40"
           >
-            {ipaymoneyLoading ? <Loader2 className="h-5 w-5 animate-spin" /> : <>Payer {prixFr(d.prix)}</>}
+            {ipaymoneyLoading
+              ? <><Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" /><span className="sr-only">Préparation du paiement…</span></>
+              : <>Payer {prixFr(d.prix)}</>}
           </button>
         </div>
 
@@ -677,7 +744,7 @@ export function PaymentContent() {
           <div role="alert" className="mt-4 rounded-xl border border-red-200 bg-red-50 p-3 text-center">
             <p className="text-[13px] text-red-700 [text-wrap:balance]">
               <AlertCircle className="mr-1.5 inline h-4 w-4 -translate-y-px text-red-500" aria-hidden="true" />
-              {paymentError}
+              {paragrapheFr(paymentError)}
             </p>
           </div>
         )}

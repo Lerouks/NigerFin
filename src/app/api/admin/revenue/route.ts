@@ -1,6 +1,52 @@
 import { NextResponse } from 'next/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import * as Sentry from '@sentry/nextjs';
 import { requireAdmin } from '@/lib/admin-auth';
 import { montantRecu } from '@/config/pricing';
+import { lireToutesLesLignes } from '@/lib/pagination';
+import {
+  derniersMoisNiamey,
+  encaisseDuMois,
+  encaisseEntre,
+  encaisseParMois,
+  evolution,
+  periodesNiamey,
+  type PaiementVerifie,
+} from '../overview/indicateurs';
+
+/**
+ * Le détail du revenu, lu par Argent en secours quand l'aperçu ne donne pas
+ * la courbe des mois. Il compte comme le Cockpit (overview/indicateurs.ts) :
+ * ce que NFI reçoit, frais d'iPay déduits, à la date de validation, sur le
+ * calendrier de Niamey. Avant le 23/12/2026, la route lisait les paiements en
+ * une seule fois (1 000 lignes au plus, sans le dire), bornait les mois à
+ * l'heure du serveur, oubliait la dernière journée du mois précédent, et une
+ * lecture en échec répondait 0 FCFA au lieu d'une erreur.
+ */
+
+type PaiementDuDetail = PaiementVerifie & { tier: string | null };
+
+const ECHEC_LECTURE = 'Le revenu n’a pas pu être lu. Réessayez dans un instant.';
+
+/** Tous les paiements validés, lus par pages, avec leur formule. */
+async function lirePaiements(service: SupabaseClient): Promise<{ data: PaiementDuDetail[]; error: unknown }> {
+  const { count, error } = await service
+    .from('payment_requests')
+    .select('id', { count: 'exact', head: true })
+    .eq('status', 'verified');
+  if (error) return { data: [] as PaiementDuDetail[], error };
+  return lireToutesLesLignes<PaiementDuDetail>(
+    (debut, fin) =>
+      service
+        .from('payment_requests')
+        .select('user_id, amount, tier, billing_cycle, payment_method, created_at, verified_at, subscription_expires_at')
+        .eq('status', 'verified')
+        .order('created_at', { ascending: true })
+        .order('id', { ascending: true })
+        .range(debut, fin),
+    { total: count },
+  );
+}
 
 export async function GET() {
   const auth = await requireAdmin();
@@ -8,80 +54,52 @@ export async function GET() {
 
   const { serviceClient } = auth;
 
-  // Get all verified payments
-  const { data: payments } = await serviceClient
-    .from('payment_requests')
-    .select('amount, tier, billing_cycle, payment_method, created_at, verified_at, status')
-    .eq('status', 'verified')
-    .order('created_at', { ascending: true });
+  const [paiements, enAttente] = await Promise.all([
+    lirePaiements(serviceClient),
+    serviceClient
+      .from('payment_requests')
+      .select('id', { count: 'exact', head: true })
+      .eq('status', 'pending'),
+  ]);
 
-  if (!payments || payments.length === 0) {
-    return NextResponse.json({
-      totalRevenue: 0,
-      thisMonth: 0,
-      lastMonth: 0,
-      growthPercent: 0,
-      byTier: { premium: 0 },
-      byMethod: {},
-      monthly: [],
-      totalPayments: 0,
-      pendingCount: 0,
-    });
+  // Un revenu faux est pire qu'un revenu absent : une lecture en échec
+  // répond une erreur, jamais 0 FCFA.
+  if (paiements.error || enAttente.error) {
+    Sentry.captureException(paiements.error ?? enAttente.error, { tags: { context: 'admin-revenue' } });
+    return NextResponse.json({ error: ECHEC_LECTURE }, { status: 500 });
   }
 
-  const now = new Date();
-  const thisMonthStart = new Date(now.getFullYear(), now.getMonth(), 1);
-  const lastMonthStart = new Date(now.getFullYear(), now.getMonth() - 1, 1);
-  const lastMonthEnd = new Date(now.getFullYear(), now.getMonth(), 0);
+  const lignes = paiements.data;
+  const maintenant = new Date();
+  const { debutMois, debutMoisPrecedent } = periodesNiamey(maintenant);
 
   let totalRevenue = 0;
-  let thisMonth = 0;
-  let lastMonth = 0;
   const byTier: Record<string, number> = { premium: 0 };
   const byMethod: Record<string, number> = {};
-  const monthlyMap: Record<string, number> = {};
-
-  // Ce que NFI reçoit vraiment, frais d'iPay déduits.
-  for (const p of payments) {
-    const amount = montantRecu(p);
-    totalRevenue += amount;
-
-    const date = new Date(p.verified_at || p.created_at);
-    if (date >= thisMonthStart) thisMonth += amount;
-    if (date >= lastMonthStart && date <= lastMonthEnd) lastMonth += amount;
-
-    byTier[p.tier] = (byTier[p.tier] ?? 0) + amount;
-    byMethod[p.payment_method] = (byMethod[p.payment_method] ?? 0) + amount;
-
-    const key = `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
-    monthlyMap[key] = (monthlyMap[key] || 0) + amount;
+  for (const p of lignes) {
+    const montant = montantRecu(p);
+    totalRevenue += montant;
+    const formule = p.tier ?? 'premium';
+    byTier[formule] = (byTier[formule] ?? 0) + montant;
+    const moyen = p.payment_method ?? 'inconnu';
+    byMethod[moyen] = (byMethod[moyen] ?? 0) + montant;
   }
 
-  const growthPercent = lastMonth > 0 ? Math.round(((thisMonth - lastMonth) / lastMonth) * 100) : thisMonth > 0 ? 100 : 0;
-
-  // Get pending count
-  const { count: pendingCount } = await serviceClient
-    .from('payment_requests')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending');
-
-  // Monthly time series (last 12 months)
-  const monthly: { month: string; revenue: number }[] = [];
-  for (let i = 11; i >= 0; i--) {
-    const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
-    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-    monthly.push({ month: key, revenue: monthlyMap[key] || 0 });
-  }
+  const thisMonth = encaisseDuMois(lignes, maintenant);
+  const lastMonth = encaisseEntre(lignes, debutMoisPrecedent, debutMois);
+  const parMois = encaisseParMois(lignes);
+  const monthly = derniersMoisNiamey(maintenant, 12).map(({ cle }) => ({ month: cle, revenue: parMois[cle] ?? 0 }));
 
   return NextResponse.json({
     totalRevenue,
     thisMonth,
     lastMonth,
-    growthPercent,
+    // Null quand le mois précédent n'a rien encaissé : l'ancien « +100 % » était un chiffre inventé.
+    growthPercent: evolution(thisMonth, lastMonth),
     byTier,
     byMethod,
     monthly,
-    totalPayments: payments.length,
-    pendingCount: pendingCount || 0,
+    totalPayments: lignes.length,
+    pendingCount: enAttente.count ?? 0,
   });
 }

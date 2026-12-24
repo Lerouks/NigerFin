@@ -5,6 +5,7 @@ import { envoyerBienvenueSiNouveau } from '@/lib/auth/bienvenue';
 import { changerNewsletterDuCompte } from '@/lib/newsletter/compte';
 import { rattacherAuCompte } from '@/lib/newsletter/subscribers';
 import { checkRateLimit } from '@/lib/rate-limit';
+import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 /**
  * Juste après la confirmation de l'adresse (code à 6 chiffres, lien du mail ou
@@ -22,10 +23,10 @@ import { checkRateLimit } from '@/lib/rate-limit';
  */
 export async function POST() {
   const supabase = await createServerSupabaseClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const { data: { user } } = await supabase.auth.getUser();
-  if (!user) return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+  if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
   if (!user.email || !user.email_confirmed_at) return NextResponse.json({ ok: true });
 
   const rl = await checkRateLimit(`bienvenue:${user.id}`, 10, 60 * 60 * 1000);

@@ -24,7 +24,7 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<Params> }) 
 
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
 
     const result = await sendNewsletterIssue(id);

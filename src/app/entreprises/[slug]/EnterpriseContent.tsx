@@ -1,16 +1,19 @@
+import type { CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
 import { ArticleCard } from '@/components/ArticleCard';
 import { CarteSiege, villeSurLaCarte } from '@/components/niger/CarteSiege';
 import { AutresEntreprises, type AutreEntreprise } from '@/components/niger/AutresEntreprises';
-import { Soudure } from '@/components/Soudure';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { regle } from '@/components/page/texte-regle';
+import { formatDePhoto, souderPresentation } from '@/data/entreprises-niger';
 import { enPhrases, paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import type { Article } from '@/types';
 
 /**
  * Fiche d'une entreprise, direction « Dans la famille Niger » choisie par
- * Raouf le 25/11/2026 : le haut reprend la grammaire de la page Niger
+ * le propriétaire le 25/11/2026 : le haut reprend la grammaire de la page Niger
  * (bandeau noir, carte en points avec le siège allumé, année, ville et
  * secteur en grand), le logo posé sur le noir sans carré blanc ; dessous, la
  * présentation, les points clés en cartes, la photo à son format d'origine,
@@ -40,14 +43,39 @@ export interface FicheEntreprise {
   photo: PhotoDeLaFiche | null;
 }
 
+/**
+ * Présentation, points clés et photo, rangés par zones (23/12/2026) :
+ * - téléphone : les trois l'un sous l'autre ;
+ * - tablette et petit ordinateur (768 à 1 279 px) : la présentation et la
+ *   photo côte à côte, les points clés dessous sur toute la largeur. Dans la
+ *   colonne de gauche, ils s'empilaient et laissaient la droite vide sur
+ *   320 px sous une petite photo (iPad) ;
+ * - ordinateur (1 280 px et plus) : la présentation puis les points clés à
+ *   gauche, la photo à droite, qui finit à peu près avec eux.
+ * La colonne de la photo suit son format : jamais plus de 40 % de la largeur
+ * (38 % sur ordinateur, pour que trois points clés tiennent sur une rangée à
+ * côté), ni plus haute que 300, 260 ou 360 px. Une photo en hauteur (SOMAÏR)
+ * ou carrée (SONIBANK) y est donc moins large : en pleine colonne, elle
+ * descendait 240 à 300 px sous le texte. Elle reste entière, à son format.
+ */
+const GRILLE_AVEC_PHOTO = [
+  "grid items-start gap-10 [grid-template-areas:'texte''points''photo']",
+  "md:grid-cols-[minmax(0,1fr)_min(40%,calc(300px*var(--format-photo)))] md:gap-x-10 md:[grid-template-areas:'texte_photo''points_points']",
+  'lg:grid-cols-[minmax(0,1fr)_min(40%,calc(260px*var(--format-photo)))] lg:gap-x-16',
+  "xl:grid-cols-[minmax(0,1fr)_min(38%,calc(360px*var(--format-photo)))] xl:grid-rows-[auto_1fr] xl:[grid-template-areas:'texte_photo''points_photo']",
+].join(' ');
+
 function PhotoFiche({ photo, nom }: { photo: PhotoDeLaFiche; nom: string }) {
   return (
-    <figure className="min-w-0">
+    <figure className="min-w-0 [grid-area:photo]">
+      {/* Chargée sans attendre le défilement : sur ordinateur, c'est la plus grande
+          image du premier écran, à côté de la présentation (23/12/2026). */}
       <Image
         src={photo.src}
         alt={photo.legende ?? `Photo publiée par ${nom}`}
         width={photo.largeur ?? 1600}
         height={photo.hauteur ?? 1067}
+        loading="eager"
         sizes="(min-width: 1280px) 500px, (min-width: 768px) 40vw, 100vw"
         className="h-auto w-full rounded-[10px] bg-black/[0.04]"
       />
@@ -112,7 +140,12 @@ export function EnterpriseContent({
               {fiche.nom}
             </h1>
             {fiche.nomComplet ? (
-              <p className="mt-3 text-[16px] text-[#8a8e95] sm:text-[18px]">{paragrapheFr(fiche.nomComplet, 36)}</p>
+              // Fin soudée sur 24 signes au plus, lignes équilibrées : sur iPhone SE,
+              // « Société » restait seul au-dessus de « Nigérienne des Produits
+              // Pétroliers », soudé en un bloc de 34 signes (23/12/2026).
+              <p className="mt-3 text-[16px] text-[#8a8e95] [text-wrap:balance] sm:text-[18px]">
+                {paragrapheFr(fiche.nomComplet, 24)}
+              </p>
             ) : null}
             {fiche.ligne ? (
               <p className="mt-1.5 text-[19px] text-gray-200 sm:text-[21px]">{typographieFr(fiche.ligne)}</p>
@@ -160,49 +193,57 @@ export function EnterpriseContent({
 
       <div className="mx-auto max-w-7xl px-4 pb-14 pt-11 sm:px-6 md:pb-20 md:pt-16 lg:px-8">
         <div
-          className={
-            fiche.photo
-              ? 'grid items-start gap-10 md:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] md:gap-x-10 lg:gap-x-16'
-              : undefined
-          }
+          className={fiche.photo ? GRILLE_AVEC_PHOTO : "grid gap-10 [grid-template-areas:'texte''points']"}
+          style={fiche.photo ? ({ '--format-photo': formatDePhoto(fiche.photo).toFixed(4) } as CSSProperties) : undefined}
         >
-          <div className="min-w-0">
-            <section aria-labelledby="presentation">
-              <h2 id="presentation" className="text-[24px] font-bold tracking-[-0.01em] text-[#111]">
-                Présentation
-              </h2>
+          <section aria-labelledby="presentation" className="min-w-0 [grid-area:texte]">
+            <h2 id="presentation" className="text-[24px] font-bold tracking-[-0.01em] text-[#111]">
+              Présentation
+            </h2>
+            {/* Une phrase par bloc : une phrase commence toujours en début de ligne,
+                jamais par deux ou trois mots laissés en bout de ligne. Les fins de ligne
+                de chaque phrase sont choisies sur le rendu réel par le régleur des
+                articles (23/12/2026), comme le bas des pages : l'équilibrage du
+                navigateur laissait « de la SONITEL. » seul en dernière ligne sur
+                iPhone SE et « et aux coopératives, » seul au milieu sur Android. */}
+            <ReglageLignes>
               <p className="mt-2.5 max-w-[40em] text-[16px] leading-[1.7] text-[#2a2c30] text-pretty sm:text-[17px] lg:text-[18px]">
-                {/* Une phrase par bloc : une phrase commence toujours en début de ligne,
-                    jamais par deux ou trois mots laissés en bout de ligne. Chaque phrase est
-                    équilibrée sur ses lignes : sa dernière ligne n'est jamais courte. */}
                 {enPhrases(fiche.presentation).map((phrase, i) => (
-                  <span key={i} className="block [text-wrap:balance]">
-                    <Soudure texte={paragrapheFr(phrase)} />
-                  </span>
+                  // regle() échappe &, < et > : le texte de l'admin ne peut pas glisser de balise.
+                  <span key={i} className="phrase block" dangerouslySetInnerHTML={regle(souderPresentation(phrase))} />
                 ))}
               </p>
-            </section>
+            </ReglageLignes>
+          </section>
 
-            {fiche.points.length > 0 ? (
-              <section aria-labelledby="points-cles" className="@container mt-9">
-                <h2 id="points-cles" className="text-[24px] font-bold tracking-[-0.01em] text-[#111]">
-                  Points clés
-                </h2>
-                <ul className="mt-3.5 grid gap-2.5 @xl:grid-cols-3 @xl:gap-3">
-                  {fiche.points.map((p) => (
-                    <li key={p.label} className="rounded-[10px] border border-black/8 bg-white px-[18px] pb-[17px] pt-[15px]">
-                      <p className="text-[14px] text-gray-600">{typographieFr(p.label)}</p>
-                      {/* Valeur courte : seuls les petits mots sont soudés, elle peut passer
-                          sur deux lignes dans une carte étroite au lieu d'en déborder. */}
-                      <p className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.015em] text-[#111] [overflow-wrap:anywhere] @xl:text-[20px]">
-                        {typographieFr(p.value)}
-                      </p>
-                    </li>
-                  ))}
-                </ul>
-              </section>
-            ) : null}
-          </div>
+          {fiche.points.length > 0 ? (
+            <section aria-labelledby="points-cles" className="@container min-w-0 [grid-area:points]">
+              <h2 id="points-cles" className="text-[24px] font-bold tracking-[-0.01em] text-[#111]">
+                Points clés
+              </h2>
+              {/* Une valeur tient toujours sur une ligne (23/12/2026) : en trois colonnes
+                  fixes, « Actionnaire / de l’État » ou « Entreprise / publique » se
+                  coupaient sur ordinateur. Dès 576 px de large, chaque carte est au
+                  moins aussi large que sa valeur sur une ligne ; les cartes se partagent
+                  la rangée à parts égales et passent dessous quand elles n'y tiennent
+                  plus. Deux cartes prennent toute la rangée, sans case vide. Sur
+                  téléphone, une carte par ligne ; une valeur trop longue pour l'écran
+                  y passe sur deux lignes équilibrées au lieu de déborder. */}
+              <ul className="mt-3.5 grid gap-2.5 @xl:flex @xl:flex-wrap @xl:gap-3">
+                {fiche.points.map((p) => (
+                  <li
+                    key={p.label}
+                    className="rounded-[10px] border border-black/8 bg-white px-[18px] pb-[17px] pt-[15px] @xl:min-w-max @xl:flex-1"
+                  >
+                    <p className="text-[14px] text-gray-600">{typographieFr(p.label)}</p>
+                    <p className="mt-1.5 text-[22px] font-bold leading-tight tracking-[-0.015em] text-[#111] [overflow-wrap:anywhere] [text-wrap:balance] @xl:text-[18px] @3xl:text-[20px]">
+                      {typographieFr(p.value)}
+                    </p>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          ) : null}
 
           {fiche.photo ? <PhotoFiche photo={fiche.photo} nom={fiche.nom} /> : null}
         </div>

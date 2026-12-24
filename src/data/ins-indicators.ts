@@ -206,7 +206,7 @@ export const FOOD_PRICES_2025: MacroIndicator[] = [
  * (src/data/niger-chiffres.ts).
  *
  * Indices économiques le met à la place de l'estimation de la Banque mondiale
- * pour la même année (12 597 milliards), choix de Raouf du 05/12/2026. Les
+ * pour la même année (12 597 milliards), choix du propriétaire du 05/12/2026. Les
  * années précédentes sont identiques dans les deux sources : 11 963 063
  * millions pour 2024.
  */

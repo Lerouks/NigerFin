@@ -1,6 +1,6 @@
 -- Retour arrière de 00041_admin_double_verification.sql : les règles admin
 -- redeviennent ce qu'elles étaient avant le 11/12/2026, sans exiger la double
--- vérification. À n'appliquer qu'avec l'accord de Raouf :
+-- vérification. À n'appliquer qu'avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/retours/00041_retour.sql
 
 begin;

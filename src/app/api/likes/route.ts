@@ -3,6 +3,7 @@ import * as Sentry from '@sentry/nextjs';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { isValidUUID, normalizeUuid, safeParseJSON } from '@/lib/validation';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
+import { DEMANDE_ILLISIBLE, ERREUR_SERVEUR, SERVICE_INDISPONIBLE, SESSION_EXPIREE } from '@/lib/api/messages';
 
 export async function GET(request: NextRequest) {
   const articleIdRecu = request.nextUrl.searchParams.get('article_id');
@@ -46,23 +47,24 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Supabase not configured' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+      return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
     }
 
     // Rate limit: 30 likes per minute per user
     const rl = await checkRateLimit(`likes:${user.id}`, RATE_LIMITS.likes.limit, RATE_LIMITS.likes.windowMs);
     if (rl.limited) {
-      return NextResponse.json({ error: 'Trop de requêtes. Réessayez plus tard.' }, { status: 429 });
+      // Relayé tel quel par le bouton « J'aime » : des mots de lecteur, pas « requêtes ».
+      return NextResponse.json({ error: 'Trop de réactions d’un coup. Réessayez plus tard.' }, { status: 429 });
     }
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: DEMANDE_ILLISIBLE }, { status: 400 });
     }
 
     const { article_id: articleIdRecu } = body as { article_id?: string };
@@ -78,7 +80,7 @@ export async function POST(request: NextRequest) {
     // dans les « j'aime ».
     const service = createServiceClient();
     if (!service) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
     }
 
     const { data: profil } = await service
@@ -120,6 +122,7 @@ export async function POST(request: NextRequest) {
         .from('articles')
         .select('id')
         .eq('id', article_id)
+        .eq('status', 'published')
         .maybeSingle();
       if (!article) {
         return NextResponse.json({ error: 'Cet article est introuvable.' }, { status: 404 });
@@ -139,6 +142,6 @@ export async function POST(request: NextRequest) {
     }
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'likes-api' } });
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: ERREUR_SERVEUR }, { status: 500 });
   }
 }

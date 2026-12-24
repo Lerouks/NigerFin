@@ -45,15 +45,20 @@ export async function PUT(request: NextRequest) {
   if ('error' in auth) return auth.error;
   const { serviceClient } = auth;
 
-  const body = await request.json();
-  const { id, status } = body;
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json({ error: 'Demande illisible. Rechargez la page, puis recommencez.' }, { status: 400 });
+  }
+  const { id, status } = body !== null && typeof body === 'object' ? (body as Record<string, unknown>) : {};
 
-  if (!id) {
-    return NextResponse.json({ error: 'ID requis' }, { status: 400 });
+  if (typeof id !== 'string' || !id) {
+    return NextResponse.json({ error: 'Identifiant de message manquant.' }, { status: 400 });
   }
 
-  if (!['unread', 'read', 'replied'].includes(status)) {
-    return NextResponse.json({ error: 'Statut invalide' }, { status: 400 });
+  if (typeof status !== 'string' || !['unread', 'read', 'replied'].includes(status)) {
+    return NextResponse.json({ error: 'Statut de message inconnu.' }, { status: 400 });
   }
 
   const { data, error } = await serviceClient
@@ -80,7 +85,7 @@ export async function DELETE(request: NextRequest) {
   const id = searchParams.get('id');
 
   if (!id) {
-    return NextResponse.json({ error: 'ID requis' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant de message manquant.' }, { status: 400 });
   }
 
   const { error } = await serviceClient

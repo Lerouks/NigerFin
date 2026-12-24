@@ -1,9 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createServiceClient } from '@/lib/supabase';
+import { SERVICE_INDISPONIBLE } from '@/lib/api/messages';
 
 export async function GET() {
   const supabase = createServiceClient();
-  if (!supabase) return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+  if (!supabase) return NextResponse.json({ error: SERVICE_INDISPONIBLE }, { status: 503 });
 
   const [presentationRes, factsRes, regionsRes, resourcesRes] = await Promise.all([
     supabase.from('niger_presentation').select('*').eq('id', 1).single(),

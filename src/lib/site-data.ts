@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { unstable_cache } from 'next/cache';
 import { PRE_LANCEMENT_PAR_DEFAUT } from '@/lib/pre-lancement';
+import { RESEAUX_SOCIAUX } from '@/lib/reseaux-sociaux';
 export interface SocialLinks {
   facebook?: string;
   twitter?: string;
@@ -21,12 +22,9 @@ export interface FlashBannerData {
 }
 
 export const defaultSocialLinks: SocialLinks = {
-  facebook: 'https://www.facebook.com/share/1APpbXcsAV/?mibextid=wwXIfr',
+  ...RESEAUX_SOCIAUX,
   twitter: '',
   linkedin: '',
-  instagram: 'https://www.instagram.com/nfireport?igsh=Y3FmYTYyZXBrd3ph&utm_source=qr',
-  youtube: 'https://youtube.com/@nfireport?si=bnYKo7AVK9F9pklE',
-  tiktok: 'https://www.tiktok.com/@nfireport?_r=1&_t=ZN-94QaNLIYjkE',
 };
 
 export const defaultContactEmail = 'contact@nfireport.com';
@@ -59,87 +57,131 @@ const FALLBACK_FEATURES: SiteFeatures = {
 let lastKnownFeatures: SiteFeatures | null = null;
 
 /**
- * Server-only fetcher for site-wide feature toggles. Table site_features
- * a une seule row (id=1). En cas d'erreur ou de table manquante, rejoue le
- * dernier etat connu, sinon le repli sur — voir FALLBACK_FEATURES.
- * Cache d'une heure, invalidé à chaque enregistrement par l'admin
- * (revalidateTag('site-features') et revalidatePath('/', 'layout')). Une
- * durée courte ferait recalculer toutes les pages gardées en cache, car le
- * layout racine lit ce réglage.
+ * La base du site, ou null quand elle est absente ou factice : le build de
+ * contrôle tourne avec l'adresse « placeholder.supabase.co ». Sans base
+ * réelle, aucune requête ne part : le repli est rendu tout de suite.
  */
-export const getSiteFeatures = unstable_cache(
+function baseDuSite(): { url: string; key: string } | null {
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!url || !key || key === 'placeholder') return null;
+  try {
+    if (new URL(url).hostname === 'placeholder.supabase.co') return null;
+  } catch {
+    return null;
+  }
+  return { url, key };
+}
+
+/**
+ * Après un échec, une minute sans redemander à la base : pendant une panne,
+ * chaque page ne paie pas le délai d'une requête qui échoue.
+ */
+const PAUSE_APRES_ECHEC_MS = 60_000;
+let echecReglages = 0;
+let echecBandeau = 0;
+
+/**
+ * Lecture de la ligne unique de site_features (id = 1), gardée une heure et
+ * invalidée à chaque enregistrement par l'admin (revalidateTag('site-features')
+ * et revalidatePath('/', 'layout')). Une durée courte ferait recalculer toutes
+ * les pages gardées en cache, car le layout racine lit ce réglage. Elle lève
+ * quand la base ne répond pas : depuis le 23/12/2026, une panne passagère
+ * n'est plus gardée une heure en cache à la place du vrai réglage.
+ */
+const lireReglages = unstable_cache(
   async (): Promise<SiteFeatures> => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return lastKnownFeatures ?? FALLBACK_FEATURES;
+    const base = baseDuSite();
+    if (!base) throw new Error('site_features : base non configurée');
+    const supabase = createClient(base.url, base.key, { auth: { persistSession: false } });
+    const { data, error } = await supabase
+      .from('site_features')
+      .select('market_ticker_enabled, prelaunch_enabled')
+      .eq('id', 1)
+      .maybeSingle();
+    if (error) throw new Error(`site_features : lecture impossible (${error.message})`, { cause: error });
+    if (!data) throw new Error('site_features : réglage absent');
 
-    try {
-      const supabase = createClient(url, key, {
-        auth: { persistSession: false },
-      });
-      const { data, error } = await supabase
-        .from('site_features')
-        .select('market_ticker_enabled, prelaunch_enabled')
-        .eq('id', 1)
-        .maybeSingle();
-
-      if (error || !data) return lastKnownFeatures ?? FALLBACK_FEATURES;
-
-      const features: SiteFeatures = {
-        marketTickerEnabled: data.market_ticker_enabled !== false,
-        prelaunchEnabled: data.prelaunch_enabled === true,
-      };
-      lastKnownFeatures = features;
-      return features;
-    } catch {
-      return lastKnownFeatures ?? FALLBACK_FEATURES;
-    }
+    return {
+      marketTickerEnabled: data.market_ticker_enabled !== false,
+      prelaunchEnabled: data.prelaunch_enabled === true,
+    };
   },
   ['site-features-v1'],
   { revalidate: 3600, tags: ['site-features'] },
 );
 
 /**
- * Server-only fetcher for the flash banner. Uses the anon Supabase client
- * (no cookies) so the result is shared across requests and cacheable.
- * Cache d'une heure, invalidé à chaque enregistrement par l'admin
- * (revalidateTag('flash-banner', 'max')). Le layout racine le lit : une durée
- * courte ferait recalculer toutes les pages gardées en cache.
+ * Réglages du site (bandeau des marchés, pré-lancement), lus côté serveur.
+ * Si la base ne répond pas, le dernier état connu de l'instance est rejoué,
+ * sinon le repli : voir FALLBACK_FEATURES.
  */
-export const getFlashBanner = unstable_cache(
+export async function getSiteFeatures(): Promise<SiteFeatures> {
+  if (!baseDuSite() || Date.now() - echecReglages < PAUSE_APRES_ECHEC_MS) {
+    return lastKnownFeatures ?? FALLBACK_FEATURES;
+  }
+  try {
+    const features = await lireReglages();
+    lastKnownFeatures = features;
+    return features;
+  } catch {
+    echecReglages = Date.now();
+    return lastKnownFeatures ?? FALLBACK_FEATURES;
+  }
+}
+
+/** Dernier bandeau flash lu avec succès, gardé le temps de vie de l'instance. */
+let lastKnownBanner: FlashBannerData | null = null;
+
+/**
+ * Lecture du bandeau flash avec la clé publique (sans cookies), partagée entre
+ * les requêtes. Gardée une heure, invalidée à chaque enregistrement par l'admin
+ * (revalidateTag('flash-banner', 'max')) ; le layout racine la lit. Aucune
+ * ligne veut dire « pas de bandeau » ; une erreur lève, pour ne pas garder une
+ * heure un bandeau vide à cause d'une panne passagère.
+ */
+const lireBandeau = unstable_cache(
   async (): Promise<FlashBannerData> => {
-    const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-    const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-    if (!url || !key) return EMPTY_BANNER;
+    const base = baseDuSite();
+    if (!base) throw new Error('flash_banner : base non configurée');
+    const supabase = createClient(base.url, base.key, { auth: { persistSession: false } });
+    const { data, error } = await supabase
+      .from('flash_banner')
+      .select('enabled, items')
+      .order('id')
+      .limit(1)
+      .maybeSingle();
+    if (error) throw new Error(`flash_banner : lecture impossible (${error.message})`, { cause: error });
+    if (!data) return EMPTY_BANNER;
 
-    try {
-      const supabase = createClient(url, key, {
-        auth: { persistSession: false },
-      });
-      const { data, error } = await supabase
-        .from('flash_banner')
-        .select('enabled, items')
-        .order('id')
-        .limit(1)
-        .single();
+    const enabled = data.enabled === true;
+    const rawItems = Array.isArray(data.items) ? data.items : [];
+    const items: FlashBannerItem[] = rawItems
+      .filter((it: unknown): it is FlashBannerItem => {
+        if (!it || typeof it !== 'object') return false;
+        const obj = it as Record<string, unknown>;
+        // Un flash sans texte ne s'affiche pas : il laisserait une étiquette seule.
+        return typeof obj.tag === 'string' && typeof obj.text === 'string' && obj.text.trim() !== '';
+      })
+      .map((it) => ({ tag: it.tag, text: it.text }));
 
-      if (error || !data) return EMPTY_BANNER;
-
-      const enabled = data.enabled === true;
-      const rawItems = Array.isArray(data.items) ? data.items : [];
-      const items: FlashBannerItem[] = rawItems
-        .filter((it: unknown): it is FlashBannerItem => {
-          if (!it || typeof it !== 'object') return false;
-          const obj = it as Record<string, unknown>;
-          return typeof obj.tag === 'string' && typeof obj.text === 'string';
-        })
-        .map((it) => ({ tag: it.tag, text: it.text }));
-
-      return { enabled, items };
-    } catch {
-      return EMPTY_BANNER;
-    }
+    return { enabled, items };
   },
   ['flash-banner-v1'],
   { revalidate: 3600, tags: ['flash-banner'] },
 );
+
+/** Bandeau flash du site ; en cas de panne, le dernier connu ou aucun. */
+export async function getFlashBanner(): Promise<FlashBannerData> {
+  if (!baseDuSite() || Date.now() - echecBandeau < PAUSE_APRES_ECHEC_MS) {
+    return lastKnownBanner ?? EMPTY_BANNER;
+  }
+  try {
+    const banner = await lireBandeau();
+    lastKnownBanner = banner;
+    return banner;
+  } catch {
+    echecBandeau = Date.now();
+    return lastKnownBanner ?? EMPTY_BANNER;
+  }
+}

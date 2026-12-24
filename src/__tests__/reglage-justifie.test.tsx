@@ -150,12 +150,15 @@ describe('texte justifié : adresses', () => {
     const html = renderToStaticMarkup(
       <>{texteJustifie('Le site est édité par NFI Group SARL.\n\nCapital social : 1 000 FCFA\nRCCM : NE-NIM-01-2026-B12-00204\n\nLe Site informe.')}</>,
     );
+    // Le numéro garde ses vrais traits d'union (copié, il se retrouve dans le registre) et ne se coupe pas.
     expect(html).toContain(
-      '<span class="inline-block [hyphens:none]">RCCM :</span> <span class="inline-block [hyphens:none]">NE-NIM-01‑2026-B12‑00204</span>',
+      '<span class="inline-block [hyphens:none]">RCCM :</span> <span class="inline-block [hyphens:none]"><span class="whitespace-nowrap">NE-NIM-01-2026-B12-00204</span></span>',
     );
+    expect(html).not.toContain('\u2011');
     expect(html).toContain('<span class="inline-block [hyphens:none]">Capital social :</span>');
     // Le retour à la ligne reste collé au mot qui le précède : le régleur y lit la fin du paragraphe.
-    expect(html.startsWith('Le site est édité par NFI Group SARL.\n\n<span')).toBe(true);
+    // La raison sociale ne se coupe pas : « NFI Group / SARL » vu sur téléphone (23/12/2026).
+    expect(html.startsWith('Le site est édité par NFI\u00a0Group\u00a0SARL.\n\n<span')).toBe(true);
     expect(html.endsWith('</span>\n\nLe Site informe.')).toBe(true);
   });
 

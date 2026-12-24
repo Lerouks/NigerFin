@@ -188,7 +188,7 @@ export function NigerPresentation({ initialData }: NigerPresentationProps = {}) 
         <div className="mb-14">
           <NigerMapInteractive />
           <p className="text-[11px] text-gray-500 mt-3 text-center">
-            Survolez une ville pour afficher son rôle. Source : NFI Report.
+            Survolez une ville pour afficher son rôle. Source : NFI REPORT.
           </p>
         </div>
 

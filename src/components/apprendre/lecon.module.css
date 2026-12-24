@@ -1,5 +1,5 @@
 /*
- * Corps d'une leçon, maquette « Le livre » (choix de Raouf, 26/11/2026) :
+ * Corps d'une leçon, maquette « Le livre » (choix du propriétaire, 26/11/2026) :
  * lecture aérée, le chiffre en grande typographie sur la page, l'encadré gris
  * « À retenir ».
  * Les classes globales (chiffre, retenir, tableau) sont posées par
@@ -143,5 +143,9 @@
    text-wrap: pretty sur tous les paragraphes (globals.css), mais ici le calcul
    de src/lib/apprendre/lignes.ts rejoue la mise en page simple, la même dans
    tous les navigateurs, et choisit lui-même les soudures ; la version de
-   Safari de pretty creusait des lignes à moitié vides pour éviter une fin courte. */
-.ajuste :is(p, li, figcaption, figcaption span, [role='radio'] > span, span) { text-wrap: wrap; }
+   Safari de pretty creusait des lignes à moitié vides pour éviter une fin courte.
+   Un morceau soudé par le composant Soudure (span.whitespace-nowrap) en est
+   exclu : « text-wrap: wrap » le rendait sécable, et le mur NFI+ d'une leçon
+   finissait sur « …est réservée aux / membres NFI+. » (Android 360, 23/12/2026).
+   :where() ne compte pas : la règle garde sa force face aux autres. */
+.ajuste :is(p, li, figcaption, figcaption span, [role='radio'] > span, span):where(:not(:global(.whitespace-nowrap))) { text-wrap: wrap; }

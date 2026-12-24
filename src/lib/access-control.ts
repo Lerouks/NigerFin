@@ -4,7 +4,7 @@ import type { ContentType, UserRole } from '@/types';
 //
 // Avec ou sans compte, on lit tous les articles gratuits. Le Premium est réservé
 // aux abonnés : le quota mensuel d'articles Premium du compte gratuit a été retiré
-// le 01/12/2026 (décision de Raouf). Le serveur (/api/articles/[slug]/content)
+// le 01/12/2026 (décision du propriétaire). Le serveur (/api/articles/[slug]/content)
 // applique la même règle.
 
 export type AccessResult =
@@ -32,6 +32,24 @@ export function checkArticleAccess(contentType: ContentType, userRole: UserRole 
   }
 
   return { allowed: true };
+}
+
+/**
+ * Le rôle qui compte pour l'accès, jugé comme le fait le serveur : un rôle
+ * premium dont l'accès est échu redevient lecteur tout de suite, sans attendre
+ * la tâche de nuit (2 h UTC) qui retire le rôle. Avant le 23/12/2026, le
+ * navigateur ouvrait l'article et le serveur le refusait : le lecteur lisait
+ * « Impossible de charger le contenu » au lieu du mur NFI+.
+ */
+export function roleEffectif(
+  role: UserRole | null,
+  abonnement?: { subscription_status?: string | null; subscription_end?: string | null } | null,
+  maintenant: Date = new Date(),
+): UserRole | null {
+  if (role !== 'premium') return role;
+  const fin = abonnement?.subscription_end;
+  const actif = abonnement?.subscription_status === 'active' && !!fin && new Date(fin) > maintenant;
+  return actif ? 'premium' : 'reader';
 }
 
 export function getContentTypeFromArticle(article: { isPremium?: boolean; contentType?: ContentType }): ContentType {

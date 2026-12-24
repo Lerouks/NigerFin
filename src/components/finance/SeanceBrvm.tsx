@@ -1,4 +1,5 @@
 import { societeBrvm } from '@/data/societes-brvm';
+import { ecrireMilliardsFcfa } from '@/lib/bourse';
 import { lireSeanceComplete, SYMBOLE_BOA_NIGER, type ActionBrvm, type SeanceComplete } from '@/lib/brvm-seances';
 import { ageEnJours, dateLongueFr, getCoursDuJour, getHistoriqueBrvm, type Cours, type PointDeCours } from '@/lib/cours-du-jour';
 import { Carte } from './Carte';
@@ -7,14 +8,14 @@ import { GraphiqueBrvm } from './GraphiqueBrvm';
 
 /**
  * La carte « La BRVM » de la page Bourse (maquette « S1 · Tableau de bord »,
- * choisie par Raouf le 04/12/2026) : la BRVM Composite et son graphique, puis
+ * choisie par le propriétaire le 04/12/2026) : la BRVM Composite et son graphique, puis
  * la séance telle que la BRVM la publie après la clôture : la capitalisation,
  * BOA Niger et les plus fortes hausses et baisses. Le bloc des quatre indices
- * (Composite, BRVM 30, Prestige, Principal) en est retiré le 04/12/2026 (Raouf,
+ * (Composite, BRVM 30, Prestige, Principal) en est retiré le 04/12/2026 (le propriétaire,
  * en le montrant : « nn ca enleve ») ; la Composite reste en tête du graphique.
  * La séance, faite pour la page Marchés le 25/11/2026, était repliée sous les
  * cours de Finance du 02/12 au 04/12/2026. La liste des 48 actions cotées en a
- * été retirée le 03/12/2026 (Raouf : « supprime completment Les 48 actions
+ * été retirée le 03/12/2026 (le propriétaire : « supprime completment Les 48 actions
  * cotées »). La séance est relevée chaque soir de séance par
  * /api/cron/releve-brvm ; plus vieille que dix jours, elle n'est plus affichée.
  */
@@ -24,12 +25,6 @@ const MOINS = '−';
 
 const nombre = (valeur: number, decimales: number) =>
   new Intl.NumberFormat('fr-FR', { minimumFractionDigits: decimales, maximumFractionDigits: decimales }).format(valeur);
-
-/** Un montant en FCFA en milliards, sans décimale au-delà de cent milliards. */
-function milliards(fcfa: number): string {
-  const m = fcfa / 1e9;
-  return `${nombre(m, m >= 100 ? 0 : 1)}${NB}milliards de${NB}FCFA`;
-}
 
 function Variation({ valeur, className = '' }: { valeur: number; className?: string }) {
   if (Math.abs(valeur) < 0.005) return <span className={`whitespace-nowrap text-gray-500 ${className}`}>inchangé</span>;
@@ -71,7 +66,7 @@ function ListeActions({ titre, actions }: { titre: string; actions: ActionBrvm[]
               <span className="font-semibold text-[#111]">{a.symbole}</span>
               <span className="text-right tabular-nums text-[#111]">
                 {nombre(a.cloture, 0)}
-                {/* L'unité visible, comme dans le bandeau (validé par Raouf le 04/12/2026). */}
+                {/* L'unité visible, comme dans le bandeau (validé par le propriétaire le 04/12/2026). */}
                 <span className="text-[12px] text-gray-500">{`${NB}FCFA`}</span>
               </span>
               <span className="text-right text-[13px]">
@@ -106,13 +101,13 @@ function CorpsSeance({ seance }: { seance: SeanceComplete }) {
           {seance.capitalisationActions ? (
             <div>
               <dt className="text-[13px] text-gray-500">Valeur en Bourse des sociétés cotées</dt>
-              <dd className="font-semibold tabular-nums text-[#111]">{milliards(seance.capitalisationActions)}</dd>
+              <dd className="font-semibold tabular-nums text-[#111]">{ecrireMilliardsFcfa(seance.capitalisationActions)}</dd>
             </div>
           ) : null}
           {seance.valeurTransactions ? (
             <div>
               <dt className="text-[13px] text-gray-500">Échangé pendant la séance</dt>
-              <dd className="font-semibold tabular-nums text-[#111]">{milliards(seance.valeurTransactions)}</dd>
+              <dd className="font-semibold tabular-nums text-[#111]">{ecrireMilliardsFcfa(seance.valeurTransactions)}</dd>
             </div>
           ) : null}
         </dl>

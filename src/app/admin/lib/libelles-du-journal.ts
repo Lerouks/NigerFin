@@ -31,13 +31,16 @@ export const ACTIONS_DU_JOURNAL: Readonly<Record<string, ActionDuJournal>> = {
   jours_offerts_ajoutes: { libelle: 'Jours ajoutés à tous les accès en cours', couleur: VIOLET },
   update_price: { libelle: 'Prix modifié', couleur: AMBRE },
   // Abonnements
-  activate_subscription: { libelle: 'Abonnement activé', couleur: VIOLET },
-  deactivate_subscription: { libelle: 'Abonnement désactivé', couleur: GRIS },
-  subscription_expired: { libelle: 'Abonnement expiré', couleur: ORANGE },
+  activate_subscription: { libelle: 'Accès NFI+ ouvert', couleur: VIOLET },
+  deactivate_subscription: { libelle: 'Accès NFI+ coupé', couleur: GRIS },
+  subscription_expired: { libelle: 'Accès NFI+ expiré', couleur: ORANGE },
+  // Écrite par PUT /api/admin/users, action removeDays.
+  jours_acces_retires: { libelle: 'Jours retirés d’un accès NFI+', couleur: ORANGE },
   // Comptes
   change_role: { libelle: 'Rôle modifié', couleur: BLEU },
-  block_user: { libelle: 'Utilisateur bloqué', couleur: ROUGE },
-  unblock_user: { libelle: 'Utilisateur débloqué', couleur: VERT },
+  // L'action n'interdit que de commenter et d'aimer : le compte reste ouvert.
+  block_user: { libelle: 'Commentaires interdits', couleur: ROUGE },
+  unblock_user: { libelle: 'Commentaires autorisés', couleur: VERT },
   delete_user: { libelle: 'Utilisateur supprimé', couleur: ROUGE },
   password_created: { libelle: 'Mot de passe créé', couleur: VERT },
   password_changed: { libelle: 'Mot de passe changé', couleur: VERT },
@@ -53,12 +56,12 @@ export const ACTIONS_DU_JOURNAL: Readonly<Record<string, ActionDuJournal>> = {
   update_message_status: { libelle: 'Statut du message modifié', couleur: GRIS },
   delete_message: { libelle: 'Message supprimé', couleur: ROUGE },
   delete_comment: { libelle: 'Commentaire supprimé', couleur: ROUGE },
-  // Mails et newsletter
+  // Mails et Relevé NFI
   'email.transactional_edit': { libelle: 'Mail automatique modifié', couleur: AMBRE },
   'email.transactional_test': { libelle: 'Mail d’essai envoyé', couleur: BLEU },
   'email.transactional_resend': { libelle: 'Mail renvoyé', couleur: BLEU },
-  'newsletter.send': { libelle: 'Newsletter envoyée', couleur: BLEU },
-  'newsletter.test': { libelle: 'Newsletter d’essai envoyée', couleur: BLEU },
+  'newsletter.send': { libelle: 'Numéro du Relevé NFI envoyé', couleur: BLEU },
+  'newsletter.test': { libelle: 'Essai du Relevé NFI envoyé', couleur: BLEU },
   'newsletter.unsubscribe': { libelle: 'Abonné désinscrit', couleur: GRIS },
   // Exports et corbeille
   export_csv: { libelle: 'Export CSV', couleur: BLEU },
@@ -86,10 +89,10 @@ export const TYPES_DU_JOURNAL: Readonly<Record<string, string>> = {
   subscription: 'Accès NFI+',
   pricing: 'Tarifs',
   email: 'Mail',
-  newsletter: 'Newsletter',
-  newsletter_subscribers: 'Abonnés newsletter',
-  subscribers: 'Abonnés newsletter',
-  newsletter_issues: 'Numéro de newsletter',
+  newsletter: 'Relevé NFI',
+  newsletter_subscribers: 'Abonnés au Relevé NFI',
+  subscribers: 'Abonnés au Relevé NFI',
+  newsletter_issues: 'Numéro du Relevé NFI',
   message: 'Message',
   messages: 'Messages',
   comment: 'Commentaire',

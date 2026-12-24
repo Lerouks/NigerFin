@@ -1,4 +1,4 @@
--- 00037 : paiements sûrs et factures certifiées (étape 6, décisions de Raouf
+-- 00037 : paiements sûrs et factures certifiées (étape 6, décisions du propriétaire
 -- du 05/12/2026, « Oui, tout le lot », et du 07/12/2026, offre NFI+).
 --
 -- 1. Une seule fonction, activer_paiement_confirme, ouvre l'accès payé en UNE

@@ -16,20 +16,20 @@ export async function DELETE(
 
     const { id } = await context.params;
     if (!id || !UUID_RE.test(id)) {
-      return NextResponse.json({ error: 'ID invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant d’abonné invalide.' }, { status: 400 });
     }
 
     const result = await unsubscribeById(id);
 
     if (!result.ok) {
       return NextResponse.json(
-        { error: 'Impossible de désabonner cet abonné' },
+        { error: 'Le désabonnement n’a pas été enregistré. Réessayez.' },
         { status: 500 },
       );
     }
     if (!result.found) {
       return NextResponse.json(
-        { error: 'Abonné introuvable' },
+        { error: 'Cet abonné n’existe plus.' },
         { status: 404 },
       );
     }

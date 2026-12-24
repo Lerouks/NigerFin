@@ -115,7 +115,7 @@ export async function GET() {
       type: 'signup',
       initials: initialsFrom(displayName),
       label: displayName,
-      detail: "s'est inscrit",
+      detail: 's’est inscrit',
       relativeTime: relativeTime(s.created_at),
       occurredAt: s.created_at,
     });
@@ -152,13 +152,14 @@ function relativeTime(iso: string | null | undefined): string {
   const date = new Date(iso);
   const diff = Math.max(0, Date.now() - date.getTime());
   const sec = Math.floor(diff / 1000);
-  if (sec < 60) return 'à l\'instant';
+  if (sec < 60) return 'à l’instant';
   const min = Math.floor(sec / 60);
-  if (min < 60) return `il y a ${min} min`;
+  if (min < 60) return `il y a ${min}\u00a0min`;
   const hours = Math.floor(min / 60);
-  if (hours < 24) return `il y a ${hours} h`;
+  if (hours < 24) return `il y a ${hours}\u00a0h`;
   const days = Math.floor(hours / 24);
   if (days === 1) return 'hier';
-  if (days < 7) return `il y a ${days} j`;
-  return premierDuMois(date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }));
+  if (days < 7) return `il y a ${days}\u00a0jours`;
+  // Le serveur tourne à l'heure UTC : la date se lit à l'heure de Niamey.
+  return premierDuMois(date.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'short' }));
 }

@@ -5,7 +5,7 @@ import { phrasesCentrees, phrasesReglees, regle, texteCentre } from './texte-reg
 
 /**
  * En-tête des pages hors rubriques : 404 et erreur, Contact, Publicité, Plan
- * du site (maquettes A choisies par Raouf le 02/12/2026). Aligné à gauche comme
+ * du site (maquettes A choisies par le propriétaire le 02/12/2026). Aligné à gauche comme
  * l'en-tête des rubriques, ou tout au centre avec `centre` (Contact, Publicité et
  * Plan du site depuis le 03/12/2026), sans filigrane ni petites capitales ; la
  * phrase passe au régleur des lignes, avec les règles du texte centré quand
@@ -24,7 +24,7 @@ export function EnTetePage({ code, titre, largeurEm, phrase, centre = false, chi
   titre: string | readonly string[];
   largeurEm?: number;
   phrase?: string | readonly string[];
-  /** Tout au centre (Contact, Publicité, Plan du site, choix de Raouf du 03/12/2026). */
+  /** Tout au centre (Contact, Publicité, Plan du site, choix du propriétaire du 03/12/2026). */
   centre?: boolean;
   children?: ReactNode;
 }) {

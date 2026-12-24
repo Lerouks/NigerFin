@@ -37,7 +37,7 @@ describe('Regle d\'or : on renomme des LIBELLES, jamais des CHEMINS', () => {
   // (/simulateurs/salaire…) ; /outils et /outil/* renvoient vers les nouvelles.
   // Troisième exception, le 04/12/2026, site toujours fermé au public : la clé
   // « marches », dont la page avait été supprimée le 02/12/2026, devient la
-  // rubrique Bourse à /bourse (choix de Raouf) ; /marches y renvoie.
+  // rubrique Bourse à /bourse (choix du propriétaire) ; /marches y renvoie.
   const CHEMINS_FIGES = [
     '/apprendre',
     '/bourse',
@@ -85,7 +85,7 @@ describe('Barre de navigation cible : six entrees, deux registres', () => {
     expect(NAV_ENTRIES.find((e) => e.label === 'Simulateurs')?.path).toBe('/simulateurs');
   });
 
-  it('les sous-titres choisis par Raouf le 24/11/2026 disent ce que contient chaque rubrique', () => {
+  it('les sous-titres choisis par le propriétaire le 24/11/2026 disent ce que contient chaque rubrique', () => {
     expect(NAVIGATION.find((e) => e.key === 'economie')?.subtitle).toBe('Les enjeux');
     expect(NAVIGATION.find((e) => e.key === 'finance')?.subtitle).toBe('Votre argent');
     // Bourse le 04/12/2026 : « Les marchés ».
@@ -129,7 +129,7 @@ describe('Entreprises hors de la barre, Niger dedans (24/11/2026), Bourse après
   });
 
   it('la page Marchés reste supprimée : /marches renvoie vers Bourse, qui a les cours, la séance de la BRVM, le franc CFA et les Bourses du monde', () => {
-    // Choix de Raouf le 04/12/2026 : « Bourse », puis « S1 · Tableau de bord ».
+    // Choix du propriétaire le 04/12/2026 : « Bourse », puis « S1 · Tableau de bord ».
     const racine = process.cwd();
     expect(existsSync(join(racine, 'src', 'app', 'marches', 'page.tsx'))).toBe(false);
     const config = readFileSync(join(racine, 'next.config.js'), 'utf8');
@@ -142,11 +142,11 @@ describe('Entreprises hors de la barre, Niger dedans (24/11/2026), Bourse après
     // Les cours d'abord, les articles ensuite, sur tous les écrans.
     expect(bourse.indexOf('<CoursDuJour />')).toBeLessThan(bourse.indexOf('<SectionArticlesFiltered'));
     expect(bourse).toContain("getArticlesByCategory('marches'");
-    // Son « Comprendre cette rubrique », validé par Raouf le 04/12/2026, après les articles.
+    // Son « Comprendre cette rubrique », validé par le propriétaire le 04/12/2026, après les articles.
     expect(bourse.indexOf('<HubFooter')).toBeGreaterThan(bourse.indexOf('<SectionArticlesFiltered'));
   });
 
-  it('Finance n\'a plus que ses articles, sur trois colonnes comme Économie (choix de Raouf, 04/12/2026 : « F1 · Articles seulement »)', () => {
+  it('Finance n\'a plus que ses articles, sur trois colonnes comme Économie (choix du propriétaire, 04/12/2026 : « F1 · Articles seulement »)', () => {
     const finance = readFileSync(join(process.cwd(), 'src', 'app', 'finance', 'page.tsx'), 'utf8');
     expect(finance).not.toMatch(/CoursDuJour|SeanceBrvm|DevisesBceao|BoursesMonde/);
     expect(finance).not.toContain('colonneEtroite');
@@ -180,7 +180,7 @@ describe('Entreprises hors de la barre, Niger dedans (24/11/2026), Bourse après
   });
 
   it('l\'Atlas /entreprises est fondu dans la page Niger : redirection permanente, ni pied de page ni sitemap', () => {
-    // Choix de Raouf le 24/11/2026. Les fiches /entreprises/[slug] restent.
+    // Choix du propriétaire le 24/11/2026. Les fiches /entreprises/[slug] restent.
     expect(FOOTER_ENTRIES.map((e) => e.key)).not.toContain('entreprises');
     expect(SITEMAP_ENTRIES.map((e) => e.path)).not.toContain('/entreprises');
     const config = readFileSync(join(process.cwd(), 'next.config.js'), 'utf8');

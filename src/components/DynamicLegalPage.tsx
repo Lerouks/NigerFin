@@ -7,7 +7,19 @@ import { ReglageJustifie } from '@/components/ReglageJustifie';
 import { typographier } from '@/lib/typographie';
 import { empreinte, titre } from '@/lib/justifie/regles';
 import { HabillagePreLancement } from '@/components/coming-soon/HabillagePreLancement';
-import { premierDuMois } from '@/lib/typographie-fr';
+import { paragrapheFr, premierDuMois } from '@/lib/typographie-fr';
+
+/**
+ * « Dernière mise à jour : 1er décembre 2026 », datée à l'heure de Niamey. Le
+ * serveur tourne en UTC : sans fuseau, une section enregistrée entre minuit et
+ * 1 h à Niamey affichait la veille, et le 1er du mois devenait le dernier jour
+ * du mois précédent (constat du 23/12/2026). Insécable avant le deux-points et
+ * fin soudée : si la ligne passe à la ligne, la date n'y reste jamais seule.
+ */
+export function mentionMiseAJour(date: Date): string {
+  const jour = date.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Africa/Niamey' });
+  return paragrapheFr(`Dernière mise à jour : ${premierDuMois(jour)}`);
+}
 
 interface FallbackSection {
   heading: string;
@@ -55,7 +67,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
         <section className="bg-background border-b border-black/8 py-14 md:py-16">
           <div className="@container max-w-3xl mx-auto px-4 sm:px-6 lg:px-8">
             {/* 26 px sous 360 px : « Conditions / générales d’utilisation » y tient en deux lignes, jamais un mot seul dessous. */}
-            {/* Sur téléphone et iPad en hauteur, titres au centre (Raouf, 07/12/2026) ; le texte reste justifié. */}
+            {/* Sur téléphone et iPad en hauteur, titres au centre (le propriétaire, 07/12/2026) ; le texte reste justifié. */}
             {/* Sous 300 px de colonne (texte agrandi sur téléphone), la taille suit la colonne : le plus long
                 groupe soudé, « générales d’utilisation », mesure 10,8 fois la taille du texte (11/12/2026). */}
             <h1 className="text-center lg:text-left text-[length:min(26px,calc(100cqi/10.9))] min-[360px]:text-3xl md:text-4xl font-bold tracking-tight text-[#111]">
@@ -66,7 +78,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
 
         <section className="py-16 md:py-20">
           {/* Sur téléphone, 29 px du bord de l'écran au texte (12 + 1 + 16), comme les grands sites
-              (Stripe 32, New York Times 31) : 37 px serraient le texte (Raouf, 12/12/2026). */}
+              (Stripe 32, New York Times 31) : 37 px serraient le texte (le propriétaire, 12/12/2026). */}
           <div className="max-w-3xl mx-auto px-3 sm:px-6 lg:px-8">
             <ReglageJustifie key={cleTexte} className="bg-white rounded-xl p-4 sm:p-7 md:p-10 border border-black/6">
               {introParagraphs && introParagraphs.length > 0 && (
@@ -102,9 +114,7 @@ export function DynamicLegalPage({ title, introParagraphs, initialSections, fall
 
               {lastUpdated && (
                 <div className="mt-8 text-center">
-                  <p className="text-[12px] text-gray-500">
-                    Dernière mise à jour : {premierDuMois(lastUpdated.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }))}
-                  </p>
+                  <p className="text-[12px] text-gray-500">{mentionMiseAJour(lastUpdated)}</p>
                 </div>
               )}
             </ReglageJustifie>

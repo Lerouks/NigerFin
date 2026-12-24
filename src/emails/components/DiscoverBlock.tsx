@@ -33,7 +33,7 @@ export interface DiscoverBlockProps {
 export function DiscoverBlock({
   sectionNumeral,
   eyebrow = 'Continuer la lecture',
-  title = 'Aussi cette semaine sur NFI Report',
+  title = 'Aussi cette semaine sur NFI REPORT',
   caption,
   items,
 }: DiscoverBlockProps) {

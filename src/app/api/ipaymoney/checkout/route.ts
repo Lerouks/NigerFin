@@ -16,12 +16,12 @@ export async function POST(request: NextRequest) {
   try {
     const supabase = await createServerSupabaseClient();
     if (!supabase) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.' }, { status: 503 });
     }
 
     const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
-      return NextResponse.json({ error: 'Non authentifié' }, { status: 401 });
+      return NextResponse.json({ error: 'Votre session a expiré. Reconnectez-vous pour payer.' }, { status: 401 });
     }
 
     // Rate limit: 5 checkout attempts per hour
@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
 
     const body = await safeParseJSON(request);
     if (!body) {
-      return NextResponse.json({ error: 'Corps de requête JSON invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'La demande de paiement est illisible. Rechargez la page, puis réessayez.' }, { status: 400 });
     }
 
     const { tier, billingCycle, accepteAccesImmediat } = body as {
@@ -42,11 +42,11 @@ export async function POST(request: NextRequest) {
     };
 
     if (tier !== 'premium') {
-      return NextResponse.json({ error: 'Plan invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Cette formule n’existe pas. Choisissez une durée depuis la page des tarifs.' }, { status: 400 });
     }
 
     if (!billingCycle || !isValidBillingCycle(billingCycle)) {
-      return NextResponse.json({ error: 'Durée invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Cette durée n’existe pas. Choisissez 1\u00a0mois, 3\u00a0mois ou 1\u00a0an.' }, { status: 400 });
     }
 
     // Conditions de vente : l'accès s'ouvre dès le paiement, et le lecteur
@@ -82,7 +82,7 @@ export async function POST(request: NextRequest) {
     const { createServiceClient } = await import('@/lib/supabase');
     const serviceClient = createServiceClient();
     if (!serviceClient) {
-      return NextResponse.json({ error: 'Service indisponible' }, { status: 503 });
+      return NextResponse.json({ error: 'Le paiement en ligne est momentanément indisponible. Réessayez dans un instant.' }, { status: 503 });
     }
     const { error: insertErr } = await serviceClient.from('payment_requests').insert({
       user_id: user.id,
@@ -96,7 +96,7 @@ export async function POST(request: NextRequest) {
     });
     if (insertErr) {
       Sentry.captureException(insertErr, { tags: { context: 'ipaymoney-checkout-insert' } });
-      return NextResponse.json({ error: 'Impossible d\'initialiser le paiement. Réessayez.' }, { status: 500 });
+      return NextResponse.json({ error: 'Le paiement n’a pas pu démarrer. Réessayez dans un instant.' }, { status: 500 });
     }
 
     // Return the details needed by the iPayMoney JS SDK
@@ -109,6 +109,6 @@ export async function POST(request: NextRequest) {
     });
   } catch (err) {
     Sentry.captureException(err, { tags: { context: 'ipaymoney-checkout' } });
-    return NextResponse.json({ error: 'Erreur serveur' }, { status: 500 });
+    return NextResponse.json({ error: 'Le paiement n’a pas pu démarrer. Réessayez dans un instant.' }, { status: 500 });
   }
 }

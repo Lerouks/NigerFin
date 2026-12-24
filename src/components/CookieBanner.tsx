@@ -25,9 +25,14 @@ export function ContenuBandeauCookies({ onChoix }: { onChoix: (choix: ConsentVal
     'inline-flex h-11 items-center justify-center rounded-lg border px-5 text-[15px] font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white md:min-w-[124px]';
   return (
     <div className="mx-auto max-w-7xl px-4 pt-3.5 pb-[max(0.875rem,env(safe-area-inset-bottom))] sm:px-6 md:flex md:items-center md:justify-between md:gap-8 lg:px-8">
-      {/* Deux groupes soudés : sur un écran étroit, la phrase se coupe en deux
-          moitiés égales au lieu de laisser « l’audience. » seul sur sa ligne. */}
-      <p className="text-[15px] leading-normal text-gray-300">
+      {/* Ce qu'active « Accepter » : la mesure d'audience et le suivi des erreurs,
+          comme le dit la politique des cookies (avant le 23/12/2026, seule
+          l'audience était nommée). Trois groupes soudés : sur un écran étroit, la
+          phrase se coupe entre deux, jamais « erreurs. » seul sur sa ligne ; un
+          groupe de 45 signes déborderait à 320 px. Au centre sous 768 px, au-dessus
+          des deux boutons, comme le reste des pages sur téléphone (23/12/2026) ; à
+          gauche dès 768 px, où la phrase et les boutons se partagent la ligne. */}
+      <p className="text-center text-[15px] leading-normal text-gray-300 [text-wrap:balance] md:text-left">
         <span className="whitespace-nowrap">
           On utilise des{' '}
           <Link
@@ -38,7 +43,8 @@ export function ContenuBandeauCookies({ onChoix }: { onChoix: (choix: ConsentVal
             cookies
           </Link>
         </span>{' '}
-        <span className="whitespace-nowrap">pour mesurer l&rsquo;audience.</span>
+        <span className="whitespace-nowrap">pour mesurer l&rsquo;audience</span>{' '}
+        <span className="whitespace-nowrap">et suivre les erreurs.</span>
       </p>
       <div className="mt-3 grid shrink-0 grid-cols-2 gap-2.5 md:mt-0 md:flex">
         <button
@@ -61,7 +67,7 @@ export function ContenuBandeauCookies({ onChoix }: { onChoix: (choix: ConsentVal
 }
 
 /**
- * Bandeau de consentement RGPD/CNIL, en version « bandeau » choisie par Raouf le
+ * Bandeau de consentement RGPD/CNIL, en version « bandeau » choisie par le propriétaire le
  * 25/11/2026 : une bande noire en bas de l'écran, comme le pied de page du site
  * et les mails Cadre.
  *
@@ -73,8 +79,7 @@ export function ContenuBandeauCookies({ onChoix }: { onChoix: (choix: ConsentVal
  */
 export function CookieBanner() {
   const pathname = usePathname() ?? '/';
-  const isAdminSurface =
-    pathname.startsWith('/admin') || pathname.startsWith('/dev-cockpit-preview');
+  const isAdminSurface = pathname.startsWith('/admin');
   const [shouldShow, setShouldShow] = useState(false);
   const [animate, setAnimate] = useState(false);
   const bandeau = useRef<HTMLElement>(null);

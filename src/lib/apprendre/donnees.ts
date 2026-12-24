@@ -38,7 +38,7 @@ export interface LeconResume {
   parties: string[];
 }
 
-/** Les leçons pas encore publiées d'un cours : la prochaine et leur nombre (choix de Raouf, 26/11/2026). */
+/** Les leçons pas encore publiées d'un cours : la prochaine et leur nombre (choix du propriétaire, 26/11/2026). */
 export interface AVenir {
   prochaine: string;
   nombre: number;

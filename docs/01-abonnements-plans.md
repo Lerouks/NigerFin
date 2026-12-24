@@ -27,7 +27,7 @@ Le plan Premium donne acces a :
 Oui, il existe un plan gratuit implicite (tout utilisateur inscrit avec role: 'reader'). Limites :
 
 - Visiteur non connecte : articles gratuits illimites (compteur localStorage retire le 27/11/2026).
-- Utilisateur connecte (reader) : articles gratuits illimites, aucun article premium (les 3 articles premium offerts par mois ont ete retires le 01/12/2026, decision de Raouf ; paywall_config.free_articles_count et la table premium_article_tracking ne sont plus lus).
+- Utilisateur connecte (reader) : articles gratuits illimites, aucun article premium (les 3 articles premium offerts par mois ont ete retires le 01/12/2026, decision du propriétaire ; paywall_config.free_articles_count et la table premium_article_tracking ne sont plus lus).
 - Newsletter : le debut de chaque numero (version courte), le Premium la recoit en entier.
 - Outils de base uniquement.
 

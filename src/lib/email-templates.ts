@@ -83,19 +83,21 @@ export function welcomeSignupEmail(name: string): { subject: string; html: strin
   };
 }
 
-export function passwordChangedEmail(name: string): { subject: string; html: string } {
+export function passwordChangedEmail(name: string, { cree = false }: { cree?: boolean } = {}): { subject: string; html: string } {
   const t = TEXTES.password_changed;
+  // Compte ouvert avec Google qui crée son premier mot de passe : rien n'a été « modifié ».
+  const c = cree ? TEXTES.password_created : null;
   return {
-    subject: t.objet,
+    subject: c?.objet ?? t.objet,
     html: documentEdition({
-      objet: t.objet,
+      objet: c?.objet ?? t.objet,
       apercu: t.apercu,
       folio: [t.folio, FOLIO_SITE],
-      raison: t.raison,
+      raison: c?.raison ?? t.raison,
       corps: rangee(
-        titre(t.titre)
+        titre(c?.titre ?? t.titre)
         + bonjour(name)
-        + para(t.modifie)
+        + para(c?.ajoute ?? t.modifie)
         + para(t.vous, { role: 'encre', graisse: 600 })
         + para(t.pasVous)
         + para(t.prevenir)
@@ -192,7 +194,7 @@ export function newsletterWelcomeEmail(unsubscribeUrl?: string): { subject: stri
  * Confirmation de la liste d'attente (pré-lancement). La page promet : « Votre
  * adresse ne sert qu'à vous prévenir de l'ouverture ». Ce mail le confirme,
  * et propose de suivre NFI REPORT en attendant. Aucun lien pour quitter la liste :
- * une fois inscrit, c'est fait (décision de Raouf, 23/11/2026).
+ * une fois inscrit, c'est fait (décision du propriétaire, 23/11/2026).
  * `whatsappUrl` : lien de la chaîne WhatsApp NFI REPORT (bloc masqué si absent).
  */
 export function waitlistConfirmationEmail({ whatsappUrl }: { whatsappUrl?: string } = {}): { subject: string; html: string } {
@@ -399,7 +401,7 @@ export function subscriptionExpirationWarningEmail(
         + (fini
           ? para(t.gratuit) + para(t.reprendre)
           : para(jours === 0 ? t.apresAujourdhui : t.apres) + para(t.prolonger))
-        + blanc(28) + bouton(t.bouton, lienProlonger(billingCycle))
+        + blanc(28) + bouton(fini ? t.boutonFini : t.bouton, lienProlonger(billingCycle))
         + signature(),
         42,
       ),

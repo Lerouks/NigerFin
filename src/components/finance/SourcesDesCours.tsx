@@ -9,11 +9,11 @@ export interface SourceDeCours {
 }
 
 /**
- * Bouton « Sources » du bloc « Les cours du jour » (choix de Raouf le
+ * Bouton « Sources » du bloc « Les cours du jour » (choix du propriétaire le
  * 24/11/2026, à la place d'un paragraphe de sources sous les tuiles). Il ouvre
  * la liste des sources, cours par cours ; un second clic, un clic ailleurs ou
  * Échap la referment, comme les listes du menu. La mention de protection,
- * choisie par Raouf le 25/11/2026, ferme la liste sous un trait fin.
+ * choisie par le propriétaire le 25/11/2026, ferme la liste sous un trait fin.
  */
 export function SourcesDesCours({ sources, mention }: { sources: SourceDeCours[]; mention?: ReactNode }) {
   const [ouvert, setOuvert] = useState(false);

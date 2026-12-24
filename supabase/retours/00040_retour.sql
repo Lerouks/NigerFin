@@ -1,6 +1,6 @@
 -- Retour arrière de 00040_ecritures_par_le_serveur.sql : rend aux lecteurs
 -- les droits d'écriture d'avant le 11/12/2026, règle par règle, telles que la
--- base de production les avait. À n'appliquer qu'avec l'accord de Raouf :
+-- base de production les avait. À n'appliquer qu'avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/retours/00040_retour.sql
 -- Le code en ligne n'en a pas besoin : il écrit avec la clé de service.
 

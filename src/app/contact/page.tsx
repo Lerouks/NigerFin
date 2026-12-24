@@ -2,21 +2,16 @@ import type { Metadata } from 'next';
 import { EnTetePage } from '@/components/page/EnTetePage';
 import { ContactForm } from './ContactForm';
 import { ContactSeoBlock } from './ContactSeoBlock';
-import { IMAGE_DE_PARTAGE } from '@/lib/config';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 86400;
 
-export const metadata: Metadata = {
-  title: 'Contact : questions, partenariats, presse',
-  description: 'Contactez l\'équipe NFI Report. Questions, partenariats, suggestions ou demandes presse.',
-  alternates: { canonical: '/contact' },
-  openGraph: {
-    title: 'Contact : questions, partenariats, presse',
-    description: 'Contactez l\'équipe NFI Report. Questions, partenariats, suggestions ou demandes presse.',
-    type: 'website',
-    images: [IMAGE_DE_PARTAGE],
-  },
-};
+export const metadata: Metadata = metadonneesDePage({
+  titre: 'Contact : questions, partenariats, presse',
+  // Une phrase complète, avec la marque écrite comme partout (23/12/2026).
+  description: 'Écrivez à NFI REPORT pour une question, un partenariat, une suggestion ou une demande de presse.',
+  chemin: '/contact',
+});
 
 export default function ContactPage() {
   return (
@@ -24,7 +19,7 @@ export default function ContactPage() {
       <EnTetePage centre
         code="Contact"
         titre="Parlons ensemble"
-        phrase="Une question, une suggestion ou une opportunité de partenariat ? Notre équipe est à votre écoute."
+        phrase="Une question, une suggestion ou une proposition de partenariat : écrivez-nous."
       />
       <ContactForm />
       <ContactSeoBlock />

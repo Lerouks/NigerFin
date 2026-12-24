@@ -5,7 +5,7 @@ import { Check, Link2, Share } from 'lucide-react';
 import { Facebook } from '@/components/icons/social';
 import { ArticleLikes } from '@/components/ArticleLikes';
 
-// Partage et « J'aime » en bas d'un article : la version C choisie par Raouf le
+// Partage et « J'aime » en bas d'un article : la version C choisie par le propriétaire le
 // 04/12/2026. WhatsApp et Facebook à un toucher avec leurs vrais logos ; X et
 // LinkedIn retirés (NFI n'y a pas de compte). Sur téléphone, le rond « autres
 // applications » ouvre le menu de partage du téléphone ; là où ce menu
@@ -96,7 +96,10 @@ export function PartageArticle({ articleId, titre, url, connexion }: PartageArti
       className="mt-6 flex flex-wrap scroll-mt-[calc(var(--header-height)+1rem)] items-center justify-between gap-2 border-t border-black/6 pt-6 min-[360px]:gap-3"
     >
       <div className="flex items-center gap-1.5 min-[360px]:gap-2">
-        <span className="mr-1 hidden text-[14px] text-gray-500 min-[400px]:inline">Partager</span>
+        {/* Le mot « Partager » à partir de 640 px seulement : affiché dès 400 px, il
+            poussait « J’aime » seul sur une deuxième ligne sur iPhone 17 (402 px),
+            quand les autres téléphones gardaient tout sur une ligne (23/12/2026). */}
+        <span className="mr-1 hidden text-[14px] text-gray-500 sm:inline">Partager</span>
         <a
           href={`https://wa.me/?text=${encodeURIComponent(`${titre} ${url}`)}`}
           target="_blank"

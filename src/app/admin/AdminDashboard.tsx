@@ -43,7 +43,8 @@ interface OverviewData {
   arr: number;
   thisMonthRevenue: number;
   lastMonthRevenue: number;
-  revenueGrowthPercent: number;
+  /** Null quand la période de comparaison vaut zéro. */
+  revenueGrowthPercent: number | null;
   totalRevenue: number;
   monthlyRevenue: { month: string; revenue: number }[];
   premiumActive: number;
@@ -53,14 +54,14 @@ interface OverviewData {
   ltv: number;
   totalUsers: number;
   newUsersThisMonth: number;
-  newUsersGrowthPercent: number;
+  newUsersGrowthPercent: number | null;
   conversionRate: number;
   totalArticles: number;
   articlesThisMonth: number;
   topArticle: { id: string; title: string; views: number } | null;
   viewsThisMonth: number;
   viewsLastMonth: number;
-  viewsGrowthPercent: number;
+  viewsGrowthPercent: number | null;
   monthlyRevenue_chart: { month: string; revenue: number }[];
   monthlyUsers_chart: { month: string; users: number }[];
 }
@@ -70,6 +71,14 @@ interface EchecChargement {
   message: string;
   horsLigne: boolean;
 }
+
+const EXPORTS: { type: string; libelle: string }[] = [
+  { type: 'users', libelle: 'Utilisateurs' },
+  { type: 'payments', libelle: 'Paiements' },
+  { type: 'articles', libelle: 'Articles' },
+  { type: 'messages', libelle: 'Messages' },
+  { type: 'stats', libelle: 'Statistiques' },
+];
 
 type TabId = 'overview' | 'articles' | 'comments' | 'market' | 'flash' | 'education' | 'niger' | 'enterprises' | 'legal' | 'users' | 'payments' | 'stats' | 'audit' | 'messages' | 'site';
 
@@ -155,7 +164,7 @@ export function AdminDashboard() {
   // ─── Tabs config ────────────────────────────────────────────────────────
 
   const tabs: { id: TabId; label: string; icon: typeof BarChart3; badge?: number }[] = [
-    { id: 'overview', label: 'Vue d\'ensemble', icon: BarChart3 },
+    { id: 'overview', label: 'Vue d’ensemble', icon: BarChart3 },
     { id: 'articles', label: 'Articles', icon: Newspaper },
     { id: 'comments', label: 'Commentaires', icon: MessageSquare },
     { id: 'market', label: 'Marchés', icon: LineChart },
@@ -174,36 +183,38 @@ export function AdminDashboard() {
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <section className="bg-[#111] text-white py-8">
+      {/* En-tête. Les boutons d'export passent à la ligne : sur un iPhone,
+          la rangée de cinq sortait de l'écran. */}
+      <section className="bg-[#111] text-white py-6 sm:py-8">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
             <div className="flex items-center gap-3">
-              <Shield className="w-6 h-6 text-red-400" />
-              <div>
-                <h1 className="text-2xl font-bold">CEO Cockpit</h1>
-                <p className="text-white/40 text-[13px]">NFI Report - Tableau de bord</p>
-              </div>
+              <Shield className="w-6 h-6 text-red-400 shrink-0" />
+              <h1 className="text-2xl font-bold">Ancien tableau de bord</h1>
             </div>
-            <div className="flex gap-2">
-              {['users', 'payments', 'articles', 'messages', 'stats'].map((type) => (
-                <button
-                  key={type}
-                  onClick={() => handleExport(type)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-white/10 hover:bg-white/20 transition-colors"
-                >
-                  <Download className="w-3.5 h-3.5" />
-                  Export {type === 'users' ? 'Utilisateurs' : type === 'payments' ? 'Paiements' : type === 'articles' ? 'Articles' : type === 'messages' ? 'Messages' : 'Stats'}
-                </button>
-              ))}
+            <div>
+              <p className="text-white/50 text-[12px] mb-2">Exports Excel</p>
+              <div className="flex flex-wrap gap-2">
+                {EXPORTS.map(({ type, libelle }) => (
+                  <button
+                    key={type}
+                    onClick={() => handleExport(type)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[12px] bg-white/10 hover:bg-white/20 transition-colors"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    {libelle}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         </div>
       </section>
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        {/* Tab navigation */}
-        <div className="flex gap-2 mb-6 overflow-x-auto pb-1" role="tablist" aria-label="Sections d'administration">
+        {/* Tab navigation. Les onglets passent à la ligne : sur une ligne qui défile, les
+            derniers étaient coupés par le bord de l'écran, même sur un écran de 1920 px (24/12/2026). */}
+        <div className="flex flex-wrap gap-2 mb-6" role="tablist" aria-label="Sections d’administration">
           {tabs.map((tab) => (
             <button
               key={tab.id}

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
 /**
- * Le mur des contenus réservés, version M2 choisie par Raouf le 07/12/2026.
+ * Le mur des contenus réservés, version M2 choisie par le propriétaire le 07/12/2026.
  * Depuis le 01/12/2026, un compte gratuit n'ouvre plus de contenu réservé : le
  * mur propose NFI+, et la connexion à qui est déjà membre, sans compte gratuit
  * ni articles offerts.

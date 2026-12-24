@@ -38,7 +38,10 @@ describe('« Mon compte » : montants et dates à la française', () => {
 
   it('les jours restants s’arrondissent au jour suivant, et zéro une fois la date passée', () => {
     expect(joursRestants(new Date(MAINTENANT + 106 * JOUR).toISOString(), MAINTENANT)).toBe(106);
-    expect(joursRestants(new Date(MAINTENANT + 1).toISOString(), MAINTENANT)).toBe(1);
+    // Le soir même, à l'heure de Niamey : « Se termine aujourd’hui », pas « 1 jour restant ».
+    expect(joursRestants(new Date(MAINTENANT + 1).toISOString(), MAINTENANT)).toBe(0);
+    expect(joursRestants('2026-11-24T22:30:00Z', MAINTENANT)).toBe(0);
+    expect(joursRestants('2026-11-24T23:30:00Z', MAINTENANT)).toBe(1);
     expect(joursRestants(new Date(MAINTENANT - JOUR).toISOString(), MAINTENANT)).toBe(0);
     expect(joursRestants(null, MAINTENANT)).toBeNull();
   });
@@ -99,6 +102,16 @@ describe('« Mon compte » : l’état de l’abonnement', () => {
     expect(etat).toEqual({ type: 'lecteur', ancienneFin: `5${NB}octobre${NB}2026` });
   });
 
+  it('un rôle premium dont l’accès est échu est déjà en lecture gratuite, avant la tâche de nuit', () => {
+    const etat = etatAbonnement({
+      role: 'premium',
+      abonnement: null,
+      profil: { subscription_end: '2026-11-24T08:00:00Z', subscription_status: 'active' },
+      maintenant: MAINTENANT,
+    });
+    expect(etat).toEqual({ type: 'lecteur', ancienneFin: `24${NB}novembre${NB}2026` });
+  });
+
   it('un lecteur sans abonnement', () => {
     expect(etatAbonnement({ role: 'reader', abonnement: null, profil: null, maintenant: MAINTENANT })).toEqual({ type: 'lecteur', ancienneFin: null });
   });
@@ -121,7 +134,7 @@ describe('« Mon compte » : le téléphone', () => {
 
 describe('« Mon compte » : la salutation et le nom', () => {
   it('civilité et nom soudés, sinon le prénom, sinon un simple bonjour', () => {
-    expect(salutation({ civility: 'M.', first_name: 'Raouf', last_name: 'Barkiré' })).toBe(`Bonjour M.${NB}Barkiré,`);
+    expect(salutation({ civility: 'M.', first_name: 'Moussa', last_name: 'Diallo' })).toBe(`Bonjour M.${NB}Diallo,`);
     expect(salutation({ civility: null, first_name: 'Aïcha', last_name: 'Issa' })).toBe('Bonjour Aïcha,');
     expect(salutation({ civility: null, first_name: '', last_name: 'Issa' })).toBe('Bonjour Issa,');
     expect(salutation(null)).toBe('Bonjour,');

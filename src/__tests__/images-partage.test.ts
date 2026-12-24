@@ -54,6 +54,12 @@ vi.mock('@/lib/supabase', () => ({
       single: async () => ({
         data: { title: 'Gérer son budget', description: 'Les bases, pas à pas.' },
       }),
+      // Les fiches entreprises lisent par maybeSingle (23/12/2026) : une fiche
+      // absente rend null, une vraie erreur de lecture lève.
+      maybeSingle: async () => ({
+        data: { title: 'Gérer son budget', description: 'Les bases, pas à pas.' },
+        error: null,
+      }),
     };
     return { from: () => requete };
   },
@@ -110,7 +116,7 @@ describe('Les images de partage montrent la page partagée', () => {
 
     expect(getCoursParSlug).toHaveBeenCalledWith('bases-finance');
     expect(contenu).toContain('Les bases de la finance');
-    // « Cours 1 » ne disait rien au lecteur (retour de Raouf, 26/11/2026) : le nombre de leçons et la durée.
+    // « Cours 1 » ne disait rien au lecteur (retour du propriétaire, 26/11/2026) : le nombre de leçons et la durée.
     expect(contenu).toContain('3 leçons · 9 min');
     expect(contenu).not.toContain('Cours 1');
   });

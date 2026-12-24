@@ -6,7 +6,7 @@ const nombre = (valeur: number, decimales: number) =>
 
 /**
  * Hausse ou baisse d'un cours du jour : le triangle et le chiffre en vert ou en
- * rouge, sans pastille ni fond coloré (choix de Raouf le 02/12/2026, « B ·
+ * rouge, sans pastille ni fond coloré (choix du propriétaire le 02/12/2026, « B ·
  * Flèche et chiffre en couleur »). C'est l'affichage de la carte des cours de
  * la page Finance, repris à l'identique par l'encadré de l'accueil et des
  * articles : mêmes couleurs, même triangle, même écriture du chiffre. La taille

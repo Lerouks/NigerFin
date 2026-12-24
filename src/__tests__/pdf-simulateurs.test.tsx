@@ -1,11 +1,11 @@
 /**
- * PDF des simulateurs, peaufinage du 05/12/2026 (choix de Raouf « Peaufiner La
+ * PDF des simulateurs, peaufinage du 05/12/2026 (choix du propriétaire « Peaufiner La
  * lettre ») : un même chiffre porte le même nom et la même valeur en page 1 et
  * en page 2 du PDF, et le contenu du PDF n'est calculé qu'au clic (la molette
  * ne recalcule pas l'échéancier à chaque mouvement). Chaque simulateur est
  * rendu avec ses valeurs d'exemple ; le bouton PDF est remplacé par un témoin
  * qui garde ce que le simulateur lui donne. Les deux libellés de la page
- * alignés sur le PDF (accord de Raouf du 05/12/2026, « ok avec libellé ») sont
+ * alignés sur le PDF (accord du propriétaire du 05/12/2026, « ok avec libellé ») sont
  * vérifiés sur la page elle-même.
  */
 import { describe, expect, it, vi } from 'vitest';

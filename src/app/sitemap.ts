@@ -38,8 +38,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const articles = ('data' in articlesResult ? articlesResult.data : articlesResult) || [];
   const enterpriseRows = ('data' in enterprisesResult ? enterprisesResult.data : enterprisesResult) || [];
 
-  // SEO M-1 : /connexion et /inscription retires - contradiction avec
-  // robots.txt Disallow (Perf H-5). Les pages auth sont noindex en plus.
+  // /connexion et /inscription n'y figurent pas : ces pages sont en noindex.
+  // robots.txt ne les bloque plus (23/12/2026), pour que Google lise ce noindex.
   const staticPages: MetadataRoute.Sitemap = [
     '',
     // Rubriques DERIVEES de la source unique : plus aucun risque qu'une rubrique

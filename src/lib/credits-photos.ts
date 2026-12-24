@@ -1,5 +1,5 @@
 /**
- * Le crédit sous chaque photo d'un article (demande de Raouf du 04/12/2026 :
+ * Le crédit sous chaque photo d'un article (demande du propriétaire du 04/12/2026 :
  * « sur toutes les photos d'article, il doit y avoir comme Source : … »).
  * Le cockpit refuse de publier un article dont une photo n'a pas son crédit ;
  * un brouillon, lui, s'enregistre toujours.

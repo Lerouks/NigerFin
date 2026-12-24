@@ -35,19 +35,19 @@ export async function POST(request: NextRequest) {
     try {
       formulaire = await request.formData();
     } catch {
-      return NextResponse.json({ error: 'Formulaire illisible' }, { status: 400 });
+      return NextResponse.json({ error: 'Envoi illisible. Choisissez le PDF à nouveau.' }, { status: 400 });
     }
 
     const demandeId = String(formulaire.get('demandeId') ?? '');
     if (!isValidUUID(demandeId)) {
-      return NextResponse.json({ error: 'Paiement invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Paiement inconnu. Rechargez la page, puis recommencez.' }, { status: 400 });
     }
     const fichier = formulaire.get('fichier');
     if (!(fichier instanceof File) || fichier.size === 0) {
       return NextResponse.json({ error: 'Choisissez le PDF certifié téléchargé d’e-SECeF.' }, { status: 400 });
     }
     if (fichier.size > TAILLE_MAX_PDF) {
-      return NextResponse.json({ error: 'Le PDF dépasse 4 Mo.' }, { status: 413 });
+      return NextResponse.json({ error: 'Le PDF dépasse 4\u00a0Mo.' }, { status: 413 });
     }
     const remplacer = formulaire.get('remplacer') === '1';
 

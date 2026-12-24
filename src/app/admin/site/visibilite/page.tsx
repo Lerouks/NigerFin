@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { SiteFeaturesManager } from '../../SiteFeaturesManager';
 
 export const metadata: Metadata = {
-  title: 'Visibilité du site · NFI Cockpit',
+  title: 'Visibilité du site',
   description:
     'Activer ou désactiver les modules visibles sur le site (bandeau Marchés, etc.).',
   robots: { index: false },

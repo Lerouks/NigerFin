@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 /**
  * Chaque lecteur, la bonne proposition (07/12/2026, « il faut que tu penses à
- * tout », Raouf).
+ * tout », le propriétaire).
  *
  * - Un lecteur connecté inscrit l'adresse de son compte d'un clic : elle
  *   passe par le compte, jamais par le formulaire public.

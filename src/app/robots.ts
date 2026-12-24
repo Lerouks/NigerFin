@@ -1,29 +1,26 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/config';
 
-// Perf H-5 / SEO H-1 : on bloque explicitement les chemins prives et techniques
-// du crawl. Sans Disallow, Google indexe les pages /admin, /api, /compte etc.
-// => gaspillage de crawl budget + risque de leak de chemins internes dans la SERP.
+/**
+ * Consignes aux robots d'indexation. On bloque les chemins techniques et les
+ * liens de désabonnement, qui ne doivent jamais être parcourus.
+ *
+ * Les pages de compte, de connexion, d'inscription et de paiement ne sont pas
+ * bloquées ici (23/12/2026) : elles portent « noindex », et un robot bloqué
+ * ne télécharge pas la page, donc ne lit jamais ce noindex ; Google peut
+ * alors afficher l'adresse sans description si d'autres pages la citent.
+ * Plus de ligne Host : Google l'ignore, et Yandex, le seul moteur qui la
+ * lisait, attendait un nom de domaine sans protocole.
+ */
 export default function robots(): MetadataRoute.Robots {
   return {
     rules: [
       {
         userAgent: '*',
         allow: '/',
-        disallow: [
-          '/admin',
-          '/api',
-          '/compte',
-          '/connexion',
-          '/inscription',
-          '/paiement',
-          '/auth/',
-          '/newsletter/desabonnement',
-          '/dev-cockpit-preview',
-        ],
+        disallow: ['/admin', '/api', '/auth/', '/newsletter/desabonnement'],
       },
     ],
     sitemap: `${SITE_URL}/sitemap.xml`,
-    host: SITE_URL,
   };
 }

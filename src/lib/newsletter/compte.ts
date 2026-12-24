@@ -10,7 +10,7 @@ import { recoitLaNewsletter, unsubscribeBy, upsertNewsletterSubscriber } from '@
  * (newsletter_preferences), que l'envoi ne lisait pas.
  *
  * Une adresse de la seule liste d'attente ne reçoit pas la newsletter et ne
- * quitte jamais la liste d'attente (décisions de Raouf du 23/11/2026) :
+ * quitte jamais la liste d'attente (décisions du propriétaire du 23/11/2026) :
  * couper l'interrupteur ne la touche pas, l'allumer l'abonne vraiment.
  */
 

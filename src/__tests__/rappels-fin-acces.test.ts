@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ecartEnJours, jourANiamey, rappelDuJour } from '@/lib/paiement/rappels';
 
 /**
- * Les rappels de fin d'accès NFI+ (décision de Raouf du 07/12/2026) : 7 jours
+ * Les rappels de fin d'accès NFI+ (décision du propriétaire du 07/12/2026) : 7 jours
  * avant pour 3 mois et 1 an, 3 jours avant, le jour même, 3 jours après.
  * La tâche tourne à 9 h à Niamey (8 h UTC) et compte en jours de Niamey.
  */

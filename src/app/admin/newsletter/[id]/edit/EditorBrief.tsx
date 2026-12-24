@@ -77,8 +77,8 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
       echec: m.manquants.length > 0,
       message: [
         `Clôtures du ${m.jour} rangées dans les cases.`,
-        m.manquants.length ? `Pas de cours fiable pour ${m.manquants.join(', ')} : la case reste vide et ne s’affichera pas.` : '',
-        m.sansVariation.length ? `Pas de clôture une semaine plus tôt pour ${m.sansVariation.join(', ')} : le chiffre s’affiche sans pastille.` : '',
+        m.manquants.length ? `Pas de cours fiable pour ${m.manquants.join(', ')}\u00a0: la case reste vide et ne s’affichera pas.` : '',
+        m.sansVariation.length ? `Pas de clôture une semaine plus tôt pour ${m.sansVariation.join(', ')}\u00a0: le chiffre s’affiche sans pastille.` : '',
       ].filter(Boolean).join(' '),
     });
   }
@@ -87,7 +87,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
     <main className="mx-auto max-w-7xl px-6 py-8 lg:grid lg:grid-cols-[minmax(0,1fr)_420px] lg:items-start lg:gap-8">
       <div className="space-y-8">
         <p className="text-sm text-foreground/70">
-          Le Relevé NFI se remplit de haut en bas, dans l’ordre du mail. Le texte s’écrit tel quel : les guillemets, les
+          Le Relevé NFI se remplit de haut en bas, dans l’ordre du mail. Le texte s’écrit tel quel&nbsp;: les guillemets, les
           espaces insécables et les retours à la ligne sont posés tout seuls.{' '}
           <a href="#apercu" className="font-semibold underline lg:hidden">Voir l’aperçu</a>
         </p>
@@ -114,14 +114,14 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
           </div>
           <Field label="Qui le reçoit">
             <select value={issue.audience} onChange={(e) => setIssue((s) => ({ ...s, audience: e.target.value as NewsletterAudience }))} className={CHAMP}>
-              <option value="all">Tous les abonnés : le numéro complet aux membres NFI+, la version gratuite aux autres</option>
+              <option value="all">Tous les abonnés&nbsp;: le numéro complet aux membres NFI+, la version gratuite aux autres</option>
               <option value="premium">Seulement les membres NFI+</option>
               <option value="free">Seulement les lecteurs gratuits</option>
             </select>
           </Field>
         </FormSection>
 
-        <FormSection title="La une : la citation de la semaine">
+        <FormSection title="La une&nbsp;: la citation de la semaine">
           <Field label="Citation" hint="Sans guillemets, ils sont ajoutés">
             <Zone rows={2} value={brief.citation.texte} onChange={(v) => maj({ citation: { ...brief.citation, texte: v } })} placeholder="Le travail assidu est la mère de la chance." />
           </Field>
@@ -153,7 +153,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
               {marches.attente ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <RefreshCw className="h-3.5 w-3.5" />}
               Remplir avec les clôtures de vendredi
             </button>
-            <span className="text-xs text-foreground/55">Les cours du site : BRVM, BOA Niger, S&amp;P 500, dollar, or et pétrole.</span>
+            <span className="text-xs text-foreground/55">Les cours du site&nbsp;: BRVM, BOA Niger, S&amp;P 500, dollar, or et pétrole.</span>
           </div>
           {marches.message ? (
             <p role={marches.echec ? 'alert' : undefined} className={`text-xs ${marches.echec ? 'font-semibold text-amber-800' : 'text-foreground/70'}`}>{marches.message}</p>
@@ -164,14 +164,14 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
                 <Ligne className={`${PETIT} font-semibold`} value={t.nom} onChange={(v) => majTuile(i, { nom: v })} placeholder="Nom" />
                 <Ligne className={PETIT} value={t.sous} onChange={(v) => majTuile(i, { sous: v })} placeholder="Précision" />
                 <div className="grid grid-cols-2 gap-1.5">
-                  <Ligne className={PETIT} value={t.valeur} onChange={(v) => majTuile(i, { valeur: v })} placeholder="Chiffre : 483,06" />
+                  <Ligne className={PETIT} value={t.valeur} onChange={(v) => majTuile(i, { valeur: v })} placeholder="Chiffre&nbsp;: 483,06" />
                   <input
                     key={`${i}-${t.variation}`}
                     type="text"
                     inputMode="decimal"
                     defaultValue={t.variation === null ? '' : t.variation.toFixed(2).replace('.', ',')}
                     onBlur={(e) => majTuile(i, { variation: lireVariation(e.target.value) })}
-                    placeholder="Semaine, en % : −1,12"
+                    placeholder="Semaine, en %&nbsp;: −1,12"
                     className={PETIT}
                   />
                 </div>
@@ -200,7 +200,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
               const majPartie = (p: Partial<typeof x>) => maj({ info: { ...brief.info, parties: brief.info.parties.map((y, j) => (j === i ? { ...y, ...p } : y)) } });
               return (
                 <div className="space-y-2">
-                  <Ligne className={`${PETIT} font-semibold`} value={x.intertitre} onChange={(v) => majPartie({ intertitre: v })} placeholder="Intertitre : Les faits" />
+                  <Ligne className={`${PETIT} font-semibold`} value={x.intertitre} onChange={(v) => majPartie({ intertitre: v })} placeholder="Intertitre&nbsp;: Les faits" />
                   <Zone value={x.texte} onChange={(v) => majPartie({ texte: v })} />
                 </div>
               );
@@ -208,13 +208,13 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
           />
         </FormSection>
 
-        {/* Trois rubriques chaque semaine, dans l'ordre du mail (choix de Raouf du 19/12/2026). */}
+        {/* Trois rubriques chaque semaine, dans l'ordre du mail (choix du propriétaire du 19/12/2026). */}
         {ZONES.map((z) => {
           const items = brief.breves.map((x, i) => ({ x, i })).filter(({ x }) => x.zone === z);
           return (
             <FormSection key={z} title={`${RUBRIQUES[z]} en bref`}>
               <RepeatableSection
-                label={`Brèves ${DE_LA_RUBRIQUE[z]} : deux ou trois`}
+                label={`Brèves ${DE_LA_RUBRIQUE[z]}\u00a0: deux ou trois`}
                 items={items}
                 onAdd={() => maj({ breves: [...brief.breves, { zone: z, titre: '', texte: '' }] })}
                 onRemove={(k) => maj({ breves: brief.breves.filter((_, j) => j !== items[k]!.i) })}
@@ -235,7 +235,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
 
         {sansRubrique.length ? (
           <FormSection title="Brèves sans rubrique">
-            <p className="text-xs text-foreground/70">Ces brèves datent d’avant les trois rubriques. Choisissez la rubrique de chacune : sinon, elles passent à la fin, sous « En bref ».</p>
+            <p className="text-xs text-foreground/70">Ces brèves datent d’avant les trois rubriques. Choisissez la rubrique de chacune&nbsp;: sinon, elles passent à la fin, sous « En bref ».</p>
             {sansRubrique.map(({ x, i }) => (
               <div key={i} className="flex flex-wrap items-center gap-2 rounded-md border border-foreground/10 bg-muted/30 p-3">
                 <span className="min-w-0 flex-1 text-sm font-semibold">{x.titre || 'Brève sans titre'}</span>
@@ -264,10 +264,10 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
               return (
                 <div className="space-y-2">
                   <div className="grid grid-cols-2 gap-2">
-                    <Ligne className={PETIT} value={x.jours} onChange={(v) => majRdv({ jours: v })} placeholder="Jour : 16 et 17" />
-                    <Ligne className={PETIT} value={x.mois} onChange={(v) => majRdv({ mois: v })} placeholder="Mois : décembre" />
+                    <Ligne className={PETIT} value={x.jours} onChange={(v) => majRdv({ jours: v })} placeholder="Jour&nbsp;: 16 et 17" />
+                    <Ligne className={PETIT} value={x.mois} onChange={(v) => majRdv({ mois: v })} placeholder="Mois&nbsp;: décembre" />
                   </div>
-                  <Ligne className={`${PETIT} font-semibold`} value={x.titre} onChange={(v) => majRdv({ titre: v })} placeholder="Titre : La BCE fixe ses taux" />
+                  <Ligne className={`${PETIT} font-semibold`} value={x.titre} onChange={(v) => majRdv({ titre: v })} placeholder="Titre&nbsp;: La BCE fixe ses taux" />
                   <Zone rows={2} value={x.texte} onChange={(v) => majRdv({ texte: v })} />
                 </div>
               );
@@ -276,7 +276,7 @@ export function EditorBrief({ issue, setIssue, content, brief, patchContent, pat
         </FormSection>
 
         <FormSection title="Le mot de la semaine">
-          <Field label="Le mot" hint="Vide : la rubrique ne s’affiche pas">
+          <Field label="Le mot" hint="Vide&nbsp;: la rubrique ne s’affiche pas">
             <Ligne value={brief.mot?.mot ?? ''} onChange={(v) => maj({ mot: { definition: '', ...brief.mot, mot: v } })} placeholder="Taux directeur" />
           </Field>
           <Field label="Ce qu’il veut dire">

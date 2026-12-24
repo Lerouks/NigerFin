@@ -3,13 +3,15 @@ import { CategoryHero } from '@/components/CategoryHero';
 import { HubFooter } from '@/components/HubFooter';
 import { SectionArticlesFiltered } from '@/components/SectionArticlesFiltered';
 import { getArticlesByCategory, getArticleViewRanking } from '@/lib/articles';
+import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
-export const metadata: Metadata = {
-  title: 'Économie du Niger : actualités et analyses',
-  description: 'Actualités, analyses et indicateurs économiques du Niger et de l\'Afrique de l\'Ouest : croissance, inflation, secteurs clés, politiques publiques.',
-  alternates: { canonical: '/economie' },
-};
+export const metadata: Metadata = metadonneesDePage({
+  titre: 'Économie du Niger : actualités et analyses',
+  description:
+    'Actualités, analyses et indicateurs économiques du Niger et de l’Afrique de l’Ouest : croissance, inflation, secteurs clés, politiques publiques.',
+  chemin: '/economie',
+});
 
 export default async function EconomiePage() {
   const [{ articles, total }, viewRanking] = await Promise.all([
@@ -22,7 +24,7 @@ export default async function EconomiePage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14 md:py-20">
         <SectionArticlesFiltered articles={articles} total={total} sectionLabel="Économie" sectionPath="/economie" viewRanking={viewRanking} />
       </div>
-      {/* Textes validés par Raouf le 01/12/2026 (« ok »). */}
+      {/* Textes validés par le propriétaire le 01/12/2026 (« ok »). */}
       <HubFooter
         paragraphs={[
           'La rubrique Économie explique ce qui pèse sur le revenu des ménages et la marche des entreprises au Niger : la croissance, les prix, les impôts, les échanges avec l’extérieur et les grands secteurs du pays.',

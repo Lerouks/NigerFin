@@ -8,7 +8,7 @@ const MARGE = { gauche: 2, droite: 5, haut: 5, bas: 5 };
 /**
  * La courbe d'un mois d'un cours, dans la colonne « 1 mois » des tableaux de la
  * page Bourse : à l'échelle du temps, le dernier point marqué, verte si le mois
- * monte, rouge s'il baisse (version « C · en couleur », choisie par Raouf le
+ * monte, rouge s'il baisse (version « C · en couleur », choisie par le propriétaire le
  * 04/12/2026). Rien sans deux points (l'euro, à parité fixe, n'en a pas).
  *
  * `amplitude` est l'écart relatif le plus grand du tableau (0,07 pour 7 %) :

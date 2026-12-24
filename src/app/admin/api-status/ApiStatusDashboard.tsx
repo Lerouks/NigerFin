@@ -1,8 +1,6 @@
 'use client';
 
 import { useState, useEffect, useCallback } from 'react';
-import { useAuth } from '@/lib/auth-context';
-import { useRouter } from 'next/navigation';
 import { RefreshCw, CheckCircle, XCircle, AlertTriangle } from 'lucide-react';
 import { appelAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
@@ -19,17 +17,24 @@ interface HealthResponse {
 const SERVICE_LABELS: Record<string, { name: string; description: string }> = {
   world_bank: { name: 'Banque mondiale', description: 'PIB, croissance, dette, inflation' },
   imf: { name: 'FMI', description: 'Indicateurs macroéconomiques' },
-  frankfurter: { name: 'Frankfurter', description: 'Taux de change EUR (primaire)' },
-  exchange_rate_api: { name: 'ExchangeRate-API', description: 'Taux de change (fallback)' },
+  frankfurter: { name: 'Frankfurter', description: 'Taux de change de l’euro (source principale)' },
+  exchange_rate_api: { name: 'ExchangeRate-API', description: 'Taux de change (source de secours)' },
   rest_countries: { name: 'REST Countries', description: 'Métadonnées pays' },
   ecowas: { name: 'CEDEAO', description: 'Données régionales' },
   brvm: { name: 'BRVM', description: 'Indices et actions boursières' },
   commodities: { name: 'Matières premières', description: 'Pétrole, or, uranium, coton' },
 };
 
+/**
+ * Statut détaillé des sources de données, ouvert depuis la carte « Sources de
+ * données » du hub Site.
+ *
+ * L'accès est tenu par le layout de l'admin (exigerAdminPage, côté serveur).
+ * Jusqu'au 23/12/2026, l'écran vérifiait en plus le rôle dans le navigateur, et
+ * renvoyait vers /admin tant que ce rôle n'était pas encore lu : comme il ne
+ * l'est jamais au premier affichage, la page renvoyait toujours ailleurs.
+ */
 export function ApiStatusDashboard() {
-  const { userRole } = useAuth();
-  const router = useRouter();
   const [health, setHealth] = useState<HealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -47,7 +52,7 @@ export function ApiStatusDashboard() {
       // Le serveur a répondu, mais sans le détail des services : c'est la
       // réponse réduite servie aux visiteurs que le serveur ne reconnaît pas
       // comme administrateur.
-      setErreur("Le serveur n'a pas renvoyé le détail des services. Votre session a peut-être expiré : reconnectez-vous, puis réessayez.");
+      setErreur("Le serveur n’a pas renvoyé le détail des services. Votre session a peut-être expiré\u00a0: reconnectez-vous, puis réessayez.");
       setHorsLigne(false);
     } else {
       setErreur(resultat.message);
@@ -59,27 +64,13 @@ export function ApiStatusDashboard() {
   }, []);
 
   useEffect(() => {
-    if (userRole !== 'admin') {
-      router.push('/admin');
-      return;
-    }
     fetchHealth();
-  }, [userRole, router, fetchHealth]);
+  }, [fetchHealth]);
 
   const handleRefresh = () => {
     setRefreshing(true);
     fetchHealth();
   };
-
-  if (userRole !== 'admin') return null;
-
-  if (loading) {
-    return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-gray-200 border-t-gray-600 rounded-full animate-spin" />
-      </div>
-    );
-  }
 
   const nonBranchees = health?.summary.notConnected ?? 0;
   const statusColor = health?.status === 'healthy' ? 'text-emerald-600' : health?.status === 'degraded' ? 'text-amber-500' : 'text-red-500';
@@ -89,18 +80,20 @@ export function ApiStatusDashboard() {
   return (
     <div className="min-h-screen bg-background">
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
-        {/* Header */}
-        <div className="flex items-center justify-between mb-8">
-          <div>
-            <h1 className="text-2xl font-bold">Statut des API</h1>
-            <p className="text-[14px] text-gray-500 mt-1">Monitoring des sources de données en temps réel</p>
+        {/* Le seul titre principal de la page, affiché dès le premier instant. */}
+        <div className="flex flex-wrap items-center justify-between gap-4 mb-8">
+          <div className="min-w-0">
+            <h1 className="text-2xl font-bold">Statut des sources de données</h1>
+            <p className="text-[14px] text-gray-500 mt-1">
+              Chaque source est interrogée à l’ouverture de la page.
+            </p>
           </div>
           <button
             onClick={handleRefresh}
-            disabled={refreshing}
-            className="flex items-center gap-2 px-4 py-2 bg-[#111] text-white rounded-lg text-[14px] font-medium hover:bg-[#222] transition-colors disabled:opacity-50"
+            disabled={refreshing || loading}
+            className="flex items-center gap-2 min-h-11 px-4 py-2 bg-[#111] text-white rounded-lg text-[14px] font-medium hover:bg-[#222] transition-colors disabled:opacity-50"
           >
-            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-4 h-4 ${refreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
             Rafraîchir
           </button>
         </div>
@@ -111,16 +104,17 @@ export function ApiStatusDashboard() {
           erreur={erreur}
           horsLigne={horsLigne}
           vide={!health}
-          texteVide="Aucun service n'a été renvoyé par le serveur."
+          texteVide="Aucun service n’a été renvoyé par le serveur."
+          texteChargement="Interrogation des sources…"
           onReessayer={handleRefresh}
         />
 
         {/* Global Status */}
-        {health && !erreur && (
+        {!loading && health && !erreur && (
           <div className={`${statusBg} rounded-xl border border-black/6 p-6 mb-8`}>
             <div className="flex items-center gap-3">
-              <StatusIcon className={`w-6 h-6 ${statusColor}`} />
-              <div>
+              <StatusIcon className={`w-6 h-6 shrink-0 ${statusColor}`} aria-hidden="true" />
+              <div className="min-w-0">
                 <p className={`text-lg font-semibold ${statusColor}`}>
                   {health.status === 'healthy'
                     ? (nonBranchees > 0 ? 'Toutes les sources branchées sont opérationnelles' : 'Tous les services opérationnels')
@@ -130,7 +124,7 @@ export function ApiStatusDashboard() {
                 <p className="text-[13px] text-gray-500 mt-0.5">
                   {health.summary.healthy}/{health.summary.total} services actifs &middot;
                   {nonBranchees > 0 && ` ${nonBranchees} non ${nonBranchees > 1 ? 'branchées' : 'branchée'}\u00a0\u00b7`}
-                  {' '}Dernière vérification : {new Date(health.summary.timestamp).toLocaleString('fr-FR')}
+                  {' '}Dernière vérification&nbsp;: {new Date(health.summary.timestamp).toLocaleString('fr-FR', { timeZone: 'Africa/Niamey' })}
                 </p>
               </div>
             </div>
@@ -138,7 +132,7 @@ export function ApiStatusDashboard() {
         )}
 
         {/* Services Grid */}
-        {health && !erreur && (
+        {!loading && health && !erreur && (
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {Object.entries(health.services).map(([key, service]) => (
               <CarteSource

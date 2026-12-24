@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 import { NigerPresentationManager } from '../../NigerPresentationManager';
 
 export const metadata: Metadata = {
-  title: 'Niger en chiffres · NFI Cockpit',
+  title: 'Niger en chiffres',
   description:
     'Carte, faits clés et régions affichés sur la page présentation Niger.',
   robots: { index: false },

@@ -1,6 +1,6 @@
 /**
  * Les règles de l'identité d'un lecteur, les mêmes dans le navigateur et sur le
- * serveur (décisions de Raouf, 26 et 27/11/2026) :
+ * serveur (décisions du propriétaire, 26 et 27/11/2026) :
  * - la civilité, M. ou Mme, est obligatoire : elle sert à compter les femmes et
  *   les hommes qui nous lisent ;
  * - le prénom et le nom sont obligatoires, de 2 à 50 caractères chacun ;

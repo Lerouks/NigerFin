@@ -7,6 +7,7 @@ import type { Question } from '@/lib/apprendre/quiz';
 import { lireQuiz } from '@/lib/apprendre/quiz';
 import { PremiumPaywall } from '@/components/PremiumPaywall';
 import { CorpsCourt } from './CorpsCourt';
+import { LectureNotee } from './LectureNotee';
 import { QuestionLecon } from './QuestionLecon';
 
 interface Reponse {
@@ -25,7 +26,7 @@ async function charger(url: string): Promise<Reponse | null> {
  * Leçon réservée à NFI+. Tout le monde lit sa phrase d'entrée (rendue par le
  * serveur) ; un membre ou l'administration reçoit ensuite les trois idées et la
  * question. Les autres voient le mur des contenus réservés, le même que celui
- * des articles (version M2 choisie par Raouf le 07/12/2026 pour les articles,
+ * des articles (version M2 choisie par le propriétaire le 07/12/2026 pour les articles,
  * les leçons et les simulateurs ; le 26/11/2026 il voulait ce mur « sobre » :
  * il est clair, sans bloc noir).
  */
@@ -42,6 +43,8 @@ export function ContenuPremium({ leconId, chemin, apercu }: { leconId: string; c
       <>
         <CorpsCourt corps={data.corps} />
         <QuestionLecon questions={data.quiz} leconId={leconId} />
+        {/* Le contenu est ouvert : la fin de la leçon peut la cocher « lue ». */}
+        <LectureNotee leconId={leconId} />
       </>
     );
   }

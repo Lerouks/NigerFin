@@ -6,7 +6,7 @@ import { useEffect, useRef, useState } from 'react';
 /**
  * Fine barre en haut de l'écran pendant un changement de page (01/12/2026).
  *
- * Raouf voyait un « écran vide ou clignotant » à chaque clic : le chargement
+ * Le propriétaire voyait un « écran vide ou clignotant » à chaque clic : le chargement
  * par défaut recouvrait tout l'écran d'un fond uni, et les rubriques montraient
  * des squelettes gris. Désormais, la page affichée reste visible jusqu'à ce que
  * la suivante soit prête, et cette barre montre tout de suite que le clic a été

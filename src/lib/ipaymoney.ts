@@ -49,21 +49,7 @@ const ipayPaymentStatusSchema = z.object({
 });
 export type IPayPaymentStatus = z.infer<typeof ipayPaymentStatusSchema>;
 
-/** Statuts iPay considérés comme un paiement réellement réussi. */
-export function isIPaySucceeded(status: string | undefined | null): boolean {
-  return status === 'succeeded' || status === 'success' || status === 'completed';
-}
-
-/** Statuts iPay considérés comme un échec définitif. */
-export function isIPayFailed(status: string | undefined | null): boolean {
-  return (
-    status === 'failed' ||
-    status === 'cancelled' ||
-    status === 'canceled' ||
-    status === 'declined' ||
-    status === 'error'
-  );
-}
+export { isIPayFailed, isIPaySucceeded } from './ipaymoney-statuts';
 
 /**
  * Interroge iPay pour connaître le statut réel d'un paiement, pour un type donné.

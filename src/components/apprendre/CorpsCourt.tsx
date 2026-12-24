@@ -3,7 +3,7 @@ import { typographieFr } from '@/lib/typographie-fr';
 import { CorpsLecon } from './CorpsLecon';
 
 /**
- * Le corps d'une leçon d'une minute (format choisi par Raouf le 26/11/2026) :
+ * Le corps d'une leçon d'une minute (format choisi par le propriétaire le 26/11/2026) :
  * trois idées, chacune sa phrase en gras puis son explication, côte à côte sur
  * ordinateur et l'une sous l'autre sur téléphone, puis la phrase de fin. Un
  * corps écrit dans un autre format est rendu tel quel. Sans état ni effet :

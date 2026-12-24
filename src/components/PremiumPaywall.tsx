@@ -5,7 +5,7 @@ import { usePathname } from 'next/navigation';
 import { useAuth } from '@/lib/auth-context';
 import { souder } from '@/lib/soudure-lignes';
 import { typographieFr } from '@/lib/typographie-fr';
-import { Coche, DeuxTons, Iphone, Phrases } from '@/components/nfi-plus/elements';
+import { Coche, DeuxTons, ECRAN_DU_TELEPHONE, Iphone, Phrases } from '@/components/nfi-plus/elements';
 import { OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 
 /** Le fond sur lequel le mur est posé : la carte blanche d'un article, le gris d'une leçon ou d'un simulateur. */
@@ -18,20 +18,25 @@ const FONDU: Record<Fond, string> = {
   gris: 'bg-[linear-gradient(to_top,#fafafa,rgb(250_250_250/0))]',
 };
 
+// « est réservé » ne se coupe pas : sur deux lignes, le verbe ne reste jamais
+// seul en bout de la première (« Ce simulateur est / réservé… », Android 360).
+// Phrases (souder) fait de la fin un seul morceau insécable, « est réservée aux
+// membres NFI+. » : jamais « membres NFI+. » seul en dernière ligne. Dans une
+// leçon, lecon.module.css le laisse insécable (corrigé le 23/12/2026).
 const MESSAGE = {
-  article: 'La suite de cet article est réservée aux membres NFI+.',
-  lecon: 'La suite de cette leçon est réservée aux membres NFI+.',
-  simulateur: 'Ce simulateur est réservé aux membres NFI+.',
+  article: 'La suite de cet article est\u00a0réservée aux membres NFI+.',
+  lecon: 'La suite de cette leçon est\u00a0réservée aux membres NFI+.',
+  simulateur: 'Ce simulateur est\u00a0réservé aux membres NFI+.',
 };
 
 /**
  * Le mur des contenus réservés, version M2 « poussé plus loin » choisie par
- * Raouf le 07/12/2026 : la signature en deux tons, le message, le bouton avant
+ * le propriétaire le 07/12/2026 : la signature en deux tons, le message, le bouton avant
  * le téléphone (visible sans défiler), puis un article réservé à l'écran et ce
- * qu'ouvre NFI+. Depuis le 10/12/2026 (accord de Raouf), il ferme aussi les
+ * qu'ouvre NFI+. Depuis le 10/12/2026 (accord du propriétaire), il ferme aussi les
  * trois simulateurs avancés, à la place de l'ancien encadré « Premium ».
  *
- * Depuis le 01/12/2026 (décision de Raouf), un compte gratuit n'ouvre plus de
+ * Depuis le 01/12/2026 (décision du propriétaire), un compte gratuit n'ouvre plus de
  * contenu réservé : le mur propose NFI+, et la connexion à qui est déjà membre.
  * Après la connexion, il revient sur la page qu'il lisait.
  */
@@ -85,10 +90,15 @@ export function PremiumPaywall({
           )}
         </p>
 
-        <div className="mt-12 grid w-full max-w-2xl items-center gap-10 sm:grid-cols-[auto_1fr] sm:gap-12">
-          {/* Le haut du téléphone seulement, qui sort du fond. */}
+        {/* Le téléphone et la liste forment un seul bloc, centré comme tout ce qui
+            précède : deux colonnes à la taille de leur contenu (avant le 23/12/2026, la
+            liste prenait le reste de la largeur et le bloc penchait à gauche). */}
+        <div className="mt-12 grid w-full max-w-2xl items-center gap-10 sm:grid-cols-[auto_auto] sm:justify-center sm:gap-12">
+          {/* Le haut du téléphone seulement, qui sort du fond. Pour un simulateur, le mur
+              occupe le haut de la page : son image y est la plus grande et se charge en
+              priorité ; sous un article ou une leçon, elle arrive plus bas et attend. */}
           <div className="relative mx-auto h-[300px] w-[200px] overflow-hidden">
-            <Iphone src="/premium/article-nfi-plus.webp" alt="Un article réservé de NFI REPORT" petit />
+            <Iphone src={ECRAN_DU_TELEPHONE} alt="Un article réservé de NFI REPORT" petit priority={contenu === 'simulateur'} />
             <div className={`pointer-events-none absolute inset-x-0 bottom-0 h-24 ${FONDU[fond]}`} aria-hidden="true" />
           </div>
           <ul className="space-y-5 text-center sm:text-left">

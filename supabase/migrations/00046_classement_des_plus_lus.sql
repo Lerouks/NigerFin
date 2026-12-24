@@ -13,7 +13,7 @@
 -- Réservée au serveur du site (clé de service) : ni les visiteurs ni les
 -- lecteurs connectés ne peuvent l'appeler.
 --
--- Appliquer avec l'accord de Raouf :
+-- Appliquer avec l'accord du propriétaire :
 --   supabase db query --linked --file supabase/migrations/00046_classement_des_plus_lus.sql
 --
 -- Retour arrière : supabase/retours/00046_retour.sql

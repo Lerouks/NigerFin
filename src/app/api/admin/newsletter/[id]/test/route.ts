@@ -8,6 +8,7 @@ import { renderPremiumBriefingHtml } from '@/emails/render';
 import { sendTransactionalEmail } from '@/lib/email';
 import { logAuditEvent } from '@/lib/audit';
 import { SITE_URL } from '@/lib/config';
+import { RESEAUX_DES_MAILS } from '@/lib/reseaux-sociaux';
 
 interface Params { id: string; }
 
@@ -23,18 +24,18 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
     const { user } = auth;
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
-      return NextResponse.json({ error: 'Identifiant invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
     }
 
     const body = (await safeParseJSON(req)) as { to?: string } | null;
     const to = body?.to && isValidEmail(body.to) ? body.to : user.email;
     if (!to || !isValidEmail(to)) {
-      return NextResponse.json({ error: 'Adresse e-mail destinataire invalide' }, { status: 400 });
+      return NextResponse.json({ error: 'L’adresse du test est invalide.' }, { status: 400 });
     }
 
     const issue = await getIssue(id);
     if (!issue) {
-      return NextResponse.json({ error: 'Numéro introuvable' }, { status: 404 });
+      return NextResponse.json({ error: 'Ce numéro n’existe plus.' }, { status: 404 });
     }
 
     const html = await renderPremiumBriefingHtml({
@@ -42,11 +43,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
       siteUrl: SITE_URL,
       managePreferencesUrl: `${SITE_URL}/compte/preferences-newsletter`,
       unsubscribeUrl: `${SITE_URL}/api/newsletter/unsubscribe?token=TEST`,
-      socials: {
-        instagram: 'https://instagram.com/nfireport',
-        facebook: 'https://facebook.com/nfireport',
-        tiktok: 'https://tiktok.com/@nfireport',
-      },
+      socials: RESEAUX_DES_MAILS,
     });
 
     const result = await sendTransactionalEmail({
@@ -60,7 +57,7 @@ export async function POST(req: NextRequest, ctx: { params: Promise<Params> }) {
         level: 'warning',
         extra: { issueId: id, to },
       });
-      return NextResponse.json({ error: "Échec d'envoi (Resend non configuré)" }, { status: 500 });
+      return NextResponse.json({ error: 'L’envoi n’est pas réglé sur ce serveur. Rien n’est parti.' }, { status: 500 });
     }
 
     await logAuditEvent(user.id, 'newsletter.test', 'newsletter', id, { to });

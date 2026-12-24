@@ -20,7 +20,6 @@ import {
   Receipt,
   Archive,
   Server,
-  Send,
   Trash2,
   Activity,
   LogOut,
@@ -65,9 +64,9 @@ const ROUTES: RouteCommand[] = [
   { href: '/admin/contenu', label: 'Contenu', group: 'Contenu', icon: Newspaper, keywords: 'contenu editorial' },
   { href: '/admin/contenu/articles', label: 'Articles', group: 'Contenu', icon: FileText, keywords: 'articles redaction publier' },
   { href: '/admin/contenu/commentaires', label: 'Commentaires', group: 'Contenu', icon: MessageSquare, keywords: 'commentaires moderation' },
-  { href: '/admin/contenu/flash', label: 'Flash', group: 'Contenu', icon: Zap, keywords: 'flash banniere alerte' },
-  { href: '/admin/contenu/education', label: 'Education', group: 'Contenu', icon: BookOpen, keywords: 'education cours pedagogie' },
-  { href: '/admin/contenu/pages', label: 'Pages', group: 'Contenu', icon: FileText, keywords: 'pages legales mentions' },
+  { href: '/admin/contenu/flash', label: 'Flash info', group: 'Contenu', icon: Zap, keywords: 'flash banniere alerte' },
+  { href: '/admin/contenu/education', label: 'Éducation', group: 'Contenu', icon: BookOpen, keywords: 'education cours pedagogie' },
+  { href: '/admin/contenu/pages', label: 'Pages légales', group: 'Contenu', icon: FileText, keywords: 'pages legales mentions' },
   { href: '/admin/contenu/corbeille', label: 'Corbeille', group: 'Contenu', icon: Trash2, keywords: 'corbeille supprime restaurer remettre' },
   { href: '/admin/audience', label: 'Audience', group: 'Audience', icon: Users, keywords: 'audience lecteurs' },
   { href: '/admin/audience/utilisateurs', label: 'Utilisateurs', group: 'Audience', icon: UserIcon, keywords: 'utilisateurs comptes users' },
@@ -75,7 +74,7 @@ const ROUTES: RouteCommand[] = [
   { href: '/admin/audience/statistiques', label: 'Statistiques', group: 'Audience', icon: BarChart3, keywords: 'stats analytics audience' },
   { href: '/admin/argent', label: 'Argent', group: 'Argent', icon: Wallet, keywords: 'argent monetisation revenus' },
   { href: '/admin/argent/paiements', label: 'Paiements', group: 'Argent', icon: Receipt, keywords: 'paiements transactions ipaymoney' },
-  { href: '/admin/newsletter', label: 'Newsletter', group: 'Diffusion', icon: Mail, keywords: 'newsletter envoi resend' },
+  { href: '/admin/newsletter', label: 'Le Relevé NFI', group: 'Diffusion', icon: Mail, keywords: 'releve newsletter envoi resend' },
   { href: '/admin/site', label: 'Site', group: 'Diffusion', icon: Server, keywords: 'site sante features' },
   { href: '/admin/legacy', label: 'Ancien tableau de bord', group: 'Diffusion', icon: Archive, keywords: 'legacy ancien dashboard' },
 ];
@@ -90,7 +89,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const [users, setUsers] = useState<UserResult[]>([]);
   const [articles, setArticles] = useState<ArticleResult[]>([]);
   const [loadingRemote, setLoadingRemote] = useState(false);
-  const [toast, setToast] = useState<string | null>(null);
   // Echec de la recherche a distance. Sans ces etats, une route en panne se
   // lisait « Aucun resultat », c'est-a-dire le contraire de la verite.
   const [erreurUtilisateurs, setErreurUtilisateurs] = useState<string | null>(null);
@@ -112,20 +110,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
       setDebouncedQuery('');
       setUsers([]);
       setArticles([]);
-      setToast(null);
       setErreurUtilisateurs(null);
       setErreurArticles(null);
       setHorsLigneRecherche(false);
       setLoadingRemote(false);
     }
   }, [open]);
-
-  // Toast auto-dismiss.
-  useEffect(() => {
-    if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2500);
-    return () => clearTimeout(t);
-  }, [toast]);
 
   // Fetch users + articles quand query >= MIN_QUERY caracteres.
   useEffect(() => {
@@ -246,12 +236,12 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
   const erreurRecherche =
     erreurUtilisateurs && erreurArticles
       ? erreurUtilisateurs === erreurArticles
-        ? `La recherche n'a pas abouti. ${erreurUtilisateurs}`
-        : `La recherche n'a pas abouti. Utilisateurs : ${erreurUtilisateurs} Articles : ${erreurArticles}`
+        ? `La recherche n’a pas abouti. ${erreurUtilisateurs}`
+        : `La recherche n’a pas abouti. Utilisateurs\u00a0: ${erreurUtilisateurs} Articles\u00a0: ${erreurArticles}`
       : erreurUtilisateurs
-        ? `La recherche des utilisateurs n'a pas abouti. ${erreurUtilisateurs}`
+        ? `La recherche des utilisateurs n’a pas abouti. ${erreurUtilisateurs}`
         : erreurArticles
-          ? `La recherche des articles n'a pas abouti. ${erreurArticles}`
+          ? `La recherche des articles n’a pas abouti. ${erreurArticles}`
           : null;
 
   return (
@@ -280,7 +270,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               value={query}
               onValueChange={setQuery}
               autoFocus
-              placeholder="Cherche un utilisateur, un article, une route..."
+              placeholder="Chercher un utilisateur, un article ou une page…"
               className="flex-1 bg-transparent outline-hidden text-[14px] placeholder:text-foreground/35 text-foreground"
               aria-label="Recherche du Cockpit"
             />
@@ -297,7 +287,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                 ce serait affirmer qu'il n'y a rien alors qu'on n'en sait rien. */}
             {!erreurRecherche && (
               <Command.Empty className="px-4 py-8 text-center text-[13px] text-foreground/50">
-                {loadingRemote ? 'Recherche en cours...' : 'Aucun résultat. Essayez un autre mot.'}
+                {loadingRemote ? 'Recherche en cours…' : 'Aucun résultat. Essayez un autre mot.'}
               </Command.Empty>
             )}
 
@@ -373,7 +363,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
                     key={a.id}
                     article={a}
                     onSelect={(openInNewTab) =>
-                      navigateAndClose(`/admin/contenu/articles?article=${a.slug}`, openInNewTab)
+                      navigateAndClose(`/admin/contenu/articles?article=${a.id}`, openInNewTab)
                     }
                   />
                 ))}
@@ -384,31 +374,18 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
               heading="Actions"
               className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
             >
-              <ActionItem
-                icon={Send}
-                label="Envoyer le briefing du jour maintenant"
-                keywords="briefing envoi push notification"
-                onSelect={() => {
-                  setToast('Bientot disponible');
-                }}
-              />
-              <ActionItem
-                icon={Trash2}
-                label="Vider le cache du site"
-                keywords="cache vider purge revalidate"
-                onSelect={() => {
-                  setToast('Bientot disponible');
-                }}
-              />
+              {/* Les deux commandes « Envoyer le briefing du jour » et « Vider le
+                  cache du site » ne faisaient qu'afficher « Bientot disponible » :
+                  retirées, une commande de la palette fait ce qu'elle dit. */}
               <ActionItem
                 icon={Activity}
-                label="Voir la sante du site"
+                label="Voir la santé du site"
                 keywords="sante site health monitoring"
                 onSelect={() => navigateAndClose('/admin/site')}
               />
               <ActionItem
                 icon={LogOut}
-                label="Deconnexion"
+                label="Déconnexion"
                 keywords="deconnexion logout signout quitter"
                 onSelect={() => {
                   void handleLogout();
@@ -420,7 +397,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
           <div className="hidden sm:flex items-center justify-between px-4 py-2 border-t border-black/6 text-[11px] text-foreground/45 bg-background">
             <div className="flex items-center gap-3">
               <span className="inline-flex items-center gap-1">
-                <CornerDownLeft className="w-3 h-3" aria-hidden="true" /> Selectionner
+                <CornerDownLeft className="w-3 h-3" aria-hidden="true" /> Sélectionner
               </span>
               <span className="inline-flex items-center gap-1">
                 <kbd className="font-mono px-1 rounded-sm bg-white border border-black/8">Cmd</kbd>
@@ -431,15 +408,6 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             <span>NFI Cockpit</span>
           </div>
 
-          {toast && (
-            <div
-              role="status"
-              aria-live="polite"
-              className="absolute bottom-4 left-1/2 -translate-x-1/2 bg-foreground text-white text-[12px] px-3 py-2 rounded-lg shadow-lg"
-            >
-              {toast}
-            </div>
-          )}
         </div>
       </div>
     </Command.Dialog>
@@ -522,7 +490,7 @@ function ArticleItem({
   article: ArticleResult;
   onSelect: (openInNewTab: boolean) => void;
 }) {
-  const status = article.publishedAt ? 'Publie' : 'Brouillon';
+  const status = article.publishedAt ? 'Publié' : 'Brouillon';
   const statusStyle = article.publishedAt
     ? 'bg-[#00c805]/12 text-[#00a004]'
     : 'bg-black/6 text-foreground/55';
@@ -585,7 +553,7 @@ type Recherche<T> =
   | { ok: true; elements: T[] }
   | { ok: false; message: string; horsLigne: boolean };
 
-const REPONSE_INATTENDUE = "Le serveur a répondu quelque chose d'inattendu. Réessayez dans un instant.";
+const REPONSE_INATTENDUE = "Le serveur a répondu quelque chose d’inattendu. Réessayez dans un instant.";
 
 /** La reponse peut etre la liste elle-meme ou un objet qui la contient. */
 function listeUtilisateurs(donnees: unknown): RawUser[] | null {
@@ -694,7 +662,7 @@ interface RawArticle {
 function tierLabelFor(role: string): string {
   if (role === 'admin') return 'Admin';
   if (role === 'premium') return 'NFI+';
-  return 'Free';
+  return 'Gratuit';
 }
 
 function tierStyleFor(role: string): string {
@@ -704,19 +672,19 @@ function tierStyleFor(role: string): string {
 }
 
 function formatRelative(iso: string | null): string {
-  if (!iso) return 'Non publie';
+  if (!iso) return 'Non publié';
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return 'Date inconnue';
   const diffMs = Date.now() - then;
-  if (diffMs < 0) return 'Programme';
+  if (diffMs < 0) return 'Programmé';
   const minutes = Math.floor(diffMs / 60000);
-  if (minutes < 60) return `il y a ${Math.max(1, minutes)} min`;
+  if (minutes < 60) return `il y a ${Math.max(1, minutes)}\u00a0min`;
   const hours = Math.floor(minutes / 60);
-  if (hours < 24) return `il y a ${hours} h`;
+  if (hours < 24) return `il y a ${hours}\u00a0h`;
   const days = Math.floor(hours / 24);
-  if (days < 30) return `il y a ${days} j`;
+  if (days < 30) return `il y a ${days}\u00a0jour${days > 1 ? 's' : ''}`;
   const months = Math.floor(days / 30);
-  if (months < 12) return `il y a ${months} mois`;
+  if (months < 12) return `il y a ${months}\u00a0mois`;
   const years = Math.floor(months / 12);
-  return `il y a ${years} an${years > 1 ? 's' : ''}`;
+  return `il y a ${years}\u00a0an${years > 1 ? 's' : ''}`;
 }

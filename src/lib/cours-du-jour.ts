@@ -7,12 +7,12 @@ import { serieNairaCbn } from '@/lib/cbn';
 
 /**
  * « Les cours du jour » de la page Finance (24/11/2026, maquette validée par
- * Raouf). Règle : chaque cours vient d'une source réelle et datée. Une source
+ * le propriétaire). Règle : chaque cours vient d'une source réelle et datée. Une source
  * en panne retire sa tuile ; le site n'affiche jamais un chiffre inventé, ni un
  * cours de plus de dix jours.
  *
  * Sources officielles depuis le 25/11/2026 (choix fait en autonomie, à la
- * demande de Raouf de « réfléchir à d'où viennent les chiffres ») :
+ * demande du propriétaire de « réfléchir à d'où viennent les chiffres ») :
  * - Euro : parité fixe du franc CFA, 655,957 FCFA.
  * - Dollar : cours de référence de la BCEAO (bceao.ts) ou de la Banque centrale
  *   européenne converti par la parité fixe (bce.ts) : c'est le même chiffre, la
@@ -22,9 +22,10 @@ import { serieNairaCbn } from '@/lib/cbn';
  *   remplace un cours « indicatif » de source inconnue, 2 % trop haut.
  * - BRVM Composite et BOA Niger (seule société nigérienne cotée) : séances
  *   relevées par le site chaque soir de séance (voir brvm-seances.ts).
- * - Or et Brent : cours de New York (COMEX, NYMEX) lus chez Yahoo Finance ; l'or
- *   est converti en FCFA le gramme avec le dollar du même jour. Aucune source
- *   officielle ne les publie gratuitement chaque jour.
+ * - Or et Brent : cours de New York (COMEX, NYMEX) lus chez Yahoo Finance, à la
+ *   clôture des séances finies seulement (23/12/2026) ; l'or est converti en
+ *   FCFA le gramme avec le dollar du même jour. Aucune source officielle ne les
+ *   publie gratuitement chaque jour.
  * - Taux directeur de la BCEAO : lu sur la page d'accueil de la BCEAO, avec sa
  *   date d'entrée en vigueur.
  *
@@ -123,7 +124,11 @@ export function orEnFcfaLeGramme(or: PointDeCours[], dollar: PointDeCours[]): Po
 interface ReponseYahoo {
   chart?: {
     result?: Array<{
-      meta?: { gmtoffset?: number };
+      meta?: {
+        gmtoffset?: number;
+        /** La séance du moment, en secondes depuis 1970 : sa barre du jour bouge jusqu'à `end`. */
+        currentTradingPeriod?: { regular?: { start?: number; end?: number } };
+      };
       timestamp?: number[];
       indicators?: { quote?: Array<{ close?: Array<number | null> }> };
     }>;
@@ -146,6 +151,70 @@ export function pointsYahoo(json: ReponseYahoo): PointDeCours[] {
   return [...parDate].map(([date, valeur]) => ({ date, valeur })).sort((a, b) => a.date.localeCompare(b.date));
 }
 
+/**
+ * Les seules clôtures définitives d'un graphique Yahoo de l'or ou du Brent : la
+ * barre de la séance encore ouverte est retirée. Son « cours de clôture » suit
+ * le marché jusqu'à la fin de la séance (23 h 59 à New York pour ces contrats) :
+ * l'accueil et la page Bourse, préparés à quelques heures d'écart, affichaient
+ * ainsi deux cours « du 22 décembre » (71 387 et 71 202 FCFA le gramme d'or,
+ * 91,31 et 90,71 dollars le baril, 23/12/2026). Une clôture définitive ne bouge
+ * plus : toutes les pages donnent le même cours pour le même jour. Sans la
+ * séance du moment dans la réponse, une barre de moins de 24 heures est tenue
+ * pour ouverte. `maintenant` : l'heure de la lecture, en millisecondes.
+ */
+export function cloturesDefinitives(json: ReponseYahoo, maintenant: number): PointDeCours[] {
+  const r = json.chart?.result?.[0];
+  if (!r) return [];
+  const horodatages = r.timestamp ?? [];
+  const clotures = r.indicators?.quote?.[0]?.close ?? [];
+  const seance = r.meta?.currentTradingPeriod?.regular;
+  const seconde = maintenant / 1000;
+  const ouverte = (t: number) =>
+    typeof seance?.start === 'number' && typeof seance.end === 'number'
+      ? t >= seance.start && seconde < seance.end
+      : seconde < t + 86_400;
+  const gardes = horodatages.map((t) => !ouverte(t));
+  return pointsYahoo({
+    chart: {
+      result: [
+        {
+          ...r,
+          timestamp: horodatages.filter((_, i) => gardes[i]),
+          indicators: { quote: [{ close: clotures.filter((_, i) => gardes[i]) }] },
+        },
+      ],
+    },
+  });
+}
+
+/** Une lecture d'une source gardée en cache, avec l'heure où elle a été faite (en millisecondes). */
+export interface Lecture<T> {
+  valeur: T;
+  lueLe: number;
+}
+
+/** Le cache se renouvelle chaque heure : au-delà de deux heures, la source a manqué au moins une relecture. */
+export const AGE_MAX_LECTURE_MS = 2 * 3_600_000;
+
+/**
+ * La valeur d'une lecture gardée en cache. Quand la relecture d'une source
+ * échoue, unstable_cache continue de servir l'ancienne valeur sans rien
+ * signaler : le 23/12/2026, le S&P 500 de la page Bourse restait « au
+ * 21 décembre » quand le Nasdaq était au 22. Une lecture plus vieille que
+ * AGE_MAX_LECTURE_MS est donc écrite au journal avec son âge. Elle n'est pas
+ * relue sans le cache : pendant la régénération d'une page, une lecture hors
+ * cache ferait passer la page en rendu dynamique, et la régénération
+ * échouerait. L'ancienne valeur reste affichée avec sa date : jamais un
+ * chiffre inventé.
+ */
+export function valeurDeLecture<T>(nom: string, lecture: Lecture<T>, maintenant: number = Date.now()): T {
+  const age = maintenant - lecture.lueLe;
+  if (age > AGE_MAX_LECTURE_MS) {
+    console.warn(`[${nom}] lecture en cache vieille de ${Math.round(age / 60_000)} min : la source ne répond plus`);
+  }
+  return lecture.valeur;
+}
+
 function seancesEnPoints(seances: SeanceBrvm[]): PointDeCours[] {
   return seances.map((s) => ({ date: s.date, valeur: s.cloture }));
 }
@@ -162,20 +231,23 @@ async function lireJson<T>(url: string, entetes?: Record<string, string>): Promi
   return (await reponse.json()) as T;
 }
 
+/** Les clôtures définitives d'un contrat de New York (or, Brent), avec l'heure de leur lecture. */
 function serieYahoo(symbole: string) {
-  return unstable_cache(
-    async (): Promise<PointDeCours[]> => {
+  // v2 : la valeur gardée porte l'heure de sa lecture, et plus la séance ouverte.
+  const enCache = unstable_cache(
+    async (): Promise<Lecture<PointDeCours[]>> => {
       const json = await lireJson<ReponseYahoo>(
         `https://query1.finance.yahoo.com/v8/finance/chart/${encodeURIComponent(symbole)}?range=1mo&interval=1d`,
         { 'User-Agent': 'Mozilla/5.0' },
       );
-      const serie = pointsYahoo(json);
+      const serie = cloturesDefinitives(json, Date.now());
       if (serie.length < 2) throw new Error(`Yahoo ${symbole} : série trop courte`);
-      return serie;
+      return { valeur: serie, lueLe: Date.now() };
     },
-    [`cours-yahoo-${symbole}-v1`],
+    [`cours-yahoo-${symbole}-v2`],
     { revalidate: 3600, tags: ['cours-du-jour'] },
   );
+  return async (): Promise<PointDeCours[]> => valeurDeLecture(`cours-du-jour, Yahoo ${symbole}`, await enCache());
 }
 const serieOrUsd = serieYahoo('GC=F');
 const serieBrent = serieYahoo('BZ=F');
@@ -226,8 +298,8 @@ export const SOURCES = {
   brvm: `Cours de clôture publié par la BRVM à${NB}la${NB}fin${NB}de${NB}chaque${NB}séance.`,
   // Le nom de la banque ne se coupe jamais : « Bank of » seul en fin de ligne.
   boan: `Cours de clôture de Bank${NB}of${NB}Africa${NB}Niger, la seule société nigérienne cotée à la BRVM, publié chaque soir de séance.`,
-  or: 'Cours de l’or à New York (COMEX), converti en FCFA le gramme avec le dollar du jour.',
-  brent: 'Cours du Brent à New York (NYMEX), en dollars le baril.',
+  or: 'Cours de clôture de l’or à New York (COMEX), converti en FCFA le gramme avec le dollar du jour.',
+  brent: 'Cours de clôture du Brent à New York (NYMEX), en dollars le baril.',
   taux: (depuis: string) => `Principal taux directeur de la BCEAO, en vigueur depuis le ${dateLongueFr(depuis)}.`,
 } as const;
 
@@ -316,7 +388,7 @@ export async function getCoursDuJour(aujourdhui = new Date()): Promise<Cours[]> 
   const dollar = devises ? serieDevise(devises.jours, 'Dollar us') : null;
   const taux = encadre?.taux ?? null;
 
-  // Trois libellés en mots de tous les jours, validés par Raouf le 04/12/2026
+  // Trois libellés en mots de tous les jours, validés par le propriétaire le 04/12/2026
   // (« ok ») après l'audit : « Pétrole, le baril » (le mot « Brent » ne parlait
   // qu'aux spécialistes ; la liste « Sources » garde « Cours du Brent »),
   // « BOA Niger, l’action » et « Taux directeur ».

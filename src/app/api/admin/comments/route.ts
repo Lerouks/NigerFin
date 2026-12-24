@@ -98,7 +98,7 @@ export async function DELETE(request: NextRequest) {
   const commentId = request.nextUrl.searchParams.get('id');
 
   if (!commentId || !isValidUUID(commentId)) {
-    return NextResponse.json({ error: 'id invalide (UUID requis)' }, { status: 400 });
+    return NextResponse.json({ error: 'Identifiant de commentaire manquant ou invalide.' }, { status: 400 });
   }
 
   // Fetch comment before deleting for audit
@@ -109,7 +109,7 @@ export async function DELETE(request: NextRequest) {
     .single();
 
   if (!comment) {
-    return NextResponse.json({ error: 'Commentaire introuvable' }, { status: 404 });
+    return NextResponse.json({ error: 'Ce commentaire n’existe plus.' }, { status: 404 });
   }
 
   // Les réponses des autres lecteurs restent : voir lib/commentaires.

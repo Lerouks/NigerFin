@@ -52,5 +52,8 @@ export async function GET(request: NextRequest) {
     }
   }
 
+  // Mot de passe oublié : le lien a déjà servi ou il a expiré. On rouvre le
+  // formulaire d'oubli, qui le dit et en propose un nouveau.
+  if (type === 'recovery') return NextResponse.redirect(`${origin}/connexion?oubli=1&lien=expire`);
   return NextResponse.redirect(`${origin}/connexion?error=auth`);
 }

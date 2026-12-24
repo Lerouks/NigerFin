@@ -23,8 +23,8 @@
 --    refuse de rendre un numéro dans une table qui a un déclencheur
 --    d'insertion qu'elle n'a pas relu (00032).
 --
--- À appliquer AVANT de mettre en ligne le code qui l'utilise, avec l'accord de
--- Raouf :
+-- À appliquer AVANT de mettre en ligne le code qui l'utilise, avec l'accord du
+-- propriétaire :
 --   supabase db query --linked --file supabase/migrations/00047_envoi_du_releve.sql
 --
 -- Retour arrière : supabase/retours/00047_retour.sql

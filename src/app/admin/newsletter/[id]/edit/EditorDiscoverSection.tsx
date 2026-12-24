@@ -10,17 +10,17 @@ interface EditorDiscoverSectionProps {
 }
 
 // Extrait de EditorClient.tsx pour passer sous le plafond 800 lignes (QUAL-H4).
-// Section "Continuer sur NFI Report" : mise en avant des autres rubriques
+// Section « Continuer sur NFI REPORT » : mise en avant des autres rubriques
 // (education, entreprises BRVM, niger interactive).
 export function EditorDiscoverSection({ content, patchContent }: EditorDiscoverSectionProps) {
   const discover = content.discover ?? { items: [] };
   const items = discover.items ?? [];
 
   return (
-    <FormSection title="Continuer sur NFI Report (rubriques à valoriser)">
+    <FormSection title="Continuer sur NFI REPORT (rubriques à valoriser)">
       <p className="text-xs text-foreground/55">
-        Mets en avant les autres rubriques du site (éducation, entreprises BRVM, niger interactive…) pour
-        que la newsletter ne soit pas qu&rsquo;un éditorial mais aussi une porte d&rsquo;entrée vers tout le produit.
+        Mettez en avant les autres rubriques du site (Apprendre, Entreprises, Niger…)&nbsp;: la newsletter
+        devient aussi une porte d&rsquo;entrée vers tout le&nbsp;site.
       </p>
       <div className="grid gap-3 sm:grid-cols-2">
         <Field label="Eyebrow (petit titre or)">
@@ -37,7 +37,7 @@ export function EditorDiscoverSection({ content, patchContent }: EditorDiscoverS
             type="text"
             value={discover.title ?? ''}
             onChange={(e) => patchContent({ discover: { ...discover, title: e.target.value } })}
-            placeholder="Aussi cette semaine sur NFI Report"
+            placeholder="Aussi cette semaine sur NFI REPORT"
             className="w-full rounded-md border border-foreground/15 bg-white px-3 py-2 text-sm"
           />
         </Field>
@@ -65,26 +65,26 @@ export function EditorDiscoverSection({ content, patchContent }: EditorDiscoverS
                 className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-base"
               />
               <input
-                placeholder="Rubrique (ex: Éducation financière)"
+                placeholder="Rubrique (ex.&nbsp;: Éducation financière)"
                 value={it.rubric}
                 onChange={(e) => patchContent({ discover: { ...discover, items: items.map((x, i) => i === idx ? { ...x, rubric: e.target.value } : x) } })}
                 className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm uppercase tracking-wider"
               />
               <input
-                placeholder="CTA (ex: Commencer le parcours)"
+                placeholder="CTA (ex.&nbsp;: Commencer le parcours)"
                 value={it.ctaLabel ?? ''}
                 onChange={(e) => patchContent({ discover: { ...discover, items: items.map((x, i) => i === idx ? { ...x, ctaLabel: e.target.value } : x) } })}
                 className="rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm"
               />
             </div>
             <input
-              placeholder="Titre accrocheur (ex: Comprendre la BRVM en 6 leçons)"
+              placeholder="Titre accrocheur (ex.&nbsp;: Comprendre la BRVM en 6 leçons)"
               value={it.title}
               onChange={(e) => patchContent({ discover: { ...discover, items: items.map((x, i) => i === idx ? { ...x, title: e.target.value } : x) } })}
               className="w-full rounded-sm border border-foreground/15 bg-white px-2 py-1 text-sm font-semibold"
             />
             <textarea
-              placeholder="1 à 2 lignes d'accroche pour donner envie de cliquer"
+              placeholder="1 à 2 lignes d’accroche pour donner envie de cliquer"
               value={it.description}
               onChange={(e) => patchContent({ discover: { ...discover, items: items.map((x, i) => i === idx ? { ...x, description: e.target.value } : x) } })}
               rows={2}
@@ -93,7 +93,7 @@ export function EditorDiscoverSection({ content, patchContent }: EditorDiscoverS
             <ArticlePicker
               value={it.url}
               onChange={(url) => patchContent({ discover: { ...discover, items: items.map((x, i) => i === idx ? { ...x, url: url ?? '' } : x) } })}
-              placeholder="URL de la rubrique (ex : nfireport.com/apprendre)"
+              placeholder="URL de la rubrique (ex.&nbsp;: nfireport.com/apprendre)"
             />
           </div>
         )}

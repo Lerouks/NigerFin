@@ -4,6 +4,7 @@
  */
 
 import type { ZodTypeAny, z } from 'zod';
+import { CHAMPS_INVALIDES, DEMANDE_ILLISIBLE } from '@/lib/api/messages';
 
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -90,11 +91,11 @@ export async function parseJsonBody<TSchema extends ZodTypeAny>(
   try {
     raw = await request.json();
   } catch {
-    return { ok: false, status: 400, error: 'JSON invalide' };
+    return { ok: false, status: 400, error: DEMANDE_ILLISIBLE };
   }
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    return { ok: false, status: 400, error: 'Paramètres invalides' };
+    return { ok: false, status: 400, error: CHAMPS_INVALIDES };
   }
   return { ok: true, data: parsed.data };
 }

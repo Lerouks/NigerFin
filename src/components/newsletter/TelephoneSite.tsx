@@ -11,7 +11,7 @@ const HAUTEUR_PAGE = 854;
 
 /**
  * Le téléphone de la fenêtre newsletter (07/12/2026). Le cadre d'iPhone reste
- * celui que Raouf trouve « original » (05/12/2026) ; son écran ne montre plus
+ * celui que le propriétaire trouve « original » (05/12/2026) ; son écran ne montre plus
  * une capture figée d'avril 2026, mais l'accueil du site tel qu'il est, avec
  * les derniers articles publiés : il se met à jour tout seul.
  *

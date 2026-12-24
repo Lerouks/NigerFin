@@ -35,6 +35,10 @@ function htmlToPlainText(html: string): string {
     .replace(/<\/tr>/gi, '\n')
     .replace(/<\/li>/gi, '\n')
     .replace(/<li[^>]*>/gi, '  • ')
+    // Logos des réseaux (une image dans un lien) : « Facebook : https://… », sinon
+    // la version texte perdait tous ces liens (23/12/2026).
+    .replace(/<a[^>]*href="([^"]*)"[^>]*>\s*<img[^>]*\/reseau-[a-z]+\.png"[^>]*alt="([^"]+)"[^>]*>\s*<\/a>/gi,
+      (_m, href: string, nom: string) => `${nom} : ${href}\n`)
     // Un lien garde son libellé, suivi de son adresse.
     .replace(/<a[^>]*href="([^"]*)"[^>]*>([^<]*)<\/a>/gi, (_m, href: string, libelle: string) => {
       const l = libelle.replace(/&nbsp;|\u00a0/g, ' ').replace(/\s*→\s*$/, '').trim();
@@ -109,7 +113,7 @@ export async function sendTransactionalEmail({
     // désabonner » de Gmail, Yahoo et Apple Mail. Les mails de compte, de
     // paiement, de facture et de la liste d'attente n'en portent aucun, sinon
     // ce bouton apparaîtrait aussi en haut d'un mail de mot de passe
-    // (décision de Raouf, 23/11/2026).
+    // (décision du propriétaire, 23/11/2026).
     const headers: Record<string, string> = {};
     if (unsubscribeUrl) {
       headers['List-Unsubscribe'] = `<${unsubscribeUrl}>, <mailto:${ADRESSE_CONTACT}?subject=unsubscribe>`;

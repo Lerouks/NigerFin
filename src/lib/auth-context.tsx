@@ -1,7 +1,8 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo } from 'react';
 import { signalerErreur } from '@/lib/sentry-navigateur';
+import { partagerEnCours } from '@/lib/partager-en-cours';
 import { createBrowserSupabaseClient, isSupabaseConfigured } from '@/lib/supabase-browser';
 import type { User, Session, SupabaseClient } from '@supabase/supabase-js';
 import type { UserRole, UserProfile } from '@/types';
@@ -94,7 +95,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
    * chargée sans profil : un membre NFI+ voyait un instant le mur, « Lecteur »
    * et « Bonjour, ».
    */
-  const fetchProfile = useCallback(async (): Promise<void> => {
+  const lireLeProfil = useCallback(async (): Promise<void> => {
     const attendre = (ms: number) => new Promise((fin) => setTimeout(fin, ms));
     let refus = 0;
     let pannes = 0;
@@ -128,9 +129,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   }, []);
 
+  // Au chargement, getSession() et l'événement INITIAL_SESSION lisent le
+  // profil en même temps : une seule demande part pour les deux. Avant le
+  // 24/12/2026, chaque page vue par un compte connecté demandait son profil
+  // deux fois au serveur.
+  const fetchProfile = useMemo(() => partagerEnCours(lireLeProfil), [lireLeProfil]);
+
+  // Demandé après un changement (paiement validé, civilité, réglages) : une
+  // lecture neuve, jamais celle qui était déjà partie avant le changement.
   const refreshProfile = useCallback(async () => {
-    await fetchProfile();
-  }, [fetchProfile]);
+    await lireLeProfil();
+  }, [lireLeProfil]);
 
   useEffect(() => {
     if (!supabase) return;

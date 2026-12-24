@@ -52,6 +52,43 @@ export function roleEffectif(
   return actif ? 'premium' : 'reader';
 }
 
+/**
+ * Le niveau de vérification que Supabase note dans le jeton de session :
+ * « aal1 » après le mot de passe ou le lien, « aal2 » après le code à six
+ * chiffres. Lu sans vérifier la signature : le navigateur s'en sert seulement
+ * pour ne pas demander ce que le serveur refusera, le serveur juge seul.
+ * Jeton illisible : null.
+ */
+export function niveauDuJeton(jeton: string | null | undefined): string | null {
+  const charge = jeton?.split('.')[1];
+  if (!charge) return null;
+  try {
+    const { aal } = JSON.parse(atob(charge.replace(/-/g, '+').replace(/_/g, '/'))) as { aal?: unknown };
+    return typeof aal === 'string' ? aal : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Le rôle qui ouvre le contenu réservé dans le navigateur, jugé comme le font
+ * /api/articles/[slug]/content et /api/apprendre/lecons/[id] : un accès NFI+
+ * échu ne compte plus (roleEffectif), et l'administration n'ouvre rien tant que
+ * son jeton dit « aal1 », code à six chiffres pas encore tapé (sessionVerifiee).
+ * Avant le 24/12/2026, le navigateur demandait quand même le contenu et le
+ * serveur répondait par un refus 403. Jeton illisible : on laisse le serveur
+ * trancher, un admin vérifié n'est jamais privé de son contenu.
+ */
+export function roleDuContenu(
+  role: UserRole | null,
+  abonnement?: { subscription_status?: string | null; subscription_end?: string | null } | null,
+  jeton?: string | null,
+  maintenant: Date = new Date(),
+): UserRole | null {
+  const r = roleEffectif(role, abonnement, maintenant);
+  return r === 'admin' && niveauDuJeton(jeton) === 'aal1' ? 'reader' : r;
+}
+
 export function getContentTypeFromArticle(article: { isPremium?: boolean; contentType?: ContentType }): ContentType {
   if (article.contentType) return article.contentType;
   return article.isPremium ? 'premium' : 'free';

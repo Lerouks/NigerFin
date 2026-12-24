@@ -3,6 +3,7 @@
 import useSWR from 'swr';
 import type { ReactNode } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { roleDuContenu } from '@/lib/access-control';
 import type { Question } from '@/lib/apprendre/quiz';
 import { lireQuiz } from '@/lib/apprendre/quiz';
 import { PremiumPaywall } from '@/components/PremiumPaywall';
@@ -31,9 +32,17 @@ async function charger(url: string): Promise<Reponse | null> {
  * il est clair, sans bloc noir).
  */
 export function ContenuPremium({ leconId, chemin, apercu }: { leconId: string; chemin: string; apercu: ReactNode }) {
-  const { isSignedIn, isLoading } = useAuth();
+  const { isSignedIn, isLoading, userRole, profile, profilEnEchec, session } = useAuth();
+  // Le contenu ne se demande qu'avec un accès qui court (membre NFI+, ou
+  // administration après le code à six chiffres), jugé comme le fait le
+  // serveur. Avant le 24/12/2026, tout compte connecté le demandait : un compte
+  // gratuit recevait un refus 403 par leçon réservée, une erreur rouge dans la
+  // console à chaque page de cours. Profil illisible (panne) : on demande quand
+  // même, le serveur tranche.
+  const role = roleDuContenu(userRole, profile, session?.access_token);
+  const demander = isSignedIn && (profilEnEchec || role === 'premium' || role === 'admin');
   const { data, isLoading: chargement } = useSWR<Reponse | null>(
-    isSignedIn ? `/api/apprendre/lecons/${leconId}` : null,
+    demander ? `/api/apprendre/lecons/${leconId}` : null,
     charger,
     { revalidateOnFocus: false },
   );
@@ -49,7 +58,7 @@ export function ContenuPremium({ leconId, chemin, apercu }: { leconId: string; c
     );
   }
 
-  const attente = isLoading || (isSignedIn && chargement);
+  const attente = isLoading || (demander && chargement);
   return (
     <>
       {apercu && (

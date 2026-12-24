@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import {
   checkArticleAccess,
   roleEffectif,
+  niveauDuJeton,
+  roleDuContenu,
   getContentTypeFromArticle,
   canAccessTool,
 } from '@/lib/access-control';
@@ -121,5 +123,48 @@ describe('roleEffectif', () => {
     expect(roleEffectif('reader', null, maintenant)).toBe('reader');
     expect(roleEffectif('admin', null, maintenant)).toBe('admin');
     expect(roleEffectif(null, null, maintenant)).toBe(null);
+  });
+});
+
+// Un jeton de session au format de Supabase : en-tête, charge et signature en
+// base64url sans « = » final. La charge porte des lettres accentuées, comme les
+// métadonnées d'un vrai compte.
+const jeton = (charge: Record<string, unknown>) =>
+  [{ alg: 'ES256', typ: 'JWT' }, charge].map((o) => Buffer.from(JSON.stringify(o)).toString('base64url')).join('.') + '.signature';
+
+describe('niveauDuJeton', () => {
+  it('lit « aal1 » ou « aal2 », quelle que soit la longueur de la charge', () => {
+    for (const quartier of ['Plateau', 'Plateau, Niamey', 'Plateau, Niamey, Niger', 'Château d’eau']) {
+      const metadonnees = { quartier, langue: 'français' };
+      expect(niveauDuJeton(jeton({ aal: 'aal1', user_metadata: metadonnees }))).toBe('aal1');
+      expect(niveauDuJeton(jeton({ aal: 'aal2', amr: [{ method: 'totp' }], user_metadata: metadonnees }))).toBe('aal2');
+    }
+  });
+  it('rend null pour un jeton absent, abîmé ou sans niveau', () => {
+    expect(niveauDuJeton(undefined)).toBe(null);
+    expect(niveauDuJeton('')).toBe(null);
+    expect(niveauDuJeton('pas-un-jeton')).toBe(null);
+    expect(niveauDuJeton('a.%%%.b')).toBe(null);
+    expect(niveauDuJeton(jeton({ role: 'authenticated' }))).toBe(null);
+  });
+});
+
+describe('roleDuContenu', () => {
+  const maintenant = new Date('2026-12-24T12:00:00Z');
+  it('l’admin sans le code à six chiffres (aal1) n’ouvre pas le contenu réservé, comme sur le serveur', () => {
+    expect(roleDuContenu('admin', null, jeton({ aal: 'aal1' }), maintenant)).toBe('reader');
+  });
+  it('l’admin vérifié (aal2), ou dont le jeton est illisible, garde son accès : le serveur tranche', () => {
+    expect(roleDuContenu('admin', null, jeton({ aal: 'aal2' }), maintenant)).toBe('admin');
+    expect(roleDuContenu('admin', null, 'illisible', maintenant)).toBe('admin');
+    expect(roleDuContenu('admin', null, undefined, maintenant)).toBe('admin');
+  });
+  it('le membre NFI+ suit roleEffectif, sans regarder le niveau du jeton', () => {
+    const court = { subscription_status: 'active', subscription_end: '2026-12-30T00:00:00Z' };
+    const echu = { subscription_status: 'active', subscription_end: '2026-12-24T11:00:00Z' };
+    expect(roleDuContenu('premium', court, jeton({ aal: 'aal1' }), maintenant)).toBe('premium');
+    expect(roleDuContenu('premium', echu, jeton({ aal: 'aal1' }), maintenant)).toBe('reader');
+    expect(roleDuContenu('reader', null, jeton({ aal: 'aal1' }), maintenant)).toBe('reader');
+    expect(roleDuContenu(null, null, undefined, maintenant)).toBe(null);
   });
 });

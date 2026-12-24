@@ -18,7 +18,7 @@ import { SITE_URL } from '@/lib/config';
 import {
   checkArticleAccess,
   getContentTypeFromArticle,
-  roleEffectif,
+  roleDuContenu,
   type AccessResult,
 } from '@/lib/access-control';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
@@ -40,7 +40,7 @@ interface ArticleContentProps {
 }
 
 export function ArticleContent({ article, htmlBody, relatedArticles = [], header, encadreCours, apercuTelephone = [] }: ArticleContentProps) {
-  const { user, isLoading, userRole, profile } = useAuth();
+  const { user, isLoading, userRole, profile, session } = useAuth();
   const [accessResult, setAccessResult] = useState<AccessResult | null>(null);
   // Le serveur a refusé le texte (session expirée, accès échu, admin sans le
   // code à six chiffres) : on montre le mur, sans redemander le texte en boucle.
@@ -63,7 +63,9 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
   const abonnement = profile
     ? { subscription_status: profile.subscription_status, subscription_end: profile.subscription_end }
     : null;
-  const role = roleEffectif(userRole, abonnement);
+  // L'admin dont le jeton dit « aal1 » voit le mur sans rien demander : le
+  // serveur lui refuserait le texte (403) tant que le code manque.
+  const role = roleDuContenu(userRole, abonnement, session?.access_token);
 
   useEffect(() => {
     if (isLoading) return;

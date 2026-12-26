@@ -12,6 +12,10 @@ const nextConfig = {
   trailingSlash: false,
   // Masque l'entete `x-powered-by: Next.js` (information disclosure mineure).
   poweredByHeader: false,
+  // exceljs (exports Excel) reste hors du paquet compilé : unzipper 0.12, qu'il
+  // embarque, garde un require('@aws-sdk/client-s3') jamais appelé ici, que le
+  // compilateur voulait résoudre et sur lequel la construction échouait (26/12/2026).
+  serverExternalPackages: ['exceljs'],
   transpilePackages: [
     'react-markdown',
     'rehype-raw',

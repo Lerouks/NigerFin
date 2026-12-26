@@ -73,7 +73,22 @@
     "vitest": "^4.1.12"
   },
   "overrides": {
-    "rollup": "^4.0.0"
+    "rollup": "^4.0.0",
+    "exceljs": {
+      "unzipper": "^0.12.5",
+      "uuid": "^11.1.1"
+    },
+    "@sentry/bundler-plugins": {
+      "glob": "^14.0.6"
+    },
+    "webpack-bundle-analyzer": {
+      "ws": "^7.5.14"
+    },
+    "@types/sanitize-html": {
+      "htmlparser2": {
+        "domutils": "^4.1.0"
+      }
+    }
   },
   "knip": {
     "ignoreDependencies": [

@@ -8,6 +8,7 @@ import { regle } from '@/components/page/texte-regle';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { getAllArticles } from '@/lib/articles';
 import { rubriqueDuMenu } from '@/lib/navigation';
+import { getSiteFeatures } from '@/lib/site-data';
 import { SECTION_META } from '@/lib/sections';
 import { formatDate } from '@/lib/utils';
 import type { Article } from '@/types';
@@ -37,11 +38,17 @@ function metaArticle(a: Article): string {
  * choix : « Centrée »), la liste restant comme dans les rubriques. Le lecteur arrivé par un vieux
  * lien partagé repart avec un article. Si la base ne répond pas, la liste
  * disparaît et la page reste propre.
+ *
+ * Pendant le pré-lancement, aucun article n'est lu : Next joint cette page à
+ * chaque page servie, et la page d'attente montrée au public embarquait dans son
+ * code les titres, images et liens des trois derniers articles (constaté le
+ * 24/12/2026). Les pages sont rafraîchies à l'ouverture, la liste revient alors.
  */
 export default async function NotFound() {
   let articles: Article[] = [];
   try {
-    articles = (await getAllArticles(1, 3)).articles;
+    const { prelaunchEnabled } = await getSiteFeatures();
+    if (!prelaunchEnabled) articles = (await getAllArticles(1, 3)).articles;
   } catch {
     articles = [];
   }

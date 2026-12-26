@@ -15,6 +15,7 @@ import {
   CHIFFRES_CLES,
   DETTE_PUBLIQUE,
   SECTEURS_PIB,
+  chiffresNigerAJour,
   pourcentFr,
   secteurFr,
   villeDuSiege,
@@ -29,6 +30,9 @@ import { metadonneesDePage } from '@/lib/metadonnees';
  * Depuis le 23/12/2026, ni date de mise à jour ni chiffre de 2024 (règle du
  * propriétaire du 26/11/2026) : le bloc « En un an, de 2024 à 2025 » est retiré, et
  * ses « i » vers les leçons d'Apprendre passent sur les chiffres clés.
+ * Depuis le 26/12/2026, chiffres clés et grands équilibres disparaissent seuls
+ * après leur date de validité (NIGER_CHIFFRES_VALABLES_JUSQU_AU) : la page
+ * est refaite au plus tard une heure après, grâce à revalidate.
  */
 
 export const revalidate = 3600;
@@ -78,13 +82,20 @@ export default async function NigerPage() {
     getCours().catch((): Cours[] => []),
   ]);
   const detteAffichee = pourcentFr(DETTE_PUBLIQUE.totale);
+  const chiffresAJour = chiffresNigerAJour();
 
   return (
     <div className="min-h-screen bg-background">
       {/* Le pays d'un coup d'œil : titre, carte, chiffres clés. */}
       <section className="bg-[#0b0b0c] text-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 md:pt-14 md:pb-16 grid gap-6 lg:gap-x-12 lg:grid-cols-[5fr_6fr] [grid-template-areas:'titre''carte''cles'] lg:[grid-template-areas:'titre_carte''cles_carte']">
-          <div className="[grid-area:titre] lg:self-end">
+        <div
+          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-10 md:pt-14 md:pb-16 grid gap-6 lg:gap-x-12 lg:grid-cols-[5fr_6fr] ${
+            chiffresAJour
+              ? "[grid-template-areas:'titre''carte''cles'] lg:[grid-template-areas:'titre_carte''cles_carte']"
+              : "[grid-template-areas:'titre''carte'] lg:[grid-template-areas:'titre_carte']"
+          }`}
+        >
+          <div className={`[grid-area:titre] ${chiffresAJour ? 'lg:self-end' : 'lg:self-center'}`}>
             <h1 className="text-[44px] sm:text-[56px] lg:text-[64px] font-bold tracking-[-0.03em] leading-none">Niger</h1>
             <p className="mt-3 text-[18px] sm:text-[21px] text-[#8a8e95]">Chiffres et entreprises</p>
           </div>
@@ -93,6 +104,7 @@ export default async function NigerPage() {
             <CarteNigerEntreprises entreprises={entreprises} />
           </div>
 
+          {chiffresAJour && (
           <div className="[grid-area:cles] lg:self-start">
             <dl className="grid grid-cols-2 gap-x-5 gap-y-6 sm:gap-x-8 lg:mt-4">
               {CHIFFRES_CLES.map((c) => {
@@ -138,10 +150,12 @@ export default async function NigerPage() {
               {soigne(`Chiffres officiels de l\u2019Institut${NB}national de la statistique (INS).`)}
             </p>
           </div>
+          )}
         </div>
       </section>
 
       {/* Les grands équilibres : ce que produit le pays, ce qu'il doit. */}
+      {chiffresAJour && (
       <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 md:py-16">
         <h2 className="text-[24px] font-bold tracking-[-0.01em]">Les grands équilibres</h2>
         <p className="mt-1.5 text-[15px] text-gray-500 text-pretty">
@@ -179,7 +193,7 @@ export default async function NigerPage() {
             <figcaption>
               <h3 className="text-[17px] font-bold">La dette publique{NB}: {detteAffichee} du{NB}PIB</h3>
               <p className="mt-0.5 text-[13px] text-gray-500">
-                {soigne(`Sous le plafond de ${DETTE_PUBLIQUE.plafondUemoa} % fixé par l\u2019UEMOA`)}
+                {soigne(`Sous le plafond de ${DETTE_PUBLIQUE.plafondUemoa} % de l\u2019UEMOA`)}
               </p>
             </figcaption>
             <div className="relative mt-5 flex h-[18px] gap-[2px] rounded bg-[#eceef1]" aria-hidden="true">
@@ -206,14 +220,19 @@ export default async function NigerPage() {
           </figure>
         </div>
       </section>
+      )}
 
-      {/* Les entreprises stratégiques, lues en base (visibles dans l'admin). */}
+      {/* Les entreprises stratégiques, lues en base (visibles dans l'admin). Sans les
+          grands équilibres, elles suivent le bandeau noir : leur propre marge du haut. */}
       {entreprises.length > 0 && (
-        <section id="entreprises" className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12 md:pb-16 scroll-mt-24 lg:scroll-mt-36">
+        <section
+          id="entreprises"
+          className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 ${chiffresAJour ? '' : 'pt-12 md:pt-16 '}pb-12 md:pb-16 scroll-mt-24 lg:scroll-mt-36`}
+        >
           <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-1">
             <div>
               <h2 className="text-[24px] font-bold tracking-[-0.01em]">Les entreprises</h2>
-              <p className="mt-1.5 text-[15px] text-gray-500">{soigne('Les sociétés qui pèsent dans l\u2019économie du pays.')}</p>
+              <p className="mt-1.5 text-[15px] text-gray-500">{soigne('Les sociétés qui comptent dans l\u2019économie du pays.')}</p>
             </div>
             <p className="text-[13px] text-gray-500">{entreprises.length}{'\u00a0'}entreprises</p>
           </div>

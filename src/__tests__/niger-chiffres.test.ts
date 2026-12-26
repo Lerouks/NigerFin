@@ -3,7 +3,9 @@ import {
   CHIFFRES_CLES,
   DETTE_PUBLIQUE,
   NIGER_CHIFFRES_MIS_A_JOUR,
+  NIGER_CHIFFRES_VALABLES_JUSQU_AU,
   SECTEURS_PIB,
+  chiffresNigerAJour,
   pourcentFr,
   secteurFr,
   villeDuSiege,
@@ -16,6 +18,13 @@ describe('Chiffres de la page Niger : sourcés, datés, cohérents', () => {
 
   it('la date de mise à jour est une vraie date', () => {
     expect(Number.isNaN(Date.parse(NIGER_CHIFFRES_MIS_A_JOUR))).toBe(false);
+  });
+
+  it('les chiffres se cachent seuls après leur date de validité, heure de Niamey', () => {
+    expect(NIGER_CHIFFRES_VALABLES_JUSQU_AU).toBe('2027-06-30');
+    expect(chiffresNigerAJour(new Date('2026-12-26T12:00:00+01:00'))).toBe(true);
+    expect(chiffresNigerAJour(new Date('2027-06-30T23:59:00+01:00'))).toBe(true);
+    expect(chiffresNigerAJour(new Date('2027-07-01T00:00:00+01:00'))).toBe(false);
   });
 
   it('les trois secteurs font tout le PIB', () => {

@@ -23,6 +23,20 @@
  */
 export const NIGER_CHIFFRES_MIS_A_JOUR = '2026-11-24';
 
+/**
+ * Fin de validité des chiffres de ce fichier (26/12/2026). L'INS publie les
+ * comptes rapides d'une année au printemps suivant : ceux de 2026 sont
+ * attendus vers avril 2027. Passé le 30 juin 2027 sans relecture, la page
+ * Niger cache ces chiffres plutôt que de montrer ceux de 2025 comme les
+ * derniers connus. Après relecture, repousser cette date d'un an.
+ */
+export const NIGER_CHIFFRES_VALABLES_JUSQU_AU = '2027-06-30';
+
+/** Vrai tant que les chiffres de ce fichier peuvent s'afficher (jusqu'à minuit, heure de Niamey). */
+export function chiffresNigerAJour(maintenant: Date = new Date()): boolean {
+  return maintenant.getTime() <= Date.parse(`${NIGER_CHIFFRES_VALABLES_JUSQU_AU}T23:59:59+01:00`);
+}
+
 const NB = '\u00a0';
 const FINE = '\u202f';
 const MOINS = '\u2212';

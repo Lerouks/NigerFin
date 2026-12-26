@@ -177,7 +177,7 @@ function CockpitHeader({ greeting, today }: { greeting: ProfileGreeting; today: 
   return (
     <header className="pt-3 pb-5 flex items-center justify-between">
       <div className="flex items-center gap-3">
-        <div className="w-11 h-11 rounded-full bg-linear-to-br from-[#8a8e95] to-[#ff8c42] flex items-center justify-center text-white font-bold text-[14px]">
+        <div className="w-11 h-11 rounded-full bg-[#8a8e95] flex items-center justify-center text-white font-bold text-[14px]">
           {greeting.initials}
         </div>
         <div>
@@ -348,7 +348,7 @@ const TYPE_VISUAL: Record<
 > = {
   payment: {
     icon: Wallet,
-    bg: 'bg-linear-to-br from-[#8a8e95] to-[#ff8c42]',
+    bg: 'bg-[#8a8e95]',
     iconColor: 'text-white',
     label: 'Paiement',
   },
@@ -481,7 +481,7 @@ function ActivitySkeleton() {
 
 function Avatar({ initials }: { initials: string }) {
   return (
-    <div className="w-10 h-10 rounded-full bg-linear-to-br from-[#8a8e95] to-[#ff8c42] flex items-center justify-center text-white font-bold text-[12px] shrink-0">
+    <div className="w-10 h-10 rounded-full bg-[#8a8e95] flex items-center justify-center text-white font-bold text-[12px] shrink-0">
       {initials}
     </div>
   );

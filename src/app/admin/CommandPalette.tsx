@@ -292,7 +292,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             )}
 
             {showAlwaysSections && (
-              <Command.Group heading="Aller a" className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold">
+              <Command.Group heading="Aller à" className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[12px] **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold">
                 {ROUTES.map((route) => (
                   <RouteItem
                     key={route.href}
@@ -304,7 +304,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             )}
 
             {!showAlwaysSections && (
-              <Command.Group heading="Routes" className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold">
+              <Command.Group heading="Aller à" className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[12px] **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold">
                 {ROUTES.map((route) => (
                   <RouteItem
                     key={route.href}
@@ -339,7 +339,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {debouncedQuery.length >= MIN_QUERY && users.length > 0 && (
               <Command.Group
                 heading="Utilisateurs"
-                className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
+                className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[12px] **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
               >
                 {users.map((u) => (
                   <UserItem
@@ -356,7 +356,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
             {debouncedQuery.length >= MIN_QUERY && articles.length > 0 && (
               <Command.Group
                 heading="Articles"
-                className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
+                className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[12px] **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
               >
                 {articles.map((a) => (
                   <ArticleItem
@@ -372,7 +372,7 @@ export function CommandPalette({ open, onOpenChange }: CommandPaletteProps) {
 
             <Command.Group
               heading="Actions"
-              className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[10px] **:[[cmdk-group-heading]]:tracking-widest **:[[cmdk-group-heading]]:uppercase **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
+              className="px-2 **:[[cmdk-group-heading]]:px-3 **:[[cmdk-group-heading]]:py-2 **:[[cmdk-group-heading]]:text-[12px] **:[[cmdk-group-heading]]:text-foreground/45 **:[[cmdk-group-heading]]:font-semibold"
             >
               {/* Les deux commandes « Envoyer le briefing du jour » et « Vider le
                   cache du site » ne faisaient qu'afficher « Bientot disponible » :
@@ -469,7 +469,7 @@ function UserItem({
         }
       }}
     >
-      <span className="w-8 h-8 rounded-full bg-linear-to-br from-[#8a8e95] to-[#ff8c42] flex items-center justify-center text-white text-[11px] font-bold shrink-0">
+      <span className="w-8 h-8 rounded-full bg-[#8a8e95] flex items-center justify-center text-white text-[11px] font-bold shrink-0">
         {user.initials}
       </span>
       <div className="flex-1 min-w-0">
@@ -667,7 +667,7 @@ function tierLabelFor(role: string): string {
 
 function tierStyleFor(role: string): string {
   if (role === 'admin') return 'bg-foreground text-[#8a8e95]';
-  if (role === 'premium') return 'bg-linear-to-br from-[#8a8e95]/15 to-[#ff8c42]/10 text-[#5f636b]';
+  if (role === 'premium') return 'bg-[#8a8e95]/15 text-[#5f636b]';
   return 'bg-black/6 text-foreground/55';
 }
 

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
+import { logoEntreprise, logoFixeDansLeCode, photoFixeDansLeCode } from '@/data/entreprises-niger';
 
 interface Enterprise {
   id: string;
@@ -23,9 +24,6 @@ interface Enterprise {
   full_name: string | null;
   founded_year: number | null;
   headquarters: string | null;
-  employees: string | null;
-  revenue: string | null;
-  ownership: string | null;
   website: string | null;
   detailed_description: string | null;
   created_at: string;
@@ -51,6 +49,24 @@ export function lireOrdre(valeur: string): number | null {
   if (valeur.trim() === '') return null;
   const n = Number.parseInt(valeur, 10);
   return Number.isFinite(n) && n >= 0 ? n : null;
+}
+
+/**
+ * Le logo de la liste : celui que montre le site. Pour les fiches dont le logo
+ * recadré est enregistré avec le site, l'adresse saisie ici n'est pas lue
+ * (constaté le 24/12/2026 : la liste montrait l'ancien logo).
+ */
+/** « 7 visibles sur 8 » : ce que voit le public, assez court pour une seule ligne
+    à côté du bouton Ajouter, même sur le plus petit téléphone. */
+function resumeDesFiches(items: Pick<Enterprise, 'is_visible'>[]): string {
+  const total = items.length;
+  if (total === 0) return 'Aucune fiche pour le moment';
+  const visibles = items.filter((i) => i.is_visible).length;
+  return `${visibles}\u00a0visible${visibles > 1 ? 's' : ''} sur ${total}`;
+}
+
+function logoDeLaListe(item: Pick<Enterprise, 'slug' | 'logo_url'>): string | null {
+  return item.slug ? logoEntreprise(item.slug, item.logo_url) : item.logo_url;
 }
 
 const SECTORS = [
@@ -82,9 +98,6 @@ const emptyForm: FormData = {
   full_name: null,
   founded_year: null,
   headquarters: null,
-  employees: null,
-  revenue: null,
-  ownership: null,
   website: null,
   detailed_description: null,
 };
@@ -201,9 +214,6 @@ export function StrategicEnterprisesManager() {
       full_name: item.full_name,
       founded_year: item.founded_year,
       headquarters: item.headquarters,
-      employees: item.employees,
-      revenue: item.revenue,
-      ownership: item.ownership,
       website: item.website,
       detailed_description: item.detailed_description,
     });
@@ -312,42 +322,6 @@ export function StrategicEnterprisesManager() {
           />
         </div>
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Employés</label>
-          <input
-            type="text"
-            value={form.employees || ''}
-            onChange={(e) => setForm({ ...form, employees: e.target.value || null })}
-            placeholder="Ex.&nbsp;: environ 1&#8239;500"
-            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Actionnariat</label>
-          <input
-            type="text"
-            value={form.ownership || ''}
-            onChange={(e) => setForm({ ...form, ownership: e.target.value || null })}
-            placeholder="Ex.&nbsp;: État du Niger, 100&nbsp;%"
-            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
-          />
-        </div>
-        <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Chiffre d’affaires</label>
-          <input
-            type="text"
-            value={form.revenue || ''}
-            onChange={(e) => setForm({ ...form, revenue: e.target.value || null })}
-            placeholder="Ex.&nbsp;: 150&nbsp;milliards de&nbsp;FCFA"
-            className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <div>
           <label className="block text-[13px] font-medium text-gray-700 mb-1">Site web</label>
           <input
             type="url"
@@ -357,6 +331,9 @@ export function StrategicEnterprisesManager() {
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
         </div>
+      </div>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
           <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse du logo</label>
           <input
@@ -366,12 +343,14 @@ export function StrategicEnterprisesManager() {
             placeholder="https://…"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
+          {logoFixeDansLeCode(form.slug) && (
+            <p className="text-[12px] text-gray-500 mt-1.5 leading-snug">
+              Cette fiche montre son logo recadré, enregistré avec le site&nbsp;: cette adresse n’est pas utilisée.
+            </p>
+          )}
         </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse de l’image (bannière)</label>
+          <label className="block text-[13px] font-medium text-gray-700 mb-1">Adresse de la photo</label>
           <input
             type="url"
             value={form.image_url || ''}
@@ -379,6 +358,11 @@ export function StrategicEnterprisesManager() {
             placeholder="https://…"
             className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
           />
+          {photoFixeDansLeCode(form.slug) && (
+            <p className="text-[12px] text-gray-500 mt-1.5 leading-snug">
+              Cette fiche montre sa photo enregistrée avec le site&nbsp;: cette adresse n’est pas utilisée.
+            </p>
+          )}
         </div>
       </div>
 
@@ -446,14 +430,10 @@ export function StrategicEnterprisesManager() {
         <div className="flex items-center gap-3">
           <Building2 className="w-5 h-5 text-gray-500" />
           <div>
-            <h2 className="text-lg font-bold text-gray-900">Entreprises stratégiques</h2>
-            <p className="text-[13px] text-gray-500">
-              {erreurListe
-                ? 'Liste indisponible pour le moment'
-                : items.length === 0
-                  ? 'Aucune entreprise affichée sur la page Entreprises'
-                  : `${items.length} entreprise${items.length > 1 ? 's' : ''}, affichée${items.length > 1 ? 's' : ''} sur la page Entreprises`}
-            </p>
+            {/* Le titre de la page est au-dessus : ici, le compte réel des fiches visibles
+                (le 26/12/2026, « 8 entreprises, affichées » alors qu'une était masquée). */}
+            <h2 className="text-lg font-bold text-gray-900">Les fiches</h2>
+            <p className="text-[13px] text-gray-500">{erreurListe ? 'Liste indisponible pour le moment' : resumeDesFiches(items)}</p>
           </div>
         </div>
         {!showCreate && !editingId && (
@@ -509,8 +489,8 @@ export function StrategicEnterprisesManager() {
 
               {/* Logo or placeholder */}
               <div className="w-14 h-14 rounded-xl bg-gray-100 flex items-center justify-center shrink-0 overflow-hidden">
-                {item.logo_url ? (
-                  <Image src={item.logo_url} alt={item.name} width={48} height={48} className="w-full h-full object-contain p-1" />
+                {logoDeLaListe(item) ? (
+                  <Image src={logoDeLaListe(item)!} alt={item.name} width={48} height={48} className="w-full h-full object-contain p-1" />
                 ) : (
                   <Building2 className="w-6 h-6 text-gray-300" />
                 )}
@@ -521,9 +501,7 @@ export function StrategicEnterprisesManager() {
                 <div className="flex items-center gap-2 mb-1 flex-wrap">
                   <h3 className="text-[15px] font-semibold text-gray-900 break-words min-w-0">{item.name}</h3>
                   {item.is_featured && (
-                    <span className="px-2 py-0.5 bg-[#8a8e95]/15 text-[#5f636b] text-[11px] font-bold rounded-full uppercase tracking-wider">
-                      Vedette
-                    </span>
+                    <span className="px-2 py-0.5 bg-[#8a8e95]/15 text-[#5f636b] text-[11px] font-semibold rounded-full">Vedette</span>
                   )}
                   <span className="px-2 py-0.5 bg-gray-100 text-gray-600 text-[11px] rounded-full whitespace-nowrap">
                     {item.sector}
@@ -533,10 +511,10 @@ export function StrategicEnterprisesManager() {
                   )}
                 </div>
                 <p className="text-[13px] text-gray-500 line-clamp-2">{item.description}</p>
-                {item.image_url && (
+                {(item.image_url || photoFixeDansLeCode(item.slug)) && (
                   <div className="flex items-center gap-1 mt-1 text-[11px] text-gray-500">
-                    <ImageIcon className="w-3 h-3" />
-                    Image configurée
+                    <ImageIcon className="w-3 h-3" aria-hidden="true" />
+                    Photo en place
                   </div>
                 )}
               </div>

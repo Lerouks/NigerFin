@@ -118,8 +118,8 @@ function AdminSidebar({
       className="hidden lg:flex fixed inset-y-0 left-0 w-64 flex-col bg-white border-r border-black/6 z-30"
     >
       <div className="px-6 pt-8 pb-6">
-        <p className="font-serif italic text-[20px] leading-none text-foreground">NFI Cockpit</p>
-        <p className="text-[11px] tracking-widest uppercase text-foreground/45 mt-2 font-medium">
+        <p className="font-extrabold text-[19px] leading-none tracking-tight text-foreground">NFI Cockpit</p>
+        <p className="text-[12px] text-foreground/45 mt-1.5 font-medium">
           Administration
         </p>
       </div>
@@ -153,7 +153,7 @@ function AdminSidebar({
               className={[
                 'flex items-center gap-3 px-3 py-2.5 rounded-xl text-[14px] font-medium transition',
                 isActive
-                  ? 'bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 text-foreground border border-[#8a8e95]/30'
+                  ? 'bg-[#8a8e95]/12 text-foreground border border-[#8a8e95]/30'
                   : 'text-foreground/60 hover:bg-black/3 hover:text-foreground',
               ].join(' ')}
             >

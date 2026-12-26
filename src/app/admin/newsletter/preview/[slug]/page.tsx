@@ -18,7 +18,7 @@ export default async function NewsletterPreviewPage({
       <header className="sticky top-0 z-10 border-b border-foreground/10 bg-primary text-white">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-4 gap-y-3 px-4 sm:px-6 py-4">
           <div className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-            <span className="text-xs font-bold uppercase tracking-[0.2em] text-gold">
+            <span className="text-xs font-semibold text-gold">
               Le Relevé NFI
             </span>
             {/* Lignes équilibrées : sur téléphone, « le cap » finissait seul le titre (24/12/2026). */}

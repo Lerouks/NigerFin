@@ -283,10 +283,7 @@ function Header() {
         Audience
       </Link>
       <div>
-        <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-bold">
-          Audience
-        </p>
-        <h1 className="font-extrabold text-[28px] sm:text-[32px] leading-tight tracking-tight mt-1 text-balance">
+        <h1 className="font-extrabold text-[28px] sm:text-[32px] leading-tight tracking-tight text-balance">
           Abonnés au Relevé{'\u00a0'}NFI
         </h1>
         <p className="text-[14px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
@@ -356,7 +353,7 @@ function StatsSection({
 
       {stats.bySource.length > 0 && (
         <div className="bg-white border border-black/6 rounded-2xl p-4">
-          <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mb-3">
+          <p className="text-[12px] text-foreground/50 font-semibold mb-3">
             Sources d’acquisition (abonnés actifs)
           </p>
           <div className="space-y-2">
@@ -406,7 +403,7 @@ function StatCard({
 }) {
   return (
     <div className="bg-black/2.5 rounded-2xl p-4">
-      <p className="text-[10px] tracking-wide sm:tracking-widest uppercase text-foreground/45 font-semibold">
+      <p className="text-[12px] text-foreground/50 font-semibold">
         {label}
       </p>
       <p className={`font-extrabold text-[28px] leading-tight mt-2 tabular-nums ${color}`}>
@@ -482,7 +479,7 @@ function Filters({
       </div>
 
       <div className="flex flex-wrap gap-2 items-center">
-        <span className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mr-1">
+        <span className="text-[12px] text-foreground/50 font-semibold mr-1">
           Statut
         </span>
         {statusOptions.map((s) => (
@@ -498,7 +495,7 @@ function Filters({
 
       {availableSources.length > 1 && (
         <div className="flex flex-wrap gap-2 items-center">
-          <span className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold mr-1">
+          <span className="text-[12px] text-foreground/50 font-semibold mr-1">
             Source
           </span>
           <FilterChip active={source === 'all'} onClick={() => onSourceChange('all')}>
@@ -558,7 +555,7 @@ function SubscribersTable({
       <div className="hidden lg:block bg-white border border-black/6 rounded-2xl overflow-hidden">
         <table className="w-full text-[13px]">
           <thead className="bg-black/2">
-            <tr className="text-left text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+            <tr className="text-left text-[10px] tracking-wider uppercase text-foreground/45 font-semibold">
               <th className="px-4 py-3">E-mail</th>
               <th className="px-4 py-3">Statut</th>
               <th className="px-4 py-3">Source</th>

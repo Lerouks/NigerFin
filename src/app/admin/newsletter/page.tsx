@@ -30,8 +30,7 @@ export default async function NewsletterAdminPage() {
       <header className="border-b border-foreground/10 bg-primary text-white">
         <div className="mx-auto max-w-5xl px-6 py-6 flex items-start justify-between gap-4 flex-wrap">
           <div>
-            <p className="text-xs font-bold uppercase tracking-[0.2em] text-gold">La newsletter</p>
-            <h1 className="mt-1 text-2xl font-bold">Le Relevé NFI</h1>
+            <h1 className="text-2xl font-bold">Le Relevé NFI</h1>
             <p className="mt-1 text-sm text-white/70">
               Composez, prévisualisez et envoyez les numéros du Relevé NFI à vos&nbsp;abonnés.
             </p>
@@ -60,7 +59,7 @@ function IssueSection({
 }) {
   return (
     <section>
-      <h2 className="mb-4 text-sm font-bold uppercase tracking-[0.18em] text-foreground/60">
+      <h2 className="mb-4 text-[15px] font-bold text-foreground/70">
         {title} <span className="font-normal text-foreground/40">({issues.length})</span>
       </h2>
       {issues.length === 0 ? (
@@ -75,7 +74,7 @@ function IssueSection({
               href={`/admin/newsletter/${iss.id}/edit`}
               className="group block rounded-2xl border border-foreground/10 bg-white p-5 shadow-xs transition hover:border-gold hover:shadow-md"
             >
-              <p className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-gold">
+              <p className="mb-2 text-xs font-semibold text-gold">
                 N°{String(iss.number).padStart(2, '0')} · {libelleAudience(iss.audience)} · {libelleStatutNumero(iss.status)}
               </p>
               <h3 className="mb-2 text-base font-bold leading-tight text-foreground line-clamp-2">

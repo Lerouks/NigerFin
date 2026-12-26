@@ -96,7 +96,7 @@ export function QuiNousLitSection() {
 
 function TitreCarte({ children }: { children: string }) {
   return (
-    <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+    <p className="text-[12px] text-foreground/50 font-semibold">
       {children}
     </p>
   );

@@ -66,7 +66,7 @@ export async function POST(req: NextRequest) {
     const path = `${new Date().getFullYear()}/${Date.now()}-${cleanName}`;
 
     const originalBuffer = Buffer.from(await file.arrayBuffer());
-    const { buffer } = await compressImageBuffer(originalBuffer, file.type);
+    const { buffer } = await compressImageBuffer(originalBuffer, file.type, 'mail');
 
     const { error: upErr } = await serviceClient.storage.from(BUCKET).upload(path, buffer, {
       contentType: file.type,

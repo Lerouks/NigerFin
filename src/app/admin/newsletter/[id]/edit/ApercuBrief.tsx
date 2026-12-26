@@ -134,7 +134,7 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
   return (
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-2">
-        <h2 className="text-sm font-bold uppercase tracking-[0.18em] text-foreground/60">Aperçu en direct</h2>
+        <h2 className="text-[15px] font-bold text-foreground/70">Aperçu en direct</h2>
         <button type="button" onClick={() => setGrand(true)} className="inline-flex items-center gap-1 rounded-md border border-foreground/15 bg-white px-2.5 py-1 text-xs font-semibold">
           <Maximize2 className="h-3.5 w-3.5" /> Agrandir
         </button>

@@ -6,7 +6,6 @@ import {
   ArrowUpRight,
   ArrowDownRight,
   Receipt,
-  Sparkles,
   AlertTriangle,
   WifiOff,
   RefreshCw,
@@ -300,10 +299,7 @@ function BlocErreur({
 function ArgentHeader() {
   return (
     <header className="mb-8">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-bold">
-        Module
-      </p>
-      <h1 className="font-extrabold text-[32px] leading-tight tracking-tight mt-1">
+      <h1 className="font-extrabold text-[32px] leading-tight tracking-tight">
         Argent
       </h1>
       <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
@@ -421,7 +417,7 @@ function ArrCard({
 }) {
   return (
     <div className="bg-white border border-black/6 rounded-2xl p-4">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+      <p className="text-[12px] text-foreground/50 font-semibold">
         Revenu annualisé
       </p>
       <p className="font-extrabold text-[22px] leading-tight mt-2 tabular-nums">
@@ -460,7 +456,7 @@ function ChurnCard({
 
   return (
     <div className="bg-white border border-black/6 rounded-2xl p-4">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+      <p className="text-[12px] text-foreground/50 font-semibold">
         Taux de désabonnement
       </p>
       <p className="font-extrabold text-[22px] leading-tight mt-2 tabular-nums">
@@ -503,7 +499,7 @@ function LtvCard({
 }) {
   return (
     <div className="col-span-2 bg-white border border-black/6 rounded-2xl p-4">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-semibold">
+      <p className="text-[12px] text-foreground/50 font-semibold">
         Valeur moyenne d’un membre
       </p>
       <div className="flex items-baseline gap-2 mt-2 flex-wrap">
@@ -571,7 +567,7 @@ function RevenueChartSection({
                 <defs>
                   <linearGradient id="argent-revenue" x1="0" y1="0" x2="0" y2="1">
                     <stop offset="0%" stopColor="#8a8e95" stopOpacity={0.4} />
-                    <stop offset="100%" stopColor="#ff8c42" stopOpacity={0} />
+                    <stop offset="100%" stopColor="#8a8e95" stopOpacity={0} />
                   </linearGradient>
                 </defs>
                 <XAxis
@@ -589,7 +585,7 @@ function RevenueChartSection({
                   stroke="#8a8e95"
                   strokeWidth={2.5}
                   fill="url(#argent-revenue)"
-                  activeDot={{ r: 5, fill: '#ff8c42', stroke: '#fff', strokeWidth: 2 }}
+                  activeDot={{ r: 5, fill: '#8a8e95', stroke: '#fff', strokeWidth: 2 }}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -611,7 +607,7 @@ function RevenueTooltip({ active, payload, label }: RevenueTooltipProps) {
   const value = payload[0]?.value ?? 0;
   return (
     <div className="bg-foreground text-white rounded-lg px-3 py-2 shadow-lg">
-      <p className="text-[10px] uppercase tracking-widest text-[#8a8e95] font-bold">
+      <p className="text-[11px] text-[#8a8e95] font-semibold">
         {label}
       </p>
       <p className="text-[13px] font-bold tabular-nums mt-0.5">
@@ -759,7 +755,7 @@ function TransactionsSkeleton() {
 
 function Avatar({ initials }: { initials: string }) {
   return (
-    <div className="w-10 h-10 rounded-full bg-linear-to-br from-[#8a8e95] to-[#ff8c42] flex items-center justify-center text-white font-bold text-[12px] shrink-0">
+    <div className="w-10 h-10 rounded-full bg-[#8a8e95] flex items-center justify-center text-white font-bold text-[12px] shrink-0">
       {initials}
     </div>
   );
@@ -864,9 +860,8 @@ function PricingRow({
             {getBillingCycleLabel(cycle)}
           </p>
           {isPopular && (
-            <span className="inline-flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-[#8a8e95] bg-[#8a8e95]/10 px-2 py-0.5 rounded-sm">
-              <Sparkles className="w-3 h-3" aria-hidden="true" />
-              le plus populaire
+            <span className="inline-flex items-center text-[11px] font-semibold text-[#8a8e95] bg-[#8a8e95]/10 px-2 py-0.5 rounded-sm">
+              Le plus choisi
             </span>
           )}
         </div>
@@ -910,13 +905,9 @@ function QuickAccessSection() {
             className="group relative bg-white border border-black/6 rounded-2xl p-5 hover:border-[#8a8e95]/40 hover:shadow-xs transition"
           >
             <div className="flex items-start justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 flex items-center justify-center text-[#8a8e95]">
+              <div className="w-11 h-11 rounded-xl bg-[#8a8e95]/12 flex items-center justify-center text-[#8a8e95]">
                 <card.icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <ArrowUpRight
-                className="w-4 h-4 text-foreground/30 group-hover:text-[#8a8e95] transition"
-                aria-hidden="true"
-              />
             </div>
             <p className="font-bold text-[16px] text-foreground leading-tight">
               {card.title}

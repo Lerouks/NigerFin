@@ -23,6 +23,11 @@ export const LIGNE_ENTREPRISE: Record<string, string> = {
 
 const LOGOS_RECADRES = new Set(['somair', 'sonidep', 'nigelec', 'niger-telecoms', 'sonibank', 'bagri', 'sopamin']);
 
+/** Vrai quand la fiche montre son logo recadré, enregistré avec le site : l'adresse de l'admin n'est alors pas lue. */
+export function logoFixeDansLeCode(slug: string | null | undefined): boolean {
+  return !!slug && LOGOS_RECADRES.has(slug);
+}
+
 export function logoEntreprise(slug: string, logoAdmin: string | null | undefined): string | null {
   return LOGOS_RECADRES.has(slug) ? `/logos/entreprises/${slug}.png` : (logoAdmin ?? null);
 }
@@ -210,6 +215,11 @@ const SECTEUR_COURT: Record<string, string> = {
   'Télécommunications': 'Télécoms',
   'Banque & Finance': 'Banque',
 };
+
+/** Vrai quand la fiche montre sa photo enregistrée avec le site : l'adresse de l'admin n'est alors pas lue. */
+export function photoFixeDansLeCode(slug: string | null | undefined): boolean {
+  return !!slug && Object.hasOwn(PHOTO_ENTREPRISE, slug);
+}
 
 export function secteurCourt(secteur: string | null | undefined): string {
   if (!secteur) return '';

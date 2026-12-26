@@ -3,7 +3,6 @@
 import Link from 'next/link';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowUpRight,
   CheckCircle2,
   AlertTriangle,
   XCircle,
@@ -131,10 +130,7 @@ export function SiteView() {
 function SiteHeader() {
   return (
     <header className="mb-8">
-      <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-bold">
-        Module
-      </p>
-      <h1 className="font-extrabold text-[32px] leading-tight tracking-tight mt-1">
+      <h1 className="font-extrabold text-[32px] leading-tight tracking-tight">
         Site
       </h1>
       <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
@@ -341,7 +337,7 @@ function HealthCard({
       )}
       {lastChecked && (
         <p className="text-[10px] text-foreground/35 mt-auto">
-          Dernière vérif {relativeTime(lastChecked)}
+          Dernière vérification {relativeTime(lastChecked)}
         </p>
       )}
       {lien && (
@@ -350,7 +346,6 @@ function HealthCard({
           className={`inline-flex items-center gap-1 min-h-11 text-[12px] font-semibold text-foreground/70 hover:text-foreground hover:underline ${lastChecked ? '' : 'mt-auto'}`}
         >
           {lien.texte}
-          <ArrowUpRight className="w-3.5 h-3.5" aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -640,13 +635,9 @@ function ReferenceDataSection() {
             className="group relative bg-white border border-black/6 rounded-2xl p-5 hover:border-[#8a8e95]/40 hover:shadow-xs transition"
           >
             <div className="flex items-start justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 flex items-center justify-center text-[#8a8e95]">
+              <div className="w-11 h-11 rounded-xl bg-[#8a8e95]/12 flex items-center justify-center text-[#8a8e95]">
                 <card.icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <ArrowUpRight
-                className="w-4 h-4 text-foreground/30 group-hover:text-[#8a8e95] transition"
-                aria-hidden="true"
-              />
             </div>
             <p className="font-bold text-[16px] text-foreground leading-tight">
               {card.title}
@@ -820,7 +811,7 @@ function MarketTickerInlineToggle() {
   return (
     <div className="mt-4">
       <div className="bg-white border border-black/6 rounded-2xl p-4 flex items-center gap-3">
-        <div className="w-10 h-10 rounded-xl bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 flex items-center justify-center text-[#8a8e95] shrink-0">
+        <div className="w-10 h-10 rounded-xl bg-[#8a8e95]/12 flex items-center justify-center text-[#8a8e95] shrink-0">
           <LineChart className="w-5 h-5" aria-hidden="true" />
         </div>
         <div className="flex-1 min-w-0">

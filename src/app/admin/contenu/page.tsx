@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Newspaper, MessageSquare, Mail, Zap, BookOpen, FileText, Trash2, ArrowUpRight } from 'lucide-react';
+import { Newspaper, MessageSquare, Mail, Zap, BookOpen, FileText, Trash2 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import { ContenuStats } from './ContenuStats';
 
@@ -68,10 +68,7 @@ export default function ContenuPage() {
   return (
     <div className="max-w-[640px] lg:max-w-[920px] mx-auto px-5 pt-8 pb-6">
       <header className="mb-8">
-        <p className="text-[10px] tracking-widest uppercase text-foreground/45 font-bold">
-          Module
-        </p>
-        <h1 className="font-extrabold text-[32px] leading-tight tracking-tight mt-1">
+        <h1 className="font-extrabold text-[32px] leading-tight tracking-tight">
           Contenu
         </h1>
         <p className="text-[15px] text-foreground/60 mt-3 leading-relaxed max-w-[560px]">
@@ -90,13 +87,9 @@ export default function ContenuPage() {
             className="group relative bg-white border border-black/6 rounded-2xl p-5 hover:border-[#8a8e95]/40 hover:shadow-xs transition"
           >
             <div className="flex items-start justify-between mb-3">
-              <div className="w-11 h-11 rounded-xl bg-linear-to-br from-[#8a8e95]/12 to-[#ff8c42]/8 flex items-center justify-center text-[#8a8e95]">
+              <div className="w-11 h-11 rounded-xl bg-[#8a8e95]/12 flex items-center justify-center text-[#8a8e95]">
                 <Icon className="w-5 h-5" aria-hidden="true" />
               </div>
-              <ArrowUpRight
-                className="w-4 h-4 text-foreground/30 group-hover:text-[#8a8e95] transition"
-                aria-hidden="true"
-              />
             </div>
             <p className="font-bold text-[16px] text-foreground leading-tight">{title}</p>
             <p className="text-[13px] text-foreground/55 leading-relaxed mt-1">

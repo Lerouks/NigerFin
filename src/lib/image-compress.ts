@@ -1,14 +1,12 @@
 import sharp, { type Metadata } from 'sharp';
 
-const TARGET_SIZE = 95 * 1024; // safe under 100KB
-
 interface CompressionAttempt {
   width: number;
   quality: number;
   colors: number;
 }
 
-const ATTEMPTS: CompressionAttempt[] = [
+const ESSAIS_MAIL: CompressionAttempt[] = [
   { width: 1600, quality: 88, colors: 256 },
   { width: 1400, quality: 85, colors: 256 },
   { width: 1200, quality: 82, colors: 256 },
@@ -20,6 +18,32 @@ const ATTEMPTS: CompressionAttempt[] = [
   { width: 700, quality: 65, colors: 64 },
 ];
 
+/**
+ * Deux usages, deux cibles (26/12/2026). Avant, toute photo descendait sous
+ * 95 Ko, parfois jusqu'à 700 px de large : une photo d'article détaillée
+ * s'affichait floue sur iPhone, qui montre 1 170 px de large (390 points × 3).
+ * - site : le site redimensionne lui-même la photo pour chaque écran.
+ *   L'original garde 1 200 px au moins et vise 300 Ko.
+ * - mail : une image du Relevé NFI se lit souvent sur réseau mobile, elle
+ *   reste sous 95 Ko.
+ */
+export type UsageImage = 'site' | 'mail';
+
+const CIBLES: Record<UsageImage, { taille: number; essais: CompressionAttempt[] }> = {
+  site: {
+    taille: 300 * 1024,
+    essais: [
+      { width: 1600, quality: 85, colors: 256 },
+      { width: 1600, quality: 80, colors: 256 },
+      { width: 1400, quality: 80, colors: 256 },
+      { width: 1400, quality: 75, colors: 256 },
+      { width: 1200, quality: 75, colors: 256 },
+      { width: 1200, quality: 70, colors: 128 },
+    ],
+  },
+  mail: { taille: 95 * 1024, essais: ESSAIS_MAIL },
+};
+
 export interface CompressionResult {
   buffer: Buffer;
   mime: string;
@@ -29,14 +53,16 @@ export interface CompressionResult {
 
 /**
  * Compress an image buffer with progressively more aggressive settings until
- * it falls below TARGET_SIZE (95KB), or returns the smallest result obtained.
+ * it falls below the target of its use (CIBLES), or returns the smallest result obtained.
  * Animated GIFs are returned unchanged (compression would break animation).
  */
 export async function compressImageBuffer(
   buffer: Buffer,
   mime: string,
+  usage: UsageImage,
 ): Promise<CompressionResult> {
   const beforeBytes = buffer.length;
+  const { taille, essais } = CIBLES[usage];
 
   // GIFs (animated) are not compressed - sharp would lose animation frames
   if (mime.includes('gif')) {
@@ -60,7 +86,7 @@ export async function compressImageBuffer(
 
   let smallest: Buffer | null = null;
 
-  for (const attempt of ATTEMPTS) {
+  for (const attempt of essais) {
     let pipeline = sharp(buffer);
 
     if (meta.width && meta.width > attempt.width) {
@@ -88,7 +114,7 @@ export async function compressImageBuffer(
     }
 
     if (!smallest || out.length < smallest.length) smallest = out;
-    if (out.length <= TARGET_SIZE) {
+    if (out.length <= taille) {
       return { buffer: out, mime, beforeBytes, afterBytes: out.length };
     }
   }

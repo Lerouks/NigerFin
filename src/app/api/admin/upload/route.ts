@@ -45,9 +45,9 @@ export async function POST(req: NextRequest) {
   const filename = `${Date.now()}-${randomUUID()}.${ext}`;
   const path = `articles/${filename}`;
 
-  // Compress before upload (target <100KB, preserves format)
+  // Compressée avant l'envoi, dans son format : 300 Ko visés, 1 200 px de large au moins.
   const originalBuffer = Buffer.from(await file.arrayBuffer());
-  const { buffer, beforeBytes, afterBytes } = await compressImageBuffer(originalBuffer, file.type);
+  const { buffer, beforeBytes, afterBytes } = await compressImageBuffer(originalBuffer, file.type, 'site');
 
   // Upload to Supabase Storage
   const { error: uploadError } = await service.storage

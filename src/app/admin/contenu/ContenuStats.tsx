@@ -181,13 +181,13 @@ function StatCard({
         'rounded-2xl p-4',
         className,
         accent
-          ? 'bg-linear-to-br from-[#8a8e95]/8 to-[#ff8c42]/4 border border-[#8a8e95]/15'
+          ? 'bg-[#8a8e95]/8 border border-[#8a8e95]/15'
           : 'bg-black/2.5',
       ].join(' ')}
     >
       <p
         className={[
-          'text-[10px] tracking-widest uppercase font-semibold',
+          'text-[12px] font-semibold',
           accent ? 'text-[#8a8e95]' : 'text-foreground/45',
         ].join(' ')}
       >

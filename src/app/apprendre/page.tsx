@@ -47,7 +47,7 @@ export default async function ApprendrePage() {
         highlights={[
           { title: 'Des cours dans l’ordre', body: 'On avance des premières notions jusqu’aux placements.' },
           { title: 'Le Niger d’abord', body: 'Franc CFA, banques, BRVM : on part de ce qui se passe ici.' },
-          { title: 'Des leçons courtes', body: 'Une leçon se lit d’une traite, sur téléphone comme sur ordinateur.' },
+          { title: 'Des leçons courtes', body: 'Une leçon se lit d’une seule traite, sur téléphone comme sur ordinateur.' },
           { title: 'Votre progression', body: 'Avec un compte gratuit, les leçons lues restent cochées d’une visite à l’autre.' },
         ]}
       />

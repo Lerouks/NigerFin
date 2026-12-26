@@ -6,6 +6,7 @@ import { BlocTexte, type Bloc } from '@/components/page/BlocTexte';
 // par les médias du monde », « la demande explose » et « notre audience est
 // large » sont retirés ; les cours ne sont plus dits « gratuits », une partie
 // des leçons étant réservée à NFI+ ; la liste des simulateurs est complète.
+// « des cours pensés pour » laissait une ligne à moitié vide à 320 px (26/12/2026).
 const TEXTE_A_PROPOS: readonly Bloc[] = [
   { titre: 'Pourquoi NFI REPORT existe' },
   { paragraphe: 'Les informations économiques et financières sur le Niger restent rares, fragmentées, souvent en anglais ou pensées pour un lectorat international. Côté local, les ressources éditoriales spécialisées en économie sont limitées.' },
@@ -16,7 +17,7 @@ const TEXTE_A_PROPOS: readonly Bloc[] = [
       '<strong>Économie nigérienne</strong> : croissance du PIB, inflation, dette publique, balance commerciale, agriculture, mines, énergie et services.',
       '<strong>Finance et marchés</strong> : BRVM, banques nigériennes, microfinance, Mobile Money, fintechs et politique monétaire de la BCEAO.',
       '<strong>Entreprises stratégiques</strong> : SOMAÏR, NIGELEC, SONIBANK, SONIDEP, BAGRI, SOPAMIN, Niger Telecoms et le tissu des PME locales.',
-      '<strong>Éducation financière</strong> : des cours pensés pour le Niger et l’UEMOA, du débutant à l’investisseur averti, dont certaines leçons sont réservées aux membres NFI+.',
+      '<strong>Éducation financière</strong> : des cours pour le Niger et l’UEMOA, du débutant à l’investisseur averti, dont certaines leçons sont réservées aux membres NFI+.',
       '<strong>Simulateurs</strong> : emprunt, salaire, budget familial, intérêts et indices économiques, calibrés sur les réalités du Niger.',
     ],
   },

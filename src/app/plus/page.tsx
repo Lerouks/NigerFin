@@ -62,7 +62,8 @@ export default function PagePlus() {
           <DeuxTons haut="La connaissance," bas="votre meilleur capital." sombre />
         </h1>
         <p className="mx-auto mt-7 max-w-2xl text-[17px] leading-[1.7] text-white/65 sm:text-[20px]">
-          <Phrases texte="Pour les jeunes qui veulent savoir, agir et investir en Afrique de l’Ouest. Analyses, newsletter, simulateurs et leçons : tout est dans NFI+." />
+          {/* La phrase « Pour les jeunes qui veulent savoir, agir et investir » redisait le manifeste plus bas (26/12/2026). */}
+          <Phrases texte="Analyses, newsletter, simulateurs et leçons sur l’économie ouest-africaine : tout est dans NFI+." />
         </p>
         <Link href={TARIFS} className="mt-10 inline-flex h-14 items-center rounded-full bg-white px-10 text-[16px] font-semibold text-[#111] transition-colors hover:bg-white/90">
           Rejoindre NFI+

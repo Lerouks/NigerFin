@@ -51,12 +51,12 @@ export default async function FinancePage() {
       <HubFooter
         paragraphs={[
           // « Bourse régionale » ne se coupe pas (« la Bourse / régionale », vu le 23/12/2026).
-          'La rubrique Finance suit les banques, la microfinance, le mobile money et la Bourse\u00a0régionale, au Niger et dans l’UEMOA. C’est là que se décident l’accès au crédit et ce que rapporte l’épargne.',
+          'La rubrique Finance suit les banques, la microfinance, le mobile money ainsi que la Bourse\u00a0régionale, au Niger et dans l’UEMOA. C’est là que se décident l’accès au crédit et ce que rapporte l’épargne.',
           'Les décisions de la BCEAO comptent en premier : son taux directeur pèse sur le coût du crédit dans toute la zone.',
         ]}
         highlights={[
-          { title: 'Les banques', body: 'Leurs résultats et leurs crédits se lisent dans les chiffres qu’elles publient.' },
-          { title: 'La BCEAO', body: 'Le taux directeur et les règles des banques se lisent par leur effet sur le crédit.' },
+          { title: 'Les banques', body: 'Leurs résultats et leurs crédits sont tirés des chiffres qu’elles publient.' },
+          { title: 'La BCEAO', body: 'Le taux directeur et les règles des banques sont expliqués par leur effet sur le crédit.' },
           { title: 'Le mobile money', body: 'Les paiements par téléphone changent la façon dont les ménages envoient et gardent leur argent.' },
           { title: 'La BRVM', body: 'La Bourse commune aux pays de l’UEMOA cote des actions et des obligations, dont l’action de BOA Niger.' },
         ]}

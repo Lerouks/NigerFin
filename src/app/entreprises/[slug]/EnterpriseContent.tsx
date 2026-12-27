@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { Fragment, type CSSProperties } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { ArrowLeft, ArrowUpRight } from 'lucide-react';
@@ -6,7 +6,7 @@ import { ArticleCard } from '@/components/ArticleCard';
 import { CarteSiege, villeSurLaCarte } from '@/components/niger/CarteSiege';
 import { AutresEntreprises, type AutreEntreprise } from '@/components/niger/AutresEntreprises';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
-import { regle } from '@/components/page/texte-regle';
+import { regleJustifie } from '@/components/page/texte-regle';
 import { formatDePhoto, souderPresentation } from '@/data/entreprises-niger';
 import { enPhrases, paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import type { Article } from '@/types';
@@ -200,17 +200,19 @@ export function EnterpriseContent({
             <h2 id="presentation" className="text-[24px] font-bold tracking-[-0.01em] text-[#111]">
               Présentation
             </h2>
-            {/* Une phrase par bloc : une phrase commence toujours en début de ligne,
-                jamais par deux ou trois mots laissés en bout de ligne. Les fins de ligne
-                de chaque phrase sont choisies sur le rendu réel par le régleur des
-                articles (23/12/2026), comme le bas des pages : l'équilibrage du
-                navigateur laissait « de la SONITEL. » seul en dernière ligne sur
-                iPhone SE et « et aux coopératives, » seul au milieu sur Android. */}
-            <ReglageLignes>
-              <p className="mt-2.5 max-w-[40em] text-[16px] leading-[1.7] text-[#2a2c30] text-pretty sm:text-[17px] lg:text-[18px]">
+            {/* Un paragraphe justifié, comme le texte des articles (27/12/2026) : ses fins
+                de ligne sont choisies d'un coup sur le rendu réel, jamais un début de
+                phrase de un à quatre mots en bout de ligne ni une dernière ligne de un
+                à trois mots ; quelques mots coupés sur téléphone. Avant, une phrase par
+                bloc, alignée à gauche (23/12/2026). */}
+            <ReglageLignes justifie>
+              <p className="mt-2.5 max-w-[40em] text-[16px] leading-[1.7] text-[#2a2c30] sm:text-[17px] lg:text-[18px]">
                 {enPhrases(fiche.presentation).map((phrase, i) => (
-                  // regle() échappe &, < et > : le texte de l'admin ne peut pas glisser de balise.
-                  <span key={i} className="phrase block" dangerouslySetInnerHTML={regle(souderPresentation(phrase))} />
+                  <Fragment key={i}>
+                    {i > 0 ? ' ' : null}
+                    {/* regleJustifie() échappe &, < et > : le texte de l'admin ne peut pas glisser de balise. */}
+                    <span className="phrase" dangerouslySetInnerHTML={regleJustifie(souderPresentation(phrase))} />
+                  </Fragment>
                 ))}
               </p>
             </ReglageLignes>

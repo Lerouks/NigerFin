@@ -3,7 +3,9 @@
 /**
  * Règle les fins de ligne des blocs qu'il contient sur le rendu réel : textes
  * justifiés (data-justifie) et intertitres (data-titre). Voir
- * src/lib/justifie/regleur.ts.
+ * src/lib/justifie/regleur.ts. Sur téléphone (--cesure: 1 dans
+ * TexteJustifie.module.css), le texte justifié est coupé d'un coup, césure
+ * comprise, par src/lib/justifie/paragraphes.ts (27/12/2026).
  *
  * Le travail est découpé en tranches de quelques millisecondes, un bloc après
  * l'autre, pour ne jamais bloquer le défilement ni un toucher (une page légale
@@ -13,6 +15,7 @@
  * bloc repartant de son texte d'origine.
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
+import { justifier, rendre } from '@/lib/justifie/paragraphes';
 import { defaire, reglerBloc } from '@/lib/justifie/regleur';
 
 const BLOCS = '[data-justifie], [data-titre]';
@@ -41,7 +44,11 @@ export function ReglageJustifie({ children, className }: { children: ReactNode; 
           const bloc = blocs[rang]!;
           rang += 1;
           defaire(bloc);
-          reglerBloc(bloc);
+          rendre(bloc);
+          if (bloc.hasAttribute('data-justifie') && getComputedStyle(bloc).getPropertyValue('--cesure').trim() === '1') {
+            const bilan = justifier(bloc, { cesure: true, outilPermis: true });
+            bloc.setAttribute('data-justification', bilan.repli ?? `${bilan.lignes} lignes, ${bilan.cesures} césures`);
+          } else reglerBloc(bloc);
         }
         if (rang < blocs.length) attente = window.setTimeout(tranche, 0);
       };

@@ -12,6 +12,7 @@
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { meilleuresCoupures, type EspaceMesure, type GenreBloc, type MotMesure } from '@/lib/article/coupures';
+import { justifier, rendre } from '@/lib/justifie/paragraphes';
 import { debutsSoudes, finSoudee, souderMotsOutils } from '@/lib/typographie-fr';
 
 const SELECTEUR = 'h1, h2, h3, p, li, .ligne-reglee, span.phrase';
@@ -150,10 +151,20 @@ function regler(bloc: Element) {
   if (bloc.closest('[data-sans-reglage]')) return;
   const style = getComputedStyle(bloc);
   if (style.display === 'inline' || style.display === 'none' || style.whiteSpace === 'nowrap') return;
+  rendre(bloc);
   restaurer(bloc);
-  // Texte justifié (bas des simulateurs, sur ordinateur) : un <br> posé ici
-  // casserait la justification de sa ligne ; le navigateur coupe seul.
-  if (style.textAlign === 'justify') return;
+  if (style.textAlign === 'justify') {
+    // Texte des articles et des fiches (<ReglageLignes justifie>) : chaque paragraphe est coupé
+    // d'un coup sur le rendu réel, césure comprise sur téléphone (src/lib/justifie/paragraphes.ts).
+    // Ailleurs (bas des simulateurs, sur ordinateur), un <br> posé ici casserait la justification
+    // de sa ligne : le navigateur coupe seul.
+    if (bloc instanceof HTMLElement && /^(P|LI)$/.test(bloc.tagName) && bloc.closest('[data-texte-justifie]')) {
+      const telephone = style.getPropertyValue('--cesure').trim() === '1';
+      const bilan = justifier(bloc, { cesure: telephone, outilPermis: telephone });
+      bloc.setAttribute('data-reglage', bilan.repli ? `justifié, repli : ${bilan.repli}` : `justifié, ${bilan.cesures} césures`);
+    }
+    return;
+  }
   const largeur = bloc.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight);
   if (largeur <= 0 || contientDesBlocs(bloc)) return;
   // Un bloc vide ou d'un seul mot n'a pas de coupure à choisir.
@@ -236,7 +247,12 @@ function regler(bloc: Element) {
   bloc.setAttribute('data-reglage', 'coupures');
 }
 
-export function ReglageLignes({ children, className }: { children: ReactNode; className?: string }) {
+/**
+ * `justifie` : le texte courant (p, li) est justifié par la feuille de style
+ * ([data-texte-justifie] dans globals.css) et coupé ici d'un coup ; titres et
+ * intertitres gardent leurs coupures choisies.
+ */
+export function ReglageLignes({ children, className, justifie = false }: { children: ReactNode; className?: string; justifie?: boolean }) {
   const cadre = useRef<HTMLDivElement>(null);
 
   useLayoutEffect(() => {
@@ -285,7 +301,7 @@ export function ReglageLignes({ children, className }: { children: ReactNode; cl
   }, []);
 
   return (
-    <div ref={cadre} className={className} data-reglage-lignes="">
+    <div ref={cadre} className={className} data-reglage-lignes="" data-texte-justifie={justifie ? '' : undefined}>
       {children}
     </div>
   );

@@ -86,13 +86,14 @@ describe('titres soudés dès le serveur', () => {
 describe('pages légales : texte justifié et régleur', () => {
   const lire = (chemin: string) => readFileSync(join(process.cwd(), chemin), 'utf8');
 
-  it('aligne à gauche sur téléphone, justifie dès 640 px, sans césure ni text-wrap: pretty', () => {
+  it('justifie partout, césure posée par le régleur sur téléphone, sans césure dès 640 px ni text-wrap: pretty', () => {
     const css = lire('src/components/TexteJustifie.module.css').replace(/\/\*[\s\S]*?\*\//g, '');
-    expect(css).toMatch(/\.justifie\s*\{[^}]*text-align:\s*left/);
-    expect(css).toMatch(/@media \(min-width:\s*640px\)\s*\{\s*\.justifie\s*\{\s*text-align:\s*justify/);
-    // Sans césure, la largeur d'une ligne se prévoit : le régleur recoupe chaque paragraphe d'un coup.
-    expect(css).toMatch(/-webkit-hyphens:\s*none/);
-    expect(css).toMatch(/(^|[^-])hyphens:\s*none/m);
+    // Téléphone (27/12/2026) : justifié, le navigateur ne coupe qu'aux traits d'union conditionnels du régleur.
+    expect(css).toMatch(/\.justifie\s*\{[^}]*text-align:\s*justify/);
+    expect(css).toMatch(/\.justifie\s*\{[^}]*(^|[^-])hyphens:\s*manual/m);
+    expect(css).toMatch(/\.justifie\s*\{[^}]*--cesure:\s*1/);
+    // Tablette et ordinateur : sans césure, la largeur d'une ligne se prévoit, le régleur recoupe chaque paragraphe d'un coup.
+    expect(css).toMatch(/@media \(min-width:\s*640px\)\s*\{\s*\.justifie\s*\{[^}]*-webkit-hyphens:\s*none[^}]*--cesure:\s*0/);
     expect(css).not.toMatch(/hyphens:\s*auto/);
     expect(css).not.toMatch(/text-wrap:\s*pretty/);
   });

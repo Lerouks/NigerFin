@@ -74,7 +74,7 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
       </div>
 
       {imageUrl && (
-        <figure className="-mx-5 sm:-mx-8 md:-mx-12 mb-8">
+        <figure className="-mx-[17px] sm:-mx-8 md:-mx-12 mb-8">
           <div className="relative aspect-video w-full overflow-hidden">
             <Image
               src={imageUrl}
@@ -93,7 +93,7 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
             // le propriétaire le 04/12/2026 pour toutes les photos. Quand les deux ne
             // tiennent pas sur une ligne, le crédit passe dessous, à droite ; un
             // crédit long passe à la ligne au lieu d'être coupé par le bord.
-            <figcaption className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mt-2 px-5 sm:px-8 md:px-12">
+            <figcaption className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 mt-2 px-[17px] sm:px-8 md:px-12">
               {article.mainImage?.caption && (
                 <span className="min-w-0 flex-auto text-[12px] text-gray-500 [text-wrap:balance]">{typographieFr(article.mainImage.caption)}</span>
               )}

@@ -789,9 +789,11 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
 
   return (
     <div className="min-h-screen bg-[#f2f2f3]">
-      {/* Bandeau : la salutation, en deux tons comme les titres du site. */}
+      {/* Bandeau : la salutation, en deux tons comme les titres du site. Centrée sur téléphone et
+          tablette, où les rubriques passent dessous (27/12/2026) ; à gauche sur ordinateur, alignée
+          sur la colonne des rubriques. */}
       <section className="bg-[#111] text-white">
-        <div className="mx-auto max-w-[1200px] px-5 pb-[30px] pt-[26px] lg:px-8 lg:pb-[46px] lg:pt-11">
+        <div className="mx-auto max-w-[1200px] px-5 pb-[30px] pt-[26px] text-center lg:px-8 lg:pb-[46px] lg:pt-11 lg:text-left">
           <p className="text-[13px] font-semibold text-[#a9adb4]">Mon compte</p>
           <h1 className="mt-2.5 break-words text-[30px] font-extrabold leading-[1.08] tracking-[-0.035em] lg:text-[44px]">
             {donnees.salutation} <span data-deux-tons className="whitespace-nowrap max-[319px]:whitespace-normal text-[#7d8189]">voici votre{NB}compte.</span>
@@ -823,7 +825,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                 key={r.id}
                 href={`#${r.id}`}
                 aria-current={active ? 'location' : undefined}
-                className={`flex min-h-[46px] items-center px-3.5 text-[14px] text-[#111] hover:bg-[#f7f7f8] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:min-h-[40px] lg:border-0 lg:pl-3.5 lg:hover:bg-transparent lg:hover:underline ${
+                className={`flex min-h-[46px] items-center justify-center px-3.5 text-[14px] text-[#111] hover:bg-[#f7f7f8] lg:justify-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:min-h-[40px] lg:border-0 lg:pl-3.5 lg:hover:bg-transparent lg:hover:underline ${
                   i >= 2 ? 'border-t border-[#ececee]' : ''
                 } ${i % 2 === 0 ? 'border-r border-[#ececee]' : ''} ${
                   active ? 'font-medium lg:font-semibold lg:shadow-[inset_2px_0_0_#111]' : 'font-medium lg:shadow-[inset_1px_0_0_#d9d9de]'
@@ -836,7 +838,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
           <button
             type="button"
             onClick={actions.deconnexion}
-            className="flex min-h-[46px] items-center border-t border-[#ececee] px-3.5 text-left text-[14px] font-medium text-[#5f636b] hover:text-[#111] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:mt-4 lg:min-h-[40px] lg:border-0 lg:px-0"
+            className="flex min-h-[46px] items-center justify-center border-t border-[#ececee] px-3.5 text-center text-[14px] font-medium lg:justify-start lg:text-left text-[#5f636b] hover:text-[#111] focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:mt-4 lg:min-h-[40px] lg:border-0 lg:px-0"
           >
             Se déconnecter
           </button>

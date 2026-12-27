@@ -1,31 +1,36 @@
 /*
   Texte des pages légales.
 
-  Aligné à gauche sur téléphone, justifié à partir de 640 px (tablette et
-  ordinateur) : décision du propriétaire le 08/12/2026. Une colonne de téléphone
-  (240 à 360 px) est trop étroite pour justifier sans creuser de grands blancs
-  entre les mots ni laisser des mots seuls en fin de ligne (623 fins de ligne
-  fautives mesurées en justifié sur les quatre pages légales).
+  Justifié sur tous les écrans. Sur téléphone, depuis le 27/12/2026 (décision
+  du propriétaire, sur le modèle d'un communiqué de presse justifié qu'il
+  aime lire sur iPhone), avec une césure contrôlée : les fins de ligne de
+  chaque paragraphe sont choisies d'un coup par src/lib/justifie/paragraphes.ts
+  (lancé par ReglageJustifie, qui lit --cesure), quelques mots se coupent,
+  jamais deux lignes de suite, rarement sur l'avant-dernière ligne. « hyphens:
+  manual » laisse le navigateur couper aux seuls traits d'union conditionnels
+  posés par le régleur, jamais de lui-même (« coo- ⏎ kies » vu le 08/12/2026
+  avec la césure automatique). Avant, sur téléphone, le texte était aligné à
+  gauche (08/12/2026) : une colonne de 240 à 360 px se justifiait mal sans
+  césure.
 
-  Sans césure : la largeur de chaque ligne se prévoit alors au pixel près, et
-  le régleur (src/lib/justifie/regleur.ts, lancé par ReglageJustifie) recoupe
-  d'un coup chaque paragraphe qui a une fin de ligne fautive, en choisissant
-  les blancs les plus égaux quand le texte est justifié. Sur téléphone, les
-  lignes restent celles du navigateur, pleines, sauf pour éviter une dernière
-  ligne de un à trois mots ou un début de phrase abandonné en bout de ligne
-  (12/12/2026). Jamais
-  « text-wrap: pretty » ici : le régleur part des coupures ligne à ligne du
-  navigateur, que pretty déplacerait.
+  À partir de 640 px (tablette et ordinateur), sans césure : la largeur de
+  chaque ligne se prévoit au pixel près, et le régleur
+  (src/lib/justifie/regleur.ts) recoupe d'un coup chaque paragraphe qui a une
+  fin de ligne fautive, en choisissant les blancs les plus égaux. Jamais
+  « text-wrap: pretty » ici : il déplacerait les coupures choisies.
 */
 .justifie {
-  text-align: left;
-  -webkit-hyphens: none;
-  hyphens: none;
+  text-align: justify;
+  -webkit-hyphens: manual;
+  hyphens: manual;
   text-wrap: wrap;
+  --cesure: 1;
 }
 
 @media (min-width: 640px) {
   .justifie {
-    text-align: justify;
+    -webkit-hyphens: none;
+    hyphens: none;
+    --cesure: 0;
   }
 }

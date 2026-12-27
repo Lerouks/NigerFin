@@ -124,7 +124,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
         <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-6 sm:pt-10 pb-20">
           <div className="max-w-3xl mx-auto">
             <article id="article-main" className="bg-white rounded-xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] overflow-hidden">
-              <div className="p-5 sm:p-8 md:p-12">
+              <div className="p-[17px] sm:p-8 md:p-12">
                 {header}
 
                 {/* Le vrai chapô de l'article, lisible en entier, puis le mur. Les deux
@@ -159,18 +159,19 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
       {progressBar}
       <ViewTracker articleId={article._id} />
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-10 pb-20">
+      {/* Sur téléphone, le cadre est à 12 px du bord et le texte à 29 px, comme les pages légales (27/12/2026). */}
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 pt-10 pb-20">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-10">
           <div className="lg:col-span-8">
             <article id="article-main" className="bg-white rounded-xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] overflow-hidden">
-              <div className="p-5 sm:p-8 md:p-12">
+              <div className="p-[17px] sm:p-8 md:p-12">
                 {header}
 
                 {resolvedBody ? (
-                  // Les fins de ligne du texte sont choisies sur le rendu réel
-                  // (jamais un mot-outil ni un début de phrase en bout de ligne,
-                  // jamais une dernière ligne de un à trois mots).
-                  <ReglageLignes>
+                  // Texte justifié, fins de ligne choisies sur le rendu réel
+                  // (jamais un début de phrase en bout de ligne, jamais une
+                  // dernière ligne de un à trois mots ; césure sur téléphone).
+                  <ReglageLignes justifie>
                     {isPremiumContent ? (
                       <ProtectedArticleBody
                         html={resolvedBody}

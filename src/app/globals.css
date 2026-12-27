@@ -555,6 +555,33 @@
   margin-bottom: 1.5rem;
 }
 
+/* ─── Texte justifié des articles et des fiches d'entreprise ───────
+   Justifié sur tous les écrans, comme le communiqué de presse que le
+   propriétaire a pris pour modèle (27/12/2026) : même marge à gauche et à
+   droite. Les fins de ligne sont choisies sur le rendu réel par
+   <ReglageLignes justifie> (src/lib/justifie/paragraphes.ts) ; sur téléphone
+   (--cesure: 1), quelques mots se coupent, jamais deux lignes de suite.
+   « hyphens: manual » : le navigateur ne coupe qu'aux traits d'union
+   conditionnels posés par le régleur. Jamais « text-wrap: pretty », qui
+   déplacerait les coupures choisies. Titres et intertitres restent tels quels. */
+[data-texte-justifie] {
+  --cesure: 1;
+}
+@media (min-width: 640px) {
+  [data-texte-justifie] {
+    --cesure: 0;
+  }
+}
+[data-texte-justifie] :is(.article-content, .article-content__body) > p,
+[data-texte-justifie] :is(.article-content, .article-content__body) > :is(ul, ol) > li,
+[data-texte-justifie] :is(.article-content, .article-content__body) > blockquote > p,
+[data-texte-justifie] > p {
+  text-align: justify;
+  -webkit-hyphens: manual;
+  hyphens: manual;
+  text-wrap: wrap;
+}
+
 /* ─── Headings ─────────────────────────────────────────────────── */
 .article-content h2 {
   font-size: 1.625rem;

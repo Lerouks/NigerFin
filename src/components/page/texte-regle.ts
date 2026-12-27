@@ -34,6 +34,18 @@ export function regle(texte: string): { __html: string } {
 }
 
 /**
+ * Texte justifié (présentation des fiches d'entreprise) : ses fins de ligne
+ * sont choisies d'un coup sur le rendu réel (src/lib/justifie/paragraphes.ts),
+ * qui applique lui-même les règles de fin de ligne. Souder ici pronoms et
+ * mots-outils ne ferait que creuser les blancs des lignes justifiées.
+ */
+export function regleJustifie(texte: string): { __html: string } {
+  return {
+    __html: referencesEntieres(souderNoms(typographieDesPages(texte)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')),
+  };
+}
+
+/**
  * Pronoms, déterminants et adjectifs placés devant le nom, qui ne finissent
  * jamais une ligne : ils vont avec le mot qui suit (« vous pouvez vous /
  * désinscrire », « et toutes / les pages », « d’un nouvel / article », vus le

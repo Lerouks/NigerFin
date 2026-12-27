@@ -1,10 +1,12 @@
 'use client';
 
 import { useEffect, useState, type RefObject } from 'react';
+import { useReglages } from '@/components/nfi-plus/reglages';
+import { lireDepart, noterDepart } from '@/lib/apercu';
 import { useAuth } from '@/lib/auth-context';
 import { CONSENT_EVENT, getConsent } from '@/lib/consent';
 import { desinscritIci, inscritIciLe, isNewsletterSubscribed } from '@/lib/newsletter/appareil';
-import { choisirProposition, type Proposition } from './proposition';
+import { choisirProposition, propositionEnApercu, type Proposition } from './proposition';
 
 /**
  * Quand proposer Le Relevé NFI ou NFI+ à la fin d'un article (05/12/2026). Ce qui
@@ -61,18 +63,36 @@ function vuePendantLaVisite(): boolean {
   }
 }
 
+/** En aperçu, une fermeture ne compte que pour lui : l'article suivant montre l'autre image. */
+export function noterFermetureEnApercu(): void {
+  const depart = lireDepart();
+  noterDepart({ ...depart, fenetre: undefined, viser: undefined, fermetures: (depart.fermetures ?? 0) + 1 });
+}
+
 /**
  * Ce qu'on peut proposer à ce lecteur, une fois sa session lue ; null sinon.
  * Décidé une seule fois par article : s'inscrire dans la fenêtre fait du lecteur
  * un abonné, et la fenêtre ne doit pas se changer en offre NFI+ sous ses yeux.
  */
 export function useProposition(): Proposition | null {
-  const { isLoading, isSignedIn, userRole, profile, user } = useAuth();
+  const { isLoading, isSignedIn, userRole, profile, user, apercu } = useAuth();
+  const reglages = useReglages();
   const [choix, setChoix] = useState<Proposition | null | undefined>(undefined);
+
+  // L'administration change de lecteur sans quitter l'article : la fenêtre se choisit de nouveau.
+  const [vuComme, setVuComme] = useState(apercu);
+  if (vuComme !== apercu) {
+    setVuComme(apercu);
+    setChoix(undefined);
+  }
 
   useEffect(() => {
     // Compte connecté dont le profil n'est pas encore lu : on ne sait pas qui il est.
     if (isLoading || choix !== undefined || (isSignedIn && !profile)) return;
+    if (apercu) {
+      setChoix(propositionEnApercu(apercu, lireDepart(), reglages));
+      return;
+    }
     if (vuePendantLaVisite()) {
       setChoix(null);
       return;
@@ -91,9 +111,10 @@ export function useProposition(): Proposition | null {
           inscritLe: Math.max(inscritIciLe() ?? 0, creeLe || 0) || null,
         },
         Date.now(),
+        reglages,
       ),
     );
-  }, [isLoading, isSignedIn, userRole, profile, user, choix]);
+  }, [isLoading, isSignedIn, userRole, profile, user, apercu, reglages, choix]);
 
   return choix ?? null;
 }
@@ -138,9 +159,23 @@ export function useChoixCookiesFait(): boolean {
  * Vrai dès que la fin du texte est remontée d'au moins `marge` au-dessus du bas de
  * l'écran (« 35% », « 412px »), et le reste : ce qui apparaît alors ne cache jamais
  * les dernières lignes de l'article. Sans marge (null), on attend de la connaître.
+ * Avec `quand` à « moitie » (réglage de l'administration), le milieu du texte suffit.
  */
-export function useFinDuTexteAtteinte(repere: RefObject<HTMLElement | null>, marge: string | null): boolean {
+export function useTexteLu(repere: RefObject<HTMLElement | null>, marge: string | null, quand: 'fin' | 'moitie'): boolean {
   const [atteinte, setAtteinte] = useState(false);
+
+  useEffect(() => {
+    // Le texte précède son repère de fin, dans l'article.
+    const texte = repere.current?.previousElementSibling;
+    if (quand !== 'moitie' || !texte || atteinte || marge === null) return;
+    const regarder = () => {
+      const { top, height } = texte.getBoundingClientRect();
+      if (height > 0 && top + height / 2 < window.innerHeight * 0.65) setAtteinte(true);
+    };
+    regarder();
+    window.addEventListener('scroll', regarder, { passive: true });
+    return () => window.removeEventListener('scroll', regarder);
+  }, [repere, atteinte, marge, quand]);
 
   useEffect(() => {
     const element = repere.current;

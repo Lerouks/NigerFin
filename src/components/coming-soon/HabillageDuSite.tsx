@@ -5,6 +5,7 @@ import { MainLayoutShell } from '@/components/MainLayoutShell';
 import { ViewTracker } from '@/components/ViewTracker';
 import { CookieBanner } from '@/components/CookieBanner';
 import { CivilityPrompt } from '@/components/CivilityPrompt';
+import { ReglagesNfiPlus } from '@/components/nfi-plus/reglages';
 import { useAuth } from '@/lib/auth-context';
 import { choisirHabillage } from '@/lib/habillage';
 import type { FlashBannerData } from '@/lib/site-data';
@@ -24,26 +25,30 @@ import { ContexteHabillageVisiteur } from './contexte-habillage';
 export function HabillageDuSite({
   preLancement,
   initialFlashBanner,
+  reglagesNfiPlus,
   children,
 }: {
   preLancement: boolean;
   initialFlashBanner: FlashBannerData;
+  /** Ce que l'administration a changé aux fenêtres et aux murs (src/lib/nfi-plus/reglages.ts). */
+  reglagesNfiPlus?: unknown;
   children: React.ReactNode;
 }) {
   const segments = useSelectedLayoutSegments();
-  const { userRole } = useAuth();
-  const habillage = choisirHabillage({ segments, preLancement, admin: userRole === 'admin' });
+  const { userRole, apercu } = useAuth();
+  // En aperçu, l'administration voit le site ouvert, avec les droits d'un lecteur.
+  const habillage = choisirHabillage({ segments, preLancement, admin: userRole === 'admin' || !!apercu });
 
   if (habillage === 'seule') return <>{children}</>;
   if (habillage === 'visiteur') {
     return <ContexteHabillageVisiteur.Provider value>{children}</ContexteHabillageVisiteur.Provider>;
   }
   return (
-    <>
+    <ReglagesNfiPlus value={reglagesNfiPlus}>
       <ViewTracker />
       <MainLayoutShell initialFlashBanner={initialFlashBanner}>{children}</MainLayoutShell>
       <CookieBanner />
       <CivilityPrompt />
-    </>
+    </ReglagesNfiPlus>
   );
 }

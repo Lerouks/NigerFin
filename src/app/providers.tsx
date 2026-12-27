@@ -11,9 +11,11 @@ import { hasAcceptedConsent } from '@/lib/consent';
 import { ToastProvider } from '@/components/Toast';
 
 function PostHogIdentitySync() {
-  const { user, profile } = useAuth();
+  const { user, profile, apercu } = useAuth();
 
   useEffect(() => {
+    // Le compte montré en aperçu n'est pas celui qui visite.
+    if (apercu) return;
     if (user) {
       identifyPostHogUser(user.id, {
         email: user.email,
@@ -22,7 +24,7 @@ function PostHogIdentitySync() {
     } else {
       resetPostHogIdentity();
     }
-  }, [user, profile?.role]);
+  }, [user, profile?.role, apercu]);
 
   return null;
 }

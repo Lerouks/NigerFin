@@ -1,3 +1,5 @@
+import { RIEN_NE_PART } from '@/lib/apercu';
+
 /**
  * Les erreurs de Supabase arrivent en anglais, avec un code : personne ici ne
  * doit lire d'anglais. Chaque code connu a sa phrase, le reste une phrase
@@ -24,6 +26,8 @@ const PHRASES: Record<string, string> = {
   same_password: 'Le nouveau mot de passe doit être différent de l’ancien.',
   user_already_exists: 'Un compte existe déjà avec cette adresse e-mail.',
   email_exists: 'Un compte existe déjà avec cette adresse e-mail.',
+  // Pas une erreur de Supabase : l'administration regarde le site comme un lecteur.
+  apercu: RIEN_NE_PART,
 };
 
 export function phraseErreurAuth(erreur: ErreurAuth | null | undefined, defaut = 'Une erreur est survenue. Réessayez.'): string {

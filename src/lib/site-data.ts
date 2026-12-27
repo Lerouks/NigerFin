@@ -80,6 +80,7 @@ function baseDuSite(): { url: string; key: string } | null {
 const PAUSE_APRES_ECHEC_MS = 60_000;
 let echecReglages = 0;
 let echecBandeau = 0;
+let echecNfiPlus = 0;
 
 /**
  * Lecture de la ligne unique de site_features (id = 1), gardée une heure et
@@ -184,4 +185,37 @@ export async function getFlashBanner(): Promise<FlashBannerData> {
     echecBandeau = Date.now();
     return lastKnownBanner ?? EMPTY_BANNER;
   }
+}
+
+/** Étiquette du cache des réglages « Fenêtres et murs », vidée à chaque enregistrement. */
+export const ETIQUETTE_NFI_PLUS = 'reglages-nfi-plus';
+
+let derniersReglagesNfiPlus: Record<string, unknown> = {};
+
+/**
+ * Ce que l'administration a changé aux fenêtres et aux murs, gardé une heure.
+ * Lu à part du pré-lancement : une panne ici ne touche jamais la porte du site.
+ */
+const lireNfiPlus = unstable_cache(
+  async (): Promise<Record<string, unknown>> => {
+    const base = baseDuSite();
+    if (!base) throw new Error('fenetres_et_murs : base non configurée');
+    const supabase = createClient(base.url, base.key, { auth: { persistSession: false } });
+    const { data, error } = await supabase.from('site_features').select('fenetres_et_murs').eq('id', 1).maybeSingle();
+    if (error) throw new Error(`fenetres_et_murs : lecture impossible (${error.message})`, { cause: error });
+    return (data?.fenetres_et_murs as Record<string, unknown> | null) ?? {};
+  },
+  ['fenetres-et-murs-v1'],
+  { revalidate: 3600, tags: [ETIQUETTE_NFI_PLUS] },
+);
+
+/** Les réglages changés ; en cas de panne, les derniers connus, sinon ceux du code. */
+export async function getReglagesNfiPlus(): Promise<Record<string, unknown>> {
+  if (!baseDuSite() || Date.now() - echecNfiPlus < PAUSE_APRES_ECHEC_MS) return derniersReglagesNfiPlus;
+  try {
+    derniersReglagesNfiPlus = await lireNfiPlus();
+  } catch {
+    echecNfiPlus = Date.now();
+  }
+  return derniersReglagesNfiPlus;
 }

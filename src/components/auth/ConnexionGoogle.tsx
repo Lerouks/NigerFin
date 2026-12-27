@@ -2,6 +2,8 @@
 
 import { createContext, useContext, useEffect, useState } from 'react';
 import localFont from 'next/font/local';
+import { RIEN_NE_PART } from '@/lib/apercu';
+import { useAuth } from '@/lib/auth-context';
 import { estNavigateurIntegre } from '@/lib/navigateur-integre';
 
 // Google Sans Medium, la police que Google impose pour son bouton (licence OFL),
@@ -33,6 +35,8 @@ export function useGoogleDisponible(): boolean {
 export function BoutonGoogle({ suite }: { suite?: string | null }) {
   const [navigateurIntegre, setNavigateurIntegre] = useState(false);
   const [enCours, setEnCours] = useState(false);
+  const { apercu } = useAuth();
+  const [arrete, setArrete] = useState(false);
 
   // Retour arrière depuis Google : la page revient du cache, le bouton doit redevenir actif.
   useEffect(() => {
@@ -50,6 +54,11 @@ export function BoutonGoogle({ suite }: { suite?: string | null }) {
       <a
         href={href}
         onClick={(e) => {
+          if (apercu) {
+            e.preventDefault();
+            setArrete(true);
+            return;
+          }
           if (estNavigateurIntegre(navigator.userAgent)) {
             e.preventDefault();
             setNavigateurIntegre(true);
@@ -67,6 +76,7 @@ export function BoutonGoogle({ suite }: { suite?: string | null }) {
         <LogoGoogle className="h-5 w-5 shrink-0" />
         <span>Continuer avec Google</span>
       </a>
+      {arrete && <p role="status" className="mt-3 rounded-xl bg-[#f4f4f5] px-4 py-3 text-[13px] leading-relaxed text-gray-600">{RIEN_NE_PART}</p>}
       {navigateurIntegre && (
         <p role="status" className="mt-3 rounded-xl bg-[#f4f4f5] px-4 py-3 text-[13px] leading-relaxed text-gray-600">
           Google refuse la connexion dans le navigateur de Facebook, d’Instagram ou de TikTok. Ouvrez cette page dans Safari ou Chrome pour continuer avec&nbsp;Google.

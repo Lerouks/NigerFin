@@ -5,19 +5,30 @@ import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { X } from 'lucide-react';
 import { CarteMembre } from '@/components/nfi-plus/CarteMembre';
-import { DeuxTons } from '@/components/nfi-plus/elements';
+import { DeuxTons, Phrases } from '@/components/nfi-plus/elements';
 import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import { PhotoDuFleuve } from '@/components/nfi-plus/PhotoDuFleuve';
+import { useReglages } from '@/components/nfi-plus/reglages';
 import { useFenetreModale } from '@/hooks/useFenetreModale';
+import { dejaVise, lireDepart } from '@/lib/apercu';
 import { useAuth } from '@/lib/auth-context';
 import type { ApercuArticle } from '@/lib/newsletter/apercu-telephone';
+import { REGLAGES_D_ORIGINE } from '@/lib/nfi-plus/reglages';
 import { NOM_NEWSLETTER } from '@/lib/newsletter/phrases';
 import { souder } from '@/lib/soudure-lignes';
 import { FormulaireNewsletterCourt } from './FormulaireNewsletterCourt';
 import { TelephoneSite } from './TelephoneSite';
 import { TitreNewsletter } from './TitreNewsletter';
 import type { Proposition } from './proposition';
-import { noterFermeture, noterVue, useAdresseDuCompte, useChoixCookiesFait, useFinDuTexteAtteinte, useProposition } from './regles-affichage';
+import {
+  noterFermeture,
+  noterFermetureEnApercu,
+  noterVue,
+  useAdresseDuCompte,
+  useChoixCookiesFait,
+  useProposition,
+  useTexteLu,
+} from './regles-affichage';
 import { useSuivreLeClavier } from './useSuivreLeClavier';
 import styles from './FenetreNewsletter.module.css';
 
@@ -46,6 +57,9 @@ function useGrandEcran(): boolean {
  * Sur téléphone, une carte en bas : la page n'est ni grisée ni bloquée, et
  * l'adresse ne se demande qu'après « S'inscrire ». Sur ordinateur, la fenêtre
  * est au milieu, le champ déjà là, et un clic à côté la referme.
+ *
+ * L'administration règle ses mots, sa photo et son moment (« Fenêtres et murs »),
+ * et la regarde avec les yeux d'un lecteur (src/lib/apercu.ts).
  */
 export function FenetreNewsletter({
   repere,
@@ -57,11 +71,12 @@ export function FenetreNewsletter({
   apercu: ApercuArticle[];
 }) {
   const proposition = useProposition();
+  const { apercu: vuComme } = useAuth();
   const cookies = useChoixCookiesFait();
   const grand = useGrandEcran();
   if (!proposition || !cookies) return null;
   // Un téléphone que l'on tourne passe d'une forme à l'autre sans rien perdre : ni l'adresse tapée, ni la fermeture.
-  return <Fenetre grand={grand} proposition={proposition} repere={repere} apercu={apercu} />;
+  return <Fenetre key={vuComme} grand={grand} proposition={proposition} repere={repere} apercu={apercu} />;
 }
 
 type Etape = 'invitation' | 'adresse' | 'merci';
@@ -86,9 +101,11 @@ function Fenetre({
   // Sur ordinateur, l'adresse se tape tout de suite ; sur téléphone, après « S'inscrire ».
   const etape: Etape = grand && choisie === 'invitation' ? 'adresse' : choisie;
   const [message, setMessage] = useState('');
-  const finAtteinte = useFinDuTexteAtteinte(repere, marge);
+  const reglages = useReglages();
+  const { apercu: vuComme } = useAuth();
+  const texteLu = useTexteLu(repere, marge, reglages.quand);
   const adresseDuCompte = useAdresseDuCompte();
-  const ouverte = finAtteinte && imagePrete && !partie;
+  const ouverte = texteLu && imagePrete && !partie;
   const { clavier, ailleurs } = useSuivreLeClavier(carte, ouverte && !grand);
   const vue = ouverte && !ailleurs;
   const nfiPlus = proposition.offre === 'nfi-plus';
@@ -120,11 +137,20 @@ function Fenetre({
   }, []);
 
   useEffect(() => {
-    if (ouverte) noterVue();
-  }, [ouverte]);
+    if (ouverte && !vuComme) noterVue();
+  }, [ouverte, vuComme]);
+
+  // Ouverte depuis l'écran « Fenêtres et murs » : la page va droit à la fin du texte.
+  useEffect(() => {
+    const fin = repere.current;
+    if (!vuComme || !imagePrete || !fin || lireDepart().viser !== 'fenetre') return;
+    window.scrollTo({ top: window.scrollY + fin.getBoundingClientRect().top - window.innerHeight * 0.3 });
+    dejaVise();
+  }, [vuComme, imagePrete, repere]);
 
   const fermer = () => {
-    if (etape !== 'merci') noterFermeture(proposition.offre);
+    if (vuComme) noterFermetureEnApercu();
+    else if (etape !== 'merci') noterFermeture(proposition.offre);
     setPartie(true);
   };
 
@@ -182,7 +208,7 @@ function Fenetre({
         }}
       >
         <div className={`${styles.vue} ${nfiPlus ? styles.noire : ''}`}>
-          {image === 'fleuve' && <PhotoDuFleuve priority taillesLarge="(min-width: 440px) 416px, 100vw" taillesHaut="480px" className={styles.photo!} />}
+          {image === 'fleuve' && <PhotoDuFleuve photo={reglages.photo} priority taillesLarge="(min-width: 440px) 416px, 100vw" taillesHaut="480px" className={styles.photo!} />}
           {image === 'telephone' && <TelephoneSite articles={apercu} className={styles.telephone!} />}
           {image === 'membre' && <CarteDuLecteur />}
         </div>
@@ -209,21 +235,21 @@ function Fenetre({
           ) : (
             <>
               <h2 id="fenetre-article-titre" className={styles.titre}>
-                {NOM_NEWSLETTER.replace(/ /g, '\u00a0')}
+                <Phrases texte={reglages.titre.replace(NOM_NEWSLETTER, NOM_NEWSLETTER.replace(/ /g, '\u00a0'))} />
               </h2>
               {(grand || etape === 'invitation') && (
                 <p className={styles.phrase}>
-                  <TitreNewsletter />
+                  {reglages.phrase === REGLAGES_D_ORIGINE.phrase ? <TitreNewsletter /> : <Phrases texte={reglages.phrase} />}
                 </p>
               )}
               {etape === 'invitation' ? (
                 <button type="button" onClick={demanderLAdresse} className={styles.bouton}>
-                  S’inscrire
+                  {reglages.bouton}
                 </button>
               ) : (
                 // Le champ touché en grand reste là si le téléphone est redressé ensuite.
                 <div onFocus={() => setEtape((e) => (e === 'invitation' ? 'adresse' : e))}>
-                  <FormulaireNewsletterCourt source="popup_scroll" action="newsletter-fenetre" champ={champ} onFin={remercier} />
+                  <FormulaireNewsletterCourt source="popup_scroll" action="newsletter-fenetre" bouton={reglages.bouton} champ={champ} onFin={remercier} />
                   <p className={styles.petit}>
                     Gratuit. <span className="whitespace-nowrap">Désinscription à tout moment.</span>
                   </p>

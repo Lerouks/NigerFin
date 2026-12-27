@@ -23,6 +23,7 @@ import {
   Trash2,
   Activity,
   LogOut,
+  PanelsTopLeft,
   CornerDownLeft,
 } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
@@ -76,6 +77,7 @@ const ROUTES: RouteCommand[] = [
   { href: '/admin/argent/paiements', label: 'Paiements', group: 'Argent', icon: Receipt, keywords: 'paiements transactions ipaymoney' },
   { href: '/admin/newsletter', label: 'Le Relevé NFI', group: 'Diffusion', icon: Mail, keywords: 'releve newsletter envoi resend' },
   { href: '/admin/site', label: 'Site', group: 'Diffusion', icon: Server, keywords: 'site sante features' },
+  { href: '/admin/site/nfi-plus', label: 'Fenêtres et murs', group: 'Diffusion', icon: PanelsTopLeft, keywords: 'fenetre mur paywall nfi plus popup apercu visiteur photo' },
   { href: '/admin/legacy', label: 'Ancien tableau de bord', group: 'Diffusion', icon: Archive, keywords: 'legacy ancien dashboard' },
 ];
 

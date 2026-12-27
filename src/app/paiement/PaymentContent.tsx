@@ -68,7 +68,7 @@ const retourDuPaiement = (cle: string | null): string =>
  */
 export function PaymentContent() {
   const searchParams = useSearchParams();
-  const { isSignedIn, isLoading, user, profile, signIn, signOut, renvoyerCode } = useAuth();
+  const { isSignedIn, isLoading, user, profile, apercu, signIn, signOut, renvoyerCode } = useAuth();
 
   const tierParam = searchParams.get('tier');
   const cycleParam = searchParams.get('cycle') || 'yearly';
@@ -319,6 +319,10 @@ export function PaymentContent() {
   const handleIPayMoneyPayment = async () => {
     if (!accepteAccesImmediat) {
       setPaymentError('Cochez la case qui demande l’accès immédiat pour continuer.');
+      return;
+    }
+    if (apercu) {
+      setPaymentError('Vous êtes en aperçu : le paiement s’arrête ici. Un lecteur arrive ensuite sur la page d’iPayMoney.');
       return;
     }
     setPaymentError('');

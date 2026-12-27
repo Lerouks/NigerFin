@@ -2,6 +2,7 @@
 
 import { useEffect, useState, type RefObject } from 'react';
 import { Turnstile } from '@/components/securite/Turnstile';
+import { useAuth } from '@/lib/auth-context';
 import { markNewsletterSubscribed } from '@/lib/newsletter/appareil';
 import {
   estUnEchec,
@@ -22,6 +23,7 @@ import styles from './FenetreNewsletter.module.css';
 export function FormulaireNewsletterCourt({
   source,
   action,
+  bouton,
   champ,
   onFin,
 }: {
@@ -29,6 +31,8 @@ export function FormulaireNewsletterCourt({
   source: string;
   /** Nom de l'action pour le contrôle anti-robots. */
   action: string;
+  /** Le mot du bouton, réglé dans l'administration. */
+  bouton: string;
   /** Le champ, pour y poser le focus à l'ouverture. */
   champ: RefObject<HTMLInputElement | null>;
   /** Appelé avec le message à montrer, une fois l'adresse inscrite (ou déjà inscrite). */
@@ -40,6 +44,7 @@ export function FormulaireNewsletterCourt({
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const adresseCompte = useAdresseDuCompte();
+  const { apercu } = useAuth();
 
   // Préremplit le champ une fois la session lue, sans écraser ce qui a été tapé.
   useEffect(() => {
@@ -49,6 +54,8 @@ export function FormulaireNewsletterCourt({
   const envoyer = async (e: React.FormEvent) => {
     e.preventDefault();
     if (envoi || !email.trim()) return;
+    // L'administration regarde le site comme un lecteur : elle voit le merci, rien n'est envoyé.
+    if (apercu) return onFin(MESSAGE_INSCRIPTION_CONFIRMEE);
     setEnvoi(true);
     setErreur(null);
     const issue = await inscrire(email, source, jeton, adresseCompte);
@@ -88,7 +95,7 @@ export function FormulaireNewsletterCourt({
         </p>
       )}
       <button type="submit" disabled={envoi} className={styles.bouton}>
-        {envoi ? 'Envoi…' : 'S’inscrire'}
+        {envoi ? 'Envoi…' : bouton}
       </button>
       <Turnstile onJeton={setJeton} tour={tour} action={action} />
     </form>

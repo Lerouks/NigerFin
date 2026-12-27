@@ -1,12 +1,17 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { useRouter, usePathname } from 'next/navigation';
 import { Menu, Search, X, ChevronRight, ChevronDown, UserRound } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useAuth } from '@/lib/auth-context';
+import { changerApercu } from '@/lib/apercu';
 import { SearchOverlay } from './SearchOverlay';
 import { NAV_GROUPS, SIMULATEURS_MENU, estRubriqueActive, type NavigationEntry } from '@/lib/navigation';
+
+// Pour l'administration seule, quand elle voit le site comme un lecteur : jamais chargée pour les autres.
+const BarreApercu = dynamic(() => import('./apercu/BarreApercu').then((m) => m.BarreApercu), { ssr: false });
 
 /**
  * Le Header exposait une prop `navigation` qu'AUCUN appelant ne passait : un
@@ -47,7 +52,7 @@ export function Header() {
   const [searchOpen, setSearchOpen] = useState(false);
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [sousMenuMobile, setSousMenuMobile] = useState<CleSousMenu | null>(null);
-  const { isSignedIn, isLoading: isAuthLoading, user, profile, userRole, signOut } = useAuth();
+  const { isSignedIn, isLoading: isAuthLoading, user, profile, userRole, apercu, signOut } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
   // « Se connecter » ramène à la page lue (un article, les tarifs), pas à l'accueil.
@@ -123,6 +128,7 @@ export function Header() {
   return (
     <>
       <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-black/6">
+        {apercu && <BarreApercu />}
         {/* Main header */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16 relative">
@@ -195,6 +201,18 @@ export function Header() {
                       >
                         Cockpit
                       </Link>
+                    )}
+                    {userRole === 'admin' && (
+                      <button
+                        type="button"
+                        className={`${LIGNE_MENU_COMPTE} text-[#111]`}
+                        onClick={() => {
+                          setUserMenuOpen(false);
+                          changerApercu('visiteur');
+                        }}
+                      >
+                        Voir comme un visiteur
+                      </button>
                     )}
                     <button
                       type="button"

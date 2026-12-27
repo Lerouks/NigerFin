@@ -12,11 +12,12 @@ const etat: { isSignedIn: boolean; profile?: { full_name: string | null } } = { 
 vi.mock('@/lib/auth-context', () => ({ useAuth: () => etat }));
 vi.mock('next/navigation', () => ({ usePathname: () => '/articles/un-article' }));
 
-import { choisirProposition, DELAI_AVANT_RETOUR, type Lecteur } from '@/components/newsletter/proposition';
+import { choisirProposition, propositionEnApercu, type Lecteur } from '@/components/newsletter/proposition';
 import { MoyensDePaiement } from '@/components/nfi-plus/elements';
 import { MOYENS_DE_PAIEMENT, PHRASE_DES_MOYENS, QUESTIONS } from '@/components/nfi-plus/offre';
 import { PremiumPaywall } from '@/components/PremiumPaywall';
 import { SIMULATEURS_MENU } from '@/lib/navigation';
+import { REGLAGES_D_ORIGINE, type Reglages } from '@/lib/nfi-plus/reglages';
 import { metadata as metaTarifs } from '@/app/plus/tarifs/page';
 
 const texte = (html: string) =>
@@ -36,7 +37,8 @@ const VISITEUR: Lecteur = {
   nfiPlusFermeLe: null,
   inscritLe: null,
 };
-const propose = (l: Partial<Lecteur>) => choisirProposition({ ...VISITEUR, ...l }, MAINTENANT);
+const propose = (l: Partial<Lecteur>, reglages: Partial<Reglages> = {}) =>
+  choisirProposition({ ...VISITEUR, ...l }, MAINTENANT, { ...REGLAGES_D_ORIGINE, ...reglages });
 
 describe('la fenêtre de fin d’article : quoi, à qui, et avec quelle image', () => {
   it('à un visiteur : Le Relevé NFI, avec le fleuve la première fois', () => {
@@ -44,7 +46,7 @@ describe('la fenêtre de fin d’article : quoi, à qui, et avec quelle image', 
   });
 
   it('fermée, elle attend 7 jours, puis revient avec le téléphone, puis le fleuve', () => {
-    expect(DELAI_AVANT_RETOUR).toBe(7 * 24 * 3600 * 1000);
+    expect(REGLAGES_D_ORIGINE.delai).toBe(7);
     expect(propose({ fermetures: 1, releveFermeLe: ilYA(6.9) })).toBeNull();
     expect(propose({ fermetures: 1, releveFermeLe: ilYA(7.1) })).toEqual({ offre: 'releve', image: 'telephone' });
     expect(propose({ fermetures: 2, releveFermeLe: ilYA(7.1) })).toEqual({ offre: 'releve', image: 'fleuve' });
@@ -61,6 +63,45 @@ describe('la fenêtre de fin d’article : quoi, à qui, et avec quelle image', 
     expect(propose({ role: 'premium' })).toBeNull();
     expect(propose({ role: 'admin', abonne: true })).toBeNull();
     expect(propose({ desabonne: true })).toBeNull();
+  });
+});
+
+describe('la fenêtre suit les réglages de l’administration', () => {
+  it('une image éteinte laisse la place à l’autre, à chaque tour', () => {
+    for (const fermetures of [0, 1, 2]) {
+      expect(propose({ fermetures }, { fleuve: false })).toEqual({ offre: 'releve', image: 'telephone' });
+      expect(propose({ fermetures }, { telephone: false })).toEqual({ offre: 'releve', image: 'fleuve' });
+    }
+    expect(propose({}, { fleuve: false, telephone: false })).toBeNull();
+  });
+
+  it('NFI+ éteinte ne se propose plus à un abonné, et rien ne la remplace', () => {
+    expect(propose({ abonne: true }, { nfiPlus: false })).toBeNull();
+  });
+
+  it('le délai choisi vaut pour les deux propositions', () => {
+    expect(propose({ fermetures: 1, releveFermeLe: ilYA(4) }, { delai: 3 })).toEqual({ offre: 'releve', image: 'telephone' });
+    expect(propose({ fermetures: 1, releveFermeLe: ilYA(10) }, { delai: 14 })).toBeNull();
+    expect(propose({ abonne: true, nfiPlusFermeLe: ilYA(10) }, { delai: 14 })).toBeNull();
+  });
+});
+
+describe('la fenêtre en aperçu : l’administration la voit à chaque article', () => {
+  const eteintes = { ...REGLAGES_D_ORIGINE, fleuve: false, telephone: false, nfiPlus: false };
+
+  it('celle qu’elle a demandée, même éteinte', () => {
+    expect(propositionEnApercu('visiteur', { fenetre: 'fleuve' }, eteintes)).toEqual({ offre: 'releve', image: 'fleuve' });
+    expect(propositionEnApercu('visiteur', { fenetre: 'telephone' }, eteintes)).toEqual({ offre: 'releve', image: 'telephone' });
+    expect(propositionEnApercu('abonne', { fenetre: 'nfi-plus' }, eteintes)).toEqual({ offre: 'nfi-plus' });
+  });
+
+  it('sinon celle du lecteur choisi, l’image changeant à chaque fermeture', () => {
+    expect(propositionEnApercu('visiteur', {}, REGLAGES_D_ORIGINE)).toEqual({ offre: 'releve', image: 'fleuve' });
+    expect(propositionEnApercu('gratuit', { fermetures: 1 }, REGLAGES_D_ORIGINE)).toEqual({ offre: 'releve', image: 'telephone' });
+    expect(propositionEnApercu('abonne', {}, REGLAGES_D_ORIGINE)).toEqual({ offre: 'nfi-plus' });
+    expect(propositionEnApercu('membre', {}, REGLAGES_D_ORIGINE)).toBeNull();
+    expect(propositionEnApercu('visiteur', {}, eteintes)).toBeNull();
+    expect(propositionEnApercu('abonne', {}, eteintes)).toBeNull();
   });
 });
 

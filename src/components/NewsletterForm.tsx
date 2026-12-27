@@ -50,7 +50,7 @@ export function NewsletterForm({
    */
   niveauTitre?: 2 | 3;
 }) {
-  const { profile, isLoading } = useAuth();
+  const { profile, isLoading, apercu } = useAuth();
   const { show } = useToast();
   const [email, setEmail] = useState('');
   const [jeton, setJeton] = useState<string | null>(null);
@@ -84,7 +84,9 @@ export function NewsletterForm({
     }
   }, [isLoading, profile]);
 
-  const affichage: Etat = etat === 'formulaire' && inscritIci && !autreAdresse ? 'ici' : etat;
+  // En aperçu, l'inscription du lecteur simulé, pas celle de l'appareil de l'administration.
+  const inscrit = apercu ? profile?.newsletter_subscribed === true : inscritIci;
+  const affichage: Etat = etat === 'formulaire' && inscrit && !autreAdresse ? 'ici' : etat;
 
   const inscrireUneAutreAdresse = () => {
     setAutreAdresse(true);
@@ -100,7 +102,7 @@ export function NewsletterForm({
 
     setLoading(true);
     setErreur(null);
-    const issue = await inscrire(email, 'form_home', jeton, adresseCompte);
+    const issue = apercu ? 'inscrit' : await inscrire(email, 'form_home', jeton, adresseCompte);
     setTour((t) => t + 1);
     setLoading(false);
 
@@ -110,7 +112,7 @@ export function NewsletterForm({
       return;
     }
 
-    markNewsletterSubscribed();
+    if (!apercu) markNewsletterSubscribed();
     if (issue === 'deja-inscrit') {
       setEtat('adresse');
     } else {

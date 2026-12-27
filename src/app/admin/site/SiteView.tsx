@@ -14,6 +14,7 @@ import {
   MapPin,
   Building2,
   Eye,
+  PanelsTopLeft,
   Scroll,
   FileText,
   Pencil,
@@ -614,6 +615,12 @@ function ReferenceDataSection() {
       icon: Eye,
       title: 'Visibilité du site',
       description: ['Vous y réglez le bandeau Marchés', 'et les autres modules du site.'],
+    },
+    {
+      href: '/admin/site/nfi-plus',
+      icon: PanelsTopLeft,
+      title: 'Fenêtres et murs',
+      description: ['Vous y réglez les fenêtres et les murs,', 'et voyez le site comme un lecteur.'],
     },
     {
       href: '/admin/site/journal',

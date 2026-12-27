@@ -1,7 +1,9 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
+import { dejaVise, lireDepart } from '@/lib/apercu';
 import { useAuth } from '@/lib/auth-context';
 import { souder } from '@/lib/soudure-lignes';
 import { typographieFr } from '@/lib/typographie-fr';
@@ -10,20 +12,19 @@ import { Coche, DeuxTons, Phrases } from '@/components/nfi-plus/elements';
 import { EcranDuSite, Iphone } from '@/components/nfi-plus/Iphone';
 import { OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import { PhotoDuFleuve } from '@/components/nfi-plus/PhotoDuFleuve';
+import { useReglages } from '@/components/nfi-plus/reglages';
 import styles from './PremiumPaywall.module.css';
 
 type Contenu = 'article' | 'lecon' | 'simulateur';
 
+// La phrase de chaque mur se règle dans l'administration (« Fenêtres et murs »).
 // « est réservé » ne se coupe pas : sur deux lignes, le verbe ne reste jamais
 // seul en bout de la première (« Ce simulateur est / réservé… », Android 360).
 // Phrases (souder) fait de la fin un seul morceau insécable, « est réservée aux
 // membres NFI+. » : jamais « membres NFI+. » seul en dernière ligne. Dans une
 // leçon, lecon.module.css le laisse insécable (corrigé le 23/12/2026).
-const MESSAGE: Record<Contenu, string> = {
-  article: 'La suite de cet article est\u00a0réservée aux membres NFI+.',
-  lecon: 'La suite de cette leçon est\u00a0réservée aux membres NFI+.',
-  simulateur: 'Ce simulateur est\u00a0réservé aux membres NFI+.',
-};
+const PHRASE = { article: 'murArticle', lecon: 'murLecon', simulateur: 'murSimulateur' } as const satisfies Record<Contenu, string>;
+const phraseDuMur = (texte: string) => texte.replace(/est (?=réserv)/g, 'est\u00a0');
 
 /**
  * Ce que montre le téléphone du mur d'un simulateur : l'outil que la personne
@@ -39,6 +40,7 @@ const ECRANS: Record<string, { src: string; alt: string }> = {
 /** La signature, le message du lieu, le bouton, le prix et la connexion : les mêmes mots sur les trois murs. */
 function Mots({ contenu, suite, sombre = false }: { contenu: Contenu; suite?: string; sombre?: boolean }) {
   const { isSignedIn } = useAuth();
+  const reglages = useReglages();
   const page = usePathname();
   const retour = encodeURIComponent(suite ?? page ?? '/');
   const discret = sombre ? 'text-[#b3b6bd]' : 'text-gray-500';
@@ -51,7 +53,7 @@ function Mots({ contenu, suite, sombre = false }: { contenu: Contenu; suite?: st
         <DeuxTons haut="La connaissance," bas="votre meilleur capital." />
       </p>
       <p className={`mx-auto mt-4 max-w-md text-[16px] leading-[1.65] sm:text-[17px] ${sombre ? 'text-[#b3b6bd]' : 'text-gray-600'}`}>
-        <Phrases texte={MESSAGE[contenu]} />
+        <Phrases texte={phraseDuMur(reglages[PHRASE[contenu]])} />
       </p>
       <Link
         href="/plus/tarifs"
@@ -116,10 +118,12 @@ function MurArticle({ suite }: { suite?: string }) {
 
 /** Dans une leçon : la photo du fleuve, puis les mots ; côte à côte dès que la colonne le permet. */
 function MurLecon({ suite }: { suite?: string }) {
+  const { photo } = useReglages();
   return (
     <div className="@container mt-6">
       <div className="@min-[40rem]:grid @min-[40rem]:grid-cols-2 @min-[40rem]:overflow-hidden @min-[40rem]:rounded-lg @min-[40rem]:border @min-[40rem]:border-gray-200 @min-[40rem]:bg-white">
         <PhotoDuFleuve
+          photo={photo}
           taillesLarge="100vw"
           taillesHaut="480px"
           className="h-[13.25rem] w-full rounded-lg @min-[40rem]:h-full @min-[40rem]:min-h-[33rem] @min-[40rem]:rounded-none"
@@ -173,7 +177,24 @@ export function PremiumPaywall({
   /** Sans effet depuis le 27/12/2026 : le mur n'a plus de fondu. */
   fondu?: boolean;
 }) {
-  if (contenu === 'lecon') return <MurLecon suite={suite} />;
-  if (contenu === 'simulateur') return <MurSimulateur slug={simulateur} suite={suite} />;
-  return <MurArticle suite={suite} />;
+  const { apercu } = useAuth();
+  const mur = useRef<HTMLDivElement>(null);
+  // Ouvert depuis l'écran « Fenêtres et murs » : la page va droit au mur.
+  useEffect(() => {
+    if (!apercu || lireDepart().viser !== 'mur') return;
+    mur.current?.scrollIntoView({ block: 'start' });
+    dejaVise();
+  }, [apercu]);
+
+  return (
+    <div ref={mur} className="scroll-mt-36 lg:scroll-mt-48">
+      {contenu === 'lecon' ? (
+        <MurLecon suite={suite} />
+      ) : contenu === 'simulateur' ? (
+        <MurSimulateur slug={simulateur} suite={suite} />
+      ) : (
+        <MurArticle suite={suite} />
+      )}
+    </div>
+  );
 }

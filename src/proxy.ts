@@ -8,6 +8,7 @@ import {
   estInfrastructure,
   type DecisionPorte,
 } from '@/lib/pre-lancement';
+import { COOKIE_APERCU, envoiEnApercu, RIEN_NE_PART } from '@/lib/apercu';
 import { cspAvecNonce, cspStatique, estSectionANonce } from '@/lib/politique-securite';
 
 /**
@@ -128,6 +129,12 @@ export async function proxy(request: NextRequest) {
     const target = new URL(request.nextUrl);
     target.pathname = pathname.replace(/\/+$/, '');
     return NextResponse.redirect(target, 308);
+  }
+
+  // L'administration regarde le site comme un lecteur (src/lib/apercu.ts) :
+  // aucun mail, commentaire ni paiement ne part de là.
+  if (envoiEnApercu(request.method, pathname, request.cookies.get(COOKIE_APERCU)?.value)) {
+    return NextResponse.json({ error: RIEN_NE_PART }, { status: 400, headers: { 'Cache-Control': 'private, no-store' } });
   }
 
   // Politique de sécurité (src/lib/politique-securite.js). Un nonce neuf par

@@ -1,8 +1,10 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef } from 'react';
+import { createContext, useContext, useEffect, useState, useCallback, useMemo, useRef, useSyncExternalStore } from 'react';
+import { usePathname } from 'next/navigation';
 import { signalerErreur } from '@/lib/sentry-navigateur';
 import { partagerEnCours } from '@/lib/partager-en-cours';
+import { changerApercu, compteEnApercu, profilDesCookies, RIEN_NE_PART, suivreApercu, type Profil } from '@/lib/apercu';
 import { createBrowserSupabaseClient, isSupabaseConfigured } from '@/lib/supabase-browser';
 import type { User, Session, SupabaseClient } from '@supabase/supabase-js';
 import type { UserRole, UserProfile } from '@/types';
@@ -44,6 +46,8 @@ interface AuthContextType {
   userRole: UserRole | null;
   /** Le profil n'a pas pu être lu après plusieurs essais (serveur en panne, pas de réseau). */
   profilEnEchec: boolean;
+  /** L'administration voit le site comme ce lecteur (src/lib/apercu.ts) ; null le reste du temps. */
+  apercu: Profil | null;
   error: string | null;
   signIn: (email: string, password: string, captchaToken?: string) => Promise<{ error: ErreurAuth | null }>;
   signUp: (entree: EntreeInscription) => Promise<{ error: ErreurAuth | null; existingUser: boolean }>;
@@ -66,6 +70,7 @@ const AuthContext = createContext<AuthContextType>({
   isSignedIn: false,
   userRole: null,
   profilEnEchec: false,
+  apercu: null,
   error: null,
   signIn: async () => ({ error: null }),
   signUp: async () => ({ error: null, existingUser: false }),
@@ -197,6 +202,34 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     return () => document.removeEventListener('visibilitychange', handleVisibility);
   }, [supabase, session, fetchProfile]);
 
+  // « Voir le site comme » : hors du Cockpit, l'administration peut prendre les
+  // droits d'un lecteur. Pour tout autre compte, le cookie n'est même pas lu.
+  // Le Cockpit et sa page du code, eux, travaillent toujours pour de vrai.
+  const pathname = usePathname();
+  const cockpit = /^\/(admin|connexion\/verification)(\/|$)/.test(pathname ?? '');
+  const peutVoirComme = profile?.role === 'admin' && !cockpit;
+  const apercu = useSyncExternalStore(
+    suivreApercu,
+    () => (peutVoirComme ? profilDesCookies(document.cookie) : null),
+    () => null,
+  );
+  // Un aperçu oublié ne bloque jamais les envois du Cockpit, ni ceux d'un appareil déconnecté entre-temps.
+  const sansApercu = cockpit || (!isLoading && (!session || (profile !== null && profile.role !== 'admin')));
+  useEffect(() => {
+    if (!sansApercu) return;
+    const arreter = () => {
+      if (profilDesCookies(document.cookie)) changerApercu(null);
+    };
+    arreter();
+    // Retour arrière du navigateur : la page revient telle quelle, sans repasser par ici.
+    window.addEventListener('pageshow', arreter);
+    return () => window.removeEventListener('pageshow', arreter);
+  }, [sansApercu]);
+  const vu = useMemo(
+    () => (apercu ? compteEnApercu(apercu, { user, session, profile }) : { user, session, profile }),
+    [apercu, user, session, profile],
+  );
+
   const signIn = async (email: string, password: string, captchaToken?: string) => {
     if (!supabase) return { error: { message: 'Supabase not configured' } };
     const { error } = await supabase.auth.signInWithPassword({
@@ -278,6 +311,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   // (téléphone, ordinateur, app Cockpit) : « Se déconnecter » ne ferme que
   // celle de cet appareil, « Se déconnecter partout » les ferme toutes.
   const signOut = async () => {
+    // En aperçu, le compte simulé devient un visiteur ; celui de l'administration reste ouvert.
+    if (apercu) return changerApercu('visiteur');
     if (!supabase) return;
     await supabase.auth.signOut({ scope: 'local' });
     compteOuvert.current = null;
@@ -285,6 +320,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOutEverywhere = async (): Promise<{ error: string | null }> => {
+    if (apercu) return { error: RIEN_NE_PART };
     if (!supabase) return { error: 'Service indisponible.' };
     const { error } = await supabase.auth.signOut({ scope: 'global' });
     if (error) return { error: error.message };
@@ -296,13 +332,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return (
     <AuthContext.Provider
       value={{
-        user,
-        session,
-        profile,
+        user: vu.user,
+        session: vu.session,
+        profile: vu.profile,
         isLoading,
-        isSignedIn: !!session,
-        userRole: (profile?.role as UserRole) || null,
+        isSignedIn: !!vu.session,
+        userRole: (vu.profile?.role as UserRole) || null,
         profilEnEchec,
+        apercu,
         error,
         signIn,
         signUp,

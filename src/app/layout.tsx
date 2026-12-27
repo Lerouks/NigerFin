@@ -4,7 +4,7 @@ import { Playfair_Display } from 'next/font/google';
 import { Providers } from './providers';
 import { HabillageDuSite } from '@/components/coming-soon/HabillageDuSite';
 import { IMAGE_DE_PARTAGE, NOM_DU_SITE, SITE_URL, TITRE_DU_SITE } from '@/lib/config';
-import { getFlashBanner, getSiteFeatures } from '@/lib/site-data';
+import { getFlashBanner, getReglagesNfiPlus, getSiteFeatures } from '@/lib/site-data';
 import './globals.css';
 import { RESEAUX_SOCIAUX } from '@/lib/reseaux-sociaux';
 import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
@@ -159,9 +159,10 @@ export default async function RootLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const [{ prelaunchEnabled }, initialFlashBanner] = await Promise.all([
+  const [{ prelaunchEnabled }, initialFlashBanner, reglagesNfiPlus] = await Promise.all([
     getSiteFeatures(),
     getFlashBanner(),
+    getReglagesNfiPlus(),
   ]);
 
   return (
@@ -178,7 +179,7 @@ export default async function RootLayout({
       </head>
       <body className="min-h-screen flex flex-col">
         <Providers>
-          <HabillageDuSite preLancement={prelaunchEnabled} initialFlashBanner={initialFlashBanner}>
+          <HabillageDuSite preLancement={prelaunchEnabled} initialFlashBanner={initialFlashBanner} reglagesNfiPlus={reglagesNfiPlus}>
             {children}
           </HabillageDuSite>
         </Providers>

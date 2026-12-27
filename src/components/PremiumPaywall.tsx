@@ -187,7 +187,7 @@ export function PremiumPaywall({
   }, [apercu]);
 
   return (
-    <div ref={mur} className="scroll-mt-36 lg:scroll-mt-48">
+    <div ref={mur} data-mur className="scroll-mt-36 lg:scroll-mt-48">
       {contenu === 'lecon' ? (
         <MurLecon suite={suite} />
       ) : contenu === 'simulateur' ? (

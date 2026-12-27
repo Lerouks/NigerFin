@@ -1009,6 +1009,12 @@ body.cookie-banner-visible [data-flottant="civilite"] {
   bottom: calc(var(--hauteur-bandeau-cookies, 0px) + 1rem);
 }
 
+/* Devant un mur NFI+, la flèche « remonter » s'efface : sur téléphone, son rond
+   noir mordait le coin du bouton « Rejoindre NFI+ » (27/12/2026). */
+body:has([data-mur]) [data-flottant="remonter"] {
+  display: none;
+}
+
 /* Crédit d'une photo du texte, dans l'éditeur du cockpit (04/12/2026). */
 .rich-editor-wrapper .figure-image-node .credit-photo-saisie {
   display: block;

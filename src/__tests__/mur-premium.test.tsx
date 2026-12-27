@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
@@ -42,5 +43,12 @@ describe('le mur NFI+', () => {
     const html = renderToStaticMarkup(<PremiumPaywall contenu="lecon" suite="/apprendre/bases-finance#epargne" />);
     expect(texte(html)).toContain('La suite de cette leçon est réservée aux membres NFI+.');
     expect(html).toContain(`/connexion?next=${encodeURIComponent('/apprendre/bases-finance#epargne')}`);
+  });
+
+  // Sur téléphone, son rond noir mordait le coin du bouton « Rejoindre NFI+ ».
+  it('devant un mur, la flèche « remonter » s’efface', () => {
+    expect(renderToStaticMarkup(<PremiumPaywall />)).toContain('data-mur=');
+    expect(readFileSync('src/components/BackToTop.tsx', 'utf8')).toContain('data-flottant="remonter"');
+    expect(readFileSync('src/app/globals.css', 'utf8')).toMatch(/body:has\(\[data-mur\]\) \[data-flottant="remonter"\] \{\s*display: none;/);
   });
 });

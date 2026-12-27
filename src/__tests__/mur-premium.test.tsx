@@ -39,7 +39,7 @@ describe('le mur NFI+', () => {
 
   it('dans une leçon : le message de la leçon, et le retour à la leçon après la connexion', () => {
     etat.isSignedIn = false;
-    const html = renderToStaticMarkup(<PremiumPaywall contenu="lecon" fond="gris" fondu={false} suite="/apprendre/bases-finance#epargne" />);
+    const html = renderToStaticMarkup(<PremiumPaywall contenu="lecon" suite="/apprendre/bases-finance#epargne" />);
     expect(texte(html)).toContain('La suite de cette leçon est réservée aux membres NFI+.');
     expect(html).toContain(`/connexion?next=${encodeURIComponent('/apprendre/bases-finance#epargne')}`);
   });

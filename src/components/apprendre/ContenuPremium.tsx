@@ -26,10 +26,9 @@ async function charger(url: string): Promise<Reponse | null> {
 /**
  * Leçon réservée à NFI+. Tout le monde lit sa phrase d'entrée (rendue par le
  * serveur) ; un membre ou l'administration reçoit ensuite les trois idées et la
- * question. Les autres voient le mur des contenus réservés, le même que celui
- * des articles (version M2 choisie par le propriétaire le 07/12/2026 pour les articles,
- * les leçons et les simulateurs ; le 26/11/2026 il voulait ce mur « sobre » :
- * il est clair, sans bloc noir).
+ * question. Les autres voient le mur des contenus réservés, avec la photo du
+ * fleuve (choix du propriétaire, 27/12/2026 ; le 26/11/2026 il voulait ce mur
+ * « sobre » : il reste clair, sans bloc noir).
  */
 export function ContenuPremium({ leconId, chemin, apercu }: { leconId: string; chemin: string; apercu: ReactNode }) {
   const { isSignedIn, isLoading, userRole, profile, profilEnEchec, session } = useAuth();
@@ -67,7 +66,7 @@ export function ContenuPremium({ leconId, chemin, apercu }: { leconId: string; c
           <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-[linear-gradient(to_top,#fafafa,rgb(250_250_250/0))]" aria-hidden="true" />
         </div>
       )}
-      {!attente && <PremiumPaywall contenu="lecon" fond="gris" fondu={false} suite={chemin} />}
+      {!attente && <PremiumPaywall contenu="lecon" suite={chemin} />}
     </>
   );
 }

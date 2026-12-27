@@ -1,116 +1,249 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore, type RefObject } from 'react';
+import { flushSync } from 'react-dom';
+import Link from 'next/link';
 import { X } from 'lucide-react';
-import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { CarteMembre } from '@/components/nfi-plus/CarteMembre';
+import { DeuxTons } from '@/components/nfi-plus/elements';
+import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { PhotoDuFleuve } from '@/components/nfi-plus/PhotoDuFleuve';
+import { useFenetreModale } from '@/hooks/useFenetreModale';
+import { useAuth } from '@/lib/auth-context';
 import type { ApercuArticle } from '@/lib/newsletter/apercu-telephone';
-import { PHRASE_NEWSLETTER } from '@/lib/newsletter/phrases';
-import { paragrapheFr } from '@/lib/typographie-fr';
+import { NOM_NEWSLETTER } from '@/lib/newsletter/phrases';
+import { souder } from '@/lib/soudure-lignes';
 import { FormulaireNewsletterCourt } from './FormulaireNewsletterCourt';
 import { TelephoneSite } from './TelephoneSite';
 import { TitreNewsletter } from './TitreNewsletter';
-import { noterFermeture, useChoixCookiesFait, useFinDuTexteAtteinte, usePeutProposer } from './regles-affichage';
-import { useFenetreModale } from '@/hooks/useFenetreModale';
+import type { Proposition } from './proposition';
+import { noterFermeture, noterVue, useAdresseDuCompte, useChoixCookiesFait, useFinDuTexteAtteinte, useProposition } from './regles-affichage';
+import { useSuivreLeClavier } from './useSuivreLeClavier';
+import styles from './FenetreNewsletter.module.css';
+
+/** Tablette et ordinateur : la fenêtre s'ouvre au milieu de l'écran (même seuil que son module CSS). */
+const GRAND_ECRAN = '(min-width: 640px)';
+
+function useGrandEcran(): boolean {
+  return useSyncExternalStore(
+    (prevenir) => {
+      const regle = window.matchMedia(GRAND_ECRAN);
+      regle.addEventListener('change', prevenir);
+      return () => regle.removeEventListener('change', prevenir);
+    },
+    () => window.matchMedia(GRAND_ECRAN).matches,
+    () => false,
+  );
+}
 
 /**
- * La fenêtre de la newsletter sur un article : la maquette C, choisie par le propriétaire
- * le 07/12/2026 (« j'aime bien le fait que ça apparaisse comme ça »). Elle
- * s'ouvre à la fin du texte, et non plus au bout de 30 secondes, jamais en même
- * temps que le bandeau des cookies, sans flèche, avec la phrase de la page
- * Newsletter. Le téléphone reste (le propriétaire le trouve « original », 05/12/2026) et
- * son écran montre les derniers articles publiés.
+ * La fenêtre qui s'ouvre à la fin d'un article gratuit (maquettes choisies par
+ * le propriétaire le 27/12/2026, à la place de la fenêtre grisée du 07/12). Trois
+ * images selon le lecteur, choisies dans `proposition.ts` : le fleuve la
+ * première fois, le téléphone quand il revient, la carte de membre pour proposer
+ * NFI+ à qui reçoit déjà Le Relevé NFI.
+ *
+ * Sur téléphone, une carte en bas : la page n'est ni grisée ni bloquée, et
+ * l'adresse ne se demande qu'après « S'inscrire ». Sur ordinateur, la fenêtre
+ * est au milieu, le champ déjà là, et un clic à côté la referme.
  */
 export function FenetreNewsletter({
   repere,
   apercu,
 }: {
+  /** La fin du texte de l'article. */
   repere: RefObject<HTMLElement | null>;
   /** Les derniers articles publiés, pour l'écran du téléphone. */
   apercu: ApercuArticle[];
 }) {
-  const peut = usePeutProposer();
+  const proposition = useProposition();
   const cookies = useChoixCookiesFait();
-  const finAtteinte = useFinDuTexteAtteinte(repere);
-  const [fermee, setFermee] = useState(false);
-  const [entree, setEntree] = useState(false);
-  const fenetreRef = useRef<HTMLDivElement>(null);
-  const visible = peut && cookies && finAtteinte && !fermee;
+  const grand = useGrandEcran();
+  if (!proposition || !cookies) return null;
+  // Un téléphone que l'on tourne passe d'une forme à l'autre sans rien perdre : ni l'adresse tapée, ni la fermeture.
+  return <Fenetre grand={grand} proposition={proposition} repere={repere} apercu={apercu} />;
+}
 
-  const fermer = () => {
-    noterFermeture();
-    setEntree(false);
-    setTimeout(() => setFermee(true), 300);
-  };
+type Etape = 'invitation' | 'adresse' | 'merci';
 
-  // Le focus entre dans la fenêtre (la fenêtre elle-même : elle s'ouvre sans
-  // qu'on l'ait demandée, le clavier du téléphone ne doit pas surgir), Tab y
-  // reste, Échap la ferme.
-  useFenetreModale(fenetreRef, visible, fermer, 'fenetre');
+function Fenetre({
+  grand,
+  proposition,
+  repere,
+  apercu,
+}: {
+  grand: boolean;
+  proposition: Proposition;
+  repere: RefObject<HTMLElement | null>;
+  apercu: ApercuArticle[];
+}) {
+  const carte = useRef<HTMLDivElement>(null);
+  const champ = useRef<HTMLInputElement>(null);
+  const [marge, setMarge] = useState<string | null>(null);
+  const [imagePrete, setImagePrete] = useState(false);
+  const [partie, setPartie] = useState(false);
+  const [choisie, setEtape] = useState<Etape>('invitation');
+  // Sur ordinateur, l'adresse se tape tout de suite ; sur téléphone, après « S'inscrire ».
+  const etape: Etape = grand && choisie === 'invitation' ? 'adresse' : choisie;
+  const [message, setMessage] = useState('');
+  const finAtteinte = useFinDuTexteAtteinte(repere, marge);
+  const adresseDuCompte = useAdresseDuCompte();
+  const ouverte = finAtteinte && imagePrete && !partie;
+  const { clavier, ailleurs } = useSuivreLeClavier(carte, ouverte && !grand);
+  const vue = ouverte && !ailleurs;
+  const nfiPlus = proposition.offre === 'nfi-plus';
+  const image = nfiPlus ? 'membre' : proposition.image;
+
+  // La carte du téléphone se mesure avant d'arriver : elle attend que la fin du
+  // texte soit remontée au-dessus d'elle, et ne cache donc jamais une ligne.
+  useLayoutEffect(() => {
+    if (grand) {
+      setMarge('35%');
+      return;
+    }
+    const element = carte.current;
+    if (element) setMarge(`${element.offsetHeight + 40}px`);
+  }, [grand]);
+
+  // L'image se charge avant l'arrivée de la fenêtre : jamais un cadre vide qui se remplit.
+  useEffect(() => {
+    let annule = false;
+    const images = [...(carte.current?.querySelectorAll('img') ?? [])];
+    const auPlusTard = setTimeout(() => setImagePrete(true), 5000);
+    void Promise.allSettled(images.map((i) => i.decode())).then(() => {
+      if (!annule) setImagePrete(true);
+    });
+    return () => {
+      annule = true;
+      clearTimeout(auPlusTard);
+    };
+  }, []);
 
   useEffect(() => {
-    if (!visible) return;
-    const image = requestAnimationFrame(() => requestAnimationFrame(() => setEntree(true)));
-    return () => cancelAnimationFrame(image);
-  }, [visible]);
+    if (ouverte) noterVue();
+  }, [ouverte]);
 
-  if (!visible) return null;
+  const fermer = () => {
+    if (etape !== 'merci') noterFermeture(proposition.offre);
+    setPartie(true);
+  };
+
+  // Sur ordinateur, le focus entre dans la fenêtre (la fenêtre elle-même : elle
+  // s'ouvre sans qu'on l'ait demandée), Tab y reste, Échap la ferme, et la page
+  // ne défile plus derrière elle.
+  useFenetreModale(carte, ouverte && grand, fermer, 'fenetre');
+  useEffect(() => {
+    if (!ouverte || !grand) return;
+    // La barre de défilement s'en va : sa place reste, pour que la page ne bouge pas d'un pixel.
+    const barre = window.innerWidth - document.documentElement.clientWidth;
+    const racine = document.documentElement.style;
+    const corps = document.body.style;
+    const avant = [racine.overflow, corps.paddingRight] as const;
+    racine.overflow = 'hidden';
+    if (barre > 0) corps.paddingRight = `${barre}px`;
+    return () => {
+      [racine.overflow, corps.paddingRight] = avant;
+    };
+  }, [ouverte, grand]);
+
+  const demanderLAdresse = () => {
+    // La carte garde sa hauteur : l'image cède la place au champ, rien ne saute.
+    const element = carte.current;
+    if (element) element.style.minHeight = `${element.offsetHeight}px`;
+    flushSync(() => setEtape('adresse'));
+    // Dans le geste du lecteur, pour que le clavier s'ouvre. L'adresse du compte
+    // déjà là, il reste fermé : le focus se pose sur la carte.
+    (adresseDuCompte ? carte : champ).current?.focus({ preventScroll: true });
+  };
+
+  const remercier = (texte: string) => {
+    setMessage(texte);
+    setEtape('merci');
+    setTimeout(() => setPartie(true), 5000);
+  };
 
   return (
     <>
+      {grand && <div className={styles.voile} data-vue={vue ? 'oui' : 'non'} onClick={vue ? fermer : undefined} aria-hidden="true" />}
       <div
-        className={`fixed inset-0 z-90 transition-colors duration-300 ${entree ? 'bg-black/40' : 'bg-black/0'}`}
-        onClick={fermer}
-        aria-hidden="true"
-      />
-      <div
-        ref={fenetreRef}
+        ref={carte}
         tabIndex={-1}
         role="dialog"
-        aria-modal="true"
-        aria-labelledby="fenetre-newsletter-titre"
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-91 focus:outline-hidden sm:inset-0 sm:flex sm:items-center sm:justify-center"
+        aria-modal={grand || undefined}
+        aria-labelledby="fenetre-article-titre"
+        inert={!vue}
+        className={styles.carte}
+        data-vue={vue ? 'oui' : 'non'}
+        data-image={image}
+        data-etape={etape}
+        data-clavier={clavier ? 'oui' : 'non'}
+        onKeyDown={(e) => {
+          if (!grand && e.key === 'Escape') fermer();
+        }}
       >
-        <div
-          className={`pointer-events-auto relative w-full rounded-t-xl bg-white shadow-2xl transition-all duration-300 ease-out sm:mx-4 sm:max-w-[420px] sm:rounded-xl ${
-            entree ? 'translate-y-0 opacity-100' : 'translate-y-full opacity-0 sm:translate-y-4'
-          }`}
-        >
-          <button
-            type="button"
-            onClick={fermer}
-            aria-label="Fermer"
-            className="absolute right-1.5 top-1.5 flex h-11 w-11 items-center justify-center text-gray-500 transition-colors hover:text-[#111]"
-          >
-            <X className="h-5 w-5" />
-          </button>
-          {/* Sur téléphone, la fenêtre prend environ la moitié de l'écran au plus
-              (07/12/2026) : le téléphone suit la hauteur de l'écran et la phrase reste
-              sur tablette et ordinateur. Google demande une petite part de l'écran, et
-              Nielsen Norman Group déconseille la fenêtre plein écran pour une newsletter. */}
-          <div className="px-4 pt-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] text-center min-[360px]:px-6 sm:px-8 sm:pt-6 sm:pb-8">
-            <TelephoneSite
-              articles={apercu}
-              className="mx-auto w-32 max-sm:supports-[height:1svh]:w-[min(8rem,14.4svh)] sm:w-36"
-            />
-            {/* La taille suit la largeur de la fenêtre (20 px au plus) : « La finance
-                du Niger à Wall Street » tient toujours sur une ligne, le titre sur deux. */}
-            <div className="@container mt-1">
-              <h2 id="fenetre-newsletter-titre" className="text-[length:min(20px,6.2cqw)] font-semibold leading-snug text-[#111]">
-                <TitreNewsletter />
+        <div className={`${styles.vue} ${nfiPlus ? styles.noire : ''}`}>
+          {image === 'fleuve' && <PhotoDuFleuve priority taillesLarge="(min-width: 440px) 416px, 100vw" taillesHaut="480px" className={styles.photo!} />}
+          {image === 'telephone' && <TelephoneSite articles={apercu} className={styles.telephone!} />}
+          {image === 'membre' && <CarteDuLecteur />}
+        </div>
+        <button type="button" onClick={fermer} aria-label="Fermer" className={styles.croix}>
+          <X strokeWidth={1.75} aria-hidden="true" />
+        </button>
+
+        <div className={styles.mots}>
+          {nfiPlus ? (
+            <>
+              <h2 id="fenetre-article-titre" className={`${styles.titre} ${styles.signature}`}>
+                <DeuxTons haut="La connaissance," bas="votre meilleur capital." />
               </h2>
-            </div>
-            <ReglageLignes>
-              <p className="mt-2 text-[15px] leading-relaxed text-gray-600 max-sm:hidden">
-                {paragrapheFr(PHRASE_NEWSLETTER)}
-              </p>
-            </ReglageLignes>
-            <div className="mt-4 sm:mt-5">
-              <FormulaireNewsletterCourt source="popup_scroll" action="newsletter-fenetre" onFin={() => setTimeout(fermer, 2500)} />
-            </div>
-            <p className="mt-3 text-[12px] text-gray-500">Gratuit. Désinscription à tout moment.</p>
-          </div>
+              <p className={styles.phrase}>{souder(`Dès ${prixFr(PRIX_UN_MOIS)} pour un mois`)}</p>
+              {/* Partir voir l'offre vaut une réponse : la fenêtre n'y revient pas avant 7 jours. */}
+              <Link href="/plus/tarifs" onClick={fermer} className={`${styles.bouton} ${styles.rond}`}>
+                Rejoindre NFI+
+              </Link>
+            </>
+          ) : etape === 'merci' ? (
+            <h2 id="fenetre-article-titre" role="status" className={`${styles.titre} ${styles.merci}`}>
+              {message}
+            </h2>
+          ) : (
+            <>
+              <h2 id="fenetre-article-titre" className={styles.titre}>
+                {NOM_NEWSLETTER.replace(/ /g, '\u00a0')}
+              </h2>
+              {(grand || etape === 'invitation') && (
+                <p className={styles.phrase}>
+                  <TitreNewsletter />
+                </p>
+              )}
+              {etape === 'invitation' ? (
+                <button type="button" onClick={demanderLAdresse} className={styles.bouton}>
+                  S’inscrire
+                </button>
+              ) : (
+                // Le champ touché en grand reste là si le téléphone est redressé ensuite.
+                <div onFocus={() => setEtape((e) => (e === 'invitation' ? 'adresse' : e))}>
+                  <FormulaireNewsletterCourt source="popup_scroll" action="newsletter-fenetre" champ={champ} onFin={remercier} />
+                  <p className={styles.petit}>
+                    Gratuit. <span className="whitespace-nowrap">Désinscription à tout moment.</span>
+                  </p>
+                </div>
+              )}
+            </>
+          )}
         </div>
       </div>
     </>
+  );
+}
+
+/** La carte de membre de la fenêtre NFI+, au nom du lecteur s'il est connecté. */
+function CarteDuLecteur() {
+  const { isSignedIn, profile } = useAuth();
+  const nom = isSignedIn ? profile?.full_name?.trim() : '';
+  return (
+    <div className={styles.membre}>
+      <CarteMembre surNoir libelle={nom ? 'Au nom de' : 'Membre'} valeur={nom || 'Votre nom'} />
+    </div>
   );
 }

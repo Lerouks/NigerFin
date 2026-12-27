@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useSearchParams } from 'next/navigation';
-import { Loader2, ArrowLeft, CheckCircle, AlertCircle, Mail, Lock, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Check, CheckCircle, Eye, EyeOff, Loader2, Lock, Mail } from 'lucide-react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useAuth } from '@/lib/auth-context';
@@ -16,6 +16,7 @@ import { FormulaireInscription } from '@/components/compte/FormulaireInscription
 import { EtapeCode } from '@/components/compte/EtapeCode';
 import { PAS_PRET, Turnstile, turnstileActif } from '@/components/securite/Turnstile';
 import { Soudure } from '@/components/Soudure';
+import { CarteMembre } from '@/components/nfi-plus/CarteMembre';
 import { DeuxTons, MoyensDePaiement, Phrases } from '@/components/nfi-plus/elements';
 import { DUREES, dureeDe, prixFr, type Duree } from '@/components/nfi-plus/offre';
 import { isValidBillingCycle, type BillingCycle } from '@/config/pricing';
@@ -432,28 +433,7 @@ export function PaymentContent() {
           <DeuxTons haut="Une dernière étape," bas={prolonge ? 'et votre accès continue.' : 'et tout s’ouvre.'} />
         </h1>
 
-        {/* La carte de membre, au cadre du téléphone des pages NFI+. */}
-        <div
-          className="mx-auto mt-10 aspect-[1.586] w-full max-w-[23rem] rounded-[1.4rem] p-[3px] shadow-[0_40px_80px_-28px_rgba(0,0,0,0.55),0_14px_30px_-12px_rgba(0,0,0,0.25)]"
-          style={{ background: 'linear-gradient(135deg, #5a5a5a 0%, #1a1a1a 40%, #2a2a2a 100%)' }}
-        >
-          <div
-            className="flex h-full w-full flex-col justify-between rounded-[1.25rem] px-6 py-5 text-left text-white"
-            style={{ background: 'linear-gradient(150deg, #2b2b2b 0%, #111 55%, #1c1c1c 100%)' }}
-          >
-            <div className="flex items-start justify-between">
-              <span className="font-[family-name:var(--font-playfair)] text-[17px] font-bold tracking-[0.01em]">NFI&nbsp;REPORT</span>
-              <span className="text-[17px] font-bold">NFI+</span>
-            </div>
-            <div className="flex items-end justify-between gap-4 max-[319px]:gap-2">
-              <div className="min-w-0">
-                <p className="text-[12px] text-white/55">Accès ouvert jusqu’au</p>
-                <p className="mt-1 whitespace-nowrap text-[20px] font-semibold max-[319px]:text-[17px] min-[380px]:text-[22px]">{finFr}</p>
-              </div>
-              <p className="whitespace-nowrap text-[15px] font-semibold text-white/70">{d.libelle}</p>
-            </div>
-          </div>
-        </div>
+        <CarteMembre libelle="Accès ouvert jusqu’au" valeur={finFr ?? '\u00a0'} duree={d.libelle} className="mx-auto mt-10 max-w-[23rem]" />
 
         <p className="mt-9 whitespace-nowrap text-[2.5rem] font-bold leading-none tracking-[-0.025em] text-[#111]">{prixFr(d.prix)}</p>
         <p className="mt-3 text-[15px] text-gray-500">{souder('Vous payez une seule fois.')}</p>
@@ -644,7 +624,7 @@ export function PaymentContent() {
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-1 top-1/2 -translate-y-1/2 inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
+                      className="absolute right-0.5 top-1/2 inline-flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full text-gray-500 hover:text-gray-600"
                       aria-label={showPassword ? 'Masquer le mot de passe' : 'Afficher le mot de passe'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -667,7 +647,7 @@ export function PaymentContent() {
                 {authMode === 'login' && (
                   <button
                     onClick={() => { setForgotMode(true); setAuthError(''); }}
-                    className="block w-full text-center text-[13px] text-gray-500 hover:text-gray-600 mt-2 -mb-1 py-1 transition-colors"
+                    className="-mb-3 block w-full py-3 text-center text-[13px] text-gray-500 transition-colors hover:text-gray-600"
                   >
                     Mot de passe oublié ?
                   </button>
@@ -687,7 +667,7 @@ export function PaymentContent() {
                     setAuthMode(authMode === 'login' ? 'signup' : 'login');
                     setAuthError('');
                   }}
-                  className="-my-1 w-full py-1 text-center text-[14px] text-gray-500"
+                  className="-my-3 w-full py-3 text-center text-[14px] text-gray-500"
                 >
                   {authMode === 'login' ? (
                     <>Pas encore de compte ? <span className="text-[#111] font-semibold hover:underline">Créer&nbsp;un&nbsp;compte</span></>
@@ -701,20 +681,24 @@ export function PaymentContent() {
           )}
         </div>
 
-        {/* La case, puis le bouton : actifs une fois le lecteur connecté. */}
-        <div className={!isSignedIn ? 'pointer-events-none opacity-45' : undefined} aria-disabled={!isSignedIn || undefined}>
+        {/* La case se lit et se coche dès l'arrivée ; seul le bouton attend le compte. Avant
+            le 27/12/2026, sa phrase, qui engage le lecteur, était presque effacée sans connexion. */}
+        <div>
           {/* La case au milieu, comme tout le reste de la page (le propriétaire, 07/12/2026 : « arrête
               de tout centrer à gauche ») : posée devant sa phrase, dont rien ne la sépare. */}
           <label className="mx-auto mt-6 block max-w-[24rem] cursor-pointer text-center text-[14px] leading-[1.6] text-gray-700">
             <span className="block [text-wrap:balance]">
               <span className="whitespace-nowrap">
-                <input
-                  type="checkbox"
-                  checked={accepteAccesImmediat}
-                  disabled={!isSignedIn}
-                  onChange={(e) => { setAccepteAccesImmediat(e.target.checked); setPaymentError(''); }}
-                  className="mr-2 inline-block h-[18px] w-[18px] align-[-4px] accent-[#111]"
-                />
+                {/* Dessinée, pour un contour net : celle de l'iPhone se devine à peine sur le blanc. */}
+                <span className="relative mr-2.5 inline-block h-[22px] w-[22px] align-[-5px]">
+                  <input
+                    type="checkbox"
+                    checked={accepteAccesImmediat}
+                    onChange={(e) => { setAccepteAccesImmediat(e.target.checked); setPaymentError(''); }}
+                    className="peer block h-full w-full cursor-pointer appearance-none rounded-[5px] border-[1.5px] border-gray-500 bg-white checked:border-[#111] checked:bg-[#111]"
+                  />
+                  <Check strokeWidth={3} aria-hidden="true" className="pointer-events-none absolute inset-[3px] h-4 w-4 text-white opacity-0 peer-checked:opacity-100" />
+                </span>
                 <Soudure texte={debut1} />
               </span>
               <Soudure texte={fin1} />
@@ -754,7 +738,7 @@ export function PaymentContent() {
             <Image src="/ipaymoney-logo.png" alt="" width={50} height={36} className="h-9 w-auto" />
             {souder('Paiement sécurisé par iPayMoney')}
           </p>
-          <MoyensDePaiement className="mt-4" parFamille />
+          <MoyensDePaiement className="mt-4" />
         </div>
 
         <div className="mt-14 border-t border-black/8 pt-10">

@@ -1,0 +1,59 @@
+/*
+ * Le téléphone de NFI REPORT. Toutes ses mesures suivent sa propre largeur
+ * (cqw) : le cadre, les arrondis, l'îlot et la barre d'état gardent les
+ * proportions d'un iPhone, du petit téléphone d'une fenêtre à celui de /plus.
+ */
+.place {
+  position: relative;
+  flex-shrink: 0;
+  container-type: inline-size;
+}
+.coque {
+  width: 100cqw;
+  padding: 1.2cqw;
+  border-radius: 17cqw;
+  background: linear-gradient(135deg, #55575c 0%, #1a1a1a 40%, #2a2a2a 100%);
+  box-shadow: var(--ombre-iphone, 0 45px 90px -25px rgb(0 0 0 / 0.55), 0 15px 35px -10px rgb(0 0 0 / 0.25));
+}
+.bord {
+  padding: 2.2cqw;
+  border-radius: 15.8cqw;
+  background: #000;
+}
+.ecran {
+  position: relative;
+  aspect-ratio: 393 / 852;
+  overflow: hidden;
+  border-radius: 13.6cqw;
+  background: #fff;
+  /* Safari coupe ainsi l'écran à l'arrondi, même quand son contenu est mis à l'échelle. */
+  isolation: isolate;
+}
+.ilot {
+  position: absolute;
+  z-index: 2;
+  top: 2.6cqw;
+  left: 50%;
+  width: 29cqw;
+  height: 8.5cqw;
+  margin-left: -14.5cqw;
+  border-radius: 5cqw;
+  background: #000;
+}
+.etat {
+  position: absolute;
+  z-index: 2;
+  inset: 3.6cqw 7cqw auto 11.5cqw;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 6.4cqw;
+  color: #111;
+  font-size: 4.1cqw;
+  font-weight: 600;
+  line-height: 1;
+}
+.etat svg {
+  width: 17.5cqw;
+  height: auto;
+}

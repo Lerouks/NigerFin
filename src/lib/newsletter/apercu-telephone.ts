@@ -1,7 +1,9 @@
 import type { Article } from '@/types';
+import { resumeDeCarte } from '@/components/article/resume-de-carte';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
+import { souder } from '@/lib/soudure-lignes';
 import { typographieFr } from '@/lib/typographie-fr';
 import { formatDate } from '@/lib/utils';
 
@@ -13,6 +15,7 @@ export interface ApercuArticle {
   titre: string;
   /** La rubrique et la date, comme sur l'accueil : « Économie · 17 avril 2026 ». */
   meta: string;
+  /** La première phrase du résumé, entière, comme sur l'accueil. */
   extrait: string | null;
   image: string;
 }
@@ -28,7 +31,7 @@ export function apercuDeLArticle(a: Article): ApercuArticle {
   return {
     titre: typographieFr(a.title),
     meta: typographieFr(meta),
-    extrait: a.excerpt ? typographieFr(a.excerpt) : null,
+    extrait: souder(resumeDeCarte(a.excerpt), 24) || null,
     image: a.mainImage?.url || fallbackImageUrl,
   };
 }

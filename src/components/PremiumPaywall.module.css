@@ -1,0 +1,11 @@
+/*
+ * Le mur noir d'un article va d'un bord à l'autre de la fiche blanche, et jusqu'à
+ * son bas, sans rien savoir des marges de l'article : l'ombre pleine prolonge le
+ * noir de chaque côté et vers le bas, et la fiche (overflow: hidden) la coupe à
+ * ses coins. Une ombre ne compte pas dans la largeur de la page : rien ne déborde.
+ */
+.panneau {
+  background: #111;
+  box-shadow: 0 0 0 100vmax #111;
+  clip-path: inset(0 -100vmax -100vmax);
+}

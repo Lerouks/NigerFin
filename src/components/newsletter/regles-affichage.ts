@@ -3,61 +3,99 @@
 import { useEffect, useState, type RefObject } from 'react';
 import { useAuth } from '@/lib/auth-context';
 import { CONSENT_EVENT, getConsent } from '@/lib/consent';
-import { desinscritIci, isNewsletterSubscribed } from '@/lib/newsletter/appareil';
+import { desinscritIci, inscritIciLe, isNewsletterSubscribed } from '@/lib/newsletter/appareil';
+import { choisirProposition, type Proposition } from './proposition';
 
 /**
- * Quand proposer la newsletter sur un article (05/12/2026).
- *
- * - Jamais à un abonné Premium, à l'administration, ni à qui est déjà inscrit
- *   (compte ou cet appareil), ni à qui s'est désabonné depuis cet appareil
- *   (07/12/2026) : il a choisi de partir, on ne le relance pas.
- * - Jamais tant que le bandeau des cookies attend une réponse : un seul
- *   élément à la fois en bas de l'écran.
- * - Seulement quand le lecteur arrive à la fin du texte, jamais au milieu
- *   d'une phrase (avant : au bout de 30 secondes ou à 45 % de la page).
- * - Fermée, elle ne revient pas avant 7 jours (même clé qu'avant).
+ * Quand proposer Le Relevé NFI ou NFI+ à la fin d'un article (05/12/2026). Ce qui
+ * est proposé, et avec quelle image, se décide dans `proposition.ts`. Jamais tant
+ * que le bandeau des cookies attend une réponse (un seul élément à la fois en bas
+ * de l'écran), et seulement quand le lecteur a fini le texte.
  */
 
-const CLE_FERMEE = 'nfi_newsletter_popup_dismissed';
-const JOURS_AVANT_RETOUR = 7;
+/** Dernière fermeture de la fenêtre du Relevé NFI (même clé qu'avant), et combien de fois. */
+const CLE_RELEVE_FERME = 'nfi_newsletter_popup_dismissed';
+const CLE_FERMETURES = 'nfi_newsletter_fermetures';
+/** Dernière fermeture de la fenêtre NFI+, comptée à part. */
+const CLE_NFI_PLUS_FERME = 'nfi_plus_fenetre_fermee';
+/** Montrée pendant cette visite (l'onglet ouvert) : pas une seconde fois au prochain article. */
+const CLE_VUE = 'nfi_fenetre_vue';
 
-export function fermeeRecemment(): boolean {
+function lireNombre(cle: string): number | null {
   try {
-    const quand = Number(window.localStorage.getItem(CLE_FERMEE));
-    return quand > 0 && Date.now() - quand < JOURS_AVANT_RETOUR * 24 * 3600 * 1000;
+    const n = Number(window.localStorage.getItem(cle));
+    return n > 0 ? n : null;
   } catch {
-    return false;
+    return null;
   }
 }
 
-export function noterFermeture(): void {
+export function noterFermeture(offre: Proposition['offre']): void {
   try {
-    window.localStorage.setItem(CLE_FERMEE, String(Date.now()));
+    const maintenant = String(Date.now());
+    if (offre === 'nfi-plus') {
+      window.localStorage.setItem(CLE_NFI_PLUS_FERME, maintenant);
+      return;
+    }
+    window.localStorage.setItem(CLE_FERMETURES, String((lireNombre(CLE_FERMETURES) ?? 0) + 1));
+    window.localStorage.setItem(CLE_RELEVE_FERME, maintenant);
   } catch {
     // stockage bloqué : la proposition reviendra à la prochaine page
   }
 }
 
+/** La fenêtre vient de se montrer : elle attend la prochaine visite, même si le lecteur l'ignore. */
+export function noterVue(): void {
+  try {
+    window.sessionStorage.setItem(CLE_VUE, 'oui');
+  } catch {
+    // stockage bloqué : elle pourra revenir au prochain article
+  }
+}
+
+function vuePendantLaVisite(): boolean {
+  try {
+    return window.sessionStorage.getItem(CLE_VUE) !== null;
+  } catch {
+    return false;
+  }
+}
+
 /**
- * Vrai si ce lecteur peut se voir proposer la newsletter. Un bloc posé dans
- * l'article (qu'on ne ferme pas) ignore la fermeture des 7 jours.
+ * Ce qu'on peut proposer à ce lecteur, une fois sa session lue ; null sinon.
+ * Décidé une seule fois par article : s'inscrire dans la fenêtre fait du lecteur
+ * un abonné, et la fenêtre ne doit pas se changer en offre NFI+ sous ses yeux.
  */
-export function usePeutProposer({ ignorerFermeture = false } = {}): boolean {
-  const { isLoading, userRole, profile } = useAuth();
-  const [peut, setPeut] = useState(false);
+export function useProposition(): Proposition | null {
+  const { isLoading, isSignedIn, userRole, profile, user } = useAuth();
+  const [choix, setChoix] = useState<Proposition | null | undefined>(undefined);
 
   useEffect(() => {
-    if (isLoading) return;
-    const dejaLa =
-      userRole === 'premium' ||
-      userRole === 'admin' ||
-      profile?.newsletter_subscribed === true ||
-      isNewsletterSubscribed() ||
-      desinscritIci();
-    setPeut(!dejaLa && (ignorerFermeture || !fermeeRecemment()));
-  }, [isLoading, userRole, profile?.newsletter_subscribed, ignorerFermeture]);
+    // Compte connecté dont le profil n'est pas encore lu : on ne sait pas qui il est.
+    if (isLoading || choix !== undefined || (isSignedIn && !profile)) return;
+    if (vuePendantLaVisite()) {
+      setChoix(null);
+      return;
+    }
+    const creeLe = user?.created_at ? Date.parse(user.created_at) : NaN;
+    setChoix(
+      choisirProposition(
+        {
+          role: userRole,
+          abonne: profile?.newsletter_subscribed === true || isNewsletterSubscribed(),
+          desabonne: desinscritIci(),
+          // Une fenêtre fermée avant le 27/12/2026 n'était pas comptée : elle vaut une fois.
+          fermetures: lireNombre(CLE_FERMETURES) ?? (lireNombre(CLE_RELEVE_FERME) ? 1 : 0),
+          releveFermeLe: lireNombre(CLE_RELEVE_FERME),
+          nfiPlusFermeLe: lireNombre(CLE_NFI_PLUS_FERME),
+          inscritLe: Math.max(inscritIciLe() ?? 0, creeLe || 0) || null,
+        },
+        Date.now(),
+      ),
+    );
+  }, [isLoading, isSignedIn, userRole, profile, user, choix]);
 
-  return peut;
+  return choix ?? null;
 }
 
 /**
@@ -97,16 +135,16 @@ export function useChoixCookiesFait(): boolean {
 }
 
 /**
- * Vrai dès que la fin du texte est remontée au-dessus du dernier tiers de
- * l'écran, et le reste : ce qui apparaît en bas ne cache jamais les dernières
- * lignes de l'article.
+ * Vrai dès que la fin du texte est remontée d'au moins `marge` au-dessus du bas de
+ * l'écran (« 35% », « 412px »), et le reste : ce qui apparaît alors ne cache jamais
+ * les dernières lignes de l'article. Sans marge (null), on attend de la connaître.
  */
-export function useFinDuTexteAtteinte(repere: RefObject<HTMLElement | null>): boolean {
+export function useFinDuTexteAtteinte(repere: RefObject<HTMLElement | null>, marge: string | null): boolean {
   const [atteinte, setAtteinte] = useState(false);
 
   useEffect(() => {
     const element = repere.current;
-    if (!element || atteinte) return;
+    if (!element || atteinte || marge === null) return;
     const observateur = new IntersectionObserver(
       (entrees) => {
         if (entrees.some((entree) => entree.isIntersecting)) {
@@ -114,11 +152,11 @@ export function useFinDuTexteAtteinte(repere: RefObject<HTMLElement | null>): bo
           observateur.disconnect();
         }
       },
-      { rootMargin: '0px 0px -35% 0px' },
+      { rootMargin: `0px 0px -${marge} 0px` },
     );
     observateur.observe(element);
     return () => observateur.disconnect();
-  }, [repere, atteinte]);
+  }, [repere, atteinte, marge]);
 
   return atteinte;
 }

@@ -1,0 +1,362 @@
+/*
+ * La fenêtre de fin d'article (maquette choisie par le propriétaire le 27/12/2026).
+ * Téléphone : une carte posée en bas, la page reste lisible et défile derrière.
+ * Tablette et ordinateur, dès 640 px : au milieu de l'écran, en deux moitiés, la
+ * page éclaircie derrière. Seuls transform et opacity s'animent.
+ */
+.carte {
+  --vue: clamp(104px, 24svh, 178px);
+  --clavier: 0px;
+  position: fixed;
+  /* Sous l'en-tête et son menu (50), au-dessus du bouton « remonter » (40, posé avant dans la page). */
+  z-index: 40;
+  right: 16px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  left: 16px;
+  display: flex;
+  flex-direction: column;
+  max-width: 26rem;
+  margin-inline: auto;
+  overflow: hidden;
+  border-radius: 6px;
+  background: #fff;
+  color: #111;
+  text-align: center;
+  box-shadow: 0 14px 50px rgb(0 0 0 / 0.24), 0 2px 8px rgb(0 0 0 / 0.1);
+  visibility: hidden;
+  /* Elle glisse d'un bloc, sans fondu : rien de la page ne se devine au travers. */
+  transform: translateY(calc(100% + 40px));
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0s 0.55s;
+}
+.carte[data-image='telephone'] {
+  --vue: clamp(120px, 29svh, 226px);
+}
+.carte[data-vue='oui'] {
+  visibility: visible;
+  transform: translateY(calc(var(--clavier) * -1));
+  transition: transform 0.55s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.carte:focus {
+  outline: none;
+}
+
+/* L'image. À l'étape de l'adresse, la carte garde sa hauteur : c'est l'image qui cède la place.
+   Une fois inscrit, l'image reprend sa taille et le merci se pose au milieu du blanc. */
+.vue {
+  position: relative;
+  flex: 0 0 var(--vue);
+  overflow: hidden;
+  background: #e9ebee;
+}
+.carte[data-etape='adresse'] .vue {
+  flex: 1 1 88px;
+}
+.carte[data-etape='merci'] .mots {
+  display: grid;
+  flex: 1 0 auto;
+  align-content: center;
+}
+.photo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: var(--vue);
+}
+.telephone {
+  width: 188px;
+  margin: 20px auto 0;
+  --ombre-iphone: 0 18px 40px -10px rgb(0 0 0 / 0.45);
+}
+.noire {
+  background: #111;
+}
+.membre {
+  width: 76%;
+  max-width: 300px;
+  margin: 26px auto 0;
+}
+/* Sur téléphone, seul le haut de la carte de membre dépasse : son nom, coupé en deux, se cache. */
+.membre p {
+  visibility: hidden;
+}
+
+.croix {
+  position: absolute;
+  z-index: 2;
+  top: 2px;
+  right: 2px;
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  color: #fff;
+}
+.croix svg {
+  width: 24px;
+  height: 24px;
+  filter: drop-shadow(0 0 3px rgb(0 0 0 / 0.55));
+}
+.carte[data-image='telephone'] .croix {
+  color: #4b5563;
+}
+.carte[data-image='telephone'] .croix svg {
+  filter: none;
+}
+/* Clavier ouvert : l'image disparaît, le champ et le bouton restent au-dessus de lui. */
+.carte[data-clavier='oui'] {
+  min-height: 0 !important;
+  transition-duration: 0.28s;
+}
+.carte[data-clavier='oui'] .vue {
+  display: none;
+}
+.carte[data-clavier='oui'] .croix {
+  color: #4b5563;
+}
+.carte[data-clavier='oui'] .croix svg {
+  filter: none;
+}
+
+/* Les mots */
+.mots {
+  container-type: inline-size;
+  flex: none;
+  padding: 20px 22px 22px;
+}
+.titre {
+  font-size: min(23px, 9.4cqi);
+  font-weight: 700;
+  line-height: 1.18;
+  letter-spacing: -0.02em;
+}
+.phrase {
+  margin-top: 7px;
+  color: #4b5563;
+  font-size: min(16px, 6.35cqi);
+  line-height: 1.45;
+}
+.bouton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  margin-top: 18px;
+  border-radius: 4px;
+  background: #111;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 600;
+  transition: background-color 0.15s;
+}
+@media (hover: hover) {
+  .bouton:hover {
+    background: #000;
+  }
+}
+.bouton:disabled {
+  opacity: 0.5;
+}
+.rond {
+  border-radius: 999px;
+}
+.champ {
+  width: 100%;
+  height: 52px;
+  margin-top: 14px;
+  padding: 0 15px;
+  border: 1px solid #b9bdc5;
+  border-radius: 4px;
+  background: #fff;
+  color: #111;
+  /* 16 px : l'iPhone ne zoome pas quand on touche le champ. */
+  font-size: 16px;
+}
+.champ::placeholder {
+  color: #6b7280;
+  opacity: 1;
+}
+.champ:focus {
+  border-color: #111;
+  outline: 1px solid #111;
+  outline-offset: 0;
+}
+.champ + .bouton,
+.erreur + .bouton {
+  margin-top: 10px;
+}
+.erreur {
+  margin-top: 8px;
+  color: #b91c1c;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.petit {
+  margin-top: 12px;
+  color: #6b7280;
+  font-size: 13px;
+}
+.merci {
+  padding-block: 6px;
+}
+
+.voile {
+  position: fixed;
+  z-index: 90;
+  inset: 0;
+  background: rgb(255 255 255 / 0.74);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.4s;
+}
+.voile[data-vue='oui'] {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+/* Tablette et ordinateur */
+@media (min-width: 640px) {
+  .carte,
+  .carte[data-image='telephone'] {
+    --vue: 100%;
+    z-index: 91;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    width: min(960px, 100vw - 48px);
+    height: min(500px, 100dvh - 32px);
+    /* La hauteur gardée sur téléphone (posée en ligne) ne vaut plus une fois l'écran tourné. */
+    min-height: 0 !important;
+    max-width: none;
+    margin: auto;
+    border-radius: 8px;
+    box-shadow: 0 44px 120px rgb(0 0 0 / 0.3), 0 3px 14px rgb(0 0 0 / 0.1);
+    opacity: 0;
+    transform: translateY(22px);
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s, visibility 0s 0.5s;
+  }
+  .carte[data-vue='oui'] {
+    opacity: 1;
+    transform: none;
+    transition: transform 0.5s cubic-bezier(0.2, 0.8, 0.2, 1), opacity 0.35s;
+  }
+  .carte[data-image='telephone'] .telephone {
+    width: 268px;
+    margin-top: 56px;
+  }
+  .membre {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: calc(100% - 56px);
+    max-width: 368px;
+    margin: 0;
+    transform: translate(-50%, -50%);
+  }
+  .membre p {
+    visibility: visible;
+  }
+  .croix {
+    top: 10px;
+    right: 10px;
+    color: #4b5563;
+  }
+  .croix svg {
+    filter: none;
+  }
+  .mots {
+    display: grid;
+    align-content: center;
+    padding: 24px clamp(24px, 6vw, 58px);
+    overflow-y: auto;
+  }
+  .titre {
+    font-size: min(39px, 11.6cqi);
+    line-height: 1.1;
+    letter-spacing: -0.03em;
+  }
+  .phrase {
+    margin-top: 14px;
+    font-size: min(19px, 6.35cqi);
+    line-height: 1.5;
+  }
+  .champ {
+    height: 54px;
+    margin-top: 28px;
+    font-size: 17px;
+  }
+  .bouton {
+    height: 54px;
+    font-size: 17px;
+  }
+  .petit {
+    margin-top: 16px;
+    font-size: 14px;
+  }
+  .signature {
+    font-size: min(29px, 9.4cqi);
+    line-height: 1.16;
+  }
+  .signature + .phrase {
+    font-size: 17px;
+  }
+  .signature ~ .bouton {
+    margin-top: 28px;
+  }
+  .merci {
+    font-size: min(30px, 9.4cqi);
+    line-height: 1.25;
+  }
+}
+@media (min-width: 640px) and (hover: hover) {
+  .croix:hover {
+    color: #111;
+  }
+}
+/* Téléphone couché : tout tient dans la hauteur, sans rien couper. */
+@media (min-width: 640px) and (max-height: 520px) {
+  .carte[data-image='telephone'] .telephone {
+    width: 200px;
+    margin-top: 22px;
+  }
+  .membre {
+    max-width: 280px;
+  }
+  .mots {
+    padding-block: 14px;
+  }
+  .titre {
+    font-size: 26px;
+  }
+  .signature {
+    font-size: min(24px, 9.4cqi);
+  }
+  .phrase,
+  .signature + .phrase {
+    margin-top: 6px;
+    font-size: min(16px, 6.35cqi);
+  }
+  .champ {
+    height: 46px;
+    margin-top: 14px;
+    font-size: 16px;
+  }
+  .bouton,
+  .signature ~ .bouton {
+    height: 46px;
+    margin-top: 10px;
+    font-size: 16px;
+  }
+  .petit {
+    margin-top: 8px;
+    font-size: 13px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .carte,
+  .carte[data-vue='oui'],
+  .voile {
+    transition: none;
+  }
+}

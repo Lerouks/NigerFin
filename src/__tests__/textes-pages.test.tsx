@@ -80,33 +80,29 @@ describe('le bloc Simulateurs de l’accueil', () => {
 });
 
 describe('le mur NFI+ : son image se charge en priorité quand il ouvre la page', () => {
-  const imageDuMur = (html: string) => html.match(/<img[^>]*article-nfi-plus[^>]*>/)?.[0] ?? '';
+  const imageDuMur = (html: string) => html.match(/<img[^>]*>/)?.[0] ?? '';
 
   it('pour un simulateur, en haut de la page', () => {
-    const img = imageDuMur(renderToStaticMarkup(<PremiumPaywall contenu="simulateur" fond="gris" />));
-    expect(img).not.toBe('');
+    const img = imageDuMur(renderToStaticMarkup(<PremiumPaywall contenu="simulateur" simulateur="salaire" />));
+    expect(img).toContain('simulateur-salaire');
     expect(img).not.toContain('loading="lazy"');
   });
 
-  it('sous un article, plus bas : elle attend', () => {
-    expect(imageDuMur(renderToStaticMarkup(<PremiumPaywall />))).toContain('loading="lazy"');
+  it('dans une leçon, plus bas : elle attend', () => {
+    expect(imageDuMur(renderToStaticMarkup(<PremiumPaywall contenu="lecon" />))).toContain('loading="lazy"');
   });
 });
 
-describe('politique de confidentialité : le crédit de la photo de la page d’attente', () => {
-  it('figure pendant le pré-lancement, quand la page d’attente est l’accueil', async () => {
-    reglages.prelaunchEnabled = true;
-    const html = renderToStaticMarkup(await ConfidentialitePage());
-    expect(texte(html)).toContain('Crédit photo');
-    expect(html).toContain('creativecommons.org/licenses/by-sa/4.0');
-  });
-
-  it('disparaît à l’ouverture : « en page d’accueil » deviendrait faux', async () => {
-    reglages.prelaunchEnabled = false;
-    const html = renderToStaticMarkup(await ConfidentialitePage());
-    expect(texte(html)).not.toContain('Crédit photo');
-    expect(texte(html)).not.toContain('en page d’accueil');
-    expect(texte(html)).toContain('Politique de confidentialité');
+describe('politique de confidentialité : le crédit de la photo du fleuve', () => {
+  it('figure avant et après l’ouverture : la photo sert aussi aux leçons et à la fenêtre', async () => {
+    for (const prelaunchEnabled of [true, false]) {
+      reglages.prelaunchEnabled = prelaunchEnabled;
+      const html = renderToStaticMarkup(await ConfidentialitePage());
+      expect(texte(html)).toContain('Crédit photo');
+      expect(texte(html)).toContain('Barke11');
+      expect(html).toContain('creativecommons.org/licenses/by-sa/4.0');
+      expect(texte(html)).not.toContain('en page d’accueil');
+    }
   });
 });
 

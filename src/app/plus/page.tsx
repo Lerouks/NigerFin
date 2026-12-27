@@ -2,7 +2,8 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { souder } from '@/lib/soudure-lignes';
 import { CarteDuree } from '@/components/nfi-plus/CarteDuree';
-import { DeuxTons, ECRAN_DU_TELEPHONE, Iphone, Phrases, Questions } from '@/components/nfi-plus/elements';
+import { DeuxTons, ECRAN_DU_TELEPHONE, Phrases, Questions } from '@/components/nfi-plus/elements';
+import { EcranDuSite, Iphone } from '@/components/nfi-plus/Iphone';
 import { DejaMembre } from '@/components/nfi-plus/EtatDuLecteur';
 import { DUREES, OUVRE, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import { metadonneesDePage } from '@/lib/metadonnees';
@@ -76,7 +77,10 @@ export default function PagePlus() {
             téléphone : les rangées vides du haut et du bas prennent le reste. */}
         <div className="mx-auto mt-16 grid max-w-6xl gap-12 sm:mt-20 sm:grid-cols-2 sm:gap-x-10 lg:grid-cols-[1fr_auto_1fr] lg:grid-rows-[1fr_auto_auto_1fr] lg:gap-x-14">
           <div className="flex justify-center sm:col-span-2 sm:row-start-1 lg:col-span-1 lg:col-start-2 lg:row-span-4">
-            <Iphone src={ECRAN_DU_TELEPHONE} alt="Un article réservé de NFI REPORT" priority />
+            {/* Sous 320 px (texte agrandi), le téléphone prend la largeur de sa colonne. */}
+            <Iphone className="w-[280px] max-[319px]:w-full sm:w-[320px]">
+              <EcranDuSite src={ECRAN_DU_TELEPHONE} alt="Un article réservé de NFI REPORT" sizes="(max-width: 640px) 280px, 320px" priority />
+            </Iphone>
           </div>
           {OUVRE.map((o, i) => (
             <Acces key={o.titre} titre={o.titre} texte={o.texte} className={PLACE_DES_ACCES[i]} />
@@ -104,7 +108,7 @@ export default function PagePlus() {
             <CarteDuree key={d.cycle} d={d} />
           ))}
         </div>
-        <Link href={TARIFS} className="mt-10 inline-block py-px text-[15px] font-semibold text-white underline underline-offset-4">
+        <Link href={TARIFS} className="-mb-[11px] mt-[29px] inline-block py-3 text-[15px] font-semibold text-white underline underline-offset-4">
           Comparer avec le compte gratuit
         </Link>
       </section>

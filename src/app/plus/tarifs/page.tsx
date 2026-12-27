@@ -3,7 +3,7 @@ import Link from 'next/link';
 import { CarteDuree } from '@/components/nfi-plus/CarteDuree';
 import { Coche, DeuxTons, MoyensDePaiement, Phrases, Questions } from '@/components/nfi-plus/elements';
 import { BandeauMembre } from '@/components/nfi-plus/EtatDuLecteur';
-import { DUREES, PHRASE_DES_PRIX, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
+import { DUREES, PHRASE_DES_MOYENS, PHRASE_DES_PRIX, PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 3600;
@@ -14,7 +14,7 @@ export const metadata: Metadata = metadonneesDePage({
   // prix sont lus dans l'offre, jamais recopiés.
   description: `${PHRASE_DES_PRIX} Vous payez une seule fois : rien n’est prélevé ensuite.`,
   chemin: '/plus/tarifs',
-  descriptionPartage: `Dès ${prixFr(PRIX_UN_MOIS)} pour un mois. Vous payez par Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou par carte Visa ou Mastercard. Rien n’est prélevé ensuite.`,
+  descriptionPartage: `Dès ${prixFr(PRIX_UN_MOIS)} pour un mois. ${PHRASE_DES_MOYENS} Rien n’est prélevé ensuite.`,
   // L'image de partage est celle de opengraph-image.tsx, à côté.
   image: false,
 });
@@ -64,7 +64,7 @@ export default function TarifsPlus() {
     <main className="bg-[#111]">
       <BandeauMembre />
       <div className="mx-auto max-w-5xl px-5 pt-8 text-center">
-        <Link href="/plus" className="-my-1 inline-block py-1 text-[14px] text-white/55 underline underline-offset-4">
+        <Link href="/plus" className="-my-3 inline-block py-3 text-[14px] text-white/55 underline underline-offset-4">
           Tout savoir sur NFI+
         </Link>
       </div>

@@ -176,10 +176,11 @@ export const PAYMENT_METHODS: Record<PaymentMethodId, PaymentMethod> = {
   },
   ipaymoney: {
     id: 'ipaymoney',
-    name: 'iPayMoney (Mobile Money, Visa, Mastercard)',
+    name: 'iPayMoney (Mobile Money, transfert, carte)',
     shortName: 'iPayMoney',
     logo: '/ipaymoney-logo.png',
-    instructions: 'Vous serez redirigé vers iPayMoney pour payer par Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou par carte Visa ou Mastercard.',
+    // La liste des moyens est dans src/components/nfi-plus/offre.ts, et nulle part ailleurs.
+    instructions: 'Vous serez redirigé vers la page sécurisée d’iPayMoney pour payer.',
     recipientNumber: '',
     recipientName: '',
   },

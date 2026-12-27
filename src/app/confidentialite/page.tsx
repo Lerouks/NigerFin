@@ -2,7 +2,6 @@ import type { Metadata } from 'next';
 import { DynamicLegalPage } from '@/components/DynamicLegalPage';
 import { fetchLegalSections } from '@/lib/legal-sections';
 import { classeJustifie, texteJustifie } from '@/components/TexteJustifie';
-import { getSiteFeatures } from '@/lib/site-data';
 import { metadonneesDePage } from '@/lib/metadonnees';
 
 export const revalidate = 86400;
@@ -18,10 +17,7 @@ const LIEN = 'underline underline-offset-2 decoration-black/30 hover:text-[#111]
 // Règle éditoriale du 22/11/2026 : aucune promesse au nom de NFI (délai,
 // garantie, engagement) et aucun nom de prestataire. Le texte reste général.
 export default async function ConfidentialitePage() {
-  const [initialSections, { prelaunchEnabled }] = await Promise.all([
-    fetchLegalSections('confidentialite'),
-    getSiteFeatures(),
-  ]);
+  const initialSections = await fetchLegalSections('confidentialite');
   return (
     <DynamicLegalPage
       title="Politique de confidentialité"
@@ -52,39 +48,35 @@ export default async function ConfidentialitePage() {
         },
       ]}
       annexe={
-        // Crédit exigé par la licence CC BY-SA 4.0 de la photo de la page
-        // d'attente (auteur, modification, licence et son lien). Le propriétaire l'a
-        // voulu ici plutôt que sous la photo (05/12/2026) ; le lien
-        // « Politique de confidentialité » de la page d'attente y mène.
-        // Affiché pendant le pré-lancement seulement : la page d'attente est
-        // alors l'accueil du site, et la photo ne sert nulle part ailleurs.
-        // À l'ouverture, « en page d'accueil » deviendrait faux (23/12/2026).
-        prelaunchEnabled ? (
-          <section>
-            <h2 className="text-center lg:text-left text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
-            <p className={`${classeJustifie} text-gray-600 text-[15px] leading-[1.8]`} data-justifie="">
-              {texteJustifie('La photo du fleuve Niger à Niamey, en page d’accueil, est de')}{' '}
-              <a
-                href="https://commons.wikimedia.org/wiki/File:Coucher_du_soleil_sur_le_fleuve_Niger_(_Djoliba)_%C3%A0_Niamey._Sunset_Niamey_11.jpg"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={LIEN}
-              >
-                Barke11
-              </a>{' '}
-              {texteJustifie('(Wikimedia Commons). NFI\u00a0REPORT l’a passée en noir et blanc, et elle reste sous licence')}{' '}
-              <a
-                href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr"
-                target="_blank"
-                rel="noopener noreferrer"
-                className={`${LIEN} whitespace-nowrap`}
-              >
-                CC BY-SA 4.0
-              </a>
-              .
-            </p>
-          </section>
-        ) : undefined
+        // Crédit exigé par la licence CC BY-SA 4.0 de la photo du fleuve (auteur,
+        // modification, licence et son lien). Le propriétaire l'a voulu ici plutôt que
+        // sous la photo (05/12/2026). Il reste à l'ouverture du site : depuis le
+        // 27/12/2026, la photo sert aussi au mur des leçons et à la fenêtre du
+        // Relevé NFI.
+        <section>
+          <h2 className="text-center lg:text-left text-lg min-[360px]:text-xl font-bold mb-3">Crédit photo</h2>
+          <p className={`${classeJustifie} text-gray-600 text-[15px] leading-[1.8]`} data-justifie="">
+            {texteJustifie('La photo du fleuve Niger à Niamey est de')}{' '}
+            <a
+              href="https://commons.wikimedia.org/wiki/File:Coucher_du_soleil_sur_le_fleuve_Niger_(_Djoliba)_%C3%A0_Niamey._Sunset_Niamey_11.jpg"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={LIEN}
+            >
+              Barke11
+            </a>{' '}
+            {texteJustifie('(Wikimedia Commons). NFI\u00a0REPORT l’a passée en noir et blanc, et elle reste sous licence')}{' '}
+            <a
+              href="https://creativecommons.org/licenses/by-sa/4.0/deed.fr"
+              target="_blank"
+              rel="noopener noreferrer"
+              className={`${LIEN} whitespace-nowrap`}
+            >
+              CC BY-SA 4.0
+            </a>
+            .
+          </p>
+        </section>
       }
     />
   );

@@ -69,11 +69,27 @@ export const OUVRE = [
   { titre: 'Les leçons réservées', texte: 'Toutes les leçons d’éducation\u00a0financière publiées sur le site.' },
 ];
 
+/**
+ * Les moyens de paiement que la page d'iPayMoney propose vraiment à nos lecteurs,
+ * relevés sur le compte NFI le 27/12/2026 : n'en annoncer aucun autre. C'est la
+ * seule liste du site : les pages, les questions et l'aperçu de partage la lisent.
+ */
+export const MOYENS_DE_PAIEMENT = [
+  ['Airtel Money', 'Moov Money', 'Zamani Cash'],
+  ['Nita', 'Amanata', 'Coris Money'],
+  ['Visa', 'Mastercard'],
+] as const;
+
+const [MOBILE, TRANSFERT, CARTES] = MOYENS_DE_PAIEMENT;
+
+/** La même liste en une phrase. */
+export const PHRASE_DES_MOYENS = `Vous payez avec ${[...MOBILE, ...TRANSFERT.slice(0, -1)].join(', ')} ou ${TRANSFERT.at(-1)}, ou par carte ${CARTES.join(' ou ')}.`;
+
 /** Les questions des pages NFI+ : paiement, prélèvement, ouverture, facture, remboursement, panne. */
 export const QUESTIONS = [
   {
     q: 'Comment je paie ?',
-    r: 'Vous payez par Mobile Money (Airtel Money, Moov Money, Zamani Cash) ou par carte Visa ou Mastercard. Le paiement passe par iPayMoney, sur sa page sécurisée.',
+    r: `${PHRASE_DES_MOYENS} Le paiement passe par iPayMoney, sur sa page sécurisée.`,
   },
   {
     q: 'Serai-je prélevé chaque mois ?',

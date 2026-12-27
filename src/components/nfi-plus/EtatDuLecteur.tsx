@@ -14,7 +14,7 @@ export function DejaMembre({ suite, className = '' }: { suite: string; className
   return (
     <p className={`text-[14px] text-white/60 ${className}`}>
       {typographieFr('Déjà membre ?')}{' '}
-      <Link href={`/connexion?next=${encodeURIComponent(suite)}`} className="font-semibold text-white underline underline-offset-4">
+      <Link href={`/connexion?next=${encodeURIComponent(suite)}`} className="-my-3 inline-block py-3 font-semibold text-white underline underline-offset-4">
         Se connecter
       </Link>
     </p>
@@ -37,7 +37,7 @@ export function BandeauMembre() {
         <p>
           <Phrases texte={`Vous êtes membre NFI+ jusqu’au ${dateFr(fin)}. Un paiement prolonge votre accès.`} />
         </p>
-        <Link href="/compte" className="shrink-0 font-semibold text-white underline underline-offset-4">
+        <Link href="/compte" className="-my-3 shrink-0 py-3 font-semibold text-white underline underline-offset-4">
           Mon compte
         </Link>
       </div>

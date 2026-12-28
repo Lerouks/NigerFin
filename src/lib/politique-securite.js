@@ -55,7 +55,8 @@ function assembler(scriptSrc, dev) {
     scriptSrc,
     "style-src 'self' 'unsafe-inline'",
     // LOW-SEC-4 : seulement le stockage Supabase du site, pas tout *.supabase.co.
-    "img-src 'self' data: blob: https://images.unsplash.com https://golrvonbqivqzywprjoo.supabase.co",
+    // Paris depuis le 28/12/2026 ; l'ancien projet, le temps que les caches se vident.
+    "img-src 'self' data: blob: https://images.unsplash.com https://eitojrcbgyjmonbigeli.supabase.co https://golrvonbqivqzywprjoo.supabase.co",
     "font-src 'self'",
     // Sec M-2 : iPay (domaine réel i-pay.money) fait un fetch POST vers
     // https://i-pay.money/api/sdk/payment_pages (connect-src) et affiche sa page

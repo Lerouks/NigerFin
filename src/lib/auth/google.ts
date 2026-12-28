@@ -3,7 +3,7 @@
  *
  * Pourquoi pas le retour par Supabase (signInWithOAuth) : Google affiche dans
  * sa fenêtre l'adresse qui reçoit le retour. Avec Supabase, ce serait
- * « golrvonbqivqzywprjoo.supabase.co », une adresse qui n'inspire pas
+ * « <référence du projet>.supabase.co », une adresse qui n'inspire pas
  * confiance, et Google ne la remplace par notre nom et notre logo qu'après
  * avoir vérifié que chaque domaine nous appartient, ce qui est impossible pour
  * supabase.co. Ici, Google renvoie vers nfireport.com (/api/auth/google/retour),

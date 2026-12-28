@@ -81,7 +81,7 @@ export function IndicesEconomiques() {
     const list: Indicator[] = [];
 
     // ── PIB en francs CFA : la série de la Banque mondiale, sauf 2025, où le
-    // chiffre de l'INS fait foi (12 354 milliards, choix de Raouf du
+    // chiffre de l'INS fait foi (12 354 milliards, choix du propriétaire du
     // 05/12/2026 ; la Banque mondiale estimait 12 597 milliards).
     // Avant le 30/11/2026 : dollars × 655,957 (parité de l'euro, pas du
     // dollar), soit 14 199 milliards pour 2025.
@@ -150,8 +150,8 @@ export function IndicesEconomiques() {
 
     // ── PIB par habitant : accordé au PIB ci-dessus. En 2025, le PIB de l'INS
     // divisé par la population de la Banque mondiale, environ 442 500 FCFA
-    // (la Banque mondiale, sur son propre PIB, en donnait 451 200). Choix de
-    // Raouf du 05/12/2026.
+    // (la Banque mondiale, sur son propre PIB, en donnait 451 200). Choix du
+    // propriétaire du 05/12/2026.
     const gdpPerCapitaFcfa = pibParHabitantAvecChiffreIns(wb.gdpPerCapitaFcfa ?? [], wb.population);
     const latestGDPPC = latestValue(gdpPerCapitaFcfa);
     const prevGDPPC = prevValue(gdpPerCapitaFcfa);

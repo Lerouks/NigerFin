@@ -69,8 +69,10 @@ const enterpriseInputSchema = z.object({
   display_order: z.number().int().min(0).max(9999).optional(),
   is_visible: z.boolean().optional(),
   is_featured: z.boolean().optional(),
+  // Les points clés du formulaire (28/12/2026) : trois au plus, chacun complet.
   key_facts: z
-    .array(z.object({ label: z.string(), value: z.string() }))
+    .array(z.object({ label: z.string().trim().min(1).max(40), value: z.string().trim().min(1).max(80) }))
+    .max(3)
     .nullable()
     .optional(),
 });
@@ -94,7 +96,7 @@ const NOMS_DES_CHAMPS: Readonly<Record<string, string>> = {
   display_order: 'Ordre d’affichage',
   is_visible: 'Visible sur le site',
   is_featured: 'Vedette de l’atlas',
-  key_facts: 'Chiffres clés',
+  key_facts: 'Points clés',
 };
 
 /**

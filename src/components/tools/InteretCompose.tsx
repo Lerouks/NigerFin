@@ -37,8 +37,8 @@ const CONTRIB_FREQUENCIES = [
 ];
 
 export function InteretCompose() {
-  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
-  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix du
+  // propriétaire du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
   const [capital, setCapital] = useState<string>('1000000');
   const [rate, setRate] = useState<string>('7');
   const [years, setYears] = useState<string>('5');
@@ -194,7 +194,7 @@ export function InteretCompose() {
                 valeur={contribAmount}
                 surChange={(brute) => {
                   setContribAmount(brute);
-                  // Choix de Raouf du 05/12/2026 : régler un versement alors que la
+                  // Choix du propriétaire du 05/12/2026 : régler un versement alors que la
                   // fréquence est sur « Aucun versement » la passe à « Mensuel »,
                   // pour que le résultat bouge tout de suite. Le calcul ne change pas.
                   if (Number(brute) > 0 && contribFrequency === 0) setContribFrequency(12);

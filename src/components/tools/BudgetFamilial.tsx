@@ -44,8 +44,8 @@ const EXPENSE_CATEGORIES: { key: Exclude<Category, 'epargne'>; label: string; pl
 ];
 
 export function BudgetFamilial() {
-  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
-  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix du
+  // propriétaire du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
   const [revenus, setRevenus] = useState<string>('250000');
   const [foyerSize, setFoyerSize] = useState<string>('5');
   const [expenses, setExpenses] = useState<Record<Exclude<Category, 'epargne'>, string>>({

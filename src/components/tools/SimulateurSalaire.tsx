@@ -27,7 +27,7 @@ const ITS_BRACKETS = [
 
 const CNSS_CEIL = 500000;
 /*
- * Taux de la CNSS réglés d'office, modifiables par l'abonné (accord de Raouf du
+ * Taux de la CNSS réglés d'office, modifiables par l'abonné (accord du propriétaire du
  * 01/12/2026) : 5,25 % pour le salarié, sur lequel trois sources concordent
  * (le simulateur appliquait 3,6 %) ; 16,40 % pour l'employeur, les sources
  * donnant 15,90, 16,40 ou 16,90 %. Voir la fiche « taux CNSS à confirmer ».
@@ -46,7 +46,7 @@ const INAM_PAT_RATE = 0.075;
 /* Abattement pour frais professionnels : 13 % du salaire imposable, article 143 d)
    du Code général des impôts 2026 (Ordonnance 2025-22), comme l'ancien code
    (Loi 2012-37). Le simulateur appliquait 20 % jusqu'au 01/12/2026 : l'ITS était
-   sous-estimé pour 300 000 FCFA brut. Corrigé avec l'accord de Raouf. */
+   sous-estimé pour 300 000 FCFA brut. Corrigé avec l'accord du propriétaire. */
 const ABATTEMENT_RATE = 0.13;
 const MAX_BRUT = 3000000;
 
@@ -273,7 +273,7 @@ function lireTaux(brute: string, defaut: number): number {
 
 /* ─── Main component ─── */
 export default function SimulateurSalaireNiger() {
-  // Salaire d'exemple au départ, le résultat s'affiche tout de suite (choix de Raouf
+  // Salaire d'exemple au départ, le résultat s'affiche tout de suite (choix du propriétaire
   // du 05/12/2026 : « Rempli d'un exemple ») ; c'est l'exemple d'avant.
   const [brut, setBrut] = useState(300000);
   const [inputVal, setInputVal] = useState('300000');
@@ -301,7 +301,7 @@ export default function SimulateurSalaireNiger() {
       long
       formulaire={
         <div style={{ display: 'flex', flexDirection: 'column', gap: 24 }}>
-      {/* ─── Salaire brut : la molette (choix de Raouf du 05/12/2026, « B · Molette ») ─── */}
+      {/* ─── Salaire brut : la molette (choix du propriétaire du 05/12/2026, « B · Molette ») ─── */}
       <div style={S.card}>
         <div style={S.sectionTitle}>Salaire brut mensuel</div>
         <ChampMolette
@@ -322,12 +322,12 @@ export default function SimulateurSalaireNiger() {
       <div style={S.card}>
         <div style={S.sectionTitle}>Charges de famille</div>
         <p style={{ fontSize: 13, color: '#6b7280', marginBottom: 12, lineHeight: 1.5 }}>
-          {/* Texte validé par Raouf le 01/12/2026 (« ok »). */}
+          {/* Texte validé par le propriétaire le 01/12/2026 (« ok »). */}
           {paragrapheFr('Le nombre de personnes à charge fixe l’abattement, de 7\u00a0pour\u00a0cent pour une à 30\u00a0pour\u00a0cent pour sept (article\u00a0149 du Code général des impôts 2026).')}
         </p>
         {/* De 0 à 7 sur une seule ligne dès que le bloc fait 384 px (ordinateur, iPad),
             deux rangées de quatre sur téléphone ; chaque case garde 44 px au moins.
-            En flex, le « 7 » tombait seul à la ligne sur ordinateur (Raouf, 01/12/2026). */}
+            En flex, le « 7 » tombait seul à la ligne sur ordinateur (le propriétaire, 01/12/2026). */}
         <div className="@container">
           <div className="grid grid-cols-4 gap-2 @sm:grid-cols-8 @sm:gap-1">
           {CHARGES_FAMILLE.map((cf, i) => (
@@ -352,7 +352,7 @@ export default function SimulateurSalaireNiger() {
         )}
       </div>
 
-      {/* ─── Taux de la CNSS, modifiables (accord de Raouf du 01/12/2026) ─── */}
+      {/* ─── Taux de la CNSS, modifiables (accord du propriétaire du 01/12/2026) ─── */}
       <div style={S.card}>
         <div style={S.sectionTitle}>Taux de la CNSS</div>
         <ReglageLignes>

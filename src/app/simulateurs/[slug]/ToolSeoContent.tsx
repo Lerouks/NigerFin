@@ -2,14 +2,14 @@ import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { debutsSoudes, finSoudee, ponctuationFr, souderMotsOutils, souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
 
 /*
- * Texte du bas de chaque simulateur, réécrit le 01/12/2026 et validé par Raouf
+ * Texte du bas de chaque simulateur, réécrit le 01/12/2026 et validé par le propriétaire
  * (« ok »). Un seul bloc par page : il remplace le bloc « éducation » de
  * ToolContent et l'ancien texte de référencement, qui se suivaient et se
  * répétaient. Les exemples chiffrés sont ceux qu'affiche le simulateur pour les
  * mêmes valeurs ; les règles citées ont été lues dans leurs textes officiels
  * (décision n°19 du 29/12/2025 du Conseil des ministres de l'UMOA pour l'usure,
  * articles 143, 148, 149 et 150 du Code général des impôts 2026 pour l'ITS).
- * Les mots ne se changent pas sans l'accord de Raouf.
+ * Les mots ne se changent pas sans l'accord du propriétaire.
  */
 
 type Bloc =

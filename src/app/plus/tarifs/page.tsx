@@ -19,13 +19,18 @@ export const metadata: Metadata = metadonneesDePage({
   image: false,
 });
 
-/** Ce qui est ouvert, au compte gratuit et à NFI+ ; la newsletter par son nom (19/12/2026). */
+/**
+ * Ce qui est ouvert, au compte gratuit et à NFI+ ; la newsletter par son nom (19/12/2026).
+ * Le PDF d'un résultat est réservé à NFI+, même dans un simulateur gratuit : la ligne
+ * le dit depuis le 28/12/2026 (décision du propriétaire).
+ */
 const LIGNES: { quoi: string; gratuit: string | boolean; plus: string | boolean }[] = [
   { quoi: 'Articles gratuits', gratuit: true, plus: true },
   { quoi: 'Simulateurs gratuits', gratuit: true, plus: true },
   { quoi: 'Le\u00a0Relevé\u00a0NFI', gratuit: 'Le début', plus: 'En entier' },
   { quoi: 'Articles réservés', gratuit: false, plus: true },
   { quoi: 'Simulateurs avancés', gratuit: false, plus: true },
+  { quoi: 'PDF des simulateurs', gratuit: false, plus: true },
   { quoi: 'Leçons réservées', gratuit: false, plus: true },
 ];
 

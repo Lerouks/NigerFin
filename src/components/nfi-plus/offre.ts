@@ -65,7 +65,7 @@ export const PHRASE_DES_PRIX = `NFI+ coûte ${DUREES.map((d) => `${prixFr(d.prix
 export const OUVRE = [
   { titre: 'Les articles réservés', texte: 'Nos analyses de l’économie du Niger, en entier.' },
   { titre: 'Le Relevé NFI en entier', texte: 'Vous le recevez complet, là\u00a0où un compte\u00a0gratuit n’en lit que le début.' },
-  { titre: 'Les simulateurs avancés', texte: 'Salaire net, intérêts composés et budget\u00a0familial : chaque résultat se télécharge en PDF.' },
+  { titre: 'Les simulateurs avancés', texte: 'Salaire net, intérêts composés et budget\u00a0familial : chaque résultat se télécharge en PDF, même dans un simulateur gratuit.' },
   { titre: 'Les leçons réservées', texte: 'Toutes les leçons d’éducation\u00a0financière publiées sur le site.' },
 ];
 
@@ -105,7 +105,7 @@ export const QUESTIONS = [
   },
   {
     q: 'Et si j’ai payé sans recevoir mon accès ?',
-    r: 'Écrivez-nous à contact@nfireport.com : vous êtes remboursé par Mobile Money sous 7 jours.',
+    r: 'Écrivez-nous à contact@nfireport.com : vous êtes remboursé par le moyen de paiement utilisé ou par Mobile Money sous 7 jours.',
   },
   {
     q: 'Et si le site tombe en panne ?',

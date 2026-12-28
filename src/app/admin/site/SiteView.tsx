@@ -11,7 +11,6 @@ import {
   Clock,
   CreditCard,
   LineChart,
-  MapPin,
   Building2,
   Eye,
   PanelsTopLeft,
@@ -597,12 +596,6 @@ function ReferenceDataSection() {
       icon: LineChart,
       title: 'Marchés BRVM',
       description: ['Vous y réglez les indices, devises', 'et matières premières du site.'],
-    },
-    {
-      href: '/admin/site/niger',
-      icon: MapPin,
-      title: 'Niger en chiffres',
-      description: ['Vous y réglez la carte, les régions', 'et les faits clés de la page Niger.'],
     },
     {
       href: '/admin/site/entreprises',

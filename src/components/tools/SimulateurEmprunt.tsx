@@ -24,8 +24,8 @@ function fmt(n: number): string {
 }
 
 export function SimulateurEmprunt() {
-  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
-  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix du
+  // propriétaire du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
   const [amount, setAmount] = useState<string>('5000000');
   const [rate, setRate] = useState<string>('8');
   const [duration, setDuration] = useState<string>('24');

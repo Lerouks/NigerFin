@@ -5,7 +5,7 @@ import { pourcentFr } from './format';
 import { BarreResultat } from './molette/BarreResultat';
 
 /**
- * Présentation « Côte à côte » des simulateurs, choisie par Raouf le
+ * Présentation « Côte à côte » des simulateurs, choisie par le propriétaire le
  * 30/11/2026 sur planche (version B, contre l'actuelle et « Le relevé »).
  *
  * - Ordinateur : le formulaire à gauche, le résultat à droite ; pour un long

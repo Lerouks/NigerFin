@@ -67,6 +67,7 @@ vi.mock('@/lib/supabase', () => ({
 
 import ArticleOgImage from '@/app/articles/[slug]/opengraph-image';
 import ImageCours from '@/app/apprendre/[cours]/opengraph-image';
+import ImageSimulateur from '@/app/simulateurs/[slug]/opengraph-image';
 
 /** Tout le texte d'un arbre d'éléments React, dans l'ordre. */
 function texte(noeud: unknown): string {
@@ -119,6 +120,23 @@ describe('Les images de partage montrent la page partagée', () => {
     // « Cours 1 » ne disait rien au lecteur (retour du propriétaire, 26/11/2026) : le nombre de leçons et la durée.
     expect(contenu).toContain('3 leçons · 9 min');
     expect(contenu).not.toContain('Cours 1');
+  });
+
+  it('simulateur : son nom et sa phrase du menu, « NFI+ » pour un simulateur réservé (28/12/2026)', async () => {
+    const libre = texte((await ImageSimulateur({ params: Promise.resolve({ slug: 'emprunt' }) }) as unknown as { element: unknown }).element);
+    expect(libre).toContain('Emprunt');
+    expect(libre).toContain('Mensualités, coût\u00a0total et intérêts');
+    expect(libre).toContain('Simulateurs');
+    expect(libre).toContain('nfireport.com/simulateurs');
+    expect(libre).not.toContain('NFI+');
+    expect(libre).not.toContain('Apprendre');
+
+    const reserve = texte((await ImageSimulateur({ params: Promise.resolve({ slug: 'salaire' }) }) as unknown as { element: unknown }).element);
+    expect(reserve).toContain('Salaire net');
+    expect(reserve).toContain('· NFI+');
+
+    const inconnu = texte((await ImageSimulateur({ params: Promise.resolve({ slug: 'inconnu' }) }) as unknown as { element: unknown }).element);
+    expect(inconnu).toContain('Des simulateurs d’économie et de finance');
   });
 });
 

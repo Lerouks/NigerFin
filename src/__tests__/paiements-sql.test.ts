@@ -247,7 +247,7 @@ describe('activer_paiement_confirme', () => {
          from (select timestamp '2027-01-31 10:00:00' as ts) t`);
     expect(m!.fin.toISOString()).toBe('2027-03-03T10:00:00.000Z');
     const js = new Date('2027-01-31T10:00:00Z');
-    js.setMonth(js.getMonth() + 1);
+    js.setUTCMonth(js.getUTCMonth() + 1);
     expect(js.toISOString()).toBe('2027-03-03T10:00:00.000Z');
   });
 

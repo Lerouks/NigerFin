@@ -23,8 +23,8 @@ function fmt(n: number): string {
 }
 
 export function InteretSimple() {
-  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix de
-  // Raouf du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
+  // Valeurs d'exemple au départ, le résultat s'affiche tout de suite (choix du
+  // propriétaire du 05/12/2026 : « Rempli d'un exemple »). Ce sont les exemples d'avant.
   const [capital, setCapital] = useState<string>('1000000');
   const [rate, setRate] = useState<string>('5');
   const [years, setYears] = useState<string>('3');

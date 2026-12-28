@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { SITE_URL } from '@/lib/config';
+import { metadonneesDePage } from '@/lib/metadonnees';
 import { safeJsonLd } from '@/lib/seo';
 import { ToolContent } from './ToolContent';
 import { ToolSeoContent } from './ToolSeoContent';
@@ -48,11 +49,15 @@ export async function generateMetadata({ params }: ToolPageProps): Promise<Metad
   const { slug } = await params;
   const tool = toolsMeta[slug];
   if (!tool) return { title: 'Simulateur introuvable' };
-  return {
-    title: tool.title,
+  // L'aperçu de partage du simulateur, et non plus celui de l'accueil (28/12/2026,
+  // accord du propriétaire pour les aperçus seulement) : son titre, sa phrase, son
+  // adresse, et l'image dessinée par opengraph-image.tsx, à côté.
+  return metadonneesDePage({
+    titre: tool.title,
     description: tool.description,
-    alternates: { canonical: `/simulateurs/${slug}` },
-  };
+    chemin: `/simulateurs/${slug}`,
+    image: false,
+  });
 }
 
 export async function generateStaticParams() {
@@ -101,7 +106,7 @@ export default async function ToolPage({ params }: ToolPageProps) {
   return (
     <>
       {/* Données structurées : blocs de données jamais exécutés, sans nonce,
-          pour que la page reste gardée en cache (étape 9, accord de Raouf du
+          pour que la page reste gardée en cache (étape 9, accord du propriétaire du
           12/12/2026). safeJsonLd pour bloquer XSS via champs admin-edited
           (HIGH-1 audit security-reviewer 2026-05-27). */}
       <script

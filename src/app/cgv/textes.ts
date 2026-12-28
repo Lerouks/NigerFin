@@ -19,7 +19,7 @@ export const CGV_SECTIONS: { heading: string; text: string }[] = [
   },
   {
     heading: "L’accès NFI+",
-    text: "L’accès NFI+, acheté depuis un compte NFI REPORT, ouvre les contenus réservés aux membres pendant sa durée\u00a0: les articles réservés, la newsletter en entier, les simulateurs avancés avec leurs PDF et les leçons réservées.",
+    text: "L’accès NFI+, acheté depuis un compte NFI REPORT, ouvre les contenus réservés aux membres pendant sa durée\u00a0: les articles réservés, la newsletter en entier, les simulateurs avancés, le PDF des résultats, y\u00a0compris dans les simulateurs gratuits, et les leçons réservées.",
   },
   {
     heading: "Durées et prix",
@@ -43,7 +43,7 @@ export const CGV_SECTIONS: { heading: string; text: string }[] = [
   },
   {
     heading: "Annulation et remboursements",
-    text: "En payant, vous demandez l’ouverture immédiate de votre accès NFI+\u00a0: une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.\n\nSi vous avez payé deux fois par erreur, vous choisissez entre garder le second paiement, qui prolonge votre accès, et vous le faire rembourser.\n\nSi votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.\n\nAu-delà de 3\u00a0jours de panne, vous pouvez vous faire rembourser les jours perdus au lieu de les voir ajoutés à votre accès NFI+.\n\nPour être remboursé, écrivez à l’adresse contact@nfireport.com\u00a0: vous recevez la somme par Mobile\u00a0Money sous 7\u00a0jours.",
+    text: "En payant, vous demandez l’ouverture immédiate de votre accès NFI+\u00a0: une fois ouvert, il ne peut plus être annulé, sauf dans les cas suivants.\n\nSi vous avez payé deux fois par erreur, vous choisissez entre garder le second paiement, qui prolonge votre accès, et vous le faire rembourser.\n\nSi votre paiement est débité sans que votre accès s’ouvre, il vous est alors remboursé.\n\nAu-delà de 3\u00a0jours de panne, vous pouvez vous faire rembourser les jours perdus au lieu de les voir ajoutés à votre accès NFI+.\n\nPour être remboursé, écrivez à l’adresse contact@nfireport.com\u00a0: vous recevez la somme par le moyen de paiement utilisé ou par Mobile\u00a0Money sous 7\u00a0jours.",
   },
   {
     heading: "Données personnelles",

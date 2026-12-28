@@ -5,7 +5,7 @@ import { ChampNombre, afficher, nettoyer } from '../ChampNombre';
 import { brute, indexProche, uniteDe, voisin, type Echelle } from './echelles';
 
 /**
- * La molette des simulateurs (choix de Raouf du 05/12/2026, « B · Molette » :
+ * La molette des simulateurs (choix du propriétaire du 05/12/2026, « B · Molette » :
  * « jouer avec les chiffres rapidement » sans taper au clavier, la même façon
  * de faire sur tous les simulateurs).
  *

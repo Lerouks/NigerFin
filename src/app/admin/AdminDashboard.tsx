@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation';
 import {
   BarChart3, Shield, Loader2, Download, Building2,
   FileText, Newspaper, LineChart, Zap, BookOpen,
-  Mail, CreditCard, Users, Activity, MessageSquare,
+  Mail, CreditCard, Users, MessageSquare,
   Eye,
 } from 'lucide-react';
 import { useAuth } from '@/lib/auth-context';
@@ -16,7 +16,6 @@ import { CommentsManager } from './CommentsManager';
 import { MarketDataManager } from './MarketDataManager';
 import { FlashBannerManager } from './FlashBannerManager';
 import { EducationManager } from './EducationManager';
-import { NigerPresentationManager } from './NigerPresentationManager';
 import { LegalSectionsManager } from './LegalSectionsManager';
 import { StatsManager } from './StatsManager';
 import { MessagesManager } from './MessagesManager';
@@ -80,7 +79,7 @@ const EXPORTS: { type: string; libelle: string }[] = [
   { type: 'stats', libelle: 'Statistiques' },
 ];
 
-type TabId = 'overview' | 'articles' | 'comments' | 'market' | 'flash' | 'education' | 'niger' | 'enterprises' | 'legal' | 'users' | 'payments' | 'stats' | 'audit' | 'messages' | 'site';
+type TabId = 'overview' | 'articles' | 'comments' | 'market' | 'flash' | 'education' | 'enterprises' | 'legal' | 'users' | 'payments' | 'stats' | 'audit' | 'messages' | 'site';
 
 // ─── Component ───────────────────────────────────────────────────────────────
 
@@ -171,7 +170,6 @@ export function AdminDashboard() {
     { id: 'flash', label: 'Flash Info', icon: Zap },
     { id: 'site', label: 'Visibilité site', icon: Eye },
     { id: 'education', label: 'Éducation', icon: BookOpen },
-    { id: 'niger', label: 'Niger', icon: Activity },
     { id: 'enterprises', label: 'Entreprises', icon: Building2 },
     { id: 'legal', label: 'Pages', icon: FileText },
     { id: 'users', label: 'Utilisateurs', icon: Users },
@@ -259,7 +257,6 @@ export function AdminDashboard() {
         {activeTab === 'flash' && <FlashBannerManager />}
         {activeTab === 'site' && <SiteFeaturesManager />}
         {activeTab === 'education' && <EducationManager />}
-        {activeTab === 'niger' && <NigerPresentationManager />}
         {activeTab === 'enterprises' && <StrategicEnterprisesManager />}
         {activeTab === 'legal' && <LegalSectionsManager />}
         {activeTab === 'users' && <UsersTab onStatsRefresh={fetchStats} />}

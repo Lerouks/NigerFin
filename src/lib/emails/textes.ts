@@ -83,7 +83,7 @@ export const TEXTES = {
     newsletterTitre: 'Le Relevé NFI en entier',
     newsletter: 'Vous le recevez complet, là\u00a0où un compte\u00a0gratuit n’en lit que le début.',
     simulateursTitre: 'Les simulateurs avancés',
-    simulateurs: 'Salaire net, intérêts composés et budget familial : chaque résultat se télécharge en PDF.',
+    simulateurs: 'Salaire net, intérêts composés et budget familial : chaque résultat se télécharge en PDF, même dans un simulateur gratuit.',
     simulateursLien: 'Ouvrir les simulateurs',
     coursTitre: 'Les leçons réservées',
     cours: 'Toutes les leçons d’éducation financière publiées sur le site.',

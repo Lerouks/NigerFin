@@ -1,5 +1,5 @@
 /**
- * Échelles de la molette des simulateurs (choix de Raouf du 05/12/2026,
+ * Échelles de la molette des simulateurs (choix du propriétaire du 05/12/2026,
  * « B · Molette », sur planche face à un curseur et à des boutons).
  *
  * La molette s'arrête sur des valeurs « rondes » dont le pas grandit avec la

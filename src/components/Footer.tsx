@@ -126,6 +126,13 @@ export function Footer() {
                 </Link>
               </li>
               <li>
+                {/* La newsletter par son nom (décision du propriétaire du 28/12/2026),
+                    sur une seule ligne dans la colonne étroite du téléphone. */}
+                <Link prefetch={false} href="/newsletter" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
+                  Le&nbsp;Relevé&nbsp;NFI
+                </Link>
+              </li>
+              <li>
                 <Link prefetch={false} href="/contact" className="inline-block py-1 text-white/60 hover:text-white transition-colors">
                   Contact
                 </Link>

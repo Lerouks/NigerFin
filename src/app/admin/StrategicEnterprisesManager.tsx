@@ -10,6 +10,36 @@ import { appelAdmin, envoiAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { logoEntreprise, logoFixeDansLeCode, photoFixeDansLeCode } from '@/data/entreprises-niger';
 
+interface PointCle {
+  label: string;
+  value: string;
+}
+
+/** Trois points clés au plus : la fiche n'en montre pas davantage. */
+export const POINTS_MAX = 3;
+
+/**
+ * Les points clés tels qu'ils partent au serveur : sans espaces autour et sans
+ * les lignes laissées vides. null si une ligne n'a que son intitulé ou que sa
+ * valeur : le site ne la montrerait pas, l'enregistrement est donc refusé.
+ */
+export function pointsAEnvoyer(points: PointCle[] | null | undefined): PointCle[] | null {
+  const propres = (points ?? [])
+    .map((p) => ({ label: (p.label ?? '').trim(), value: (p.value ?? '').trim() }))
+    .filter((p) => p.label || p.value);
+  return propres.every((p) => p.label && p.value) ? propres.slice(0, POINTS_MAX) : null;
+}
+
+/** Les trois lignes du formulaire, remplies par les points de la fiche. */
+export function lignesDePoints(points: PointCle[] | null | undefined): PointCle[] {
+  return Array.from({ length: POINTS_MAX }, (_, i) => ({
+    label: points?.[i]?.label ?? '',
+    value: points?.[i]?.value ?? '',
+  }));
+}
+
+const POINT_INCOMPLET = 'Chaque point clé demande un intitulé et une valeur.';
+
 interface Enterprise {
   id: string;
   name: string;
@@ -26,6 +56,8 @@ interface Enterprise {
   headquarters: string | null;
   website: string | null;
   detailed_description: string | null;
+  /** Les points clés de la fiche, « Statut : … » (28/12/2026 : modifiables ici). */
+  key_facts: PointCle[] | null;
   created_at: string;
   updated_at: string;
 }
@@ -100,6 +132,7 @@ const emptyForm: FormData = {
   headquarters: null,
   website: null,
   detailed_description: null,
+  key_facts: lignesDePoints(null),
 };
 
 export function StrategicEnterprisesManager() {
@@ -132,10 +165,13 @@ export function StrategicEnterprisesManager() {
 
   const handleCreate = async () => {
     if (!form.name || !form.sector) return;
+    const points = pointsAEnvoyer(form.key_facts);
+    if (!points) { setErreurAction(POINT_INCOMPLET); return; }
     setSaving(true);
     setErreurAction('');
     const resultat = await envoiAdmin<{ avertissement?: string }>('/api/admin/strategic-enterprises', 'POST', {
       ...form,
+      key_facts: points,
       display_order: ordreACreer(form.display_order, items.length),
     });
     if (resultat.ok) {
@@ -153,6 +189,8 @@ export function StrategicEnterprisesManager() {
 
   const handleUpdate = async () => {
     if (!editingId || !form.name || !form.sector) return;
+    const points = pointsAEnvoyer(form.key_facts);
+    if (!points) { setErreurAction(POINT_INCOMPLET); return; }
     setSaving(true);
     setErreurAction('');
     // Un ordre vidé n'est pas envoyé : la fiche garde le sien.
@@ -160,6 +198,7 @@ export function StrategicEnterprisesManager() {
     const resultat = await envoiAdmin('/api/admin/strategic-enterprises', 'PUT', {
       id: editingId,
       ...reste,
+      key_facts: points,
       ...(display_order === null ? {} : { display_order }),
     });
     if (resultat.ok) {
@@ -216,6 +255,7 @@ export function StrategicEnterprisesManager() {
       headquarters: item.headquarters,
       website: item.website,
       detailed_description: item.detailed_description,
+      key_facts: lignesDePoints(item.key_facts),
     });
   };
 
@@ -299,6 +339,44 @@ export function StrategicEnterprisesManager() {
           className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900 resize-none"
         />
       </div>
+
+      <fieldset>
+        <legend className="block text-[13px] font-medium text-gray-700 mb-1">Points clés</legend>
+        <p className="text-[12px] text-gray-500 mb-2 leading-snug">
+          Trois au plus, sous la présentation de la fiche. Un point qui redit la ligne sous le nom de l’entreprise n’est pas affiché.
+        </p>
+        <div className="space-y-2">
+          {lignesDePoints(form.key_facts).map((point, i) => {
+            const changer = (champ: keyof PointCle, valeur: string) => {
+              const lignes = lignesDePoints(form.key_facts);
+              lignes[i] = { ...lignes[i]!, [champ]: valeur };
+              setForm({ ...form, key_facts: lignes });
+            };
+            return (
+              <div key={i} className="grid grid-cols-1 sm:grid-cols-[2fr_3fr] gap-2">
+                <input
+                  type="text"
+                  aria-label={`Intitulé du point clé ${i + 1}`}
+                  value={point.label}
+                  maxLength={40}
+                  onChange={(e) => changer('label', e.target.value)}
+                  placeholder={i === 0 ? 'Intitulé (ex.\u00a0: Statut)' : 'Intitulé'}
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+                />
+                <input
+                  type="text"
+                  aria-label={`Valeur du point clé ${i + 1}`}
+                  value={point.value}
+                  maxLength={80}
+                  onChange={(e) => changer('value', e.target.value)}
+                  placeholder="Valeur"
+                  className="w-full px-3 py-2 border border-gray-200 rounded-lg text-[14px] focus:outline-hidden focus:ring-2 focus:ring-gray-900"
+                />
+              </div>
+            );
+          })}
+        </div>
+      </fieldset>
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         <div>

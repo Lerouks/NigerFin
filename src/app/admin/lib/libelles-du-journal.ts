@@ -1,3 +1,5 @@
+import { resumerDependants } from '@/lib/corbeille/libelles';
+
 /**
  * Le libellé et la couleur de chaque action du journal du cockpit. Une action
  * sans libellé s'affiche sous son nom technique (« email.transactional_edit ») :
@@ -115,6 +117,100 @@ export const TYPES_DU_JOURNAL: Readonly<Record<string, string>> = {
 /** Le nom en français d'un type ; un type inconnu garde son nom technique. */
 export function typeDuJournal(type: string): string {
   return TYPES_DU_JOURNAL[type] ?? type;
+}
+
+const ouiNon = (v: unknown) => (v === true ? 'oui' : 'non');
+const jour = (v: unknown) => {
+  const d = new Date(String(v));
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleDateString('fr-FR', { timeZone: 'Africa/Niamey', day: 'numeric', month: 'long', year: 'numeric' });
+};
+const nombre = (v: unknown) => (typeof v === 'number' ? v.toLocaleString('fr-FR') : String(v));
+const montant = (v: unknown) => `${nombre(v)}\u00a0FCFA`;
+const parmi = (noms: Readonly<Record<string, string>>) => (v: unknown) => noms[String(v)] ?? String(v);
+const DUREES = { monthly: '1 mois', quarterly: '3 mois', yearly: '1 an' };
+const STATUTS = { unread: 'non lu', read: 'lu', replied: 'répondu', pending: 'en attente', verified: 'validé', rejected: 'refusé', failed: 'échoué', expired: 'expiré', cancelled: 'annulé' };
+
+/**
+ * Le nom en français de chaque information qu'une action écrit au journal, et sa
+ * mise en forme. `null` : un identifiant interne, utile à la base mais pas à lire.
+ * Avant le 29/12/2026, la colonne « Détails » montrait le code brut
+ * (« {"newRole":"premium"} »). Le test libelles-du-journal vérifie que chaque
+ * information écrite par le code est ici.
+ */
+export const DETAILS_DU_JOURNAL: Readonly<Record<string, { nom: string; lire?: (valeur: unknown) => string } | null>> = {
+  titre: { nom: 'Titre' },
+  userName: { nom: 'Nom' },
+  name: { nom: 'Nom' },
+  userEmail: { nom: 'Mail' },
+  email: { nom: 'Mail' },
+  to: { nom: 'Envoyé à' },
+  newRole: { nom: 'Nouveau rôle', lire: parmi({ reader: 'lecteur gratuit', premium: 'membre NFI+', admin: 'administration' }) },
+  tier: { nom: 'Accès', lire: parmi({ premium: 'NFI+' }) },
+  duration: { nom: 'Durée' },
+  billingCycle: { nom: 'Durée', lire: parmi(DUREES) },
+  billing_cycle: { nom: 'Durée', lire: parmi(DUREES) },
+  startDate: { nom: 'Début', lire: jour },
+  endDate: { nom: 'Fin', lire: jour },
+  expiresAt: { nom: 'Fin', lire: jour },
+  expiredAt: { nom: 'Fin', lire: jour },
+  ancienneFin: { nom: 'Ancienne fin', lire: jour },
+  nouvelleFin: { nom: 'Nouvelle fin', lire: jour },
+  prolonge: { nom: 'Accès prolongé', lire: ouiNon },
+  jours: { nom: 'Jours', lire: nombre },
+  comptes: { nom: 'Comptes', lire: nombre },
+  amount: { nom: 'Montant', lire: montant },
+  paid: { nom: 'Payé', lire: montant },
+  expected: { nom: 'Attendu', lire: montant },
+  payment_method: { nom: 'Moyen', lire: parmi({ ipaymoney: 'iPayMoney' }) },
+  ipaymoney_ref: { nom: 'Référence iPay' },
+  ipay_reference: { nom: 'Référence iPay' },
+  external_reference: { nom: 'Référence NFI' },
+  statut_precedent: { nom: 'Statut d’avant', lire: parmi(STATUTS) },
+  status: { nom: 'Statut', lire: parmi(STATUTS) },
+  reason: { nom: 'Motif' },
+  motif: { nom: 'Motif' },
+  decision: { nom: 'Décidé le' },
+  error: { nom: 'Erreur' },
+  par: { nom: 'Par', lire: parmi({ 'tache-de-nuit': 'la tâche de nuit' }) },
+  action: { nom: 'Cause' },
+  content: { nom: 'Texte' },
+  commentaires: { nom: 'Commentaires', lire: nombre },
+  jaime: { nom: 'J’aime', lire: nombre },
+  dependants: { nom: 'Avec', lire: (v) => resumerDependants(v as Record<string, unknown>) ?? '' },
+  subjectChanged: { nom: 'Objet modifié', lire: ouiNon },
+  blocks: { nom: 'Textes modifiés' },
+  recipientsCount: { nom: 'Destinataires', lire: nombre },
+  refuses: { nom: 'Refusés', lire: nombre },
+  rowCount: { nom: 'Lignes', lire: nombre },
+  truncated: { nom: 'Liste coupée', lire: ouiNon },
+  idCorbeille: null,
+  articleId: null,
+  userId: null,
+  user_id: null,
+  target_user_id: null,
+};
+
+/** Une valeur sans mise en forme prévue : texte tel quel, liste en clair. */
+function valeurLisible(valeur: unknown): string {
+  if (Array.isArray(valeur)) return valeur.map(valeurLisible).join(', ');
+  return typeof valeur === 'object' ? JSON.stringify(valeur) : String(valeur);
+}
+
+/**
+ * Les détails d'une action, en français (« Nom : Aïcha Moussa · Fin : 18 juin 2026 »).
+ * Une information vide ou interne ne s'affiche pas, deux informations identiques
+ * (la durée, écrite de deux façons) une seule fois ; une information inconnue
+ * garde son nom technique.
+ */
+export function detailsDuJournal(details: Record<string, unknown> | null | undefined): string {
+  const lignes = new Set<string>();
+  for (const [cle, valeur] of Object.entries(details ?? {})) {
+    const connu = DETAILS_DU_JOURNAL[cle];
+    if (connu === null || valeur === null || valeur === undefined || valeur === '') continue;
+    const texte = connu?.lire ? connu.lire(valeur) : valeurLisible(valeur);
+    if (texte) lignes.add(`${connu?.nom ?? cle}\u00a0: ${texte}`);
+  }
+  return [...lignes].join(' · ');
 }
 
 /**

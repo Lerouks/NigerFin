@@ -4,7 +4,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { appelAdmin } from '@/app/admin/lib/appel-admin';
 import { EtatListe } from '@/app/admin/lib/EtatListe';
 import { auteurDeLaLigne, type AuteurDuJournal } from '@/app/admin/lib/auteur-du-journal';
-import { actionDuJournal, ajouterLaSuite, typeDuJournal } from '@/app/admin/lib/libelles-du-journal';
+import { actionDuJournal, ajouterLaSuite, detailsDuJournal, typeDuJournal } from '@/app/admin/lib/libelles-du-journal';
 
 export interface AuditEntry extends AuteurDuJournal {
   id: string;
@@ -151,7 +151,7 @@ export function ListeDuJournal({ lignes }: { lignes: AuditEntry[] }) {
             <p className="mt-2 text-[12px] [overflow-wrap:anywhere]">{auteurDeLaLigne(entry)}</p>
             <p className="mt-0.5 line-clamp-2 text-[12px] text-gray-500 [overflow-wrap:anywhere]">
               <span className="text-gray-600">{typeDuJournal(entry.entity_type)}</span>{' '}
-              <span className="font-mono">{JSON.stringify(entry.details)}</span>
+              {detailsDuJournal(entry.details)}
             </p>
           </li>
         ))}
@@ -180,8 +180,8 @@ export function ListeDuJournal({ lignes }: { lignes: AuditEntry[] }) {
               </td>
               <td className="px-4 py-3 text-[12px] text-gray-600 whitespace-nowrap">{typeDuJournal(entry.entity_type)}</td>
               {/* Largeur nulle et pleine largeur : la colonne prend la place qui reste, sans jamais pousser le tableau hors de sa carte. */}
-                  <td className="px-4 py-3 text-[12px] text-gray-500 font-mono w-full max-w-0 truncate">
-                {JSON.stringify(entry.details)}
+              <td className="px-4 py-3 text-[12px] text-gray-500 w-full max-w-0 truncate" title={detailsDuJournal(entry.details)}>
+                {detailsDuJournal(entry.details)}
               </td>
             </tr>
           ))}

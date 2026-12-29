@@ -2,7 +2,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import { ACTIONS_DU_JOURNAL, TYPES_DU_JOURNAL, actionDuJournal, ajouterLaSuite, typeDuJournal } from '@/app/admin/lib/libelles-du-journal';
+import { ACTIONS_DU_JOURNAL, DETAILS_DU_JOURNAL, TYPES_DU_JOURNAL, actionDuJournal, ajouterLaSuite, detailsDuJournal, typeDuJournal } from '@/app/admin/lib/libelles-du-journal';
 import { TABLES_CORBEILLE } from '@/lib/corbeille/libelles';
 
 /**
@@ -58,6 +58,61 @@ describe('libellés du journal', () => {
   it('une action inconnue reste lisible sous son nom technique', () => {
     expect(actionDuJournal('action.inconnue')).toEqual({ libelle: 'action.inconnue', couleur: 'bg-gray-100 text-gray-600' });
     expect(actionDuJournal('email.transactional_edit').libelle).toBe('Mail automatique modifié');
+  });
+});
+
+/** Les informations écrites en clair dans les détails : logAuditEvent(qui, 'action', 'type', id, { cle: valeur, … }). */
+function clesDesDetails(): Map<string, string> {
+  const cles = new Map<string, string>();
+  for (const fichier of (readdirSync(SRC, { recursive: true }) as string[]).filter((f) => /\.tsx?$/.test(f) && !f.includes('__tests__'))) {
+    const texte = readFileSync(join(SRC, fichier), 'utf8');
+    for (const m of texte.matchAll(/(?:logAuditEvent|journaliser)\(\s*[^,()]+,\s*['"][^'"]+['"],/g)) {
+      // Jusqu'à la parenthèse qui ferme l'appel, puis les clés de l'objet, à son premier niveau.
+      let fin = m.index + m[0].length;
+      for (let ouvertes = 1; ouvertes > 0 && fin < texte.length; fin += 1) ouvertes += '([{'.includes(texte[fin]!) ? 1 : ')]}'.includes(texte[fin]!) ? -1 : 0;
+      const appel = texte.slice(m.index + m[0].length, fin - 1);
+      const debut = appel.indexOf('{');
+      if (debut < 0) continue;
+      let niveau = 0;
+      let morceau = '';
+      for (const c of `${appel.slice(debut + 1, appel.lastIndexOf('}'))},`) {
+        if ('([{'.includes(c)) niveau += 1;
+        if (')]}'.includes(c)) niveau -= 1;
+        if (c !== ',' || niveau > 0) {
+          morceau += c;
+          continue;
+        }
+        const cle = morceau.replace(/\/\/[^\n]*/g, '').trim().match(/^([A-Za-z_]+)\b/)?.[1];
+        if (cle) cles.set(cle, fichier);
+        morceau = '';
+      }
+    }
+  }
+  return cles;
+}
+
+describe('détails du journal', () => {
+  it('chaque information écrite par le code a un nom en français', () => {
+    const cles = clesDesDetails();
+    expect(cles.size).toBeGreaterThan(30);
+    for (const connue of ['newRole', 'titre', 'ipaymoney_ref', 'rowCount', 'nouvelleFin']) expect(cles.has(connue), connue).toBe(true);
+    expect([...cles].filter(([cle]) => !(cle in DETAILS_DU_JOURNAL)).map(([cle, fichier]) => `${cle} (${fichier})`)).toEqual([]);
+  });
+
+  it('se lisent en français, sans code ni identifiant interne', () => {
+    expect(detailsDuJournal({ newRole: 'premium' })).toBe('Nouveau rôle\u00a0: membre NFI+');
+    expect(detailsDuJournal({ userName: 'Aïcha Moussa', tier: 'premium', duration: '1 mois', billingCycle: 'monthly', endDate: '2026-06-18T17:08:15.355Z' })).toBe(
+      'Nom\u00a0: Aïcha Moussa · Accès\u00a0: NFI+ · Durée\u00a0: 1 mois · Fin\u00a0: 18 juin 2026',
+    );
+    expect(detailsDuJournal({ titre: 'Un article', idCorbeille: 'b5189b4a', dependants: {} })).toBe('Titre\u00a0: Un article');
+    expect(detailsDuJournal({ titre: 'Un cours', dependants: { education_lessons: 3 } })).toBe('Titre\u00a0: Un cours · Avec\u00a0: 3\u00a0leçons');
+    expect(detailsDuJournal({ subjectChanged: false, blocks: ['bouton', 'intro'] })).toBe('Objet modifié\u00a0: non · Textes modifiés\u00a0: bouton, intro');
+  });
+
+  it('gardent le nom technique d’une information inconnue, et restent vides sans détail', () => {
+    expect(detailsDuJournal({ autre_chose: 3 })).toBe('autre_chose\u00a0: 3');
+    expect(detailsDuJournal({})).toBe('');
+    expect(detailsDuJournal(null)).toBe('');
   });
 });
 

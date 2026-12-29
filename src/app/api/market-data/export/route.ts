@@ -19,6 +19,9 @@ const TYPE_LABELS: Record<string, string> = {
   crypto: 'Crypto',
 };
 
+/** Une variation non renseignée laisse la case vide, au lieu d'une variation « mesurée » à zéro. */
+const nombreOuVide = (v: unknown): number | null => (v === null || v === undefined ? null : Number(v));
+
 export async function GET() {
   // Authenticate user
   const supabase = await createServerSupabaseClient();
@@ -65,7 +68,10 @@ export async function GET() {
     .order('type')
     .order('name');
 
-  if (error || !data || data.length === 0) {
+  // Un cours sans valeur n'entre pas dans le fichier : `Number(null)` vaut 0, et
+  // le tableur du membre aurait affiché une matière première « à 0,00 ».
+  const lignes = (data ?? []).filter((item) => item.value !== null);
+  if (error || lignes.length === 0) {
     return NextResponse.json({ error: 'Aucune donnée disponible' }, { status: 404 });
   }
 
@@ -91,7 +97,7 @@ export async function GET() {
   headerRow.alignment = { vertical: 'middle' };
 
   // Add data rows
-  for (const item of data) {
+  for (const item of lignes) {
     const updatedAt = item.updated_at
       ? new Date(item.updated_at).toLocaleDateString('fr-FR', {
           day: '2-digit',
@@ -107,8 +113,8 @@ export async function GET() {
       item.symbol || '',
       TYPE_LABELS[item.type] || item.type,
       Number(item.value),
-      Number(item.change),
-      Number(item.change_percent),
+      nombreOuVide(item.change),
+      nombreOuVide(item.change_percent),
       item.unit || '',
       item.source || '',
       updatedAt,
@@ -119,7 +125,7 @@ export async function GET() {
   // Auto-size columns
   sheet.columns.forEach((column, colIdx) => {
     let maxLength = headers[colIdx]?.length ?? 10;
-    data.forEach((item, rowIdx) => {
+    lignes.forEach((_, rowIdx) => {
       const cell = sheet.getRow(rowIdx + 2).getCell(colIdx + 1);
       const len = cell.value != null ? String(cell.value).length : 0;
       if (len > maxLength) maxLength = len;
@@ -128,7 +134,7 @@ export async function GET() {
   });
 
   // Format numeric columns (Valeur, Variation, Variation %)
-  for (let rowIdx = 2; rowIdx <= data.length + 1; rowIdx++) {
+  for (let rowIdx = 2; rowIdx <= lignes.length + 1; rowIdx++) {
     sheet.getRow(rowIdx).getCell(4).numFmt = '#,##0.00';
     sheet.getRow(rowIdx).getCell(5).numFmt = '#,##0.00';
     sheet.getRow(rowIdx).getCell(6).numFmt = '0.00"%"';

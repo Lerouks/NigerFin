@@ -248,9 +248,8 @@ Deux heures.
 - La page de confidentialité affirme que les données envoyées à PostHog sont
   « anonymisées », alors que l'adresse e-mail et le rôle lui sont transmis à
   chaque connexion. *30 min.*
-- Deux affirmations contradictoires sur le pays d'hébergement : « vos données
-  restent en Europe » sur `/newsletter`, « San Francisco » dans les mentions
-  légales, la base étant réellement en Oregon. *30 min.*
+- Deux affirmations contradictoires sur le lieu d'hébergement, l'une sur
+  `/newsletter`, l'autre dans les mentions légales. *30 min.*
 - La page newsletter revendique une « conformité RGPD intégrale », référentiel
   européen, alors que l'autorité de NFI est la HAPDP et le texte la loi 2017-28.
   *10 min.*
@@ -274,8 +273,8 @@ Deux heures.
   bien versionné sur GitHub. À faire avant le premier client payant. *2 h.*
 - Compte Vercel gratuit, plan réservé à un usage non commercial, sans moyen de
   paiement. À passer en Pro avant d'encaisser. *15 min, 20 $/mois.*
-- Aucune page n'est mise en cache : chaque visite depuis Niamey remonte jusqu'en
-  Virginie, puis interroge une base en Oregon. *1 jour.*
+- Aucune page n'est mise en cache : chaque visite depuis Niamey remonte jusqu'au
+  serveur, puis interroge la base. *1 jour.*
 - La table des limitations de débit n'est jamais purgée : 7 335 lignes pour
   4 comptes. *2 h.*
 - La migration des notifications push n'a jamais été appliquée, la table

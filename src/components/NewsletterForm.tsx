@@ -183,7 +183,7 @@ export function NewsletterForm({
               aria-invalid={erreur !== null}
               aria-describedby={erreur ? 'newsletter-erreur' : undefined}
               autoComplete="email"
-              className="flex-1 px-4 py-3 rounded-lg bg-white/8 border border-white/8 text-white placeholder:text-white/30 focus:outline-hidden focus:border-white/20 transition-all text-[16px]"
+              className="flex-1 px-4 py-3 rounded-lg bg-white/8 border border-white/8 text-white placeholder:text-white/55 focus:outline-hidden focus:border-white/50 transition-all text-[16px]"
               required
             />
             <button

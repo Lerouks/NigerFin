@@ -141,7 +141,7 @@ export function EtapeCode({ email, suite, onConfirme, onModifierAdresse, titre =
             aria-describedby={idAide}
             aria-invalid={erreur ? 'true' : undefined}
             disabled={enCours}
-            className="w-full border border-black/8 rounded-xl px-4 py-3.5 bg-background text-center text-[26px] font-semibold tracking-[0.45em] tabular-nums focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all disabled:opacity-60"
+            className="w-full border border-black/8 rounded-xl px-4 py-3.5 bg-background text-center text-[26px] font-semibold tracking-[0.45em] tabular-nums focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all disabled:opacity-60"
           />
           <p id={idAide} className="text-[12px] text-gray-500 mt-2">
             <span className="block">Le lien du même mail marche aussi.</span>

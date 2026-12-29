@@ -182,7 +182,7 @@ export default function NouveauMotDePassePage() {
                   autoComplete="new-password"
                   value={motDePasse}
                   onChange={(e) => setMotDePasse(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
-                  className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
+                  className="w-full border border-black/8 rounded-xl pl-12 pr-12 py-3.5 bg-background focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all text-base"
                 />
                 <button
                   type="button"
@@ -209,7 +209,7 @@ export default function NouveauMotDePassePage() {
                   autoComplete="new-password"
                   value={confirmation}
                   onChange={(e) => setConfirmation(e.target.value.slice(0, MOT_DE_PASSE_MAX))}
-                  className="w-full border border-black/8 rounded-xl pl-12 pr-4 py-3.5 bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all text-base"
+                  className="w-full border border-black/8 rounded-xl pl-12 pr-4 py-3.5 bg-background focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all text-base"
                 />
               </div>
               {confirmation.length > 0 && !identiques && (

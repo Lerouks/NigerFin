@@ -67,7 +67,7 @@ export function ContactForm() {
   };
 
   const H2 = 'text-[22px] lg:text-[26px] font-bold leading-[1.15] tracking-[-0.02em] text-[#111]';
-  const CHAMP = 'w-full min-h-[48px] rounded-lg border border-black/15 bg-white px-4 py-3 text-base text-[#111] placeholder:text-gray-400 focus:outline-hidden focus:border-[#111] transition-colors';
+  const CHAMP = 'w-full min-h-[48px] rounded-lg border border-black/15 bg-white px-4 py-3 text-base text-[#111] placeholder:text-gray-500 focus:outline-hidden focus:border-[#111] transition-colors';
   const LIBELLE = 'block text-[14px] font-medium text-[#111] mb-1.5';
   // Courriel et téléphone : zone à toucher de 44 px de haut, on les touche pour écrire ou appeler.
   const LIEN = 'inline-flex min-h-[44px] items-center text-[#111] underline decoration-black/20 underline-offset-4 hover:decoration-black transition-colors';

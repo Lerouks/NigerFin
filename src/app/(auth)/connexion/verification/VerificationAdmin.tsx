@@ -191,7 +191,7 @@ export function VerificationAdmin({ inscrit }: { inscrit: boolean }) {
           aria-describedby={idAide}
           aria-invalid={erreur ? 'true' : undefined}
           disabled={enCours || (etape === 'code' && !facteur)}
-          className="w-full border border-black/8 rounded-xl px-4 py-3.5 bg-background text-center text-[26px] font-semibold tracking-[0.45em] tabular-nums focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10 transition-all disabled:opacity-60"
+          className="w-full border border-black/8 rounded-xl px-4 py-3.5 bg-background text-center text-[26px] font-semibold tracking-[0.45em] tabular-nums focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20 transition-all disabled:opacity-60"
         />
         <p id={idAide} className="text-[12px] text-gray-500 mt-2 text-balance">
           {texte('Le code change toutes les 30 secondes.')}

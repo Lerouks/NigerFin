@@ -20,8 +20,8 @@ import { PROMESSE_CASE_NEWSLETTER } from '@/lib/newsletter/phrases';
  * newsletter à cocher soi-même, puis le code à 6 chiffres reçu par e-mail.
  */
 
-const CHAMP = 'w-full border rounded-xl px-4 py-3 bg-background focus:outline-hidden focus:ring-2 transition-all text-base';
-const CHAMP_OK = 'border-black/8 focus:border-gold/30 focus:ring-gold/10';
+const CHAMP = 'w-full border rounded-xl px-4 py-3 bg-background placeholder:text-gray-500 focus:outline-hidden focus:ring-2 transition-all text-base';
+const CHAMP_OK = 'border-black/8 focus:border-gold focus:ring-gold/20';
 const CHAMP_ERREUR = 'border-red-300 focus:border-red-400 focus:ring-red-100';
 
 function ErreurChamp({ id, texte }: { id: string; texte: string | null }) {

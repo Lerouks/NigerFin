@@ -541,7 +541,7 @@ export function PaymentContent() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background placeholder:text-gray-500 focus:outline-hidden focus:border-[#8a8e95] focus:ring-2 focus:ring-[#8a8e95]/20 transition-all text-base"
                       aria-label="Adresse e-mail" placeholder="votre@email.com"
                     />
                   </div>
@@ -608,7 +608,7 @@ export function PaymentContent() {
                       required
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
-                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-4 py-3 bg-background placeholder:text-gray-500 focus:outline-hidden focus:border-[#8a8e95] focus:ring-2 focus:ring-[#8a8e95]/20 transition-all text-base"
                       aria-label="Adresse e-mail" placeholder="Votre adresse e-mail"
                       autoComplete="email"
                     />
@@ -621,7 +621,7 @@ export function PaymentContent() {
                       required
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
-                      className="w-full border border-black/8 rounded-xl pl-11 pr-11 py-3 bg-background focus:outline-hidden focus:border-[#8a8e95]/30 focus:ring-2 focus:ring-[#8a8e95]/10 transition-all text-base"
+                      className="w-full border border-black/8 rounded-xl pl-11 pr-11 py-3 bg-background placeholder:text-gray-500 focus:outline-hidden focus:border-[#8a8e95] focus:ring-2 focus:ring-[#8a8e95]/20 transition-all text-base"
                       aria-label="Mot de passe" placeholder="Mot de passe"
                       autoComplete="current-password"
                     />

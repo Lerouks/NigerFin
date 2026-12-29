@@ -112,7 +112,7 @@ export function PhoneField({ value, onChange, disabled, aide }: PhoneFieldProps)
           onChange={(e) => changerNumero(e.target.value)}
           disabled={disabled}
           aria-describedby={aide ? idAide : undefined}
-          className="flex-1 border border-black/8 rounded-lg px-4 py-3 text-[14px] bg-background focus:outline-hidden focus:ring-1 focus:ring-black/10 disabled:text-gray-500 min-w-0"
+          className="flex-1 border border-black/8 rounded-lg px-4 py-3 text-[14px] bg-background focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20 disabled:text-gray-500 min-w-0"
         />
       </div>
       {aide && <p id={idAide} className="mt-1.5 text-[13px] leading-[1.45] text-[#5f636b]">{aide}</p>}

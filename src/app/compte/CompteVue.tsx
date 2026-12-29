@@ -110,7 +110,7 @@ const BOUTON_LIGNE =
 const LIEN =
   'font-semibold text-[#111] underline decoration-1 underline-offset-[3px] hover:text-[#3f4248] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#111]';
 const CHAMP =
-  'w-full min-h-[46px] rounded-lg border border-[#d4d4d8] bg-white px-3.5 text-[16px] text-[#111] placeholder:text-[#8a8e95] focus:border-[#111] focus:outline-none focus:ring-1 focus:ring-[#111]';
+  'w-full min-h-[46px] rounded-lg border border-[#d4d4d8] bg-white px-3.5 text-[16px] text-[#111] placeholder:text-gray-500 focus:border-[#111] focus:outline-none focus:ring-1 focus:ring-[#111]';
 const ETIQUETTE = 'mb-1.5 block text-[13px] font-medium text-[#3f4248]';
 const TEXTE = 'text-[14px] leading-[1.5] text-[#5f636b]';
 
@@ -849,7 +849,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
             <BlocAbonnement etat={abonnement} prixMensuel={donnees.prixMensuel} />
           </Fiche>
 
-          <Fiche id="factures" titre="Factures" pied={<>Vos factures restent ici, même <span className="whitespace-nowrap">après la fin de votre accès.</span></>}>
+          <Fiche id="factures" titre="Factures" pied={<>Vos factures restent ici, <span className="whitespace-nowrap">même après la fin de votre accès.</span></>}>
             <ListeFactures factures={donnees.factures} />
           </Fiche>
 

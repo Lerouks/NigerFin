@@ -309,7 +309,7 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
             maxLength={LONGUEUR_MAX}
             aria-label="Votre commentaire"
             placeholder="Votre commentaire…"
-            className="w-full resize-none rounded-lg border border-black/12 p-3.5 text-[16px] placeholder:text-gray-500 focus:border-black/30 focus:outline-hidden"
+            className="w-full resize-none rounded-lg border border-black/12 p-3.5 text-[16px] placeholder:text-gray-500 focus:border-gold focus:outline-hidden"
           />
           <div className="mt-3 flex justify-end">
             <button type="submit" disabled={envoi} className={bouton}>
@@ -361,7 +361,7 @@ export function CommentsSection({ articleId, connexion }: CommentsSectionProps) 
                     maxLength={LONGUEUR_MAX}
                     aria-label={`Votre réponse à ${c.user_name || 'ce lecteur'}`}
                     placeholder="Votre réponse…"
-                    className="w-full resize-none rounded-lg border border-black/12 p-3 text-[16px] placeholder:text-gray-500 focus:border-black/30 focus:outline-hidden"
+                    className="w-full resize-none rounded-lg border border-black/12 p-3 text-[16px] placeholder:text-gray-500 focus:border-gold focus:outline-hidden"
                   />
                   <div className="mt-2 flex justify-end gap-2">
                     <button

@@ -23,7 +23,7 @@ import { PROMESSE_CASE_NEWSLETTER } from '@/lib/newsletter/phrases';
  * Puis retour à la page de départ (« suite »), sinon l'accueil.
  */
 
-const LISTE = 'w-full border border-black/8 rounded-xl px-4 py-3 text-base bg-background focus:outline-hidden focus:border-gold/30 focus:ring-2 focus:ring-gold/10';
+const LISTE = 'w-full border border-black/8 rounded-xl px-4 py-3 text-base bg-background focus:outline-hidden focus:border-gold focus:ring-2 focus:ring-gold/20';
 
 function BienvenueContenu() {
   const searchParams = useSearchParams();

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { typographier, typographierHtml } from '@/lib/typographie';
+import { marquerIntertitres, typographier, typographierHtml } from '@/lib/typographie';
 
 const INSECABLE = ' ';
 
@@ -39,6 +39,23 @@ describe('typographierHtml', () => {
     expect(typographierHtml(html)).toBe(
       `<p class="a b">Le PIB${INSECABLE}: en hausse${INSECABLE}?</p><a href="https://x.ne/?q=1 :">l’article</a>`,
     );
+  });
+});
+
+describe('marquerIntertitres', () => {
+  it('marque un paragraphe court tout en gras, jamais le texte qui contient du gras', () => {
+    expect(marquerIntertitres('<p><strong>Le financement : le mur invisible</strong></p><p><strong>Un point.</strong> La suite.</p>')).toBe(
+      '<p class="intertitre"><strong>Le financement : le mur invisible</strong></p><p><strong>Un point.</strong> La suite.</p>',
+    );
+    expect(marquerIntertitres('<p> <b>Et maintenant ?</b> </p>')).toBe('<p class="intertitre"> <b>Et maintenant ?</b> </p>');
+  });
+
+  it('laisse une phrase entière en gras, un paragraphe déjà mis en forme et un long passage', () => {
+    for (const html of [
+      '<p><strong>Le taux directeur ne change pas.</strong></p>',
+      '<p class="x"><strong>Un titre</strong></p>',
+      `<p><strong>${'mot '.repeat(40)}</strong></p>`,
+    ]) expect(marquerIntertitres(html)).toBe(html);
   });
 });
 

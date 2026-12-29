@@ -7,7 +7,8 @@
  * comprise sur téléphone, puis imposé sans rien changer d'autre que le texte :
  * l'espace qui finit une ligne reste, les autres deviennent insécables (le
  * navigateur les étire comme les autres en justifiant), un trait d'union
- * conditionnel marque chaque césure retenue, et le trait d'union d'un mot
+ * conditionnel marque chaque césure retenue, un retour à la ligne ferme la ligne
+ * qu'on n'étire pas (téléphone), et le trait d'union d'un mot
  * composé devient insécable (un mot composé ne se coupe jamais, comme le veut
  * typographieFr). Un courriel peut passer à la ligne après « @ » (le <wbr>
  * posé par TexteJustifie), si le calcul le choisit ; sinon ce <wbr> est
@@ -34,6 +35,8 @@ export interface OptionsJustification {
   cesure: boolean;
   /** Mot-outil permis en bout de ligne (téléphone). */
   outilPermis: boolean;
+  /** Une ligne trop étirée peut garder ses espaces normales (téléphone). */
+  laisser?: boolean;
 }
 
 interface Position {
@@ -236,6 +239,9 @@ function lireSegments(bloc: HTMLElement): Segment[] {
   return segments;
 }
 
+/** Marque, dans le texte en préparation, le retour à la ligne à poser : ce signe n'existe dans aucun texte du site. */
+const RETOUR = '\u2028';
+
 /** Les modifications d'un nœud de texte, appliquées de la fin vers le début. */
 type Operation = { i: number; genre: 'remplacer'; par: string } | { i: number; genre: 'supprimer' } | { i: number; genre: 'inserer'; par: string };
 
@@ -251,9 +257,20 @@ function appliquer(operations: Map<Text, Operation[]>, pile: (() => void)[]) {
       else data = data.slice(0, op.i) + op.par + data.slice(op.i + 1);
     }
     if (data === avant) continue;
-    noeud.data = data;
+    // Chaque retour coupe le nœud : le premier bout reste en place, un <br> et un nœud neuf suivent.
+    const [premier, ...suite] = data.split(RETOUR) as [string, ...string[]];
+    noeud.data = premier;
+    const ajouts: ChildNode[] = [];
+    for (const bout of suite) {
+      const br = document.createElement('br');
+      br.setAttribute('data-ligne', '');
+      ajouts.push(br, document.createTextNode(bout));
+    }
+    if (ajouts.length) noeud.after(...ajouts);
     pile.push(() => {
-      if (noeud.data === data) noeud.data = avant;
+      if (noeud.data !== premier) return;
+      for (const n of ajouts) n.remove();
+      noeud.data = avant;
     });
   }
 }
@@ -407,16 +424,17 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
       });
       const choix = choisirCoupures(
         { morceaux, mots: s.mots.map((m) => m.texte), secable: s.glues.map((g) => g.secable) },
-        { colonne, premieres: rangSegment === 0 ? premieres : undefined, espace, tiret, corps, outilPermis: options.outilPermis },
+        { colonne, premieres: rangSegment === 0 ? premieres : undefined, espace, tiret, corps, outilPermis: options.outilPermis, laisser: options.laisser },
       );
       attendues += choix.fins.length + 1;
       bilan.cesures += choix.cesures;
       bilan.blancMax = Math.max(bilan.blancMax, choix.blancMax);
       const fins = new Set(choix.fins);
+      const laissees = new Set(choix.laissees);
       s.glues.forEach((g, k) => {
         if (!g.secable) return;
         const garde = fins.has(finDeMot[k]!);
-        operer(g.cars[0]!.noeud, { i: g.cars[0]!.i, genre: 'remplacer', par: garde ? ' ' : '\u00a0' });
+        operer(g.cars[0]!.noeud, { i: g.cars[0]!.i, genre: 'remplacer', par: laissees.has(finDeMot[k]!) ? RETOUR : garde ? ' ' : '\u00a0' });
         for (const c of g.cars.slice(1)) operer(c.noeud, { i: c.i, genre: 'supprimer' });
       });
       for (const f of fins) {

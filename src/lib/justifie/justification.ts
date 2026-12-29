@@ -13,7 +13,9 @@
  * règles du propriétaire (mémoire « jamais de fin de ligne courte ») coûtent
  * plus que n'importe quel blanc : jamais une dernière ligne de un à trois
  * mots, jamais un début de phrase de un à quatre mots en bout de ligne,
- * jamais une ponctuation en tête de ligne. La césure se paie, jamais deux
+ * jamais une ponctuation en tête de ligne. Une phrase finit donc souvent sa
+ * ligne en avance : trop étirée, cette ligne garde ses espaces normales, comme
+ * une fin de paragraphe (`laisser`, téléphone). La césure se paie, jamais deux
  * lignes de suite, rarement sur l'avant-dernière ligne. Le mot-outil en bout de
  * ligne (« de », « les », « pour »…) est permis sur téléphone, comme chez les
  * grands sites (12/12/2026), et évité sur tablette et ordinateur.
@@ -57,6 +59,8 @@ export interface Reglages {
   corps: number;
   /** Mot-outil permis en bout de ligne (téléphone). */
   outilPermis: boolean;
+  /** Une ligne trop étirée peut garder ses espaces normales (téléphone). */
+  laisser?: boolean;
 }
 
 export interface Choix {
@@ -68,6 +72,8 @@ export interface Choix {
   blancMax: number;
   /** Règles du propriétaire enfreintes (0 dans presque tous les paragraphes). */
   fautes: number;
+  /** Rang du dernier morceau des lignes à ne pas étirer (parmi `fins`). */
+  laissees: number[];
 }
 
 /** Une règle du propriétaire enfreinte : plus cher que n'importe quel blanc. */
@@ -75,14 +81,14 @@ export const FAUTE = 1e5;
 /** Un mot seul sur une ligne qui n'est pas la dernière : il ne s'étire pas et laisse un trou. */
 const MOT_SEUL = 5e4;
 /** Une césure : payée, pour ne couper que là où les blancs y gagnent nettement. */
-const CESURE = 150;
+const CESURE = 110;
 /**
  * Une césure sur l'avant-dernière ligne (la dernière commence par la fin d'un
  * mot coupé) : évitée, mais permise quand elle épargne des blancs de plus de
  * 2 em. En règle absolue, elle creusait les paragraphes courts (« Cette
  * potentielle cotation s'inscrit » étirée à 32 px, mesuré le 27/12/2026).
  */
-const AVANT_DERNIERE = 1500;
+const AVANT_DERNIERE = 1200;
 /**
  * Le blanc se paie au cube de son étirement, compté en part de la taille du
  * texte : un blanc de 0,45 em de plus que l'espace normale coûte 100.
@@ -90,6 +96,24 @@ const AVANT_DERNIERE = 1500;
 const ETIREMENT = 0.45;
 /** Au-delà de 1,6 em, un blanc fait un trou visible. */
 const BLANC_TROU = 1.6;
+/**
+ * Une ligne laissée à ses espaces normales, au lieu d'être étirée jusqu'à la
+ * marge (29/12/2026). Sur 40 signes par ligne, une phrase qui commence toujours
+ * en début de ligne laissait la fin de la précédente s'étirer (« Tout n'est pas
+ * sombre. » sur toute la largeur) : une ligne sur dix avait des blancs de plus
+ * de 1,6 em sur iPhone. Permis au-delà de 0,9 em, avec quatre vrais mots au
+ * moins (sinon la ligne se lirait comme une fin courte) ; bon marché après une
+ * fin de phrase, rare au milieu, où trois mots suffisent en dernier recours
+ * (« des communications, et » au lieu de « tructures » seul sur sa ligne).
+ * Une ligne laissée se coupe sur le sens, jamais après un mot-outil si une
+ * autre coupure existe : « un mouvement plus large / de transformation » et non
+ * « mouvement plus large de / transformation ».
+ */
+const LAISSER_DES = 0.9;
+const LAISSER_PHRASE = 500;
+const LAISSER_AILLEURS = 6000;
+const LAISSER_TROIS_MOTS = 9000;
+const LAISSER_OUTIL = 9000;
 const OUTIL_TELEPHONE = 20;
 const OUTIL_ORDINATEUR = 2000;
 /**
@@ -125,6 +149,8 @@ interface Etat {
   largeur: number;
   /** La dernière ligne finit au milieu d'un mot (césure ou « @ » d'un courriel). */
   dansMot: boolean;
+  /** La dernière ligne garde ses espaces normales : un retour à la ligne la ferme. */
+  laissee: boolean;
 }
 
 /**
@@ -143,7 +169,7 @@ const FUSION = 3.5;
 export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
   const { morceaux, mots, secable } = p;
   const n = morceaux.length;
-  if (n === 0) return { fins: [], cesures: 0, blancMax: 0, fautes: 0 };
+  if (n === 0) return { fins: [], cesures: 0, blancMax: 0, fautes: 0, laissees: [] };
   const vraisMots = mots.filter(estUnMot).length;
   const finDePhrase = mots.map((m) => finitUnePhrase(m));
   const debutDePhrase = mots.map((m, k) => k > 0 && finDePhrase[k - 1]! && ouvreUnePhrase(m));
@@ -157,7 +183,7 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
   points.push({ f: n - 1, type: 'fin' });
 
   const largeurLigne = (rang: number) => r.premieres?.[rang] ?? r.colonne;
-  const etats: (Etat | null)[] = [{ cout: 0, precedent: -1, lignes: 0, fautes: 0, blancMax: 0, largeur: Infinity, dansMot: false }];
+  const etats: (Etat | null)[] = [{ cout: 0, precedent: -1, lignes: 0, fautes: 0, blancMax: 0, largeur: Infinity, dansMot: false, laissee: false }];
 
   for (let j = 1; j < points.length; j += 1) {
     const fin = points[j]!;
@@ -184,8 +210,9 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
       let cout = 0;
       let fautes = 0;
       let blanc = r.espace;
-      // Une ligne que le navigateur remonterait sur la précédente.
-      if (depart.largeur + (depart.dansMot ? 0 : r.espace) + naturelle <= largeurLigne(depart.lignes - 1) + FUSION) fautes += 1;
+      let laissee = false;
+      // Une ligne que le navigateur remonterait sur la précédente (jamais après un retour posé).
+      if (!depart.laissee && depart.largeur + (depart.dansMot ? 0 : r.espace) + naturelle <= largeurLigne(depart.lignes - 1) + FUSION) fautes += 1;
       if (derniere) {
         // La fin d'un mot coupé (« nées, » de « don- ⏎ nées, ») n'est pas un vrai mot.
         const premier = morceaux[de]!.mot + (debut.type === 'cesure' ? 1 : 0);
@@ -198,11 +225,27 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
         if (debut.type === 'cesure' && !morceaux[debut.f]!.coupure) cout += AVANT_DERNIERE;
       } else if (blancs === 0) {
         cout += MOT_SEUL;
+        // La fin d'un mot coupé, seule sur sa ligne (« tructures »).
+        if (debut.type === 'cesure') fautes += 1;
       } else {
         blanc = r.espace + (colonne - naturelle) / blancs;
         const etire = (blanc - r.espace) / (r.corps * ETIREMENT);
-        cout += 100 * etire ** 3 + 10;
-        if (blanc > BLANC_TROU * r.corps) cout += 4000 * (blanc / r.corps - BLANC_TROU + 0.2);
+        let prix = 100 * etire ** 3 + 10;
+        if (blanc > BLANC_TROU * r.corps) prix += 4000 * (blanc / r.corps - BLANC_TROU + 0.2);
+        if (r.laisser && fin.type === 'espace' && blanc > LAISSER_DES * r.corps) {
+          const dernier = morceaux[fin.f]!.mot;
+          const reels = mots.slice(morceaux[de]!.mot + (debut.type === 'cesure' ? 1 : 0), dernier + 1).filter(estUnMot).length;
+          const phrase = finDePhrase[dernier]!;
+          const tarif = reels >= FIN_MIN ? (phrase ? LAISSER_PHRASE : LAISSER_AILLEURS) : reels === FIN_MIN - 1 && !phrase ? LAISSER_TROIS_MOTS : Infinity;
+          const outil = FIN_INTERDITE.has(mots[dernier]!.toLowerCase()) ? LAISSER_OUTIL : 0;
+          const prixLaissee = tarif * (1 + (colonne - naturelle) / colonne) + outil;
+          if (prixLaissee < prix) {
+            prix = prixLaissee;
+            laissee = true;
+            blanc = r.espace;
+          }
+        }
+        cout += prix;
       }
       if (fin.type === 'cesure') {
         cout += CESURE;
@@ -236,6 +279,7 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
           blancMax: Math.max(depart.blancMax, derniere ? 0 : blanc),
           largeur: naturelle - (fin.type === 'cesure' && !morceaux[fin.f]!.coupure ? r.tiret : 0),
           dansMot: fin.type === 'cesure',
+          laissee,
         };
       }
     }
@@ -243,11 +287,13 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
   }
 
   const fins: number[] = [];
+  const laissees: number[] = [];
   let cesures = 0;
   const finale = etats[points.length - 1]!;
   for (let k = finale.precedent; k > 0; k = etats[k]!.precedent) {
     fins.unshift(points[k]!.f);
+    if (etats[k]!.laissee) laissees.unshift(points[k]!.f);
     if (points[k]!.type === 'cesure') cesures += 1;
   }
-  return { fins, cesures, blancMax: finale.blancMax, fautes: finale.fautes };
+  return { fins, cesures, blancMax: finale.blancMax, fautes: finale.fautes, laissees };
 }

@@ -46,7 +46,7 @@ export function ReglageJustifie({ children, className }: { children: ReactNode; 
           defaire(bloc);
           rendre(bloc);
           if (bloc.hasAttribute('data-justifie') && getComputedStyle(bloc).getPropertyValue('--cesure').trim() === '1') {
-            const bilan = justifier(bloc, { cesure: true, outilPermis: true });
+            const bilan = justifier(bloc, { cesure: true, outilPermis: true, laisser: true });
             bloc.setAttribute('data-justification', bilan.repli ?? `${bilan.lignes} lignes, ${bilan.cesures} césures`);
           } else reglerBloc(bloc);
         }

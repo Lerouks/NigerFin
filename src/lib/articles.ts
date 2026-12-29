@@ -1,6 +1,6 @@
 import { unstable_cache } from 'next/cache';
 import { createServiceClient } from '@/lib/supabase';
-import { typographier, typographierHtml } from '@/lib/typographie';
+import { marquerIntertitres, typographier, typographierHtml } from '@/lib/typographie';
 import { clesDeLaRubrique, rubriqueDuMenu } from '@/lib/navigation';
 import { NOM_DU_SITE } from '@/lib/config';
 
@@ -93,7 +93,7 @@ function bodyToHtml(raw: string): string {
   if (!raw.trim()) return '';
   // If body already contains block-level HTML, assume it's already formatted
   if (/<(?:p|div|h[1-6]|ul|ol|blockquote|figure|table|section|article)\b/i.test(raw)) {
-    return typographierHtml(raw);
+    return typographierHtml(marquerIntertitres(raw));
   }
   // Split on double newlines (paragraph breaks), then convert single newlines to <br>
   return typographierHtml(

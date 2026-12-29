@@ -581,6 +581,15 @@
   hyphens: manual;
   text-wrap: wrap;
 }
+/* Un paragraphe court tout en gras tient lieu d'intertitre (marquerIntertitres,
+   src/lib/typographie.ts) : aligné à gauche, coupé comme un titre, et plus près
+   du texte qu'il annonce que de celui qu'il suit. */
+[data-texte-justifie] :is(.article-content, .article-content__body) > p.intertitre {
+  text-align: left;
+  margin-top: 2rem;
+  margin-bottom: 0.625rem;
+  break-after: avoid;
+}
 
 /* ─── Headings ─────────────────────────────────────────────────── */
 .article-content h2 {

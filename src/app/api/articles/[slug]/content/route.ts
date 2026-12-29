@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { sessionVerifiee } from '@/lib/admin-auth';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { sanitizeHtml } from '@/lib/sanitize-html';
-import { typographierHtml } from '@/lib/typographie';
+import { marquerIntertitres, typographierHtml } from '@/lib/typographie';
 
 export async function GET(
   _request: NextRequest,
@@ -105,6 +105,7 @@ function bodyToHtml(raw: string): string {
       .join('\n');
   }
   // Typographie française après le nettoyage : elle ne change que des
-  // caractères dans les nœuds texte, jamais les balises.
-  return typographierHtml(sanitizeHtml(html));
+  // caractères dans les nœuds texte, jamais les balises. Les intertitres écrits
+  // en gras reçoivent leur classe, qui ne change que l'alignement.
+  return typographierHtml(marquerIntertitres(sanitizeHtml(html)));
 }

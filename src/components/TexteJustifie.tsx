@@ -117,7 +117,7 @@ function miseEnForme(propre: string, cle: string) {
     if (rang % 2 === 0) return sansCesure(morceau, id);
     if (EST_NUMERO.test(morceau)) {
       return (
-        <a key={id} href={`tel:+${morceau.replace(/\D/g, '')}`} className="font-medium text-[#111] underline-offset-2 hover:underline">
+        <a key={id} href={`tel:+${morceau.replace(/\D/g, '')}`} className="py-[13px] font-medium text-[#111] underline-offset-2 hover:underline">
           {morceau}
         </a>
       );

@@ -136,6 +136,54 @@ describe('justification d’un paragraphe, coupé d’un coup', () => {
     expect(outils(telephone)).toBe(1);
   });
 
+  it('sur téléphone, laisse à ses espaces normales une fin de phrase trop étirée, jamais avec moins de quatre vrais mots (trois au milieu d’une phrase)', () => {
+    const texte = 'Tout n’est pas sombre pour eux. Les banques nigériennes gardent une marge réelle face à la crise de liquidité. Leur capital reste solide. Les prochains mois seront décisifs pour le secteur bancaire de toute la région.';
+    const p = paragraphe(texte);
+    let vues = 0;
+    for (let colonne = 330; colonne <= 420; colonne += 5) {
+      const etiree = choisirCoupures(p, { ...REGLAGES, colonne });
+      const choix = choisirCoupures(p, { ...REGLAGES, colonne, laisser: true });
+      expect(etiree.laissees).toEqual([]);
+      expect(choix.fautes).toBeLessThanOrEqual(etiree.fautes);
+      expect(choix.blancMax).toBeLessThanOrEqual(etiree.blancMax);
+      for (const f of choix.laissees) {
+        vues += 1;
+        expect(choix.fins).toContain(f);
+        const rang = choix.fins.indexOf(f);
+        const ligne = lignes(p, choix.fins)[rang]!;
+        expect(ligne.split(' ').filter(estUnMot).length, `${colonne} : ${ligne}`).toBeGreaterThanOrEqual(/[.!?]$/.test(ligne) ? 4 : 3);
+      }
+    }
+    expect(vues).toBeGreaterThan(0);
+  });
+
+  it('sur téléphone, coupe une ligne laissée courte sur le sens, pas après un mot-outil', () => {
+    // Sans sa pénalité, la même ligne finissait par « de » : « mouvement plus large de / transformation ».
+    const p = paragraphe('Cette potentielle cotation s’inscrit dans un mouvement plus large de transformation économique en Afrique.');
+    let vues = 0;
+    for (let colonne = 330; colonne <= 420; colonne += 5) {
+      const choix = choisirCoupures(p, { ...REGLAGES, colonne, laisser: true });
+      const texte = lignes(p, choix.fins);
+      for (const f of choix.laissees) {
+        vues += 1;
+        const ligne = texte[choix.fins.indexOf(f)]!;
+        expect(FIN_INTERDITE.has(ligne.split(' ').pop()!.toLowerCase()), `${colonne} : ${ligne}`).toBe(false);
+      }
+    }
+    expect(vues).toBeGreaterThan(0);
+  });
+
+  it('ne laisse jamais la fin d’un mot coupé seule sur sa ligne', () => {
+    // « Elle concerne le contrôle des infras- / tructures / orbitales » sur Android 360, le 29/12/2026.
+    const p = paragraphe('Elle concerne le contrôle des infrastructures orbitales, des communications, et à terme, des ressources.', { infrastructures: [6] });
+    for (let colonne = 230; colonne <= 420; colonne += 5) {
+      for (const laisser of [true, false]) {
+        const choix = choisirCoupures(p, { ...REGLAGES, colonne, laisser });
+        expect(lignes(p, choix.fins), `${colonne}`).not.toContain('tructures');
+      }
+    }
+  });
+
   it('raccourcit les premières lignes à côté d’une lettrine', () => {
     const p = paragraphe('La banque centrale garde son taux directeur à son niveau actuel pour le troisième trimestre de suite et surveille de près les prix');
     const choix = choisirCoupures(p, { ...REGLAGES, colonne: 300, premieres: [240, 240] });

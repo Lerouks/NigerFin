@@ -50,3 +50,20 @@ export function typographierHtml(html: string): string {
     .map((morceau) => (morceau.startsWith('<') ? morceau : typographier(morceau)))
     .join('');
 }
+
+/** Un paragraphe court, tout en gras et sans point final, écrit dans l'éditeur à la place d'un intertitre. */
+const PARAGRAPHE_EN_GRAS = /<p>(\s*<(strong|b)>([^<>]{1,120})<\/\2>\s*)<\/p>/gi;
+
+/**
+ * « Le financement : le mur invisible », en gras sur sa propre ligne, est un
+ * intertitre : la classe `intertitre` l'aligne à gauche (globals.css) et le fait
+ * couper comme un titre. Justifié comme le texte, il était étiré jusqu'à la
+ * marge ou coupé au milieu d'un groupe (« Ce qui change en ⏎ 2025 »,
+ * 29/12/2026). Une phrase entière en gras, finie par un point, reste un
+ * paragraphe.
+ */
+export function marquerIntertitres(html: string): string {
+  return html.replace(PARAGRAPHE_EN_GRAS, (tout, contenu: string, _balise: string, texte: string) =>
+    /[.…;,]\s*$/.test(texte) ? tout : `<p class="intertitre">${contenu}</p>`,
+  );
+}

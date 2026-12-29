@@ -160,7 +160,7 @@ function regler(bloc: Element) {
     // de sa ligne : le navigateur coupe seul.
     if (bloc instanceof HTMLElement && /^(P|LI)$/.test(bloc.tagName) && bloc.closest('[data-texte-justifie]')) {
       const telephone = style.getPropertyValue('--cesure').trim() === '1';
-      const bilan = justifier(bloc, { cesure: telephone, outilPermis: telephone });
+      const bilan = justifier(bloc, { cesure: telephone, outilPermis: telephone, laisser: telephone });
       bloc.setAttribute('data-reglage', bilan.repli ? `justifié, repli : ${bilan.repli}` : `justifié, ${bilan.cesures} césures`);
     }
     return;
@@ -199,7 +199,7 @@ function regler(bloc: Element) {
     }
     largeurs = [...retraits.map((r) => largeur - r), largeur];
   }
-  const genre: GenreBloc = /^H[1-3]$/.test(bloc.tagName) ? 'titre' : bloc.classList.contains('ligne-reglee') ? 'liste' : 'texte';
+  const genre: GenreBloc = /^H[1-3]$/.test(bloc.tagName) || bloc.classList.contains('intertitre') ? 'titre' : bloc.classList.contains('ligne-reglee') ? 'liste' : 'texte';
   // Texte centré, dans une page qui le demande (data-reglage-centre) : réglé
   // plus strictement, dernière ligne comprise. Ailleurs, rien ne change.
   const centre = style.textAlign === 'center' && bloc.closest('[data-reglage-centre]') !== null;

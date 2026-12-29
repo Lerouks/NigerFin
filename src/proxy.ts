@@ -174,6 +174,9 @@ export async function proxy(request: NextRequest) {
             cookiesToSet.forEach(({ name, value }) =>
               request.cookies.set(name, value)
             );
+            // La page et les API lisent la session renouvelée, pas l'ancienne :
+            // sinon chacune la renouvelait une seconde fois (29/12/2026).
+            requestHeaders.set('cookie', request.headers.get('cookie') ?? '');
             supabaseResponse = NextResponse.next({
               request: { headers: requestHeaders },
             });

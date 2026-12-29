@@ -1,3 +1,4 @@
+import { cookies } from 'next/headers';
 import { NextRequest, NextResponse } from 'next/server';
 import { createServerSupabaseClient, createServiceClient } from '@/lib/supabase';
 import { safeParseJSON } from '@/lib/validation';
@@ -5,6 +6,7 @@ import { erreurNom, estCivilite, estTrancheAge, normaliserNom, professionConnue 
 import { nomDePays } from '@/lib/pays';
 import { telephoneE164 } from '@/lib/telephone';
 import { SESSION_EXPIREE, SERVICE_INDISPONIBLE } from '@/lib/api/messages';
+import { cookiesDurables } from '@/lib/session-durable';
 
 // ─── Règles ──────────────────────────────────────────────────────────────────
 //
@@ -23,6 +25,16 @@ export async function GET() {
 
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return NextResponse.json({ error: SESSION_EXPIREE }, { status: 401 });
+
+  // Une session toute neuve, écrite par le navigateur, repart avec sa vraie
+  // durée : sans cela, Safari l'efface après quelques jours sans visite
+  // (src/lib/session-durable.ts).
+  const [reserve, { data: { session } }] = await Promise.all([cookies(), supabase.auth.getSession()]);
+  for (const c of cookiesDurables({
+    cookies: reserve.getAll(),
+    jeton: session?.access_token,
+    deuxEtapes: user.factors?.some((f) => f.status === 'verified') ?? false,
+  })) reserve.set(c.name, c.value, c.options);
 
   const { data: profile } = await supabase
     .from('user_profiles')

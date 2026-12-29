@@ -40,8 +40,8 @@ export function periodePayee(
   const debut = new Date(prolonge ? finEnCours : maintenant.getTime());
   const fin = new Date(debut.getTime());
   // En temps universel, comme la base (Supabase compte en UTC). En heure locale,
-  // un Mac réglé sur Paris décalait la fin d'une heure dès qu'un changement d'heure
-  // tombait dans la période : trois mois payés le 28/12/2026 finissent le
+  // une machine dont le fuseau change d'heure décalait la fin d'une heure dès que ce
+  // changement tombait dans la période : trois mois payés le 28/12/2026 finissent le
   // 28/03/2027, jour du passage à l'heure d'été (le test échouait ce jour-là).
   fin.setUTCMonth(fin.getUTCMonth() + durationMonths);
   return { debut, fin, prolonge };

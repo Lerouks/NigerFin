@@ -9,7 +9,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 
-const PROJET = 'eitojrcbgyjmonbigeli'; // Paris depuis le 28/12/2026
+const PROJET = 'eitojrcbgyjmonbigeli'; // projet en service
 const dossier = join(process.cwd(), 'supabase', 'templates');
 const objets = JSON.parse(readFileSync(join(dossier, 'objets.json'), 'utf-8'));
 const fichiers = { confirmation: 'confirmation', magic_link: 'magic-link', recovery: 'recovery', email_change: 'email-change', invite: 'invite', reauthentication: 'reauthentication', email_changed_notification: 'email-changed' };

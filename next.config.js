@@ -40,9 +40,8 @@ const nextConfig = {
     // Les seules images externes que le site sert (11/12/2026) : celles de notre
     // stockage Supabase, et les deux photos de secours du code. Toute autre
     // adresse est refusée, pour que personne ne fasse retailler ses images à
-    // nos frais. Depuis le 28/12/2026, la base et ses fichiers sont à Paris
-    // (eitojrcbgyjmonbigeli) ; l'ancien projet de Californie reste permis le
-    // temps que les caches se vident, puis sera retiré avec sa mise en pause.
+    // nos frais. Le second projet Supabase est l'ancien : il reste permis le
+    // temps que les caches se vident, puis sera retiré.
     remotePatterns: [
       {
         protocol: 'https',

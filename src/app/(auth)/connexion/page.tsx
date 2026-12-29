@@ -163,7 +163,7 @@ function ConnexionContent() {
     return (
       <AuthLayout>
         <div className="bg-white rounded-2xl shadow-[0_4px_40px_-12px_rgba(0,0,0,0.08)] p-6 min-[360px]:p-8 sm:p-12">
-          <button onClick={() => { setForgotMode(false); setError(''); }} className="flex items-center gap-1 text-sm text-gray-500 hover:text-black mb-6 transition-colors">
+          <button onClick={() => { setForgotMode(false); setError(''); }} className="-mt-3 mb-3 flex min-h-11 items-center gap-1 text-sm text-gray-500 hover:text-black transition-colors">
             <ArrowLeft className="w-4 h-4" /> Retour
           </button>
           <div className="text-center mb-8">
@@ -239,7 +239,7 @@ function ConnexionContent() {
           <div>
             <div className="flex items-center justify-between mb-2.5">
               <label htmlFor="password" className="block text-sm font-medium whitespace-nowrap">Mot de passe</label>
-              <button type="button" onClick={() => { setForgotMode(true); setError(''); }} className="-my-1 py-1 text-[13px] text-gray-500 hover:text-gold transition-colors">
+              <button type="button" onClick={() => { setForgotMode(true); setError(''); }} className="-my-3 py-3 text-[13px] text-gray-500 hover:text-gold transition-colors">
                 Mot de passe oublié&nbsp;?
               </button>
             </div>

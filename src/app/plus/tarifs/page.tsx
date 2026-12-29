@@ -66,7 +66,7 @@ function Case({ v }: { v: string | boolean }) {
  */
 export default function TarifsPlus() {
   return (
-    <main className="bg-[#111]">
+    <div className="bg-[#111]">
       <BandeauMembre />
       <div className="mx-auto max-w-5xl px-5 pt-8 text-center">
         <Link href="/plus" className="-my-3 inline-block py-3 text-[14px] text-white/55 underline underline-offset-4">
@@ -124,6 +124,6 @@ export default function TarifsPlus() {
           <Questions />
         </div>
       </section>
-    </main>
+    </div>
   );
 }

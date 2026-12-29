@@ -474,7 +474,7 @@ function ListeFiltree({
               <ArticleCard
                 key={article._id}
                 article={article}
-                featured={paginatedArticles.length === 1}
+                couchee={paginatedArticles.length === 1}
                 priority={premiereImagePrioritaire && index === 0}
               />
             ))}

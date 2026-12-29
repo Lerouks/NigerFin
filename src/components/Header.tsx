@@ -266,7 +266,7 @@ export function Header() {
         */}
         <nav
           className="hidden lg:block bg-white border-t border-black/6"
-          aria-label="Rubriques"
+          aria-label="Menu principal"
         >
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div className="flex items-stretch h-14">

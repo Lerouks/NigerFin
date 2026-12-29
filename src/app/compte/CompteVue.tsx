@@ -313,7 +313,7 @@ function ListeFactures({ factures }: { factures: FactureDuCompte[] | null | unde
             <p className="col-start-2 row-start-1 whitespace-nowrap text-right text-[15px] font-semibold tabular-nums text-[#111] lg:col-start-3">{montantFcfa(f.amount_xof)}</p>
             <div className="col-start-2 row-start-2 text-right lg:col-start-4 lg:row-start-1">
               {f.pdf ? (
-                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} inline-flex min-h-[32px] items-center text-[14px]`} aria-label={`Télécharger la facture certifiée du ${date} en PDF`}>
+                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} -my-1.5 inline-flex min-h-11 items-center text-[14px]`} aria-label={`Télécharger la facture certifiée du ${date} en PDF`}>
                   PDF
                 </a>
               ) : (
@@ -844,7 +844,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
           </button>
         </nav>
 
-        <main className="min-w-0">
+        <div className="min-w-0">
           <Fiche id="abonnement" titre="Accès">
             <BlocAbonnement etat={abonnement} prixMensuel={donnees.prixMensuel} />
           </Fiche>
@@ -857,7 +857,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
             id="informations"
             titre="Mes informations"
             action={!editionInfos && (
-              <button type="button" onClick={() => { setEditionInfos(true); setReponseInfos(null); }} className={`${LIEN} min-h-[32px] text-[14px]`}>
+              <button type="button" onClick={() => { setEditionInfos(true); setReponseInfos(null); }} className={`${LIEN} -my-1.5 min-h-11 text-[14px]`}>
                 Modifier
               </button>
             )}
@@ -883,7 +883,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                   </>
                 }
                 action={!editionEmail && connexion?.motDePasse && (
-                  <button type="button" onClick={() => { setEditionEmail(true); setReponseEmail(null); }} className={`${LIEN} min-h-[32px] text-[14px]`}>
+                  <button type="button" onClick={() => { setEditionEmail(true); setReponseEmail(null); }} className={`${LIEN} -my-1.5 min-h-11 text-[14px]`}>
                     Modifier
                   </button>
                 )}
@@ -897,7 +897,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                   <button
                     type="button"
                     onClick={() => { setMotDePasse('ouvert'); setReponseMotDePasse(null); }}
-                    className={`${LIEN} min-h-[32px] text-[14px]`}
+                    className={`${LIEN} -my-1.5 min-h-11 text-[14px]`}
                   >
                     {modeMotDePasse === 'creer' ? 'Créer' : 'Modifier'}
                   </button>
@@ -952,7 +952,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                 <>
                   <p className={`${TEXTE} mt-0.5`}>Vos données sont effacées.</p>
                   <p className={TEXTE}><span className="whitespace-nowrap">La loi impose de garder</span>{' '}<span className="whitespace-nowrap">vos factures dix{NB}ans.</span></p>
-                  <button type="button" onClick={() => setSuppression(true)} className="mt-2 min-h-[32px] text-[14px] font-semibold text-[#b42318] underline decoration-1 underline-offset-[3px] hover:text-[#931d14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b42318]">
+                  <button type="button" onClick={() => setSuppression(true)} className="-mb-1.5 mt-0.5 min-h-11 text-[14px] font-semibold text-[#b42318] underline decoration-1 underline-offset-[3px] hover:text-[#931d14] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#b42318]">
                     Supprimer mon compte
                   </button>
                 </>
@@ -1006,7 +1006,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
 
           <p className="mx-1 mt-1.5 text-[14px] leading-[1.5] text-[#5f636b]">Une question sur votre compte{FINE}?</p>
           <p className="mx-1 text-[14px] leading-[1.5] text-[#5f636b]">Écrivez à <a href="mailto:contact@nfireport.com" className={LIEN}>contact@nfireport.com</a></p>
-        </main>
+        </div>
       </div>
 
       {suppression && (

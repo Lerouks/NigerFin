@@ -173,12 +173,12 @@ export function EnterpriseContent({
             {fiche.site ? (
               <div className="flex items-baseline justify-between gap-4 py-3 md:col-span-3 md:mt-4 md:block md:pb-0 md:pt-0">
                 <dt className="text-[14px] text-[#8a8e95]">Site officiel</dt>
-                <dd className="md:mt-1.5">
+                <dd>
                   <a
                     href={fiche.site.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex min-h-[44px] items-center gap-1.5 text-[17px] font-semibold md:min-h-0"
+                    className="inline-flex min-h-[44px] items-center gap-1.5 text-[17px] font-semibold"
                   >
                     <span className="border-b border-white/50 leading-tight">{fiche.site.libelle}</span>
                     <ArrowUpRight className="h-4 w-4 shrink-0" aria-hidden="true" />

@@ -95,7 +95,7 @@ export function HubFooter({
           </div>
 
           {highlights && highlights.length > 0 && (
-            <aside className="lg:col-span-1">
+            <div className="lg:col-span-1">
               <dl className="space-y-6">
                 {highlights.map((h, idx) => (
                   <div key={`${idx}-${h.title}`}>
@@ -106,7 +106,7 @@ export function HubFooter({
                   </div>
                 ))}
               </dl>
-            </aside>
+            </div>
           )}
         </ReglageLignes>
       </div>

@@ -90,7 +90,7 @@ export function MarketDataWidget({ cours }: { cours: CoursDeLEncadre[] }) {
               </span>
               <VariationDuJour variation={c.variation} mention={c.mention} className="block text-[12px]" />
               {c.date && plusRecente && c.date < plusRecente ? (
-                <span className="block text-[12px] text-gray-400">au {dateCourte(c.date)}</span>
+                <span className="block text-[12px] text-gray-500">au {dateCourte(c.date)}</span>
               ) : null}
             </span>
           </li>

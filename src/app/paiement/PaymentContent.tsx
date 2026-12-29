@@ -426,7 +426,7 @@ export function PaymentContent() {
   ];
 
   return (
-    <main className="bg-background px-5 pb-20 pt-11 sm:pt-16">
+    <div className="bg-background px-5 pb-20 pt-11 sm:pt-16">
       {/* Préconnexion à iPay : rabote le délai réseau (DNS + TLS) au clic « Payer ». */}
       <link rel="preconnect" href="https://i-pay.money" crossOrigin="anonymous" />
       <link rel="dns-prefetch" href="https://i-pay.money" />
@@ -481,7 +481,7 @@ export function PaymentContent() {
               <button
                 type="button"
                 onClick={() => { void signOut(); }}
-                className="mt-2 text-[13px] font-semibold text-[#111] underline underline-offset-4"
+                className="-mb-2 inline-flex min-h-[44px] items-center px-3 text-[13px] font-semibold text-[#111] underline underline-offset-4"
               >
                 Changer
               </button>
@@ -503,7 +503,7 @@ export function PaymentContent() {
                 <div className="w-14 h-14 bg-emerald-50 rounded-full flex items-center justify-center mx-auto mb-4">
                   <CheckCircle className="w-6 h-6 text-emerald-500" />
                 </div>
-                <h3 className="text-lg font-bold mb-2">E-mail envoyé</h3>
+                <h2 className="text-lg font-bold mb-2">E-mail envoyé</h2>
                 <p className="text-gray-500 text-sm mb-4">
                   Un lien de réinitialisation a été envoyé à <strong>{email}</strong>.
                 </p>
@@ -519,11 +519,11 @@ export function PaymentContent() {
               <div>
                 <button
                   onClick={() => { setForgotMode(false); setAuthError(''); }}
-                  className="mx-auto mb-4 flex items-center gap-1 text-sm text-gray-500 transition-colors hover:text-black"
+                  className="mx-auto -mt-3 mb-1 flex min-h-11 items-center gap-1 text-sm text-gray-500 transition-colors hover:text-black"
                 >
                   <ArrowLeft className="w-3 h-3" /> Retour
                 </button>
-                <h3 className="mb-1 text-center text-lg font-bold">Mot de passe oublié</h3>
+                <h2 className="mb-1 text-center text-lg font-bold">Mot de passe oublié</h2>
                 <p className="mb-5 text-center text-[13px] text-gray-500 [text-wrap:balance]">
                   Entrez votre adresse e-mail pour recevoir un lien de réinitialisation.
                 </p>
@@ -558,9 +558,9 @@ export function PaymentContent() {
             ) : (
               /* Login / Signup form */
               <div>
-                <h3 className="mb-1 text-center text-lg font-bold">
+                <h2 className="mb-1 text-center text-lg font-bold">
                   {authMode === 'login' ? 'Connectez-vous' : 'Créez votre compte'}
-                </h3>
+                </h2>
                 {/* Sous « Connectez-vous », une information plutôt que le titre redit
                     (« Connectez-vous pour continuer. », 23/12/2026) : l'accès payé s'ouvre
                     sur le compte connecté, comme le disent les mails de paiement. */}
@@ -761,6 +761,6 @@ export function PaymentContent() {
           </ol>
         </div>
       </div>
-    </main>
+    </div>
   );
 }

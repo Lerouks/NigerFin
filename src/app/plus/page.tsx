@@ -57,7 +57,7 @@ function Acces({ titre, texte, className = '' }: { titre: string; texte: string;
  */
 export default function PagePlus() {
   return (
-    <main className="bg-[#111]">
+    <div className="bg-[#111]">
       <section className="px-5 pb-24 pt-14 text-center sm:pt-20">
         <h1 className="mx-auto max-w-6xl text-[clamp(1.375rem,6.6vw,2.75rem)] font-bold leading-[1.05] tracking-[-0.025em] text-white sm:text-[3.75rem] lg:text-[5rem]">
           <DeuxTons haut="La connaissance," bas="votre meilleur capital." sombre />
@@ -134,6 +134,6 @@ export default function PagePlus() {
         </Link>
         <p className="mt-5 text-[14px] text-white/50">{souder(`Dès ${prixFr(PRIX_UN_MOIS)} pour un mois`)}</p>
       </section>
-    </main>
+    </div>
   );
 }

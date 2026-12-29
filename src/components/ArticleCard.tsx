@@ -1,8 +1,7 @@
 import Link from 'next/link';
 import Image from 'next/image';
-import { Clock, ArrowUpRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 import type { Article } from '@/types';
-import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { etiquettesDeRubriques } from '@/lib/sections';
 import { paragrapheFr } from '@/lib/typographie-fr';
@@ -13,7 +12,13 @@ import { regle } from '@/components/page/texte-regle';
 
 interface ArticleCardProps {
   article: Article;
-  featured?: boolean;
+  /**
+   * Carte seule dans sa liste (Bourse, un filtre à un seul résultat) : photo à
+   * gauche et texte à droite à partir de 1 024 px, comme la carte seule d'une
+   * rubrique sur l'accueil. Avant le 29/12/2026, une grande carte noire au texte
+   * posé sur la photo n'en montrait que la moitié sur iPhone SE.
+   */
+  couchee?: boolean;
   priority?: boolean;
 }
 
@@ -62,117 +67,34 @@ function titreDeCarte(titre: string): { __html: string } {
   return { __html: paysEntiers(nombreEtFois(regle(paragrapheFr(titre, 24)).__html)) };
 }
 
-/** Le point qui sépare deux éléments de la ligne des rubriques. */
-function Point({ variant }: { variant: 'light' | 'dark' }) {
-  return (
-    <span aria-hidden="true" className="flex w-5 shrink-0 justify-center">
-      <span className={`h-1 w-1 rounded-full ${variant === 'dark' ? 'bg-white/25' : 'bg-gray-200'}`} />
-    </span>
-  );
-}
-
 /**
- * Rubriques de l'article, puis sa durée de lecture, sur une ligne qui passe à
- * la suivante quand l'écran est étroit. Chaque point est posé devant
- * l'élément qu'il annonce et reste collé à lui. La rangée déborde à gauche de
- * la largeur d'un point, dans un cadre qui cache ce débord : le point de
- * l'élément qui ouvre une ligne sort du cadre. Plus jamais de point seul en
- * bout de ligne, ni de durée flottant entre deux lignes (« BOURSE • ÉCONOMIE • »
- * puis « FINANCE » sur iPhone SE, 23/12/2026).
+ * Rubriques de l'article, puis sa durée de lecture (« Bourse · Économie ·
+ * 3 min », comme sur l'accueil), sur une ligne qui passe à la suivante quand
+ * l'écran est étroit. Chaque point est posé devant l'élément qu'il annonce et
+ * reste collé à lui. La rangée déborde à gauche de la largeur d'un point, dans
+ * un cadre qui cache ce débord : le point de l'élément qui ouvre une ligne sort
+ * du cadre. Plus jamais de point seul en bout de ligne, ni de durée flottant
+ * entre deux lignes (iPhone SE, 23/12/2026).
  */
-function LigneDesRubriques({
-  sections,
-  category,
-  minutes,
-  variant = 'light',
-}: {
-  sections?: string[];
-  category: string;
-  minutes?: number;
-  variant?: 'light' | 'dark';
-}) {
-  const items = etiquettesDeRubriques(sections && sections.length > 0 ? sections : [category]);
+function LigneDesRubriques({ sections, category, minutes }: { sections?: string[]; category: string; minutes?: number }) {
+  const rubriques = etiquettesDeRubriques(sections && sections.length > 0 ? sections : [category]);
+  const elements = [...rubriques.map((r) => ({ cle: r.cle, texte: r.label })), ...(minutes ? [{ cle: 'duree', texte: `${minutes}\u00a0min` }] : [])];
   return (
     <div className="overflow-hidden">
-      <div className="-ml-5 flex flex-wrap items-center gap-y-1">
-        {items.map((s) => (
-          <span key={s.cle} className="flex items-center whitespace-nowrap">
-            <Point variant={variant} />
-            <span className={`text-[11px] tracking-widest uppercase ${variant === 'dark' ? 'text-white/50' : 'text-gray-500'}`}>
-              {s.label}
-            </span>
+      <p className="-ml-3 flex flex-wrap text-[13px] leading-snug text-gray-500">
+        {elements.map((e) => (
+          <span key={e.cle} className="flex whitespace-nowrap">
+            <span aria-hidden="true" className="w-3 shrink-0 text-center">·</span>
+            {e.texte}
           </span>
         ))}
-        {minutes !== undefined ? (
-          <span className="flex items-center whitespace-nowrap">
-            <Point variant={variant} />
-            <span className="flex items-center gap-1 text-[11px] text-gray-500">
-              <Clock className="w-3 h-3" />
-              {`${minutes}\u00a0min`}
-            </span>
-          </span>
-        ) : null}
-      </div>
+      </p>
     </div>
   );
 }
 
-export function ArticleCard({ article, featured = false, priority = false }: ArticleCardProps) {
+export function ArticleCard({ article, couchee = false, priority = false }: ArticleCardProps) {
   const imageUrl = getImageUrl(article);
-
-  if (featured) {
-    return (
-      <Link href={`/articles/${article.slug.current}`} className="group block">
-        {/*
-          La carte grandit avec son titre au lieu de le couper : sur téléphone, un
-          titre long tronqué à trois lignes s'arrêtait au milieu d'un mot
-          (« l'Ira… », 25/11/2026). L'image couvre toute la carte, quelle que
-          soit sa hauteur.
-        */}
-        <article className="relative flex min-h-[300px] md:min-h-[500px] items-end overflow-hidden bg-[#111]">
-          <Image
-            src={imageUrl}
-            alt={article.title}
-            fill
-            sizes="100vw"
-            quality={90}
-            className="object-cover opacity-70 group-hover:opacity-60 group-hover:scale-[1.02] transition-all duration-700"
-            priority
-          />
-          <div className="absolute inset-0 bg-linear-to-t from-black/90 via-black/40 to-transparent" />
-          <div className="relative w-full p-5 sm:p-8 md:p-12 text-white">
-            <div className="max-w-7xl mx-auto">
-              <LigneDesRubriques sections={article.sections} category={article.category} variant="dark" />
-              <h2 className="text-[22px] sm:text-3xl md:text-4xl lg:text-5xl mb-3 mt-3 md:line-clamp-3 group-hover:text-gray-200 transition-colors leading-[1.15]">
-                {nombreEtFois(paragrapheFr(article.title, 18))}
-              </h2>
-              {article.subtitle && (
-                <p className="text-base md:text-lg text-white/60 mb-5 line-clamp-3 max-w-2xl">
-                  {paragrapheFr(article.subtitle)}
-                </p>
-              )}
-              {/* Chaque point reste collé à l'information qu'il annonce : sur un écran étroit, la ligne passe à la suivante avec lui. */}
-              <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-white/45">
-                <span className="whitespace-nowrap text-white/70">{article.author.name}</span>
-                <span className="flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-1 h-1 rounded-full bg-white/30" />
-                  {formatDate(article.publishedAt)}
-                </span>
-                <span className="flex items-center gap-2.5 whitespace-nowrap">
-                  <span className="w-1 h-1 rounded-full bg-white/30" />
-                  <span className="flex items-center gap-1">
-                    <Clock className="w-3 h-3" />
-                    {`${article.readTime}\u00a0min`}
-                  </span>
-                </span>
-              </div>
-            </div>
-          </div>
-        </article>
-      </Link>
-    );
-  }
-
   const resume = resumeDeCarte(article.excerpt);
   return (
     <Link href={`/articles/${article.slug.current}`} className="group block h-full">
@@ -183,7 +105,12 @@ export function ArticleCard({ article, featured = false, priority = false }: Art
         grandit avec son texte ; dans une grille, les cartes d'une rangée
         gardent la même hauteur, l'auteur en bas.
       */}
-      <article className="flex h-full flex-col bg-white rounded-xl border border-black/6 overflow-hidden hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)] hover:border-black/10 transition-all duration-300 hover:-translate-y-0.5">
+      <article
+        className={
+          'flex h-full flex-col bg-white rounded-xl border border-black/6 overflow-hidden hover:shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)] hover:border-black/10 transition-all duration-300 hover:-translate-y-0.5' +
+          (couchee ? ' lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] lg:items-center' : '')
+        }
+      >
         {/* Un cadre au format 16:9, celui des photos des articles, plutôt qu'une
             hauteur fixe : la même photo, cadrée de la même façon sur tous les
             écrans (le haut de la tour d'« Insécurité et économie » était coupé
@@ -193,7 +120,7 @@ export function ArticleCard({ article, featured = false, priority = false }: Art
             src={imageUrl}
             alt={article.title}
             fill
-            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            sizes={couchee ? '(min-width: 1024px) 700px, 100vw' : '(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw'}
             quality={85}
             className="object-cover group-hover:scale-[1.03] transition-transform duration-500"
             priority={priority}
@@ -204,13 +131,15 @@ export function ArticleCard({ article, featured = false, priority = false }: Art
             </div>
           )}
         </div>
-        <div className="flex flex-1 flex-col p-5">
+        <div className={'flex flex-1 flex-col p-5' + (couchee ? ' lg:px-8' : '')}>
           <div className="mb-3">
             <LigneDesRubriques sections={article.sections} category={article.category} minutes={article.readTime} />
           </div>
           <ReglageLignes>
             <h3
-              className="text-[length:clamp(16px,5.15vw,17px)] leading-snug mb-2 group-hover:text-gray-600 transition-colors"
+              className={
+                'text-[length:clamp(16px,5.15vw,17px)] leading-snug mb-2 group-hover:text-gray-600 transition-colors' + (couchee ? ' lg:text-[22px]' : '')
+              }
               dangerouslySetInnerHTML={titreDeCarte(article.title)}
             />
           </ReglageLignes>
@@ -222,7 +151,7 @@ export function ArticleCard({ article, featured = false, priority = false }: Art
               inédite. », « ne comptabilise officiellement. » sur Android 360). */}
           {resume ? (
             <ReglageLignes>
-              <p className="text-[13px] text-gray-500 mb-4 leading-relaxed" dangerouslySetInnerHTML={regle(souder(resume, 24))} />
+              <p className={'text-[13px] text-gray-500 mb-4 leading-relaxed' + (couchee ? ' lg:text-[15px]' : '')} dangerouslySetInnerHTML={regle(souder(resume, 24))} />
             </ReglageLignes>
           ) : null}
           <div className="mt-auto flex items-center justify-between text-xs text-gray-500">

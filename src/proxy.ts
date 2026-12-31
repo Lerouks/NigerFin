@@ -139,15 +139,23 @@ export async function proxy(request: NextRequest) {
 
   // Politique de sécurité (src/lib/politique-securite.js). Un nonce neuf par
   // visite, seulement pour les pages sensibles, calculées à chaque visite :
-  // Next.js le lit dans l'en-tête Content-Security-Policy posé ici (recopié sur
-  // la requête) et l'ajoute à ses scripts. Les pages publiques, gardées en
-  // cache, reçoivent la politique fixe de next.config.js.
+  // Next.js le lit dans l'en-tête Content-Security-Policy de la requête et
+  // l'ajoute à ses scripts. Les pages publiques, gardées en cache, reçoivent la
+  // politique fixe de next.config.js.
+  // Cet en-tête se pose donc ici, sur la requête, en plus de la réponse. Avant
+  // le 31/12/2026, on comptait sur l'hébergeur pour recopier celui de la
+  // réponse ; il a cessé de le faire, et la connexion, le compte et le paiement
+  // n'avaient plus un seul script autorisé.
   const dev = process.env.NODE_ENV === 'development';
   const nonce = estSectionANonce(pathname)
     ? Buffer.from(crypto.randomUUID()).toString('base64')
     : null;
 
   const requestHeaders = new Headers(request.headers);
+  // Jamais celui qu'un visiteur enverrait lui-même.
+  requestHeaders.delete('content-security-policy');
+  requestHeaders.delete('content-security-policy-report-only');
+  if (nonce) requestHeaders.set('content-security-policy', cspAvecNonce(nonce, dev));
 
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
@@ -211,6 +219,8 @@ export async function proxy(request: NextRequest) {
       admin,
       session: userId !== null,
     });
+    // La page d'attente est gardée en cache : elle ne porte pas de nonce.
+    if (decision !== 'passer') requestHeaders.delete('content-security-policy');
     response = appliquerPorte(decision, request, requestHeaders, supabaseResponse);
   }
 

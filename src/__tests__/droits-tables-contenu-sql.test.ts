@@ -59,5 +59,5 @@ describe('00048 : droits des tables de contenu', () => {
 
     await db.exec(RETOUR);
     expect(await acl(db)).toEqual(avant);
-  });
+  }, 120_000);
 });

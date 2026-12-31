@@ -10,7 +10,7 @@ import { ChampMolette } from './molette/ChampMolette';
 import { MONTANT_MENSUEL, PERSONNES } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { ESPACE_FINE, pourcentFr } from './format';
-import { guillemets } from '@/lib/typographie-fr';
+import { guillemets, ponctuationFr } from '@/lib/typographie-fr';
 import { lettreBudget } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
@@ -326,7 +326,7 @@ export function BudgetFamilial() {
                   <span className="shrink-0 w-5 h-5 rounded-full bg-[#111] text-white text-[12px] font-bold flex items-center justify-center mt-0.5">
                     {i + 1}
                   </span>
-                  <p className="text-[13px] text-gray-700 leading-relaxed">{rec}</p>
+                  <p className="text-[13px] text-gray-700 leading-relaxed">{ponctuationFr(rec)}</p>
                 </li>
               ))}
             </ul>

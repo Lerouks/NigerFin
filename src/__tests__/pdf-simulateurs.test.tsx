@@ -91,3 +91,13 @@ describe('PDF des simulateurs : mêmes noms en page 1 et en page 2', () => {
     expect(o.table!.head).toEqual(['Poste', 'Montant', 'Part du revenu', 'Fourchette de repère']);
   });
 });
+
+// Sur téléphone, « : » passait seul au début de la ligne suivante (31/12/2026).
+describe('conseils du budget à l’écran', () => {
+  it('le deux-points ne se détache jamais du mot qui le précède', () => {
+    pdfDe(<BudgetFamilial />);
+    const conseils = [...page.matchAll(/leading-relaxed">([^<]+)<\/p>/g)].map((m) => m[1] ?? '').filter((t) => t.includes(':'));
+    expect(conseils.length).toBeGreaterThan(1);
+    for (const conseil of conseils) expect(conseil).not.toMatch(/ :/);
+  });
+});

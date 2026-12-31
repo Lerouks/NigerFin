@@ -9,7 +9,7 @@ import {
   type DecisionPorte,
 } from '@/lib/pre-lancement';
 import { COOKIE_APERCU, envoiEnApercu, RIEN_NE_PART } from '@/lib/apercu';
-import { cspAvecNonce, cspStatique, estSectionANonce } from '@/lib/politique-securite';
+import { cspAvecNonce, cspStatique, estPageANonce, estSectionANonce } from '@/lib/politique-securite';
 
 /**
  * Réglage « pré-lancement » lu en base, gardé 30 secondes par instance. Une
@@ -147,7 +147,7 @@ export async function proxy(request: NextRequest) {
   // réponse ; il a cessé de le faire, et la connexion, le compte et le paiement
   // n'avaient plus un seul script autorisé.
   const dev = process.env.NODE_ENV === 'development';
-  const nonce = estSectionANonce(pathname)
+  const nonce = estPageANonce(pathname)
     ? Buffer.from(crypto.randomUUID()).toString('base64')
     : null;
 
@@ -226,11 +226,12 @@ export async function proxy(request: NextRequest) {
 
   // Politique à nonce pour une section sensible servie telle quelle. Politique
   // fixe pour la page d'attente, gardée en cache, quelle que soit l'adresse
-  // demandée (/compte compris), et pour les redirections et réponses 404 des
-  // sections sensibles. Les autres adresses la reçoivent de next.config.js.
+  // demandée (/compte compris), et pour les redirections, réponses 404 et
+  // adresses inconnues des sections sensibles : leur page introuvable est gardée
+  // en cache elle aussi. Les autres adresses la reçoivent de next.config.js.
   if (nonce && decision === 'passer') {
     response.headers.set('Content-Security-Policy', cspAvecNonce(nonce, dev));
-  } else if (nonce || decision === 'attente') {
+  } else if (decision === 'attente' || estSectionANonce(pathname)) {
     response.headers.set('Content-Security-Policy', cspStatique(dev));
   }
   return response;

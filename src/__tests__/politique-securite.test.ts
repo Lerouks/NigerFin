@@ -6,9 +6,11 @@ import { describe, expect, it } from 'vitest';
 import { buildCustomRoute } from 'next/dist/lib/build-custom-route';
 import {
   MOTIF_HORS_SECTIONS_A_NONCE,
+  PAGES_A_NONCE,
   SECTIONS_A_NONCE,
   cspAvecNonce,
   cspStatique,
+  estPageANonce,
   estSectionANonce,
 } from '@/lib/politique-securite';
 
@@ -73,6 +75,16 @@ describe('sections calculées à chaque visite, avec nonce', () => {
           /^export const dynamic = 'force-dynamic';$/m,
         );
       }
+    }
+  });
+
+  it('connaît chaque page de ces sections, et elles seules', () => {
+    const pages = dossiersEtAdresses().filter((d) => estSectionANonce(d.adresse) && existsSync(join(d.dossier, 'page.tsx')));
+    // Une page ajoutée, renommée ou retirée : mettre PAGES_A_NONCE à jour (src/lib/politique-securite.js).
+    expect([...PAGES_A_NONCE].sort()).toEqual([...new Set(pages.map((d) => d.adresse))].sort());
+    for (const page of PAGES_A_NONCE) expect(estPageANonce(page.replace(/\[[^\]]+\]/g, 'abc-123')), page).toBe(true);
+    for (const inconnue of ['/compte/xyz', '/compte/factures/xyz', '/connexion/xyz', '/paiement/xyz', '/admin/xyz', '/admin/newsletter/abc/xyz', '/auth/xyz', '/newsletter/desabonnement/xyz', '/comptes', '/']) {
+      expect(estPageANonce(inconnue), inconnue).toBe(false);
     }
   });
 

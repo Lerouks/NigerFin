@@ -45,6 +45,64 @@ function estSectionANonce(chemin) {
 }
 
 /**
+ * Les pages qui existent dans ces sections. Une adresse inconnue (« /compte/xyz »)
+ * est servie par la page introuvable, gardée en cache, donc sans nonce sur ses
+ * scripts : avec la politique à nonce, elle s'affichait mais plus rien n'y
+ * répondait, ni le menu ni les cookies (31/12/2026). Elle reçoit la politique
+ * fixe. Liste vérifiée par politique-securite.test.ts, dans les deux sens.
+ */
+const PAGES_A_NONCE = [
+  '/compte',
+  '/compte/factures',
+  '/compte/preferences-newsletter',
+  '/paiement',
+  '/connexion',
+  '/connexion/nouveau-mot-de-passe',
+  '/connexion/verification',
+  '/inscription',
+  '/inscription/bienvenue',
+  '/inscription/completer-profil',
+  '/newsletter/desabonnement',
+  '/admin',
+  '/admin/api-status',
+  '/admin/argent',
+  '/admin/argent/paiements',
+  '/admin/audience',
+  '/admin/audience/abonnes-newsletter',
+  '/admin/audience/messages',
+  '/admin/audience/statistiques',
+  '/admin/audience/utilisateurs',
+  '/admin/contenu',
+  '/admin/contenu/articles',
+  '/admin/contenu/commentaires',
+  '/admin/contenu/corbeille',
+  '/admin/contenu/education',
+  '/admin/contenu/flash',
+  '/admin/contenu/newsletter',
+  '/admin/contenu/pages',
+  '/admin/legacy',
+  '/admin/newsletter',
+  '/admin/newsletter/[id]/edit',
+  '/admin/newsletter/preview/[slug]',
+  '/admin/site',
+  '/admin/site/entreprises',
+  '/admin/site/journal',
+  '/admin/site/marches',
+  '/admin/site/nfi-plus',
+  '/admin/site/visibilite',
+];
+const MOTIFS_DES_PAGES = PAGES_A_NONCE.map((page) => new RegExp(`^${page.replace(/\[[^\]]+\]/g, '[^/]+')}$`));
+
+/**
+ * `chemin` est une page de ces sections : calculée à chaque visite, elle reçoit un nonce.
+ * @param {string} chemin
+ * @returns {boolean}
+ */
+function estPageANonce(chemin) {
+  return estSectionANonce(chemin) && MOTIFS_DES_PAGES.some((motif) => motif.test(chemin));
+}
+
+/**
  * @param {string} scriptSrc
  * @param {boolean} dev
  * @returns {string}
@@ -113,7 +171,9 @@ const MOTIF_HORS_SECTIONS_A_NONCE = `/((?!(?:${SECTIONS_A_NONCE.map((section) =>
 
 module.exports = {
   SECTIONS_A_NONCE,
+  PAGES_A_NONCE,
   estSectionANonce,
+  estPageANonce,
   cspAvecNonce,
   cspStatique,
   MOTIF_HORS_SECTIONS_A_NONCE,

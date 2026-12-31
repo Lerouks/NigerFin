@@ -48,7 +48,7 @@ export function MainLayoutShell({ children, initialFlashBanner }: MainLayoutShel
         initialEnabled={initialFlashBanner.enabled}
       />
       <Header />
-      <main id="main-content" className="flex-1 bg-background">
+      <main id="main-content" className="flex-1 scroll-mt-[var(--header-height)] bg-background">
         {children}
       </main>
       <Footer />

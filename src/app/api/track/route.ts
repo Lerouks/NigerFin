@@ -3,9 +3,12 @@ import * as Sentry from '@sentry/nextjs';
 import { createServiceClient } from '@/lib/supabase';
 import { checkRateLimit, getClientIP, RATE_LIMITS } from '@/lib/rate-limit';
 import { safeParseJSON, isValidUUID } from '@/lib/validation';
+import { estUneVisite } from '@/lib/visite';
 
 export async function POST(req: NextRequest) {
   try {
+    if (!estUneVisite(req.headers)) return NextResponse.json({ ok: true });
+
     const ip = getClientIP(req);
 
     // Persistent rate limit: 60 per minute per IP

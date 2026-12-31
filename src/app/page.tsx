@@ -3,10 +3,13 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { EncadreCoursDuJour } from '@/components/EncadreCoursDuJour';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { titreRegle } from '@/components/article/titre-regle';
+import { regle } from '@/components/page/texte-regle';
 import { MarketRail } from '@/components/MarketRail';
 import { NewsletterForm } from '@/components/NewsletterForm';
 import { EnteteSection, TITRE_SECTION } from '@/components/home/EnteteSection';
 import { CARTES_PAR_RUBRIQUE, HomeRubriqueSection } from '@/components/home/HomeRubriqueSection';
+import { LIGNE, PHOTO_DE_LIGNE, TITRE_DE_LIGNE } from '@/components/home/ligne-article';
 import { PracticalTools } from '@/components/PracticalTools';
 import { formatDate } from '@/lib/utils';
 import { fallbackImageUrl } from '@/data/mock-data';
@@ -14,7 +17,6 @@ import { getAllArticles, getLatestBySection } from '@/lib/articles';
 import { rubriqueDuMenu } from '@/lib/navigation';
 import { SECTION_META } from '@/lib/sections';
 import { getSiteFeatures } from '@/lib/site-data';
-import { souderPronomsEtAdverbes, typographieFr } from '@/lib/typographie-fr';
 import { souder } from '@/lib/soudure-lignes';
 import { resumeDeCarte } from '@/components/article/resume-de-carte';
 import { NOM_DU_SITE, TITRE_DU_SITE } from '@/lib/config';
@@ -63,21 +65,6 @@ function metaArticle(a: Article): string {
   return [a.isPremium ? 'NFI+' : null, SECTION_META[cle]?.label ?? 'Actualité', a.publishedAt ? formatDate(a.publishedAt) : null]
     .filter(Boolean)
     .join(' · ');
-}
-
-/**
- * Titre passé au régleur des lignes (celui des articles et des pieds de
- * rubrique), qui choisit ses coupures sur le rendu réel, à chaque largeur :
- * jamais une dernière ligne de un à trois mots. Sur téléphone, sa taille suit la
- * largeur de l'écran (19 px à 320 px, 24 px dès 407 px) pour que chaque ligne
- * garde la même place : en tailles fixes, « en Afrique » restait seul à 320 et à
- * 375 px, la ligne « les investissements en Afrique » dépassant de 1 à 4 px
- * (02/12/2026).
- */
-function titreRegle(texte: string): { __html: string } {
-  return {
-    __html: souderPronomsEtAdverbes(typographieFr(texte)).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'),
-  };
 }
 
 export default async function HomePage() {
@@ -171,6 +158,9 @@ export default async function HomePage() {
                   />
                 </div>
                 <p className="mt-3.5 mb-1.5 text-[13px] leading-snug text-gray-500">{metaArticle(recentVedette)}</p>
+                {/* La taille suit la largeur de l'écran (19 px à 320 px, 24 px dès 407 px) pour que
+                    chaque ligne garde la même place : en tailles fixes, « en Afrique » restait seul
+                    à 320 et à 375 px, pour 1 à 4 px (02/12/2026). */}
                 <ReglageLignes>
                   <h3
                     className="text-[length:clamp(19px,5.9vw,24px)] sm:text-[26px] lg:text-[32px] font-bold leading-[1.15] tracking-[-0.02em] text-foreground group-hover:text-foreground/75 transition-colors"
@@ -197,11 +187,9 @@ export default async function HomePage() {
                   >
                     <Link
                       href={`/articles/${a.slug.current}`}
-                      className={'group flex max-[319px]:block items-start gap-4 py-4' + (idx === 0 ? ' pt-0' : '')}
+                      className={`group flex py-4 ${LIGNE}` + (idx === 0 ? ' pt-0' : '')}
                     >
-                      {/* Sous 320 px (texte agrandi), l'image passe au-dessus du titre : à côté, la colonne du titre
-                          ne laissait plus la place d'un mot comme « investissement » (11/12/2026). */}
-                      <div className="relative w-24 max-[319px]:w-full min-[375px]:w-[120px] aspect-[16/10] shrink-0 overflow-hidden rounded-md bg-secondary">
+                      <div className={`relative overflow-hidden bg-secondary ${PHOTO_DE_LIGNE}`}>
                         <Image
                           src={a.mainImage?.url || fallbackImageUrl}
                           alt={a.mainImage?.alt || a.title}
@@ -218,7 +206,7 @@ export default async function HomePage() {
                             colonne de 176 px laissait « Marchés » seul sur la première ligne. */}
                         <ReglageLignes>
                           <h3
-                            className="text-[length:clamp(15px,4.75vw,16px)] font-semibold leading-[1.3] text-foreground group-hover:text-foreground/70 transition-colors"
+                            className={`${TITRE_DE_LIGNE} font-semibold leading-[1.3] text-foreground transition-colors group-hover:text-foreground/70`}
                             dangerouslySetInnerHTML={titreRegle(a.title)}
                           />
                         </ReglageLignes>
@@ -268,7 +256,7 @@ export default async function HomePage() {
             <ReglageLignes>
               <p
                 className="mt-1.5 max-w-2xl text-[15px] md:text-[16px] leading-normal text-gray-600"
-                dangerouslySetInnerHTML={titreRegle('Les chiffres à suivre au quotidien : cours de la BRVM, devises, matières premières et indices.')}
+                dangerouslySetInnerHTML={regle('Les chiffres à suivre au quotidien : cours de la BRVM, devises, matières premières et indices.')}
               />
             </ReglageLignes>
           </header>

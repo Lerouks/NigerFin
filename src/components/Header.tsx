@@ -127,7 +127,8 @@ export function Header() {
 
   return (
     <>
-      <header className="sticky top-0 z-50 bg-white/80 backdrop-blur-xl border-b border-black/6">
+      {/* Blanc plein : translucide, il virait au gris au-dessus d'un fond sombre et le titre passait au travers. */}
+      <header className="sticky top-0 z-50 bg-white border-b border-black/6">
         {apercu && <BarreApercu />}
         {/* Main header */}
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">

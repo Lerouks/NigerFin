@@ -81,10 +81,10 @@ Responsive breakpoints: `sm:640px`, `md:768px`, `lg:1024px`, `xl:1280px`. Contai
 
 ### Header
 
-Sticky white-with-backdrop-blur header (`sticky top-0 z-50 bg-white/80 backdrop-blur-xl`). Layout:
+Sticky opaque white header (`sticky top-0 z-50 bg-white`), never translucent: over a dark hero it turned grey and the page title showed through (fixed on 2026-12-31). Layout:
 - Wordmark "NFI REPORT" centered on mobile, left-aligned on desktop
 - Right-side cluster: "Se connecter" (when signed-out), "S'abonner" gold-on-black CTA, search icon
-- Black secondary nav strip (`bg-[#111] text-white`) on desktop only, with section links. `h-11` (44px tall). Mobile uses a hamburger menu drawer.
+- White secondary nav strip (`bg-white border-t border-black/6`) on desktop only, with section links. `h-14` (56px tall). Mobile uses a hamburger menu drawer.
 
 ### Footer
 

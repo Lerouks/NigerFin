@@ -708,7 +708,7 @@ function SaisieManuelle({ items, enCours, onSaisie, onValider, onFermer }: {
         aria-modal="true"
         aria-labelledby="titre-saisie-manuelle"
         tabIndex={-1}
-        className="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 overflow-hidden focus:outline-hidden"
+        className="relative bg-white rounded-2xl shadow-xl w-full max-w-md mx-4 max-h-[calc(100dvh-2rem)] overflow-y-auto overscroll-contain focus:outline-hidden"
       >
         <div className="px-6 py-4 border-b border-black/6">
           <div className="flex items-center justify-between gap-3">

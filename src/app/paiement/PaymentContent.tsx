@@ -231,7 +231,7 @@ export function PaymentContent() {
     closeBtn.setAttribute('aria-label', 'Fermer');
     closeBtn.textContent = '✕';
     closeBtn.style.cssText =
-      'position:absolute;top:14px;right:16px;z-index:1000000;width:38px;height:38px;border-radius:9999px;border:0;background:rgba(255,255,255,0.92);color:#111;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.2);';
+      'position:absolute;top:11px;right:13px;z-index:1000000;width:44px;height:44px;border-radius:9999px;border:0;background:rgba(255,255,255,0.92);color:#111;font-size:18px;line-height:1;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,0.2);';
     overlay.appendChild(closeBtn);
 
     document.body.appendChild(overlay);

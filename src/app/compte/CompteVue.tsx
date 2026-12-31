@@ -681,7 +681,7 @@ function FenetreSuppression({ supprimer, fermer, avecMotDePasse }: {
   return (
     <div className="fixed inset-0 z-[60] flex items-end justify-center p-3 sm:items-center sm:p-4">
       <div className="absolute inset-0 bg-black/50" onClick={() => !enCours && fermer()} aria-hidden="true" />
-      <div ref={fenetreRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titreId} className="relative w-full max-w-[440px] rounded-lg bg-white p-6 shadow-xl focus:outline-hidden">
+      <div ref={fenetreRef} tabIndex={-1} role="dialog" aria-modal="true" aria-labelledby={titreId} className="relative max-h-full w-full max-w-[440px] overflow-y-auto overscroll-contain rounded-lg bg-white p-6 shadow-xl focus:outline-hidden">
         <h2 id={titreId} className="text-[19px] font-bold tracking-[-0.012em] text-[#b42318]">Supprimer mon compte</h2>
         <p className={`${TEXTE} mt-3`}>Effacés aussitôt{NB}:</p>
         <ul className={`${TEXTE} mt-1 list-disc pl-5`}>

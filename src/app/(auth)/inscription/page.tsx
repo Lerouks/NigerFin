@@ -41,7 +41,7 @@ function InscriptionContent() {
           entete={
             <div className="text-center mb-8">
               <h1 className="text-2xl font-bold mb-2">Créer un compte</h1>
-              <p className="text-gray-500 text-sm">Rejoignez NFI{' '}REPORT gratuitement</p>
+              <p className="text-gray-500 text-sm">Rejoignez NFI{'\u00a0'}REPORT{'\u00a0'}gratuitement</p>
             </div>
           }
           pied={

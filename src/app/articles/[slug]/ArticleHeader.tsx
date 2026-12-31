@@ -11,6 +11,7 @@ import { BoutonPartager } from '@/components/article/BoutonPartager';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { titreRegle } from '@/components/article/titre-regle';
 import { regle } from '@/components/page/texte-regle';
+import { texteMeta } from '@/lib/metadonnees';
 
 interface ArticleHeaderProps {
   article: Article;
@@ -101,7 +102,7 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
             </span>
           </p>
         </div>
-        <BoutonPartager titre={article.title} url={`${SITE_URL}/articles/${article.slug.current}`} />
+        <BoutonPartager titre={texteMeta(article.title)} url={`${SITE_URL}/articles/${article.slug.current}`} />
       </div>
 
       {imageUrl && (

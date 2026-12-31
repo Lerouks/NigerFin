@@ -171,9 +171,9 @@ export default async function HomePage() {
                     rubriques : coupé à trois lignes par le navigateur, il finissait par
                     « logistiqu… » sur iPhone SE et « logistique.… » sur Android (23/12/2026). */}
                 {resumeVedette ? (
-                  <p className="mt-2.5 text-[16px] leading-[1.55] text-gray-700">
-                    {souder(resumeVedette, 24)}
-                  </p>
+                  <ReglageLignes>
+                    <p className="mt-2.5 text-[16px] leading-[1.55] text-gray-700" dangerouslySetInnerHTML={regle(souder(resumeVedette, 24))} />
+                  </ReglageLignes>
                 ) : null}
               </article>
             </Link>

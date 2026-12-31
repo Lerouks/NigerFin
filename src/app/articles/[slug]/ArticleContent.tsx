@@ -23,6 +23,7 @@ import {
 } from '@/lib/access-control';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { paragrapheFr } from '@/lib/typographie-fr';
+import { texteMeta } from '@/lib/metadonnees';
 
 interface ArticleContentProps {
   article: Article;
@@ -222,7 +223,7 @@ export function ArticleContent({ article, htmlBody, relatedArticles = [], header
 
                 <PartageArticle
                   articleId={article._id}
-                  titre={article.title}
+                  titre={texteMeta(article.title)}
                   url={urlArticle}
                   connexion={connexionVers('reactions')}
                 />

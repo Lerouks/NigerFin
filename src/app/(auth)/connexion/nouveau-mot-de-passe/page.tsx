@@ -231,7 +231,7 @@ export default function NouveauMotDePassePage() {
         )}
 
         <p className="mt-6 text-center text-[13px] text-gray-500">
-          <Link href="/connexion" className="-my-[5px] inline-block py-[5px] hover:text-gold transition-colors">Revenir à la connexion</Link>
+          <Link href="/connexion" className="-my-3 inline-block py-3 hover:text-gold transition-colors">Revenir à la connexion</Link>
         </p>
       </div>
     </AuthLayout>

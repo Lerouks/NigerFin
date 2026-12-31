@@ -314,7 +314,7 @@ function ListeFactures({ factures }: { factures: FactureDuCompte[] | null | unde
             <p className="col-start-2 row-start-1 whitespace-nowrap text-right text-[15px] font-semibold tabular-nums text-[#111] lg:col-start-3">{montantFcfa(f.amount_xof)}</p>
             <div className="col-start-2 row-start-2 text-right lg:col-start-4 lg:row-start-1">
               {f.pdf ? (
-                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} -my-1.5 inline-flex min-h-11 items-center text-[14px]`} aria-label={`Télécharger la facture certifiée du ${date} en PDF`}>
+                <a href={`/api/invoices/${f.id}/download`} className={`${LIEN} -my-1.5 inline-flex min-h-11 min-w-11 items-center justify-end text-[14px]`} aria-label={`Télécharger la facture certifiée du ${date} en PDF`}>
                   PDF
                 </a>
               ) : (

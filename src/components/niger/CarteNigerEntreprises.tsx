@@ -111,7 +111,7 @@ export function CarteNigerEntreprises({ entreprises }: { entreprises: Entreprise
             <a
               href="#entreprises"
               aria-describedby={idFiche}
-              className={`flex rounded-full outline-offset-4 ${
+              className={`relative flex rounded-full outline-offset-4 before:absolute before:-inset-2 before:content-[''] ${
                 plusieurs ? 'flex-col items-start gap-1 sm:flex-row sm:items-center sm:gap-2' : 'items-center gap-2'
               }`}
             >

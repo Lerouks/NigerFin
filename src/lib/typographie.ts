@@ -27,17 +27,33 @@ export function souderLocutions(texte: string): string {
   return texte.replace(LOCUTION, (_, debut: string, locution: string) => `${debut}${locution.replace(/ /g, INSECABLE)}`);
 }
 
+/** Cinq mots ou plus collés à la suite : jamais voulu, sauf autour d'un nombre (« 5 000 000 de FCFA »). */
+const COLLES = /(?:[^\s<>]+\u00a0+){4,}[^\s<>]+/gu;
+
+/**
+ * Un texte copié depuis un site ou un document arrive parfois avec une espace
+ * insécable entre tous ses mots : le navigateur ne peut plus le couper et la
+ * ligne sort de l'écran. Ces espaces redeviennent ordinaires ; celles d'un
+ * nombre restent, et la ponctuation reprend la sienne juste après.
+ */
+export function decollerLesMots(texte: string): string {
+  return texte.replace(COLLES, (suite) => suite.replace(/(\D)\u00a0+(?=\D)/gu, '$1 '));
+}
+
 export function typographier(texte: string): string;
 export function typographier(texte: string | null | undefined): string | null | undefined;
 export function typographier(texte: string | null | undefined): string | null | undefined {
   if (!texte) return texte;
-  const propre = texte
+  const propre = decollerLesMots(texte)
     .replace(/(\p{L})'(?=\p{L})/gu, '$1’')
     .replace(/[   ]+([:;?!])/g, `${INSECABLE}$1`)
     .replace(/«[   ]*/g, `«${INSECABLE}`)
     .replace(/[   ]*»/g, `${INSECABLE}»`);
   return souderLocutions(propre);
 }
+
+/** L'éditeur de l'admin écrit une espace insécable sous sa forme HTML. */
+const ENTITE_INSECABLE = /&(?:nbsp|#160|#xa0);/gi;
 
 /**
  * Même traitement pour du HTML : seuls les nœuds texte sont modifiés,
@@ -47,7 +63,7 @@ export function typographierHtml(html: string): string {
   if (!html) return html;
   return html
     .split(/(<[^>]*>)/)
-    .map((morceau) => (morceau.startsWith('<') ? morceau : typographier(morceau)))
+    .map((morceau) => (morceau.startsWith('<') ? morceau : typographier(morceau.replace(ENTITE_INSECABLE, INSECABLE))))
     .join('');
 }
 

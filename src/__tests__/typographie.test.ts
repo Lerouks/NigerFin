@@ -26,6 +26,18 @@ describe('typographier', () => {
     expect(typographier('à tout momentané')).toBe('à tout momentané');
   });
 
+  it('rend leurs espaces ordinaires aux mots collés par un copier-coller, sauf dans un nombre', () => {
+    const colle = (t: string) => t.replace(/ /g, INSECABLE);
+    expect(typographier(colle('La raffinerie du groupe Dangote emploie des milliers de personnes : un record'))).toBe(
+      `La raffinerie du groupe Dangote emploie des milliers de personnes${INSECABLE}: un record`,
+    );
+    expect(typographier(colle('un investissement de 5 000 000 de FCFA pour le Niger'))).toBe(
+      `un investissement de${INSECABLE}5${INSECABLE}000${INSECABLE}000${INSECABLE}de FCFA pour le Niger`,
+    );
+    // Deux ou trois mots soudés exprès restent soudés.
+    expect(typographier(colle('Le Relevé NFI'))).toBe(colle('Le Relevé NFI'));
+  });
+
   it('ne touche pas à une adresse web ni à un texte vide', () => {
     expect(typographier('https://nfireport.com')).toBe('https://nfireport.com');
     expect(typographier('')).toBe('');
@@ -38,6 +50,14 @@ describe('typographierHtml', () => {
     const html = '<p class="a b">Le PIB : en hausse ?</p><a href="https://x.ne/?q=1 :">l\'article</a>';
     expect(typographierHtml(html)).toBe(
       `<p class="a b">Le PIB${INSECABLE}: en hausse${INSECABLE}?</p><a href="https://x.ne/?q=1 :">l’article</a>`,
+    );
+  });
+});
+
+describe('typographierHtml, texte collé dans l’éditeur', () => {
+  it('lit aussi l’espace insécable écrite par l’éditeur', () => {
+    expect(typographierHtml('<p>Un&nbsp;texte&nbsp;copié&nbsp;depuis&nbsp;un&nbsp;document&nbsp;: la suite</p>')).toBe(
+      `<p>Un texte copié depuis un document${INSECABLE}: la suite</p>`,
     );
   });
 });

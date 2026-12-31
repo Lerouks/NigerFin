@@ -18,9 +18,9 @@ export const FIN_INTERDITE = new Set<string>([
   'plus', 'très', 'trop', 'assez',
 ]);
 
-const FIN_DE_PHRASE = /[.!?…]["»”)]?$/;
+const FIN_DE_PHRASE = /[.!?…]\u202f?["»”)]?$/;
 const ABREVIATION = /^(M\.|n°|art\.|p\.)$/i;
-const DEBUT_DE_PHRASE = /^[«"“(]?\p{Lu}/u;
+const DEBUT_DE_PHRASE = /^(?:«\u202f?|["“(])?\p{Lu}/u;
 const PONCTUATION_EN_TETE = /^[:;!?»,.)]/;
 /** « 4. » en tête d'un intertitre numéroté : un numéro, pas une fin de phrase. */
 export const NUMERO = /^\d+\.$/;

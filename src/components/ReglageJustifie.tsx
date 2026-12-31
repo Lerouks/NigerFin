@@ -16,10 +16,25 @@
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { justifier, rendre } from '@/lib/justifie/paragraphes';
+import { reglerSansRisque } from '@/lib/justifie/sans-risque';
 import { defaire, reglerBloc } from '@/lib/justifie/regleur';
 
 const BLOCS = '[data-justifie], [data-titre]';
 const TRANCHE_MS = 12;
+
+/** Le texte d'origine du bloc, quel que soit le réglage qui l'a changé. */
+function annuler(bloc: HTMLElement) {
+  defaire(bloc);
+  rendre(bloc);
+}
+
+function regler(bloc: HTMLElement) {
+  annuler(bloc);
+  if (bloc.hasAttribute('data-justifie') && getComputedStyle(bloc).getPropertyValue('--cesure').trim() === '1') {
+    const bilan = justifier(bloc, { cesure: true, outilPermis: true, laisser: true });
+    bloc.setAttribute('data-justification', bilan.repli ?? `${bilan.lignes} lignes, ${bilan.cesures} césures`);
+  } else reglerBloc(bloc);
+}
 
 export function ReglageJustifie({ children, className }: { children: ReactNode; className?: string }) {
   const cadre = useRef<HTMLDivElement>(null);
@@ -43,12 +58,7 @@ export function ReglageJustifie({ children, className }: { children: ReactNode; 
         while (rang < blocs.length && performance.now() - debut < TRANCHE_MS) {
           const bloc = blocs[rang]!;
           rang += 1;
-          defaire(bloc);
-          rendre(bloc);
-          if (bloc.hasAttribute('data-justifie') && getComputedStyle(bloc).getPropertyValue('--cesure').trim() === '1') {
-            const bilan = justifier(bloc, { cesure: true, outilPermis: true, laisser: true });
-            bloc.setAttribute('data-justification', bilan.repli ?? `${bilan.lignes} lignes, ${bilan.cesures} césures`);
-          } else reglerBloc(bloc);
+          reglerSansRisque(bloc, regler, annuler);
         }
         if (rang < blocs.length) attente = window.setTimeout(tranche, 0);
       };

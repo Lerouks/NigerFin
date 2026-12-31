@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { choisirCoupures, type Morceau, type Reglages } from '@/lib/justifie/justification';
 import { pointFrancais } from '@/lib/justifie/cesure';
-import { fineMilliers } from '@/lib/justifie/paragraphes';
+import { espacesFixes, fineMilliers } from '@/lib/justifie/paragraphes';
 import { estUnMot, FIN_INTERDITE, finitUnePhrase, ouvreUnePhrase } from '@/lib/justifie/regles';
 
 /** Dix pixels par lettre, cinq par espace : des largeurs simples à suivre. */
@@ -50,6 +50,17 @@ describe('justification d’un paragraphe, coupé d’un coup', () => {
     for (const l of texte) expect(largeur(l)).toBeLessThanOrEqual(REGLAGES.colonne + 5);
     expect(texte[texte.length - 1]!.split(' ').filter(estUnMot).length).toBeGreaterThanOrEqual(4);
     expect(choix.fautes).toBe(0);
+  });
+
+  it('répond toujours, même quand des espaces insécables soudent plus de mots que la colonne n’en tient', () => {
+    const p = paragraphe('Un texte copié depuis un document dont toutes les espaces sont insécables');
+    const colle = { ...p, secable: p.secable.map(() => false) };
+    expect(choisirCoupures(colle, REGLAGES).fins).toEqual([]);
+    // Une seule espace ordinaire au milieu : la seule coupure possible est prise.
+    const milieu = 6;
+    const choix = choisirCoupures({ ...p, secable: p.secable.map((_, k) => k === milieu) }, REGLAGES);
+    expect(choix.fins).toEqual([p.morceaux.findLastIndex((m) => m.mot === milieu)]);
+    expect(Number.isFinite(choix.blancMax)).toBe(true);
   });
 
   it('ne laisse jamais un début de phrase de un à quatre mots en bout de ligne', () => {
@@ -198,6 +209,22 @@ describe('justification d’un paragraphe, coupé d’un coup', () => {
     const p = paragraphe('anticonstitutionnellement court');
     const choix = choisirCoupures(p, { ...REGLAGES, colonne: 120 });
     expect(lignes(p, choix.fins)).toEqual(['anticonstitutionnellement', 'court']);
+  });
+});
+
+describe('signes dans un texte justifié', () => {
+  it('garde le signe à côté de son mot par une espace fine, qui ne s’étire pas', () => {
+    expect(espacesFixes('le Nasdaq recule de 0,5 %, un record\u00a0?')).toBe('le Nasdaq recule de 0,5\u202f%, un record\u202f?');
+    expect(espacesFixes('Le Niger\u00a0: les «\u00a0cookies\u00a0» et 5 000 FCFA')).toBe(
+      'Le Niger\u202f: les «\u202fcookies\u202f» et 5\u202f000 FCFA',
+    );
+    expect(espacesFixes('nfireport.com/a?b=1 et 12:30')).toBe('nfireport.com/a?b=1 et 12:30');
+  });
+
+  it('reconnaît encore une fin et un début de phrase', () => {
+    expect(finitUnePhrase('réel\u202f?')).toBe(true);
+    expect(finitUnePhrase('compte.\u202f»')).toBe(true);
+    expect(ouvreUnePhrase('«\u202fLe')).toBe(true);
   });
 });
 

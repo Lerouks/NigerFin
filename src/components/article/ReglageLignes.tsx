@@ -12,7 +12,9 @@
  */
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import { meilleuresCoupures, type EspaceMesure, type GenreBloc, type MotMesure } from '@/lib/article/coupures';
+import { lireLettrine, poserPlage, type Lettrine } from '@/lib/justifie/lettrine';
 import { justifier, rendre } from '@/lib/justifie/paragraphes';
+import { reglerSansRisque } from '@/lib/justifie/sans-risque';
 import { debutsSoudes, finSoudee, souderMotsOutils } from '@/lib/typographie-fr';
 
 const SELECTEUR = 'h1, h2, h3, p, li, .ligne-reglee, span.phrase';
@@ -40,10 +42,10 @@ type MotLu = MotMesure & { gauche: number; droite: number; haut: number };
 
 /**
  * Mots et espaces du bloc, mesurés à l'écran, avec la position de chaque
- * espace ; null si le bloc ne se mesure pas. Avec une lettrine, la première
+ * espace ; null si le bloc ne se mesure pas. Avec une lettrine, la grande
  * lettre flotte hors de la ligne : seule la suite du premier mot est mesurée.
  */
-function lire(bloc: Element, lettrine = false) {
+function lire(bloc: Element, lettrine: Lettrine | null) {
   const mots: MotLu[] = [];
   const espaces: (EspaceMesure & { noeud: Text; position: number })[] = [];
   let blanc: { car: string; noeud: Text; position: number } | null = null;
@@ -58,16 +60,15 @@ function lire(bloc: Element, lettrine = false) {
         courant = null;
         continue;
       }
-      const saut = lettrine && mots.length === 0 ? 1 : 0;
-      if (saut && m[2]!.length === 1) {
-        // Mot d'une seule lettre (« À ») : tout entier dans la lettrine, sans largeur sur la ligne.
+      const saut = lettrine?.noeud === noeud ? Math.min(Math.max(0, lettrine.fin - m.index), m[2]!.length) : 0;
+      if (saut === m[2]!.length) {
+        // Mot tout entier dans la lettrine (« À »), sans largeur sur la ligne.
         courant = { texte: m[2]!, gauche: Number.NaN, droite: Number.NaN, haut: Number.NaN, largeur: 0 };
         mots.push(courant);
         blanc = null;
         continue;
       }
-      plage.setStart(noeud, m.index + saut);
-      plage.setEnd(noeud, m.index + m[2]!.length);
+      poserPlage(plage, noeud, m.index + saut, m.index + m[2]!.length, lettrine);
       const rects = [...plage.getClientRects()].filter((r) => r.width > 0);
       if (rects.length !== 1) return null;
       const r = rects[0]!;
@@ -147,12 +148,17 @@ function restaurer(bloc: Element) {
   else memoire.delete(bloc); // le contenu a changé entre-temps : on repart de lui.
 }
 
+/** Le texte d'origine du bloc, quel que soit le réglage qui l'a changé. */
+function annuler(bloc: Element) {
+  rendre(bloc);
+  restaurer(bloc);
+}
+
 function regler(bloc: Element) {
   if (bloc.closest('[data-sans-reglage]')) return;
   const style = getComputedStyle(bloc);
   if (style.display === 'inline' || style.display === 'none' || style.whiteSpace === 'nowrap') return;
-  rendre(bloc);
-  restaurer(bloc);
+  annuler(bloc);
   if (style.textAlign === 'justify') {
     // Texte des articles et des fiches (<ReglageLignes justifie>) : chaque paragraphe est coupé
     // d'un coup sur le rendu réel, césure comprise sur téléphone (src/lib/justifie/paragraphes.ts).
@@ -171,7 +177,7 @@ function regler(bloc: Element) {
   if (!/\S\s+\S/.test(bloc.textContent ?? '')) return;
   // Lettrine (premier paragraphe de l'article) : la grande lettre flotte à
   // gauche, et les lignes à côté d'elle sont plus courtes que les suivantes.
-  const lettrine = getComputedStyle(bloc, '::first-letter').float !== 'none';
+  const lettrine = bloc instanceof HTMLElement ? lireLettrine(bloc) : null;
   traitsInsecables(bloc);
   const lu = lire(bloc, lettrine);
   if (!lu) {
@@ -229,8 +235,7 @@ function regler(bloc: Element) {
   plage.selectNodeContents(bloc);
   if (lettrine) {
     // La lettrine n'est pas une ligne : on compte à partir de la lettre suivante.
-    const premier = textes(bloc).find((t) => /\S/.test(t.data));
-    if (premier) plage.setStart(premier, premier.data.search(/\S/) + 1);
+    plage.setStart(lettrine.noeud, Math.min(lettrine.fin, lettrine.noeud.data.length));
   }
   for (const r of plage.getClientRects()) {
     if (r.width > 0 && !hauts.some((h) => Math.abs(h - r.top) < r.height / 2)) hauts.push(r.top);
@@ -267,7 +272,7 @@ export function ReglageLignes({ children, className, justifie = false }: { child
       if (fini) return;
       actif = true;
       observateur.disconnect();
-      racine.querySelectorAll(SELECTEUR).forEach(regler);
+      racine.querySelectorAll(SELECTEUR).forEach((bloc) => reglerSansRisque(bloc, regler, annuler));
       observateur.observe(racine, { childList: true, subtree: true, characterData: true });
       actif = false;
     };

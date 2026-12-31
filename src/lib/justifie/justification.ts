@@ -157,14 +157,15 @@ interface Etat {
  * Le navigateur remplit chaque ligne tant que la suite tient : une ligne qui
  * tiendrait tout entière au bout de la précédente y remonte (« brutes.
  * Aujourd’hui, », prévu sur deux lignes, vu le 27/12/2026), et le paragraphe
- * n'a plus les lignes choisies. Tolérance : la marge gardée à droite (3 px)
- * et l'arrondi.
+ * n'a plus les lignes choisies. Tolérance : la plus grande marge gardée à
+ * droite (3 px, MARGES dans paragraphes.ts) et l'arrondi.
  */
 const FUSION = 3.5;
 
 /**
  * La meilleure découpe du paragraphe. Toujours une réponse : un mot plus long
- * que la colonne fait une ligne à lui seul.
+ * que la colonne fait une ligne à lui seul, et de même des mots soudés par des
+ * espaces insécables (le contrôle sur le rendu rend alors la main au navigateur).
  */
 export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
   const { morceaux, mots, secable } = p;
@@ -204,8 +205,10 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
       if (!depart) continue;
       const colonne = largeurLigne(depart.lignes);
       const naturelle = largeur + blancs * r.espace + (fin.type === 'cesure' && !morceaux[fin.f]!.coupure ? r.tiret : 0);
-      const seul = de === fin.f || (blancs === 0 && morceaux[de]!.mot === morceaux[fin.f]!.mot);
-      if (naturelle > colonne && !seul) break;
+      // Entre deux points voisins, rien ne se coupe : la ligne ne peut pas être plus courte.
+      const seul = i === j - 1 || (blancs === 0 && morceaux[de]!.mot === morceaux[fin.f]!.mot);
+      const depasse = naturelle > colonne;
+      if (depasse && !seul) break;
 
       let cout = 0;
       let fautes = 0;
@@ -223,7 +226,7 @@ export function choisirCoupures(p: Paragraphe, r: Reglages): Choix {
         }
         // La dernière ligne commence rarement par la fin d'un mot coupé par la césure (« ser- ⏎ vice. »).
         if (debut.type === 'cesure' && !morceaux[debut.f]!.coupure) cout += AVANT_DERNIERE;
-      } else if (blancs === 0) {
+      } else if (blancs === 0 || depasse) {
         cout += MOT_SEUL;
         // La fin d'un mot coupé, seule sur sa ligne (« tructures »).
         if (debut.type === 'cesure') fautes += 1;

@@ -19,6 +19,7 @@
  */
 import { pointsDeCesure } from './cesure';
 import { choisirCoupures, type Morceau } from './justification';
+import { lireLettrine, poserPlage } from './lettrine';
 import { FIN_INTERDITE } from './regles';
 
 export interface BilanJustification {
@@ -87,6 +88,9 @@ interface Contexte {
   retours: boolean;
 }
 
+/** Rien à régler, quelle que soit la marge. */
+const SANS_TEXTE = new Set(['invisible', 'vide']);
+
 /** Ce qu'il faut défaire pour rendre au bloc son texte d'origine. */
 const annulations = new WeakMap<Element, (() => void)[]>();
 
@@ -97,14 +101,21 @@ export function rendre(bloc: Element) {
   annulations.delete(bloc);
 }
 
-/** Lu pour la césure : un mot en minuscules, apostrophe permise, ponctuation finale à part. */
-const MOT_COUPABLE = /^([a-zà-öø-ÿœæ’']+)([,.;:!?…»)]*)$/;
+/** Lu pour la césure : un mot en minuscules, apostrophe permise, guillemet ouvrant et ponctuation finale à part. */
+const MOT_COUPABLE = /^(«\u202f)?([a-zà-öø-ÿœæ’']+)([\u202f,.;:!?…»)]*)$/;
 /** Plus court, un mot ne se coupe pas (« ser- ⏎ vir »). */
 const LETTRES_MIN = 6;
 /** Mots que la césure coupe mal : « coo- ⏎ kies » vu sur iPhone (décembre 2026). */
 const JAMAIS_COUPES = new Set(['cookie', 'cookies']);
-/** Marge gardée à droite de chaque ligne : Safari arrondit les largeurs au demi-pixel près. */
-const MARGE = 3;
+/**
+ * Marge gardée à droite de chaque ligne, en pixels. Safari arrondit au pixel la
+ * place des lettres : une ligne calculée juste peut dépasser. On essaie donc
+ * sans marge, et on recommence avec la suivante si le contrôle sur le rendu
+ * refuse. Trois pixels gardés partout coûtaient un grand blanc sur quatre sur
+ * Android et un sur huit sur iPhone (mesuré le 31/12/2026 sur 630 paragraphes,
+ * dont deux seulement ont besoin d'une marge).
+ */
+const MARGES = [0, 1.5, 3];
 const BLANCS_COLLES = ' \t\n\r';
 
 /**
@@ -127,13 +138,26 @@ export function fineMilliers(texte: string): string {
   return apres;
 }
 
-/** Pose les espaces fines des milliers dans le bloc, avant toute mesure ; annulable comme le reste. */
-function souderMilliers(bloc: HTMLElement, pile: (() => void)[]) {
+/**
+ * Le signe reste à côté de son mot : « 0,4 % », « pourquoi ? », « Niger : »,
+ * « cookies ». Une espace insécable ordinaire s'étire avec les autres quand la
+ * ligne est justifiée (« 0,4   % », vu sur iPhone le 31/12/2026) ; l'espace
+ * fine garde sa largeur.
+ */
+const AVANT_UN_SIGNE = /[ \u00a0]+(?=[%‰:;?!»])/g;
+const APRES_UN_GUILLEMET = /«[ \u00a0]+/g;
+
+export function espacesFixes(texte: string): string {
+  return fineMilliers(texte).replace(AVANT_UN_SIGNE, '\u202f').replace(APRES_UN_GUILLEMET, '«\u202f');
+}
+
+/** Pose les espaces fines dans le bloc, avant toute mesure ; annulable comme le reste. */
+function fixerEspaces(bloc: HTMLElement, pile: (() => void)[]) {
   const marche = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT);
   for (let n = marche.nextNode(); n; n = marche.nextNode()) {
     const t = n as Text;
     const avant = t.data;
-    const apres = fineMilliers(avant);
+    const apres = espacesFixes(avant);
     if (apres === avant) continue;
     t.data = apres;
     pile.push(() => {
@@ -281,6 +305,15 @@ function appliquer(operations: Map<Text, Operation[]>, pile: (() => void)[]) {
  * le temps de lire la largeur naturelle des mots.
  */
 export function justifier(bloc: HTMLElement, options: OptionsJustification): BilanJustification {
+  let bilan = essayer(bloc, options, MARGES[0]!);
+  for (const marge of MARGES.slice(1)) {
+    if (!bilan.repli || SANS_TEXTE.has(bilan.repli)) break;
+    bilan = essayer(bloc, options, marge);
+  }
+  return bilan;
+}
+
+function essayer(bloc: HTMLElement, options: OptionsJustification, marge: number): BilanJustification {
   rendre(bloc);
   const bilan: BilanJustification = { lignes: 0, cesures: 0, blancMax: 0, repli: null };
   const style = getComputedStyle(bloc);
@@ -302,15 +335,14 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
   };
   try {
     const corps = parseFloat(style.fontSize) || 16;
-    const colonne = bloc.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - MARGE;
-    const interligne = parseFloat(style.lineHeight) || corps * 1.5;
-    souderMilliers(bloc, pile);
+    const colonne = bloc.clientWidth - parseFloat(style.paddingLeft) - parseFloat(style.paddingRight) - marge;
+    fixerEspaces(bloc, pile);
     const segments = lireSegments(bloc);
     if (!segments.length) return { ...bilan, repli: 'vide' };
     const plage = document.createRange();
+    const lettrine = lireLettrine(bloc);
     const largeurEntre = (noeud: Text, a: number, b: number) => {
-      plage.setStart(noeud, a);
-      plage.setEnd(noeud, b);
+      poserPlage(plage, noeud, a, b, lettrine);
       let x = 0;
       for (const r of plage.getClientRects()) x += r.width;
       return x;
@@ -334,24 +366,17 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
     };
 
     // Lettrine : la grande lettre flotte à gauche des premières lignes, plus courtes d'autant.
-    let premieres: number[] | undefined;
-    let sauter = 0;
-    const lettre = getComputedStyle(bloc, '::first-letter');
-    const premierMot = segments[0]!.mots[0]!;
-    const premierePartie = premierMot.parties[0]!;
-    if (lettre.float === 'left' && 'noeud' in premierePartie) {
-      sauter = 1;
-      plage.setStart(premierePartie.noeud, premierePartie.debut);
-      plage.setEnd(premierePartie.noeud, premierePartie.debut + 1);
-      const r = plage.getBoundingClientRect();
-      const haut = bloc.getBoundingClientRect().top + bloc.clientTop + parseFloat(style.paddingTop);
-      const largeur = r.width + (parseFloat(lettre.marginRight) || 0) + (parseFloat(lettre.paddingRight) || 0);
-      const nombre = Math.max(1, Math.ceil((r.bottom + (parseFloat(lettre.marginBottom) || 0) - haut) / interligne - 0.05));
-      premieres = Array.from({ length: nombre }, () => colonne - largeur);
-      premierMot.coupable = false;
-    }
+    const premieres = lettrine ? Array.from({ length: lettrine.lignes }, () => colonne - lettrine.largeur) : undefined;
+    /** Lettres du mot prises dans la lettrine : elles ne comptent pas dans la ligne. */
+    const dansLettrine = (m: MotLu) =>
+      m.parties.reduce((x, p) => ('noeud' in p && p.noeud === lettrine?.noeud && p.debut < lettrine.fin ? p.rang + Math.min(p.fin, lettrine.fin) - p.debut : x), 0);
+    segments[0]!.mots.forEach((m) => {
+      if (dansLettrine(m) > 0) m.coupable = false;
+    });
 
-    // L'espace naturelle : la médiane des blancs entre deux mots d'une même ligne.
+    // L'espace naturelle : la moyenne des blancs entre deux mots d'une même ligne. Safari arrondit
+    // au pixel la place des lettres (3 ou 4 px pour une espace de 3,5) : avec la médiane, une ligne de
+    // douze blancs se croyait plus courte de 6 px, dépassait, et le paragraphe perdait ses coupures.
     const blancs: number[] = [];
     for (const s of segments) {
       s.glues.forEach((g, k) => {
@@ -359,17 +384,18 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
         const a = s.mots[k]!.parties[s.mots[k]!.parties.length - 1]!;
         const b = s.mots[k + 1]!.parties[0]!;
         if (!('noeud' in a) || !('noeud' in b)) return;
-        plage.setStart(a.noeud, a.fin - 1);
-        plage.setEnd(a.noeud, a.fin);
+        if (b.noeud === lettrine?.noeud && Math.min(a.fin - 1, b.debut) < lettrine.fin) return;
+        poserPlage(plage, a.noeud, a.fin - 1, a.fin, lettrine);
         const ra = plage.getBoundingClientRect();
-        plage.setStart(b.noeud, b.debut);
-        plage.setEnd(b.noeud, b.debut + 1);
+        poserPlage(plage, b.noeud, b.debut, b.debut + 1, lettrine);
         const rb = plage.getBoundingClientRect();
         if (Math.abs(ra.top - rb.top) < 2 && rb.left > ra.right) blancs.push(rb.left - ra.right);
       });
     }
     blancs.sort((x, y) => x - y);
-    const espace = blancs.length ? blancs[Math.floor(blancs.length / 2)]! : corps * 0.27;
+    const mediane = blancs[Math.floor(blancs.length / 2)] ?? corps * 0.27;
+    const ordinaires = blancs.filter((x) => x < mediane * 2.5);
+    const espace = ordinaires.length ? ordinaires.reduce((x, y) => x + y, 0) / ordinaires.length : mediane;
 
     // Le trait d'union de la césure, mesuré dans la police du bloc.
     let tiret = corps * 0.33;
@@ -382,17 +408,17 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
     }
 
     // Les points de césure des mots qui peuvent se couper, demandés au navigateur en une fois.
-    const coupables = new Map<MotLu, { nu: string }>();
+    const coupables = new Map<MotLu, { nu: string; debut: number }>();
     if (options.cesure) {
       for (const s of segments) {
         for (const m of s.mots) {
           if (!m.coupable) continue;
           const lu = MOT_COUPABLE.exec(m.texte);
           if (!lu) continue;
-          const nu = lu[1]!;
+          const nu = lu[2]!;
           const lettres = nu.replace(/[’']/g, '').length;
           if (lettres < LETTRES_MIN || FIN_INTERDITE.has(nu.toLowerCase()) || JAMAIS_COUPES.has(nu.replace(/^[a-z]’/, ''))) continue;
-          coupables.set(m, { nu });
+          coupables.set(m, { nu, debut: lu[1]?.length ?? 0 });
         }
       }
     }
@@ -403,18 +429,26 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
       /** Rang du dernier morceau de chaque mot. */
       const finDeMot: number[] = [];
       s.mots.forEach((m, k) => {
-        const lettrine = rangSegment === 0 && k === 0 && sauter > 0;
+        const saut = rangSegment === 0 ? dansLettrine(m) : 0;
         const coupures = new Map<number, Coupure>();
-        if (!lettrine) {
+        if (!saut) {
           const coupable = coupables.get(m);
-          for (const r of coupable ? (points.get(coupable.nu) ?? []) : []) coupures.set(r, { rang: r, genre: 'cesure' });
+          for (const r of coupable ? (points.get(coupable.nu) ?? []) : []) {
+            const rang = coupable!.debut + r;
+            coupures.set(rang, { rang, genre: 'cesure' });
+          }
           for (const w of m.wbr) coupures.set(w.rang, { rang: w.rang, genre: 'wbr', wbr: w.element });
         }
-        const bornes = [lettrine ? sauter : 0, ...[...coupures.keys()].sort((x, y) => x - y), m.texte.length];
+        const bornes = [saut, ...[...coupures.keys()].sort((x, y) => x - y), m.texte.length];
+        // Chaque morceau se mesure depuis le début du mot : mesurés un à un, les arrondis de Safari s'ajoutaient (un pixel par morceau).
+        let mesure = 0;
         for (let x = 0; x < bornes.length - 1; x += 1) {
           const point = x < bornes.length - 2 ? coupures.get(bornes[x + 1]!) : undefined;
+          const jusquIci = largeurSous(m, saut, bornes[x + 1]!);
+          const largeur = Math.max(0, jusquIci - mesure);
+          mesure = jusquIci;
           morceaux.push({
-            largeur: largeurSous(m, bornes[x]!, bornes[x + 1]!),
+            largeur,
             mot: k,
             finMot: x === bornes.length - 2,
             ...(point ? { point, ...(point.genre === 'wbr' ? { coupure: 'wbr' as const } : {}) } : {}),
@@ -468,17 +502,8 @@ export function justifier(bloc: HTMLElement, options: OptionsJustification): Bil
   // Contrôle sur le rendu justifié : autant de lignes que prévu, rien qui dépasse à droite.
   const plage = document.createRange();
   plage.selectNodeContents(bloc);
-  if (getComputedStyle(bloc, '::first-letter').float === 'left') {
-    const marche = document.createTreeWalker(bloc, NodeFilter.SHOW_TEXT);
-    for (let n = marche.nextNode(); n; n = marche.nextNode()) {
-      const t = n as Text;
-      const k = t.data.search(/\S/);
-      if (k >= 0) {
-        plage.setStart(t, k + 1);
-        break;
-      }
-    }
-  }
+  const lettrinePosee = lireLettrine(bloc);
+  if (lettrinePosee) plage.setStart(lettrinePosee.noeud, Math.min(lettrinePosee.fin, lettrinePosee.noeud.data.length));
   const boite = bloc.getBoundingClientRect();
   const droite = boite.left + bloc.clientLeft + bloc.clientWidth - parseFloat(style.paddingRight);
   const hauts: number[] = [];

@@ -1,12 +1,16 @@
 import Image from 'next/image';
 import Link from 'next/link';
-import { Clock, Calendar, User } from 'lucide-react';
 import type { Article } from '@/types';
 import { fallbackImageUrl } from '@/data/mock-data';
 import { formatDate } from '@/lib/utils';
 import { paragrapheFr, typographieFr } from '@/lib/typographie-fr';
 import { etiquettesDeRubriques } from '@/lib/sections';
 import { getContentTypeFromArticle } from '@/lib/access-control';
+import { SITE_URL } from '@/lib/config';
+import { BoutonPartager } from '@/components/article/BoutonPartager';
+import { ReglageLignes } from '@/components/article/ReglageLignes';
+import { titreRegle } from '@/components/article/titre-regle';
+import { regle } from '@/components/page/texte-regle';
 
 interface ArticleHeaderProps {
   article: Article;
@@ -15,6 +19,15 @@ interface ArticleHeaderProps {
 function getArticleImageUrl(article: Article): string {
   if (article.mainImage?.url) return article.mainImage.url;
   return fallbackImageUrl;
+}
+
+/** Le point qui sépare deux éléments d'une ligne, large de 12 px. */
+function Point() {
+  return (
+    <span aria-hidden="true" className="w-3 shrink-0 text-center">
+      ·
+    </span>
+  );
 }
 
 /**
@@ -30,47 +43,65 @@ export function ArticleHeader({ article }: ArticleHeaderProps) {
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 mb-3 sm:mb-4">
-        {etiquettesDeRubriques(article.sections?.length ? article.sections : [article.category]).map((s) => (
-          <Link
-            key={s.cle}
-            href={s.path}
-            className="-my-1 inline-block py-1 text-[11px] tracking-[0.15em] uppercase text-gray-500 hover:text-black transition-colors"
-          >
-            {s.label}
-          </Link>
-        ))}
-        {isPremium && (
-          <span className="text-[11px] font-semibold tracking-[0.12em] uppercase px-2.5 py-0.5 rounded-full bg-[#8a8e95]/10 text-[#5f636b] ring-1 ring-inset ring-[#8a8e95]/20">
-            NFI+
-          </span>
-        )}
+      {/* Les rubriques en lettres normales, séparées par un point, comme sur les cartes de
+          l'accueil. Chaque point est collé à la rubrique qu'il annonce et déborde à gauche,
+          dans un cadre qui le cache : jamais de point en début ni en fin de ligne. Les
+          4 px rendus à gauche laissent voir le contour du premier lien au clavier. */}
+      <div className="-ml-1 mb-3 overflow-x-clip pl-1 sm:mb-4">
+        <div className="-ml-3 flex flex-wrap items-center text-[13px] leading-5 text-gray-500">
+          {etiquettesDeRubriques(article.sections?.length ? article.sections : [article.category]).map((s) => (
+            <span key={s.cle} className="flex whitespace-nowrap">
+              <Point />
+              <Link href={s.path} className="-my-3 py-3 transition-colors hover:text-black">
+                {s.label}
+              </Link>
+            </span>
+          ))}
+          {isPremium && (
+            <span className="ml-3 rounded-full bg-[#8a8e95]/10 px-2.5 text-[12px] font-semibold text-[#5f636b] ring-1 ring-inset ring-[#8a8e95]/20">
+              NFI+
+            </span>
+          )}
+        </div>
       </div>
-      {/* Titre et chapô soudés comme dans les cartes d'articles : jamais un
-          mot-outil ni un début de phrase en bout de ligne, ni une dernière
-          ligne de un à trois mots. Blocs soudés courts : ils tiennent à 320 px. */}
-      <h1 className="text-2xl sm:text-4xl md:text-5xl font-bold mb-3 sm:mb-4 leading-tight">
-        {paragrapheFr(article.title, 16)}
-      </h1>
-      {article.subtitle && (
-        <p className="text-base sm:text-lg md:text-xl text-gray-600 mb-4 sm:mb-6">{paragrapheFr(article.subtitle, 24)}</p>
-      )}
+      {/* Titre et chapô passés au régleur des lignes, comme les titres de l'accueil : jamais un
+          mot-outil en bout de ligne, jamais un ou deux mots seuls sur la dernière. La taille du
+          titre suit la largeur de sa colonne (6,9 %) jusqu'à 24, 36 ou 48 px : en tailles fixes,
+          « en Afrique » restait seul sur iPhone 17, pour 3 px, et sur iPad (31/12/2026). */}
+      <ReglageLignes className="@container">
+        <h1
+          className="mb-3 text-[length:clamp(19px,6.9cqi,24px)] font-bold leading-tight sm:mb-4 sm:text-[length:min(6.9cqi,36px)] md:text-[length:min(6.9cqi,48px)]"
+          dangerouslySetInnerHTML={titreRegle(article.title, 16)}
+        />
+        {article.subtitle && (
+          <p
+            className="mb-4 text-base text-gray-600 sm:mb-6 sm:text-lg md:text-xl"
+            dangerouslySetInnerHTML={regle(paragrapheFr(article.subtitle, 24))}
+          />
+        )}
+      </ReglageLignes>
 
-      <div className="flex flex-wrap items-center gap-4 pb-6 mb-6 border-b border-black/6">
-        <div className="flex items-center gap-2">
-          <div className="w-7 h-7 rounded-full bg-muted flex items-center justify-center">
-            <User className="w-3.5 h-3.5 text-gray-500" />
-          </div>
-          <span className="text-[13px]">{article.author.name}</span>
+      {/* Auteur, date et durée sur une ligne, puis le partage (version A choisie par le
+          propriétaire le 31/12/2026) : avec les icônes, « 3 min de lecture » tombait seul sur
+          une deuxième ligne sur iPhone. Si la place manque, la date et la durée passent
+          ensemble à la ligne. */}
+      <div className="mb-6 flex items-center gap-2 border-b border-black/6 pb-5">
+        <div className="min-w-0 flex-1 overflow-x-clip text-[13px] leading-5 text-gray-500">
+          <p className="-ml-3 flex flex-wrap">
+            <span className="ml-3 text-[#111]">{article.author.name}</span>
+            <span className="flex whitespace-nowrap">
+              <Point />
+              <time dateTime={article.publishedAt}>{formatDate(article.publishedAt)}</time>
+              {article.readTime ? (
+                <>
+                  <Point />
+                  {article.readTime}&nbsp;min<span className="sr-only"> de lecture</span>
+                </>
+              ) : null}
+            </span>
+          </p>
         </div>
-        <div className="flex items-center gap-2 text-[13px] text-gray-500">
-          <Calendar className="w-4 h-4" />
-          {formatDate(article.publishedAt)}
-        </div>
-        <div className="flex items-center gap-2 text-[13px] text-gray-500">
-          <Clock className="w-4 h-4" />
-          {article.readTime} min de lecture
-        </div>
+        <BoutonPartager titre={article.title} url={`${SITE_URL}/articles/${article.slug.current}`} />
       </div>
 
       {imageUrl && (

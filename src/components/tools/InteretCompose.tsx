@@ -131,25 +131,25 @@ export function InteretCompose() {
         `Vos versements ${freqLabel}s de ${fmt(numContrib)} FCFA totalisent ${fmt(calc.totalContributions)} FCFA sur la période, pour un investissement cumulé de ${fmt(calc.totalInvested)} FCFA (capital initial + versements).`,
       );
       lines.push(
-        `Les intérêts générés (${fmt(calc.interest)} FCFA) représentent ${pourcentFr((calc.interest / calc.totalInvested) * 100, 1)} de votre effort d'épargne. C'est la puissance des versements réguliers combinés à la capitalisation.`,
+        `Les intérêts générés (${fmt(calc.interest)} FCFA) représentent ${pourcentFr((calc.interest / calc.totalInvested) * 100, 1)} de votre effort d’épargne. C’est la puissance des versements réguliers combinés à la capitalisation.`,
       );
     } else {
       lines.push(
-        `Les intérêts composés s'élèvent à ${fmt(calc.interest)} FCFA, contre ${fmt(calc.simpleInterest)} FCFA en intérêt simple. L'effet de la capitalisation apporte un bonus de ${fmt(calc.bonus)} FCFA.`,
+        `Les intérêts composés s’élèvent à ${fmt(calc.interest)} FCFA, contre ${fmt(calc.simpleInterest)} FCFA en intérêt simple. L’effet de la capitalisation apporte un bonus de ${fmt(calc.bonus)} FCFA.`,
       );
     }
 
     if (numYears >= 10) {
       lines.push(
-        'Sur une durée longue, l\'effet des intérêts composés est significatif. Le capital bénéficie pleinement de l\'effet "boule de neige" de la capitalisation.',
+        'Sur une durée longue, l’effet des intérêts composés est significatif. Le capital bénéficie pleinement de l’effet «\u202fboule de neige\u202f» de la capitalisation.',
       );
     } else if (numYears >= 5) {
       lines.push(
-        'La durée est suffisante pour que l\'effet des intérêts composés se manifeste de manière notable.',
+        'La durée est suffisante pour que l’effet des intérêts composés se manifeste de manière notable.',
       );
     } else {
       lines.push(
-        'Sur une courte durée, la différence entre intérêts simples et composés reste modérée. L\'effet se renforce avec le temps.',
+        'Sur une courte durée, la différence entre intérêts simples et composés reste modérée. L’effet se renforce avec le temps.',
       );
     }
 

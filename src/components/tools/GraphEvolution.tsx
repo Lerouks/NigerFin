@@ -35,7 +35,7 @@ export function GraphEvolution({
   return (
     <div
       className="bg-white border border-black/6 rounded-xl p-6"
-      aria-label={`Graphique d'évolution : ${capitalLabel} et ${interestLabel} dans le temps`}
+      aria-label={`Graphique d’évolution : ${capitalLabel} et ${interestLabel} dans le temps`}
     >
       <h2 className="text-[15px] font-semibold text-[#111] mb-4">
         {title}

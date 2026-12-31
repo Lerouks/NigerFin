@@ -10,18 +10,18 @@ export const revalidate = 86400;
 
 const toolsMeta: Record<string, { title: string; description: string; premium: boolean }> = {
   'emprunt': {
-    title: "Simulateur d'emprunt : mensualités et coût",
-    description: 'Calculez vos mensualités, le coût total et les intérêts de votre emprunt selon les taux pratiqués au Niger et dans l\'UEMOA.',
+    title: 'Simulateur d’emprunt : mensualités et coût',
+    description: 'Calculez vos mensualités, le coût total et les intérêts de votre emprunt selon les taux pratiqués au Niger et dans l’UEMOA.',
     premium: false,
   },
   'interets-simples': {
-    title: "Calculateur d'intérêts simples gratuit",
+    title: 'Calculateur d’intérêts simples gratuit',
     description: 'Calculez les intérêts simples sur votre placement, votre épargne ou votre crédit court terme. Formule, exemples et conseils adaptés au contexte UEMOA.',
     premium: false,
   },
   'salaire': {
     title: 'Simulateur salaire Niger : net depuis brut',
-    description: 'Estimez votre salaire net mensuel à partir du brut selon les barèmes CNSS et l\'impôt sur les traitements et salaires (ITS) en vigueur au Niger.',
+    description: 'Estimez votre salaire net mensuel à partir du brut selon les barèmes CNSS et l’impôt sur les traitements et salaires (ITS) en vigueur au Niger.',
     premium: true,
   },
   'indices-economiques': {
@@ -30,8 +30,8 @@ const toolsMeta: Record<string, { title: string; description: string; premium: b
     premium: false,
   },
   'interets-composes': {
-    title: "Calculateur d'intérêts composés en FCFA",
-    description: 'Simulez la croissance de votre capital sur le long terme avec les intérêts composés. Visualisez l\'effet boule de neige de votre épargne.',
+    title: 'Calculateur d’intérêts composés en FCFA',
+    description: 'Simulez la croissance de votre capital sur le long terme avec les intérêts composés. Visualisez l’effet boule de neige de votre épargne.',
     premium: true,
   },
   'budget-familial': {

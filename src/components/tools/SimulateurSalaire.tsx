@@ -6,7 +6,7 @@ import { PdfDownloadButton } from '@/components/PdfDownloadButton';
 import { ChampMolette } from './molette/ChampMolette';
 import { SALAIRE_BRUT, TAUX_CNSS } from './molette/echelles';
 import { EmptyState } from './EmptyState';
-import { pourcentFr, tauxSaisiFr } from './format';
+import { ESPACE_FINE, pourcentFr, tauxSaisiFr } from './format';
 import { paragrapheFr } from '@/lib/typographie-fr';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
@@ -240,11 +240,11 @@ function salaryPhrase(c: ReturnType<typeof compute>) {
   if (c.tauxEffectif < 10) {
     return `Avec un salaire brut de ${b} FCFA, vos prélèvements restent faibles. Vous percevez ${n} FCFA nets par mois, soit seulement ${tx} de retenues au total.${chargesInfo}`;
   } else if (c.tauxEffectif < 20) {
-    return `Pour un brut de ${b} FCFA, l'État et les organismes sociaux retiennent ${totalRet} FCFA au total, dont ${i} FCFA d'ITS. Vous touchez ${n} FCFA nets chaque mois.${chargesInfo}`;
+    return `Pour un brut de ${b} FCFA, l’État et les organismes sociaux retiennent ${totalRet} FCFA au total, dont ${i} FCFA d’ITS. Vous touchez ${n} FCFA nets chaque mois.${chargesInfo}`;
   } else if (c.tauxEffectif < 30) {
-    return `Sur ${b} FCFA bruts, plus d'un quart est prélevé entre l'ITS (${i} FCFA), la CNSS (${cn} FCFA) et l'INAM (${inam} FCFA). Votre salaire net est de ${n} FCFA.${chargesInfo}`;
+    return `Sur ${b} FCFA bruts, plus d’un quart est prélevé entre l’ITS (${i} FCFA), la CNSS (${cn} FCFA) et l’INAM (${inam} FCFA). Votre salaire net est de ${n} FCFA.${chargesInfo}`;
   }
-  return `À ce niveau de salaire, les prélèvements représentent plus de 30% du brut. Sur ${b} FCFA, vous percevez ${n} FCFA nets après ${i} FCFA d'ITS, ${cn} FCFA de CNSS et ${inam} FCFA d'INAM.${chargesInfo}`;
+  return `À ce niveau de salaire, les prélèvements représentent plus de 30${ESPACE_FINE}% du brut. Sur ${b} FCFA, vous percevez ${n} FCFA nets après ${i} FCFA d’ITS, ${cn} FCFA de CNSS et ${inam} FCFA d’INAM.${chargesInfo}`;
 }
 
 function employerPhrase(c: ReturnType<typeof compute>) {
@@ -259,7 +259,7 @@ function employerPhrase(c: ReturnType<typeof compute>) {
   if (c.surcout < 20) {
     return `Pour un salarié à ${b} FCFA bruts, votre coût réel mensuel est de ${ct} FCFA, soit ${sc} au-dessus du salaire négocié.`;
   } else if (c.surcout <= 25) {
-    return `Embaucher à ${b} FCFA bruts vous revient à ${ct} FCFA par mois une fois les charges patronales incluses. Vous versez ${cnss} FCFA à la CNSS, ${inam} FCFA à l'INAM et ${its} FCFA d'ITS à la DGI.`;
+    return `Embaucher à ${b} FCFA bruts vous revient à ${ct} FCFA par mois une fois les charges patronales incluses. Vous versez ${cnss} FCFA à la CNSS, ${inam} FCFA à l’INAM et ${its} FCFA d’ITS à la DGI.`;
   }
   return `Les charges patronales représentent plus du quart du salaire brut. Un brut de ${b} FCFA engendre un coût total de ${ct} FCFA, soit ${ch} FCFA de charges sociales en dehors du salaire négocié.`;
 }
@@ -441,7 +441,7 @@ export default function SimulateurSalaireNiger() {
           <div style={S.card}>
             <div style={S.sectionTitle}>Détail du calcul</div>
             <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              <div style={S.sousTitre}>La base de l&apos;ITS</div>
+              <div style={S.sousTitre}>La base de l’ITS</div>
               <div style={{ ...S.row, ...S.rowBg }}>
                 <span style={S.rowLabel}>Salaire brut</span>
                 <span style={S.rowVal}><AnimVal value={c.brut} /></span>
@@ -465,7 +465,7 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.baseITS} /></span>
               </div>
               <div style={{ ...S.row, background: '#f3f4f6' }}>
-                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>ITS du mois (barème de l&apos;article 150)</span>
+                <span style={{ ...S.rowLabel, fontWeight: 600, color: '#374151' }}>ITS du mois (barème de l’article 150)</span>
                 <span style={S.rowVal}><AnimVal value={c.its} /></span>
               </div>
 
@@ -573,7 +573,7 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.cnssPat} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>+{'\u00a0'}INAM patronal (7,5%)</span>
+                <span style={S.rowLabel}>+{'\u00a0'}INAM patronal (7,5{'\u202f'}%)</span>
                 <span style={S.rowVal}><AnimVal value={c.inamPat} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowDark }}>
@@ -600,7 +600,7 @@ export default function SimulateurSalaireNiger() {
                 <span style={S.rowVal}><AnimVal value={c.cnssSal + c.inamSal} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>
-                <span style={S.rowLabel}>ITS versé à l&apos;État</span>
+                <span style={S.rowLabel}>ITS versé à l’État</span>
                 <span style={S.rowVal}><AnimVal value={c.its} /></span>
               </div>
               <div style={{ ...S.row, ...S.rowBg }}>

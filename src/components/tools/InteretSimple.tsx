@@ -58,23 +58,23 @@ export function InteretSimple() {
     const lines: string[] = [];
 
     lines.push(
-      `Pour un placement de ${fmt(numCapital)} FCFA à un taux d'intérêt simple de ${tauxSaisiFr(numRate)} sur ${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''}, les intérêts générés s'élèvent à ${fmt(calc.interest)} FCFA.`
+      `Pour un placement de ${fmt(numCapital)} FCFA à un taux d’intérêt simple de ${tauxSaisiFr(numRate)} sur ${numYears.toLocaleString('fr-FR')} an${numYears > 1 ? 's' : ''}, les intérêts générés s’élèvent à ${fmt(calc.interest)} FCFA.`
     );
 
     lines.push(
-      `Le montant total récupéré à l'échéance sera de ${fmt(calc.total)} FCFA, soit un gain de ${pourcentFr((calc.interest / numCapital) * 100, 1)} sur le capital initial.`
+      `Le montant total récupéré à l’échéance sera de ${fmt(calc.total)} FCFA, soit un gain de ${pourcentFr((calc.interest / numCapital) * 100, 1)} sur le capital initial.`
     );
 
     if (numRate <= 3) {
-      lines.push('Le taux est faible. Ce placement est conservateur et protège le capital, mais le rendement reste limité face à l\'inflation.');
+      lines.push('Le taux est faible. Ce placement est conservateur et protège le capital, mais le rendement reste limité face à l’inflation.');
     } else if (numRate <= 7) {
       lines.push('Le taux est dans la moyenne du marché. Ce placement offre un rendement correct avec un risque modéré.');
     } else {
-      lines.push('Le taux est élevé. Vérifiez la fiabilité de l\'émetteur car un rendement supérieur implique généralement un risque plus important.');
+      lines.push('Le taux est élevé. Vérifiez la fiabilité de l’émetteur car un rendement supérieur implique généralement un risque plus important.');
     }
 
     lines.push(
-      `Chaque année, le placement génère ${fmt(calc.annualInterest)} FCFA d'intérêts. Contrairement aux intérêts composés, ce montant reste constant.`
+      `Chaque année, le placement génère ${fmt(calc.annualInterest)} FCFA d’intérêts. Contrairement aux intérêts composés, ce montant reste constant.`
     );
 
     return lines;

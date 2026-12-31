@@ -10,6 +10,7 @@ import { ChampMolette } from './molette/ChampMolette';
 import { MONTANT_MENSUEL, PERSONNES } from './molette/echelles';
 import { BlocResultat, MiseEnPageSimulateur, Montant } from './MiseEnPageSimulateur';
 import { ESPACE_FINE, pourcentFr } from './format';
+import { guillemets } from '@/lib/typographie-fr';
 import { lettreBudget } from '@/components/pdf/lettre';
 
 function fmt(n: number): string {
@@ -100,22 +101,22 @@ export function BudgetFamilial() {
     // ─── Balance générale ───
     if (reste < 0) {
       recs.push(
-        `Votre budget est en déficit de ${fmt(Math.abs(reste))} FCFA par mois. C'est le signal le plus important : vos dépenses dépassent vos revenus. Identifiez dès ce mois-ci 2 postes à réduire rapidement (souvent alimentation et transport) avant de creuser un endettement.`,
+        `Votre budget est en déficit de ${fmt(Math.abs(reste))} FCFA par mois. C’est le signal le plus important : vos dépenses dépassent vos revenus. Identifiez dès ce mois-ci 2 postes à réduire rapidement (souvent alimentation et transport) avant de creuser un endettement.`,
       );
     } else if (tauxEpargne < BENCHMARKS.epargne.min) {
       recs.push(
-        `Vous épargnez seulement ${pourcentFr(tauxEpargne, 1)} de vos revenus (${fmt(reste)} FCFA). L'objectif raisonnable au Niger est de 10% minimum. Mettez en place un virement automatique de ce montant en début de mois vers un compte d'épargne séparé. On n'épargne pas ce qui reste, on dépense ce qui reste après avoir épargné.`,
+        `Vous épargnez seulement ${pourcentFr(tauxEpargne, 1)} de vos revenus (${fmt(reste)} FCFA). L’objectif raisonnable au Niger est de 10${ESPACE_FINE}% minimum. Mettez en place un virement automatique de ce montant en début de mois vers un compte d’épargne séparé. On n’épargne pas ce qui reste, on dépense ce qui reste après avoir épargné.`,
       );
     } else {
       recs.push(
-        `Votre taux d'épargne de ${pourcentFr(tauxEpargne, 1)} est sain et supérieur à la moyenne nationale. Maintenez cette discipline et envisagez de diversifier cette épargne : compte épargne bancaire, livret BCEAO, placement SGBS/BRVM pour le long terme.`,
+        `Votre taux d’épargne de ${pourcentFr(tauxEpargne, 1)} est sain et supérieur à la moyenne nationale. Maintenez cette discipline et envisagez de diversifier cette épargne : compte épargne bancaire, livret BCEAO, placement SGBS/BRVM pour le long terme.`,
       );
     }
 
     // ─── Alimentation ───
     if (shares.alimentation > BENCHMARKS.alimentation.max) {
       recs.push(
-        `Le poste alimentation représente ${pourcentFr(shares.alimentation, 0)} de vos revenus, c'est nettement au-dessus de la fourchette saine (${BENCHMARKS.alimentation.min}-${BENCHMARKS.alimentation.max}${ESPACE_FINE}%). Pour réduire : privilégier les marchés de gros (Katako, Grand Marché) en début de mois pour les denrées non périssables (riz, mil, huile), cuisiner en grandes quantités, limiter la restauration à l'extérieur, acheter les produits de saison plutôt que les importations.`,
+        `Le poste alimentation représente ${pourcentFr(shares.alimentation, 0)} de vos revenus, c’est nettement au-dessus de la fourchette saine (${BENCHMARKS.alimentation.min}-${BENCHMARKS.alimentation.max}${ESPACE_FINE}%). Pour réduire : privilégier les marchés de gros (Katako, Grand Marché) en début de mois pour les denrées non périssables (riz, mil, huile), cuisiner en grandes quantités, limiter la restauration à l’extérieur, acheter les produits de saison plutôt que les importations.`,
       );
     } else if (shares.alimentation < BENCHMARKS.alimentation.min && shares.alimentation > 0) {
       recs.push(
@@ -126,7 +127,7 @@ export function BudgetFamilial() {
     // ─── Logement ───
     if (shares.logement > BENCHMARKS.logement.max) {
       recs.push(
-        `Votre logement absorbe ${pourcentFr(shares.logement, 0)} de vos revenus, au-dessus des ${BENCHMARKS.logement.max}${ESPACE_FINE}% recommandés. Options à envisager : négocier le loyer à l'échéance du bail, colocation si célibataire ou jeune foyer, déménagement dans un quartier équivalent mais moins demandé. Pensez aussi aux économies sur l'eau et l'électricité (ampoules LED, gestion de la climatisation).`,
+        `Votre logement absorbe ${pourcentFr(shares.logement, 0)} de vos revenus, au-dessus des ${BENCHMARKS.logement.max}${ESPACE_FINE}% recommandés. Options à envisager : négocier le loyer à l’échéance du bail, colocation si célibataire ou jeune foyer, déménagement dans un quartier équivalent mais moins demandé. Pensez aussi aux économies sur l’eau et l’électricité (ampoules LED, gestion de la climatisation).`,
       );
     }
 
@@ -140,36 +141,36 @@ export function BudgetFamilial() {
     // ─── Scolarité ───
     if (shares.scolarite > BENCHMARKS.scolarite.max) {
       recs.push(
-        `Les frais de scolarité représentent ${pourcentFr(shares.scolarite, 0)} de votre budget. Si vous avez plusieurs enfants, étudiez les bourses offertes par les établissements et les aides du Ministère de l'Éducation. Les écoles publiques performantes restent une alternative crédible. Anticipez aussi l'achat des fournitures en juillet-août (prix plus bas qu'à la rentrée).`,
+        `Les frais de scolarité représentent ${pourcentFr(shares.scolarite, 0)} de votre budget. Si vous avez plusieurs enfants, étudiez les bourses offertes par les établissements et les aides du Ministère de l’Éducation. Les écoles publiques performantes restent une alternative crédible. Anticipez aussi l’achat des fournitures en juillet-août (prix plus bas qu’à la rentrée).`,
       );
     }
 
     // ─── Santé ───
     if (shares.sante > BENCHMARKS.sante.max) {
       recs.push(
-        `Votre budget santé (${pourcentFr(shares.sante, 0)}) est élevé. Envisagez sérieusement une mutuelle santé (AMAMI, SONAR-Vie) qui transforme des dépenses imprévisibles en une cotisation fixe. Pour les soins courants, les Centres de Santé Intégrés (CSI) publics restent la première ligne à privilégier avant les cliniques privées. Constituez aussi un fonds d'urgence santé de 3 mois de dépenses moyennes.`,
+        `Votre budget santé (${pourcentFr(shares.sante, 0)}) est élevé. Envisagez sérieusement une mutuelle santé (AMAMI, SONAR-Vie) qui transforme des dépenses imprévisibles en une cotisation fixe. Pour les soins courants, les Centres de Santé Intégrés (CSI) publics restent la première ligne à privilégier avant les cliniques privées. Constituez aussi un fonds d’urgence santé de 3 mois de dépenses moyennes.`,
       );
     } else if (shares.sante === 0) {
       recs.push(
-        `Vous n'avez déclaré aucune dépense de santé. Attention à bien provisionner un budget santé même si vous êtes en bonne santé : les imprévus médicaux sont la première cause de fragilisation budgétaire au Niger. Une enveloppe mensuelle de 5 à 8% du revenu est prudente.`,
+        `Vous n’avez déclaré aucune dépense de santé. Attention à bien provisionner un budget santé même si vous êtes en bonne santé : les imprévus médicaux sont la première cause de fragilisation budgétaire au Niger. Une enveloppe mensuelle de 5 à 8${ESPACE_FINE}% du revenu est prudente.`,
       );
     }
 
     // ─── Autres ───
     if (shares.autres > BENCHMARKS.autres.max) {
       recs.push(
-        `Le poste "autres dépenses" (${pourcentFr(shares.autres, 0)}) est significatif et mal identifié. Pendant un mois, notez chaque dépense de cette catégorie dans un carnet ou une appli : vous découvrirez souvent 2-3 postes cachés (abonnements, achats impulsifs, contributions familiales) qu'on peut optimiser sans sacrifice ressenti.`,
+        `Le poste ${guillemets('autres dépenses')} (${pourcentFr(shares.autres, 0)}) est significatif et mal identifié. Pendant un mois, notez chaque dépense de cette catégorie dans un carnet ou une appli : vous découvrirez souvent 2-3 postes cachés (abonnements, achats impulsifs, contributions familiales) qu’on peut optimiser sans sacrifice ressenti.`,
       );
     }
 
     // ─── Conseils universels ───
     recs.push(
-      `Principe du "6 enveloppes" adapté au contexte nigérien : divisez vos revenus en 6 enveloppes dès le jour de paiement. Nécessités (55%), épargne long terme (10%), éducation/santé (10%), loisirs/famille (10%), imprévus (10%), dons/tontines (5%). Cette discipline simple évite 80% des dépassements.`,
+      `Principe du ${guillemets('6 enveloppes')} adapté au contexte nigérien : divisez vos revenus en 6 enveloppes dès le jour de paiement. Nécessités (55${ESPACE_FINE}%), épargne long terme (10${ESPACE_FINE}%), éducation/santé (10${ESPACE_FINE}%), loisirs/famille (10${ESPACE_FINE}%), imprévus (10${ESPACE_FINE}%), dons/tontines (5${ESPACE_FINE}%). Cette discipline simple évite 80${ESPACE_FINE}% des dépassements.`,
     );
 
     if (numFoyer >= 5) {
       recs.push(
-        `Avec un foyer de ${numFoyer} personnes, les achats groupés deviennent très rentables : riz, mil, huile, savon. Un achat trimestriel en gros (Katako, Aouta) peut réduire votre budget alimentation de 15 à 25% par rapport aux achats quotidiens au détail.`,
+        `Avec un foyer de ${numFoyer} personnes, les achats groupés deviennent très rentables : riz, mil, huile, savon. Un achat trimestriel en gros (Katako, Aouta) peut réduire votre budget alimentation de 15 à 25${ESPACE_FINE}% par rapport aux achats quotidiens au détail.`,
       );
     }
 
@@ -181,12 +182,12 @@ export function BudgetFamilial() {
     const lines: string[] = [];
 
     lines.push(
-      `Sur un revenu mensuel de ${fmt(numRevenus)} FCFA, vos dépenses totales s'élèvent à ${fmt(calc.totalDepenses)} FCFA, soit ${pourcentFr((calc.totalDepenses / numRevenus) * 100, 1)} de vos revenus.`,
+      `Sur un revenu mensuel de ${fmt(numRevenus)} FCFA, vos dépenses totales s’élèvent à ${fmt(calc.totalDepenses)} FCFA, soit ${pourcentFr((calc.totalDepenses / numRevenus) * 100, 1)} de vos revenus.`,
     );
 
     if (calc.reste >= 0) {
       lines.push(
-        `Il vous reste ${fmt(calc.reste)} FCFA par mois, soit un taux d'épargne potentielle de ${pourcentFr(calc.tauxEpargne, 1)}.`,
+        `Il vous reste ${fmt(calc.reste)} FCFA par mois, soit un taux d’épargne potentielle de ${pourcentFr(calc.tauxEpargne, 1)}.`,
       );
     } else {
       lines.push(
@@ -259,7 +260,7 @@ export function BudgetFamilial() {
                 libelle: calc.reste >= 0 ? 'Reste à épargner' : 'Déficit',
                 valeur: <Montant valeur={`${calc.reste >= 0 ? '+' : ''}${fmt(calc.reste)}`} />,
               },
-              { libelle: "Taux d'épargne", valeur: pourcentFr(calc.tauxEpargne, 1) },
+              { libelle: 'Taux d’épargne', valeur: pourcentFr(calc.tauxEpargne, 1) },
             ]}
             parts={[
               { libelle: 'Dépenses', valeur: calc.totalDepenses },

@@ -96,7 +96,7 @@ export function SimulateurEmprunt() {
 
     // Rate interpretation
     if (numRate <= 5) {
-      lines.push('Le taux appliqué est faible, ce qui est favorable pour l\'emprunteur. Les conditions de ce prêt sont avantageuses.');
+      lines.push('Le taux appliqué est faible, ce qui est favorable pour l’emprunteur. Les conditions de ce prêt sont avantageuses.');
     } else if (numRate <= 10) {
       lines.push('Le taux appliqué est dans la moyenne du marché. Comparez plusieurs offres pour optimiser le coût total.');
     } else {
@@ -121,7 +121,7 @@ export function SimulateurEmprunt() {
       formulaire={
         <div className="bg-white border border-black/6 rounded-xl p-5 sm:p-6">
           <h2 className="text-[15px] font-semibold text-[#111] mb-5">
-            Paramètres de l&apos;emprunt
+            Paramètres de l’emprunt
           </h2>
           <div className="space-y-7">
             <ChampMolette id="emprunt-montant" libelle="Montant" echelle={MONTANT_EMPRUNT} valeur={amount} surChange={setAmount} placeholder="5 000 000" />
@@ -158,7 +158,7 @@ export function SimulateurEmprunt() {
               <PdfDownloadButton
                 hasResults={!!calc}
                 options={() => ({
-                  title: "Simulateur d'Emprunt",
+                  title: 'Simulateur d’Emprunt',
                   lettre: lettreEmprunt({ capital: numAmount, taux: numRate, mois: numDuration }),
                   params: [
                     { label: 'Montant emprunté', value: `${fmt(numAmount)} FCFA` },

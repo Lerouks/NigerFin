@@ -65,6 +65,23 @@ describe('choix des fins de ligne', () => {
     for (const d of debuts) expect(['vous', 'est']).not.toContain(mots[d - 1]!.texte);
   });
 
+  it('titre court : une fin d’au moins la moitié de la colonne (mesures réelles du 31/12/2026)', () => {
+    // « Une recomposition des partenaires économiques en Afrique », 20 px, colonne de 344 px (iPhone 17).
+    const donnees: [string, number, boolean][] = [
+      ['Une', 37, false], ['recomposition', 143, true], ['des', 36, true], ['partenaires', 112, false],
+      ['économiques', 122, true], ['en', 24, true], ['Afrique', 70, false],
+    ];
+    const mots: MotMesure[] = donnees.map(([texte, largeur]) => ({ texte, largeur }));
+    const espaces: EspaceMesure[] = donnees.map(([, , secable], i) => ({ largeur: i === 0 ? 0 : 5.3, secable: i > 0 && secable }));
+    // « … des partenaires / économiques en Afrique », et non « en Afrique » seul sur la dernière ligne.
+    expect(meilleuresCoupures(mots, espaces, 344, 'titre')).toEqual([2, 4]);
+    // Bien remplie, une fin de trois mots reste permise : « Conditions / générales de vente ».
+    const court = [['Conditions', 104], ['générales', 92], ['de', 24], ['vente', 54]] as const;
+    expect(
+      meilleuresCoupures(court.map(([texte, largeur]) => ({ texte, largeur })), court.map((_, i) => ({ largeur: 5.3, secable: i === 1 || i === 2 })), 230, 'titre'),
+    ).toEqual([1]);
+  });
+
   it('rend null quand un mot ne tient pas seul sur la ligne', () => {
     const mots: MotMesure[] = [{ texte: 'Immense', largeur: 200 }, { texte: 'mot', largeur: 10 }];
     const espaces: EspaceMesure[] = [{ largeur: 0, secable: false }, { largeur: 4, secable: true }];

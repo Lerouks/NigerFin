@@ -10,7 +10,8 @@
  * - jamais un mot-outil ni un pronom sujet en fin de ligne ;
  * - jamais un début de phrase de un à trois mots abandonné en bout de ligne ;
  * - jamais une dernière ligne de un à trois mots (dans un bloc d'au moins
- *   huit mots ; un titre équilibré en trois mots bien remplis est toléré) ;
+ *   huit mots ; un titre équilibré en trois mots bien remplis est toléré ;
+ *   un titre plus court garde une fin d'au moins la moitié de la colonne) ;
  * - jamais une ponctuation en tête de ligne ;
  * - pas de ligne à moitié vide au milieu d'un bloc.
  * Sans solution parfaite, la mise en page la moins mauvaise est rendue.
@@ -105,6 +106,10 @@ export function coutLigne(
     else if (total >= 8 && nombre === 3) {
       cout += genre === 'titre' ? (part >= 0.6 ? 400 : part >= 0.4 ? 2500 : 6000) : 6000;
     }
+    // Titre de moins de huit mots : une fin de deux ou trois mots s'accepte (« Conditions /
+    // générales de vente »), sauf si elle tient sous la moitié de la colonne (« Une recomposition
+    // des partenaires économiques / en Afrique », 31/12/2026). Une première ligne courte vaut mieux.
+    else if (genre === 'titre' && nombre <= 3 && part < 0.5) cout += part < 0.35 ? 4500 : 2500;
     // Texte centré : la dernière ligne se voit autant que les autres. Règle du
     // propriétaire : au moins la moitié de la plus longue (07/12/2026, page Newsletter).
     if (centre && paragraphe) {

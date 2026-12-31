@@ -237,6 +237,18 @@ export function reglerBloc(bloc: HTMLElement, seuil = 1.6, souple = 1.1): Bilan 
       if (!n) return false;
     }
     if (n.data[position] !== ' ' || dansUnNowrap(n)) return false;
+    // Intertitre, jamais justifié : une espace insécable suffit. Avec un élément insécable, Safari ne
+    // revenait pas couper plus tôt : le titre débordait, la soudure était refusée, et « personnelles »
+    // restait seul sous « 9. Protection des données » sur iPhone 17 Pro Max (31/12/2026).
+    if (!justifie && !drapeau) {
+      const espace = n;
+      const brut = espace.data;
+      espace.data = `${brut.slice(0, position)}\u00a0${brut.slice(position + 1)}`;
+      pile.push(() => {
+        espace.data = brut;
+      });
+      return true;
+    }
     if (n === m.noeud) return envelopper(n, m.debut, position + 1);
     // Le mot est dans un élément (adresse, lien, mot déjà soudé) ou au bout de son nœud de texte : il part avec l'espace qui le suit.
     let element: Node | null = m.noeud;

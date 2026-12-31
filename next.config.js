@@ -40,17 +40,11 @@ const nextConfig = {
     // Les seules images externes que le site sert (11/12/2026) : celles de notre
     // stockage Supabase, et les deux photos de secours du code. Toute autre
     // adresse est refusée, pour que personne ne fasse retailler ses images à
-    // nos frais. Le second projet Supabase est l'ancien : il reste permis le
-    // temps que les caches se vident, puis sera retiré.
+    // nos frais.
     remotePatterns: [
       {
         protocol: 'https',
         hostname: 'eitojrcbgyjmonbigeli.supabase.co',
-        pathname: '/storage/v1/object/public/**',
-      },
-      {
-        protocol: 'https',
-        hostname: 'golrvonbqivqzywprjoo.supabase.co',
         pathname: '/storage/v1/object/public/**',
       },
       {

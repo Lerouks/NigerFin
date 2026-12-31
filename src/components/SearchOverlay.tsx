@@ -1,11 +1,13 @@
 'use client';
 
 import { useState, useEffect, useRef, useCallback } from 'react';
-import { Search, X, Clock, Loader2 } from 'lucide-react';
+import { Search, X, Loader2 } from 'lucide-react';
 import Link from 'next/link';
 import type { Article } from '@/types';
 import { SECTION_META } from '@/lib/sections';
 import { paragrapheFr } from '@/lib/typographie-fr';
+import { resumeDeCarte } from '@/components/article/resume-de-carte';
+import { titreRegle } from '@/components/article/titre-regle';
 import { useFenetreModale } from '@/hooks/useFenetreModale';
 
 // 429 : la limite de 30 recherches par minute (/api/search). Ni la limite ni
@@ -124,12 +126,12 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Rechercher un article, un sujet, une rubrique…"
+              placeholder="Rechercher un article"
               aria-label="Rechercher un article"
               autoComplete="off"
-              className="flex-1 text-[16px] bg-transparent border-none outline-hidden placeholder:text-gray-500"
+              className="min-w-0 flex-1 text-[16px] bg-transparent border-none focus-visible:outline-none placeholder:text-gray-500 [&::-webkit-search-cancel-button]:grayscale"
             />
-            <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="p-2 hover:bg-gray-100 rounded-full transition-colors">
+            <button type="button" onClick={onClose} aria-label="Fermer la recherche" className="-mr-2.5 flex h-11 w-11 shrink-0 items-center justify-center hover:bg-gray-100 rounded-full transition-colors">
               <X className="w-6 h-6" />
             </button>
           </div>
@@ -139,7 +141,7 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
       <div className="flex-1 overflow-y-auto">
         <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           {query.trim().length < 2 ? (
-            <div className="text-center py-16 bg-white rounded-xl shadow-lg">
+            <div className="text-center py-16 px-5 bg-white rounded-xl shadow-lg">
               <Search className="w-12 h-12 text-gray-200 mx-auto mb-5" />
               <p className="text-gray-500 text-[15px]">Tapez au moins 2 caractères pour rechercher</p>
               <div className="mt-6">
@@ -168,53 +170,49 @@ export function SearchOverlay({ isOpen, onClose }: SearchOverlayProps) {
               </p>
             </div>
           ) : searched && results.length === 0 && !loading ? (
-            <div className="text-center py-16 bg-white rounded-xl shadow-lg">
+            <div className="text-center py-16 px-5 bg-white rounded-xl shadow-lg">
               <p className="text-gray-500 text-[15px]">
-                Aucun résultat pour{'\u00a0«\u202f'}<span className="font-semibold">{query}</span>{'\u202f»'}
+                Aucun résultat pour{'\u00a0«\u202f'}<span className="font-semibold wrap-anywhere">{query}</span>{'\u202f»'}
               </p>
             </div>
           ) : (
             <>
+              {/* Le nombre de résultats est dans la carte, sur fond blanc : posé sur le voile, il se
+                  mêlait au titre de la page derrière. Titres entiers, comme sur les cartes : sur
+                  téléphone, aucun ne se lisait jusqu'au bout. Résumé à partir de 640 px, comme dans
+                  les rubriques de l'accueil (31/12/2026). */}
               {results.length > 0 && (
-                <>
-                  <p className="text-[12px] text-gray-500 mb-6">
+                <div className="overflow-hidden rounded-xl bg-white shadow-lg">
+                  <p role="status" className="px-5 pt-5 pb-1 text-[13px] text-gray-500 wrap-anywhere">
                     {results.length} résultat{results.length > 1 ? 's' : ''} pour{'\u00a0«\u202f'}{query}{'\u202f»'}
                   </p>
-                  <div className="space-y-0">
-                    {results.map((article) => (
-                      <Link
-                        key={article._id}
-                        href={`/articles/${article.slug.current}`}
-                        onClick={onClose}
-                        className="flex gap-5 p-5 border-b border-black/4 last:border-0 hover:bg-background transition-all group bg-white first:rounded-t-xl last:rounded-b-xl"
-                      >
-                        <div className="flex-1 min-w-0">
-                          <div className="flex items-center gap-2 mb-2">
-                            <span className="text-[10px] text-gray-500">
-                              {SECTION_META[article.category]?.label ?? article.category}
-                            </span>
-                            {article.isPremium && (
-                              <span className="text-[11px] font-semibold bg-[#8a8e95]/10 text-[#5f636b] px-2 py-0.5 rounded-full ring-1 ring-inset ring-[#8a8e95]/20">
-                                NFI+
-                              </span>
-                            )}
-                          </div>
-                          <h3 className="font-bold text-base mb-1 line-clamp-1 group-hover:text-gray-600 transition-colors">
-                            {article.title}
-                          </h3>
-                          <p className="text-sm text-gray-500 line-clamp-2">{article.excerpt}</p>
-                          <div className="flex items-center gap-3 mt-2 text-xs text-gray-500">
-                            <span>{article.author.name}</span>
-                            <span className="flex items-center gap-1">
-                              <Clock className="w-3 h-3" />
-                              {article.readTime} min
-                            </span>
-                          </div>
-                        </div>
-                      </Link>
-                    ))}
-                  </div>
-                </>
+                  <ul className="divide-y divide-black/6">
+                    {results.map((article) => {
+                      const resume = resumeDeCarte(article.excerpt);
+                      return (
+                        <li key={article._id}>
+                          <Link
+                            href={`/articles/${article.slug.current}`}
+                            onClick={onClose}
+                            className="group block px-5 py-4 transition-colors hover:bg-gray-50 focus-visible:-outline-offset-2"
+                          >
+                            <p className="mb-1 text-[13px] leading-snug text-gray-500">
+                              {article.isPremium ? 'NFI+ · ' : ''}
+                              {SECTION_META[article.category]?.label ?? article.category} · {article.readTime}{'\u00a0'}min
+                            </p>
+                            <h3
+                              className="text-[16px] font-semibold leading-snug text-balance group-hover:text-gray-600 transition-colors"
+                              dangerouslySetInnerHTML={titreRegle(article.title, 24)}
+                            />
+                            {resume ? (
+                              <p className="mt-1.5 hidden text-[14px] leading-relaxed text-gray-500 sm:block">{paragrapheFr(resume, 24)}</p>
+                            ) : null}
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
               )}
             </>
           )}

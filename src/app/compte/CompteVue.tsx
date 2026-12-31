@@ -734,6 +734,7 @@ function FenetreSuppression({ supprimer, fermer, avecMotDePasse }: {
 export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; actions: ActionsCompte }) {
   const { abonnement, profil, connexion, newsletter } = donnees;
   const [rubriqueActive, setRubriqueActive] = useState<string>('abonnement');
+  const rubriqueChoisie = useRef(false);
   const [editionInfos, setEditionInfos] = useState(false);
   const [reponseInfos, setReponseInfos] = useState<Reponse | null>(null);
   const [motDePasse, setMotDePasse] = useState<'ferme' | 'ouvert'>('ferme');
@@ -749,18 +750,38 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
 
   useEffect(() => { setEtatNewsletter(newsletter); }, [newsletter]);
 
-  // Le sommaire suit la rubrique lue (ordinateur, où il reste à l'écran).
+  // Le sommaire suit la rubrique lue (ordinateur, où il reste à l'écran). Les
+  // positions sont relues à chaque défilement : un IntersectionObserver ne
+  // prévient qu'aux passages, et un saut (touche Début, lien du sommaire)
+  // laissait la mauvaise rubrique soulignée (31/12/2026).
   useEffect(() => {
-    if (typeof IntersectionObserver === 'undefined') return;
-    const observateur = new IntersectionObserver(
-      (entrees) => {
-        const visible = entrees.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
-        if (visible) setRubriqueActive(visible.target.id);
-      },
-      { rootMargin: '-25% 0px -65% 0px' },
-    );
-    RUBRIQUES.forEach((r) => { const el = document.getElementById(r.id); if (el) observateur.observe(el); });
-    return () => observateur.disconnect();
+    let image = 0;
+    const suivre = () => {
+      image = 0;
+      if (rubriqueChoisie.current) return;
+      const course = document.documentElement.scrollHeight - window.innerHeight;
+      const avance = course > 0 ? Math.min(1, Math.max(0, window.scrollY / course)) : 0;
+      // La ligne de lecture descend avec la page : les dernières rubriques,
+      // qui ne montent jamais en haut de l'écran, ont ainsi leur tour.
+      const ligne = window.innerHeight * (0.25 + 0.75 * avance);
+      const lue = RUBRIQUES.findLast((r) => (document.getElementById(r.id)?.getBoundingClientRect().top ?? Infinity) <= ligne);
+      setRubriqueActive((lue ?? RUBRIQUES[0]).id);
+    };
+    const demander = () => { image ||= requestAnimationFrame(suivre); };
+    // Après un clic dans le sommaire, la rubrique choisie reste soulignée
+    // jusqu'au prochain geste du lecteur.
+    const liberer = () => { rubriqueChoisie.current = false; };
+    const gestes = ['wheel', 'touchmove', 'keydown', 'pointerdown'] as const;
+    window.addEventListener('scroll', demander, { passive: true });
+    window.addEventListener('resize', demander);
+    gestes.forEach((g) => window.addEventListener(g, liberer, { passive: true, capture: true }));
+    demander();
+    return () => {
+      cancelAnimationFrame(image);
+      window.removeEventListener('scroll', demander);
+      window.removeEventListener('resize', demander);
+      gestes.forEach((g) => window.removeEventListener(g, liberer, { capture: true }));
+    };
   }, []);
 
   // Sans session de récupération, un nouveau mot de passe demande toujours
@@ -825,6 +846,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
               <a
                 key={r.id}
                 href={`#${r.id}`}
+                onClick={() => { rubriqueChoisie.current = true; setRubriqueActive(r.id); }}
                 aria-current={active ? 'location' : undefined}
                 className={`flex min-h-[46px] items-center justify-center px-3.5 text-[14px] text-[#111] hover:bg-[#f7f7f8] lg:justify-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-[#111] lg:min-h-[40px] lg:border-0 lg:pl-3.5 lg:hover:bg-transparent lg:hover:underline ${
                   i >= 2 ? 'border-t border-[#ececee]' : ''

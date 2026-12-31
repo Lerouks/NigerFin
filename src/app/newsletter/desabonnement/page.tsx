@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { cookies } from 'next/headers';
+import { AdresseMail } from '@/components/AdresseMail';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { NB, soude, typo } from '@/lib/emails/edition';
 import {
@@ -88,7 +89,7 @@ export default async function PageDesabonnement({
       {'adresse' in etat && (
         <div className="mx-auto mt-[26px] flex max-w-[560px] items-baseline justify-between gap-4 border-y border-[#e4e5e8] py-[17px]">
           <span className="text-[14px] text-[#6b6f76]">Adresse</span>
-          <span className="min-w-0 text-right text-[16px] font-semibold text-[#111] [overflow-wrap:anywhere]">{etat.adresse}</span>
+          <span className="min-w-0 text-right text-[16px] font-semibold text-[#111]"><AdresseMail adresse={etat.adresse} /></span>
         </div>
       )}
 

@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { Mail } from 'lucide-react';
+import { AdresseMail } from '@/components/AdresseMail';
 import { useAuth } from '@/lib/auth-context';
 import { phraseErreurAuth } from '@/lib/auth/messages';
 import { Turnstile, turnstileActif } from '@/components/securite/Turnstile';
@@ -108,9 +109,7 @@ export function EtapeCode({ email, suite, onConfirme, onModifierAdresse, titre =
       {/* L'adresse sur sa propre ligne : une longue adresse ne coupe plus la phrase en deux. */}
       <div className="text-gray-600 text-sm text-center mb-6">
         <p>Un code à {LONGUEUR_CODE}{' '}chiffres est parti à</p>
-        <p className="font-semibold text-[#111] [overflow-wrap:anywhere] my-1">
-          {email.includes('@') ? <>{email.slice(0, email.indexOf('@'))}<wbr />{email.slice(email.indexOf('@'))}</> : email}
-        </p>
+        <p className="font-semibold text-[#111] my-1"><AdresseMail adresse={email} /></p>
         <p className="text-balance">Tapez{'\u2011'}le ici <span className="whitespace-nowrap">pour activer votre compte.</span></p>
       </div>
 

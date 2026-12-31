@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import Link from 'next/link';
+import { AdresseMail } from '@/components/AdresseMail';
 import { ReglageLignes } from '@/components/article/ReglageLignes';
 import { useFenetreModale } from '@/hooks/useFenetreModale';
 import { paragrapheFr } from '@/lib/typographie-fr';
@@ -537,7 +538,7 @@ function ChampMotDePasse({ etiquette, valeur, onChange, autoComplete }: {
         <button
           type="button"
           onClick={() => setVisible((v) => !v)}
-          className="absolute right-1 top-1/2 min-h-[40px] -translate-y-1/2 rounded-md px-3 text-[13px] font-semibold text-[#3f4248] hover:text-[#111] focus-visible:outline-2 focus-visible:outline-[#111]"
+          className="absolute right-1 top-1/2 min-h-[44px] -translate-y-1/2 rounded-md px-3 text-[13px] font-semibold text-[#3f4248] hover:text-[#111] focus-visible:outline-2 focus-visible:outline-[#111]"
           aria-label={visible ? `Masquer le champ ${etiquette.toLowerCase()}` : `Afficher le champ ${etiquette.toLowerCase()}`}
         >
           {visible ? 'Masquer' : 'Afficher'}
@@ -798,7 +799,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
           <h1 className="mt-2.5 break-words text-[30px] font-extrabold leading-[1.08] tracking-[-0.035em] lg:text-[44px]">
             {donnees.salutation} <span data-deux-tons className="whitespace-nowrap max-[319px]:whitespace-normal text-[#7d8189]">voici votre{NB}compte.</span>
           </h1>
-          <p className="mt-3.5 break-all text-[14px] leading-[1.5] text-[#a9adb4]">{donnees.email}</p>
+          <p className="mt-3.5 text-[14px] leading-[1.5] text-[#a9adb4]"><AdresseMail adresse={donnees.email} /></p>
           {donnees.compteCreeLe && (
             <p className="text-[14px] leading-[1.5] text-[#a9adb4]">Compte créé le <span className="whitespace-nowrap">{donnees.compteCreeLe}</span></p>
           )}
@@ -874,7 +875,7 @@ export function CompteVue({ donnees, actions }: { donnees: DonneesCompte; action
                 etiquette="Adresse e-mail"
                 valeur={
                   <>
-                    <span className="break-all">{donnees.email}</span>
+                    <AdresseMail adresse={donnees.email} />
                     {connexion && !connexion.motDePasse && (
                       <span className="mt-0.5 block text-[13px] font-normal text-[#5f636b]">
                         Pour la changer, créez d{'’'}abord <span className="whitespace-nowrap">un mot de passe.</span>

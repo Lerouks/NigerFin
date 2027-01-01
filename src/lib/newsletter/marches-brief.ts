@@ -1,12 +1,14 @@
 import { getCoursDuJour, SOURCES, type PointDeCours } from '@/lib/cours-du-jour';
 import { lireBoursesMonde } from '@/lib/bourses-monde';
+import { jourEnLettres, veilleDeBourse } from '@/emails/brief/jour';
 import { briefVide, type BriefTuile } from '@/emails/brief/types';
 
 /**
  * Les cases « Les marchés » du Relevé NFI, remplies par le bouton de l'éditeur avec les
- * cours que le site relève déjà (aucun chiffre tapé à la main) : la clôture du dernier
- * vendredi et sa variation sur une semaine, vendredi contre vendredi. Un cours qu'on ne
- * trouve pas laisse sa case vide, et le rendu ne l'affiche pas : source fiable ou rien.
+ * cours que le site relève déjà (aucun chiffre tapé à la main) : la clôture de la veille du
+ * départ et sa variation sur une semaine. Le lundi, vendredi contre vendredi ; un jeudi, mercredi
+ * contre mercredi (jusqu'au 01/01/2027, un numéro du jeudi reprenait des cours vieux de six jours).
+ * Un cours qu'on ne trouve pas laisse sa case vide, et le rendu ne l'affiche pas : source fiable ou rien.
  *
  * Six cases depuis le choix du propriétaire du 19/12/2026 : la BRVM, BOA Niger, le S&P 500 et le
  * dollar, puis l'or (en FCFA le gramme) et le pétrole (le baril de Brent, en dollars), les
@@ -15,7 +17,7 @@ import { briefVide, type BriefTuile } from '@/emails/brief/types';
 
 const JOUR_MS = 86_400_000;
 /**
- * Un vendredi sans séance (Noël et le 1er janvier 2027 tombent un vendredi) : on prend la
+ * Un jour sans séance (Noël et le 1er janvier 2027 tombent un vendredi) : on prend la
  * dernière séance des trois jours d'avant, jamais celle de la semaine précédente.
  */
 const TOLERANCE_JOURS = 3;
@@ -23,12 +25,15 @@ const TOLERANCE_JOURS = 3;
 const iso = (d: Date) => d.toISOString().slice(0, 10);
 const decaler = (date: string, jours: number) => iso(new Date(Date.parse(date) + jours * JOUR_MS));
 
-/** Le dernier vendredi dont la séance est close : jamais le jour même, les clôtures n'y sont pas encore. */
-export function vendrediDeReference(aujourdhui: Date): string {
-  const d = new Date(Date.UTC(aujourdhui.getUTCFullYear(), aujourdhui.getUTCMonth(), aujourdhui.getUTCDate()));
-  do d.setUTCDate(d.getUTCDate() - 1);
-  while (d.getUTCDay() !== 5);
-  return iso(d);
+/**
+ * Le jour des clôtures d'un numéro : la veille de Bourse de son départ, ou d'aujourd'hui s'il n'est pas choisi.
+ * Jamais le jour même, les clôtures n'y sont pas encore : un numéro préparé trop tôt prend les dernières
+ * connues, et `attendue` dit le jour qui manque encore.
+ */
+export function jourDesClotures(aujourdhui: Date, depart?: string | null): { date: string; attendue: string | null } {
+  const connue = veilleDeBourse(iso(aujourdhui));
+  const voulue = depart ? veilleDeBourse(depart) : connue;
+  return voulue > connue ? { date: connue, attendue: voulue } : { date: voulue, attendue: null };
 }
 
 /** La clôture d'un jour donné, ou la dernière des trois jours d'avant ; rien sinon. */
@@ -47,15 +52,6 @@ const nombre = (v: number, decimales: number) =>
     .format(v)
     .replace(/[\u202f\u00a0]/g, ' ');
 
-const JOURS = ['dimanche', 'lundi', 'mardi', 'mercredi', 'jeudi', 'vendredi', 'samedi'];
-const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
-/** « vendredi 11 décembre », « vendredi 1er janvier ». */
-export function jourEnLettres(date: string): string {
-  const d = new Date(`${date}T12:00:00Z`);
-  const n = d.getUTCDate();
-  return `${JOURS[d.getUTCDay()]} ${n === 1 ? '1er' : n} ${MOIS[d.getUTCMonth()]}`;
-}
-
 /** Les séries lues sur le site, une par case, dans l'ordre des cases. */
 export interface SeriesDuBrief {
   brvm: PointDeCours[] | null;
@@ -71,10 +67,12 @@ export interface SeriesDuBrief {
 }
 
 export interface MarchesDuBrief {
-  /** AAAA-MM-JJ : le vendredi des clôtures. */
-  vendredi: string;
+  /** AAAA-MM-JJ : le jour des clôtures. */
+  date: string;
   /** Le même, en lettres : « vendredi 11 décembre ». */
   jour: string;
+  /** Le jour attendu pour ce départ quand ses clôtures ne sont pas encore connues, en lettres. */
+  attendue: string | null;
   tuiles: BriefTuile[];
   /** La ligne en petit sous les cases : date des clôtures et sources. */
   note: string;
@@ -94,9 +92,9 @@ const CASES = [
 ] as const;
 
 /** Le calcul seul, sans lecture des sources : testé avec des séries d'exemple. */
-export function calculerMarches(series: SeriesDuBrief, aujourdhui: Date): MarchesDuBrief {
-  const vendredi = vendrediDeReference(aujourdhui);
-  const semaineAvant = decaler(vendredi, -7);
+export function calculerMarches(series: SeriesDuBrief, aujourdhui: Date, depart?: string | null): MarchesDuBrief {
+  const { date, attendue } = jourDesClotures(aujourdhui, depart);
+  const semaineAvant = decaler(date, -7);
   const bases = briefVide().marches.tuiles;
   const manquants: string[] = [];
   const sansVariation: string[] = [];
@@ -106,7 +104,7 @@ export function calculerMarches(series: SeriesDuBrief, aujourdhui: Date): Marche
   const tuiles = CASES.map((c, i): BriefTuile => {
     const base = bases[i]!;
     const serie = series[c.cle];
-    const fin = serie ? clotureAu(serie, vendredi) : null;
+    const fin = serie ? clotureAu(serie, date) : null;
     if (!fin) {
       manquants.push(base.nom);
       return { ...base, valeur: '', variation: null };
@@ -123,7 +121,7 @@ export function calculerMarches(series: SeriesDuBrief, aujourdhui: Date): Marche
     };
   });
 
-  return { vendredi, jour: jourEnLettres(vendredi), tuiles, note: noteDesMarches(dates, sources), manquants, sansVariation };
+  return { date, jour: jourEnLettres(date), attendue: attendue && jourEnLettres(attendue), tuiles, note: noteDesMarches(dates, sources), manquants, sansVariation };
 }
 
 /** « BRVM, BCE et COMEX » : une liste à la française. */
@@ -143,7 +141,7 @@ export function noteDesMarches(dates: Array<{ date: string; dit: string }>, sour
 }
 
 /** Lit les cours du site et calcule les cases ; une source en panne laisse sa case vide. */
-export async function marchesDuBrief(aujourdhui = new Date()): Promise<MarchesDuBrief> {
+export async function marchesDuBrief(depart: string | null = null, aujourdhui = new Date()): Promise<MarchesDuBrief> {
   const [cours, bourses] = await Promise.all([
     getCoursDuJour(aujourdhui).catch((e: unknown) => {
       console.error('[marches-brief] cours du jour', e instanceof Error ? e.message : e);
@@ -167,5 +165,6 @@ export async function marchesDuBrief(aujourdhui = new Date()): Promise<MarchesDu
       sourceDollar: dollar ? (dollar.source === SOURCES.dollarBce ? 'BCE' : 'BCEAO') : null,
     },
     aujourdhui,
+    depart,
   );
 }

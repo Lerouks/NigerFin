@@ -1,6 +1,7 @@
 import { createServiceClient } from '@/lib/supabase';
 import type { NewsletterIssue } from '@/emails/types';
 import { premierDuMois } from '@/lib/typographie-fr';
+import { estUnLundi } from '@/emails/brief/jour';
 import { briefVide } from '@/emails/brief/types';
 
 export type NewsletterAudience = 'premium' | 'all' | 'free';
@@ -204,7 +205,10 @@ export function ceQuiManque(issue: Pick<NewsletterIssueRow, 'subject' | 'content
   const objet = issue.subject.trim();
   if (!objet || objet === SUJET_PAR_DEFAUT) return 'l’objet du mail';
   const { brief } = issue.content;
-  if (brief && !brief.info.titre.trim()) return 'le titre de l’info de la semaine';
+  if (!brief) return null;
+  // Le numéro du lundi s'ouvre sur la citation (choix du propriétaire du 01/01/2027).
+  if (estUnLundi(issue.content.issueDateLabel ?? '') && !brief.citation.texte.trim()) return 'la citation du lundi';
+  if (!brief.info.titre.trim()) return 'le titre de l’info de la semaine';
   return null;
 }
 

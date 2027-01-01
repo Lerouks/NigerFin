@@ -12,6 +12,7 @@ import type { NewsletterIssue } from '@/emails/types';
 import { FormSection, Field, RepeatableSection } from './EditorFormParts';
 import { EditorDiscoverSection } from './EditorDiscoverSection';
 import { envoiAdmin } from '@/app/admin/lib/appel-admin';
+import { dateDuMail } from '@/emails/brief/jour';
 import { briefVide, type BriefContenu } from '@/emails/brief/types';
 import { souder } from '@/lib/soudure-lignes';
 import { EditorBrief } from './EditorBrief';
@@ -830,7 +831,12 @@ export function EditorClient({ issue: initialIssue }: EditorClientProps) {
                 <input
                   type="date"
                   value={issue.scheduled_at?.slice(0, 10) ?? ''}
-                  onChange={(e) => setIssue((s) => ({ ...s, scheduled_at: e.target.value ? `${e.target.value}T07:00:00.000Z` : null }))}
+                  onChange={(e) => {
+                    const jour = e.target.value;
+                    setIssue((s) => ({ ...s, scheduled_at: jour ? `${jour}T07:00:00.000Z` : null }));
+                    // La date en haut du mail suit le départ : c'est elle qui dit si le numéro porte la citation du lundi.
+                    if (jour && content.brief) patchContent({ issueDateLabel: dateDuMail(jour) });
+                  }}
                   className="min-w-40 rounded-md border border-foreground/15 bg-white px-3 py-1.5 text-base text-foreground"
                 />
                 <span className="whitespace-nowrap">vers 8&nbsp;h à Niamey</span>

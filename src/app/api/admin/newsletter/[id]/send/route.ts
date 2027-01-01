@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/admin-auth';
 import { isValidUUID } from '@/lib/validation';
 import { serverError } from '@/lib/api-error';
+import { dateACorriger } from '@/emails/brief/jour';
+import { getIssue } from '@/lib/newsletter/issues';
 import { EchecEnvoi, sendNewsletterIssue } from '@/lib/newsletter/send';
 import { logAuditEvent } from '@/lib/audit';
 
@@ -9,6 +11,19 @@ import { logAuditEvent } from '@/lib/audit';
 export const maxDuration = 300;
 
 interface Params { id: string; }
+
+/**
+ * La date en haut du mail, quand un envoi immédiat la rendrait fausse : elle dit aussi si le numéro
+ * porte la citation du lundi. Un numéro programmé qui part en retard garde la sienne, et la reprise
+ * d'un envoi interrompu n'est jamais gênée.
+ */
+async function dateAEcrire(id: string): Promise<string | null> {
+  const numero = await getIssue(id);
+  if (!numero?.content.brief || !['draft', 'scheduled'].includes(numero.status)) return null;
+  const libelle = numero.content.issueDateLabel ?? '';
+  if (numero.scheduled_at && !dateACorriger(libelle, numero.scheduled_at)) return null;
+  return dateACorriger(libelle, new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Niamey' }));
+}
 
 /**
  * POST /api/admin/newsletter/:id/send
@@ -25,6 +40,11 @@ export async function POST(_req: NextRequest, ctx: { params: Promise<Params> }) 
     const { id } = await ctx.params;
     if (!isValidUUID(id)) {
       return NextResponse.json({ error: 'Identifiant de numéro invalide.' }, { status: 400 });
+    }
+
+    const date = await dateAEcrire(id);
+    if (date) {
+      return NextResponse.json({ error: `La date en haut du mail n’est pas celle d’aujourd’hui. Écrivez « ${date} », enregistrez, puis recommencez. Rien n’est parti.` }, { status: 422 });
     }
 
     const result = await sendNewsletterIssue(id);

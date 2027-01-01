@@ -90,6 +90,8 @@ export function typo(s: string): string {
     .replace(/(janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre) (\d{4})/giu, `$1${NB}$2`)
     .replace(/(\d) (\d{3})\b/g, `$1${NB}$2`)
     .replace(/(\d) (FCFA|mois|an|ans|heure|heures|jours?)\b/giu, `$1${NB}$2`)
+    // « 2 milliards FCFA », « 97 millions de dollars » : la monnaie reste avec son montant.
+    .replace(/(millions?|milliards?)[ \u00a0](FCFA|(?:de[ \u00a0])?dollars|d’euros)(?![\p{L}])/gu, (m) => m.replace(/ /g, NB))
     // … et un nombre reste avec le nom qu'il compte (« 30 pays »), jamais avec un mot court (« 2026 au »).
     .replace(new RegExp(`(\\d) (?!(?:${PETITS})[\\s\\u00a0])(?=\\p{L})`, 'giu'), `$1${NB}`)
     // Un mot composé ne se coupe pas à son trait d'union : « conservez‑la », « Nigeria‑Algérie ».

@@ -18,6 +18,7 @@ vi.mock('@/lib/newsletter/send', async (original) => ({ ...(await original<objec
 
 import * as Sentry from '@sentry/nextjs';
 import { logAuditEvent } from '@/lib/audit';
+import { dateDuMail } from '@/emails/brief/jour';
 import { briefVide } from '@/emails/brief/types';
 import { EchecEnvoi } from '@/lib/newsletter/send';
 import { PATCH } from '@/app/api/admin/newsletter/[id]/route';
@@ -27,6 +28,10 @@ import { GET as matin } from '@/app/api/cron/send-scheduled-newsletters/route';
 const NUMERO = '00000000-0000-4000-8000-000000000001';
 const DEMAIN = new Date(Date.now() + 86_400_000).toISOString();
 const HIER = new Date(Date.now() - 86_400_000).toISOString();
+/** La date en haut du mail, celle du départ : un numéro programmé qui en dit une autre est refusé. */
+const dateDe = (depart: string) => dateDuMail(depart.slice(0, 10));
+const LUNDI = '2099-01-05T07:00:00.000Z';
+const MERCREDI = '2099-01-07T07:00:00.000Z';
 const ctx = { params: Promise.resolve({ id: NUMERO }) };
 
 const numero = () => base.lignes('newsletter_issues')[0]!;
@@ -39,8 +44,9 @@ beforeEach(() => {
   admin.mockResolvedValue({ user: { id: 'admin' }, serviceClient: base });
   const brief = briefVide();
   brief.info.titre = 'L’info de la semaine';
+  brief.citation.texte = 'La citation du lundi';
   base.panne = () => null;
-  base.tables = { newsletter_issues: [{ id: NUMERO, number: 1, slug: '001', subject: 'Le premier numéro', audience: 'all', status: 'draft', scheduled_at: null, content: { brief } }] };
+  base.tables = { newsletter_issues: [{ id: NUMERO, number: 1, slug: '001', subject: 'Le premier numéro', audience: 'all', status: 'draft', scheduled_at: null, content: { brief, issueDateLabel: dateDe(DEMAIN) } }] };
 });
 
 describe('programmer un numéro', () => {
@@ -55,7 +61,8 @@ describe('programmer un numéro', () => {
     ['à une date passée', { status: 'scheduled', scheduled_at: HIER }, 400],
     ['à une date illisible', { status: 'scheduled', scheduled_at: 'demain' }, 400],
     ['sans objet', { status: 'scheduled', scheduled_at: DEMAIN, subject: ' ' }, 422],
-    ['sans info de la semaine', { status: 'scheduled', scheduled_at: DEMAIN, content: { brief: briefVide() } }, 422],
+    ['sans info de la semaine', { status: 'scheduled', scheduled_at: DEMAIN, content: { brief: briefVide(), issueDateLabel: 'Jeudi 7 janvier 2027' } }, 422],
+    ['daté d’un autre jour que son départ', { status: 'scheduled', scheduled_at: MERCREDI }, 422],
   ])('%s : refusé, le numéro reste un brouillon', async (_cas, corps, statut) => {
     expect((await modifier(corps)).status).toBe(statut);
     expect(numero()).toMatchObject({ status: 'draft', scheduled_at: null });
@@ -69,9 +76,35 @@ describe('programmer un numéro', () => {
   });
 
   it('le matin du départ, avant le passage, on peut encore corriger le texte', async () => {
-    Object.assign(numero(), { status: 'scheduled', scheduled_at: HIER });
+    Object.assign(numero(), { status: 'scheduled', scheduled_at: HIER, content: { ...(numero().content as object), issueDateLabel: dateDe(HIER) } });
     expect((await modifier({ subject: 'Corrigé', scheduled_at: HIER })).status).toBe(200);
     expect(numero()).toMatchObject({ subject: 'Corrigé', status: 'scheduled' });
+  });
+});
+
+describe('la citation ouvre le numéro du lundi, et lui seul (choix du 01/01/2027)', () => {
+  const sansCitation = (depart: string) => {
+    const brief = briefVide();
+    brief.info.titre = 'L’info de la semaine';
+    return { status: 'scheduled', scheduled_at: depart, content: { brief, issueDateLabel: dateDe(depart) } };
+  };
+
+  it('sans citation, un numéro du lundi est refusé et le message le dit', async () => {
+    expect(dateDe(LUNDI)).toBe('Lundi 5 janvier 2099');
+    const reponse = await modifier(sansCitation(LUNDI));
+    expect(reponse.status).toBe(422);
+    expect((await reponse.json()).error).toContain('la citation du lundi');
+  });
+
+  it('un autre jour, il part sans citation', async () => {
+    expect((await modifier(sansCitation(MERCREDI))).status).toBe(200);
+  });
+
+  it('une date qui n’est pas celle du départ : le message donne la bonne', async () => {
+    const { content } = sansCitation(MERCREDI);
+    const reponse = await modifier({ status: 'scheduled', scheduled_at: MERCREDI, content: { ...content, issueDateLabel: 'Mardi 6 janvier 2099' } });
+    expect(reponse.status).toBe(422);
+    expect((await reponse.json()).error).toContain('« Mercredi 7 janvier 2099 »');
   });
 });
 
@@ -98,7 +131,34 @@ describe('le statut d’un numéro parti ne se change pas à la main', () => {
   });
 });
 
+describe('envoyer maintenant avec une date qui n’est pas celle du jour', () => {
+  const dater = (libelle: string, plus: object = {}) => Object.assign(numero(), { ...plus, content: { ...(numero().content as object), issueDateLabel: libelle } });
+  const AUJOURDHUI = new Date().toLocaleDateString('en-CA', { timeZone: 'Africa/Niamey' });
+
+  it('refusé, le message donne la bonne date, et rien ne part', async () => {
+    dater('Lundi 5 janvier 2099');
+    const reponse = await lancer();
+    expect(reponse.status).toBe(422);
+    expect((await reponse.json()).error).toContain(`« ${dateDuMail(AUJOURDHUI)} »`);
+    expect(envoyer).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['la date du jour', dateDuMail(AUJOURDHUI), {}],
+    ['une date libre', 'Édition spéciale', {}],
+    ['un numéro programmé qui part en retard', dateDe(HIER), { status: 'scheduled', scheduled_at: HIER }],
+    ['un envoi interrompu que l’on reprend', 'Lundi 5 janvier 2099', { status: 'sending' }],
+  ])('%s : il part', async (_cas, libelle, plus) => {
+    dater(libelle, plus);
+    envoyer.mockResolvedValue({ recipientsCount: 3, refuses: 0, dejaEnvoye: false });
+    expect((await lancer()).status).toBe(200);
+    expect(envoyer).toHaveBeenCalledOnce();
+  });
+});
+
 describe('envoyer', () => {
+  beforeEach(() => { Object.assign(numero(), { scheduled_at: DEMAIN }); });
+
   it('rend le nombre de destinataires et l’écrit au journal', async () => {
     envoyer.mockResolvedValue({ recipientsCount: 12, refuses: 1, dejaEnvoye: false });
     expect(await (await lancer()).json()).toEqual({ success: true, recipientsCount: 12, refuses: 1, dejaEnvoye: false });

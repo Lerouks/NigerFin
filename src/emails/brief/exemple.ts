@@ -1,13 +1,12 @@
 /**
- * Le numéro d'exemple du Relevé NFI : le numéro complet des maquettes choisies par le propriétaire le
- * 19/12/2026 (semaine du 7 au 11 décembre 2026, faits vérifiés), sur le gabarit validé le 14/12.
- * Sert aux tests et aux aperçus locaux, jamais à un envoi. Les photos pointent vers des adresses
- * d'exemple ; celles qui ont un crédit ont aussi leur version au crédit gravé.
+ * Le numéro d'exemple du Relevé NFI : celui des maquettes choisies par le propriétaire le 01/01/2027
+ * (dernière semaine de 2026, faits vérifiés). Sert aux tests et aux aperçus locaux, jamais à un
+ * envoi. Les photos pointent vers des adresses d'exemple ; celles qui ont un crédit ont aussi
+ * leur version au crédit gravé.
  */
 import type { NewsletterIssue } from '../types';
 import type { BriefContenu, BriefPhoto } from './types';
 
-const NB = '\u00a0';
 const PHOTO = 'https://exemple.nfireport.test/brief';
 const ph = (nom: string, alt: string, credit?: string): BriefPhoto => ({
   url: `${PHOTO}/info-${nom}.jpg`,
@@ -18,93 +17,125 @@ const ph = (nom: string, alt: string, credit?: string): BriefPhoto => ({
 export const BRIEF_EXEMPLE: BriefContenu = {
   version: 1,
   citation: {
-    texte: 'Le travail assidu est la mère de la chance.',
-    auteur: 'Benjamin Franklin',
-    commentaire: `La chance tombe rarement par hasard. Elle récompense souvent des efforts que personne n’a vus. Travailler un peu chaque jour, c’est${NB}multiplier ses rendez-vous avec la chance.`,
-    portrait: { url: `${PHOTO}/franklin-une.jpg`, alt: 'Benjamin Franklin, portrait par Joseph-Siffred Duplessis' },
+    texte: 'Le prix d’une chose est la quantité de vie qu’il faut donner en échange.',
+    auteur: 'Henry David Thoreau',
+    portrait: { url: `${PHOTO}/thoreau-une.jpg`, alt: 'Henry David Thoreau, photographié en 1856' },
   },
-  bonjour: `Voici le premier numéro du Relevé NFI. Chaque lundi à 8${NB}h, il vous donne l’essentiel de l’économie, du Niger à Wall Street.`,
-  programme: [
-    'Ce que la facture certifiée change pour les entreprises',
-    'Le Mali recueille plus de 100 milliards FCFA d’engagements',
-    'Le pétrole tombe à son plus bas depuis août',
-  ],
-  marches: {
-    // Clôtures du vendredi 11/12 et variation depuis le vendredi 4/12.
-    tuiles: [
-      { nom: 'BRVM Composite', sous: 'Bourse d’Abidjan', valeur: '483,06', variation: -1.1197 },
-      { nom: 'BOA Niger', sous: 'action, en FCFA', valeur: '4 480', variation: 1.8182 },
-      { nom: 'S&P 500', sous: 'Wall Street', valeur: '7 066,17', variation: -3.1643 },
-      { nom: 'Dollar', sous: 'en FCFA', valeur: '606,24', variation: -0.1756 },
-      { nom: 'Or', sous: 'le gramme, en FCFA', valeur: '72 969', variation: -1.2205 },
-      { nom: 'Pétrole', sous: 'le baril, en dollars', valeur: '84,77', variation: -7.4866 },
-    ],
-    resume: `La BRVM a reculé de 1,1${NB}% sur la semaine, et le S&P${NB}500 de 3,2${NB}%. BOA Niger a fait exception, à +1,8${NB}%. Le pétrole a chuté de 7,5${NB}%, à son plus bas niveau depuis août. Le dollar a peu bougé face au franc${NB}CFA.`,
-    note: `Clôtures du vendredi${NB}11${NB}décembre et variation sur une semaine. Sources : BRVM, S&P${NB}Dow${NB}Jones${NB}Indices, BCE, COMEX et NYMEX.`,
-  },
+  bonjour: 'Très bonne année 2027. Ce premier numéro explique pourquoi le Niger emprunte moins cher qu’il y a un an. Il fait ensuite le tour de la semaine, d’Agadem à Wall Street.',
   info: {
-    photo: ph('dgi', 'Le lancement de la campagne de la DGI sur la facture certifiée, le 8 décembre', 'Photo : DGI'),
-    titre: 'La DGI rappelle les règles de la facture certifiée',
+    chiffre: '6,62 %',
+    unite: 'contre 9,81 %',
+    lieu: 'Niger',
+    date: '30 décembre',
+    photo: ph('emprunt', 'Une avenue de Niamey, au crépuscule', 'Photo : Eagle Photography'),
+    titre: 'Le Niger emprunte moins cher qu’il y a un an',
+    graphique: {
+      titre: 'Ce que coûte à l’État un emprunt sur cinq ans',
+      barres: [
+        { nom: 'Décembre 2025', valeur: '9,81 %' },
+        { nom: 'Décembre 2026', valeur: '6,62 %' },
+      ],
+      note: 'Coût par an, intérêts compris. Source : UMOA-Titres.',
+    },
     parties: [
-      { intertitre: 'Les faits', texte: 'Le 8 décembre, la DGI a lancé à Niamey une campagne sur la facture certifiée, obligatoire depuis septembre 2021.' },
-      { intertitre: 'Ce que ça change', texte: `Une facture faite à côté, à la main par exemple, empêche l’entreprise qui achète de déduire la TVA (taxe${NB}sur${NB}la${NB}valeur${NB}ajoutée) qu’elle a payée. Elle ne peut pas non plus compter cette dépense dans ses charges.` },
-      { intertitre: 'À retenir', texte: 'Une entreprise qui achète a tout intérêt à exiger une facture certifiée.' },
+      { intertitre: 'Les faits', texte: 'Le 30 décembre, l’État du Niger a emprunté 58,8 milliards FCFA. Les investisseurs installés au Niger en ont apporté 51 milliards.' },
+      { intertitre: 'Ce que ça change', texte: 'Au coût de l’an dernier, l’État paierait environ 2 milliards FCFA de plus par an jusqu’en 2029 (calcul de NFI REPORT).' },
+      { intertitre: 'À retenir', texte: 'Pour emprunter, l’État vend des obligations (des titres qui rapportent des intérêts et qu’il rembourse à une date fixée d’avance). Plus les investisseurs les achètent cher, moins l’emprunt coûte à l’État.' },
     ],
   },
   // Une photo par rubrique : seule la première brève de chaque rubrique en a une.
   breves: [
     {
       zone: 'niger',
-      photo: ph('dargol', 'Le premier lingot d’or de la mine de Dargol', 'Image : RTN'),
-      titre: 'Le Niger a une nouvelle mine d’or',
-      texte: 'La mine de Dargol, à 120 kilomètres de Niamey, a produit son premier lingot le 10 décembre. L’État en détient 30 % et en attend 97 millions de dollars de recettes (chiffre du Conseil des ministres).',
+      chiffre: '643',
+      unite: 'milliards FCFA',
+      precision: 'de budget pour 2027',
+      date: '28 décembre',
+      photo: ph('petrole', 'Trente-six tours de forage, image de NFI REPORT', 'Image : NFI REPORT'),
+      titre: '36 nouveaux puits de pétrole à Agadem',
+      texte: 'Le ministère du Pétrole a annoncé ce budget, approuvé à certaines conditions. Les nouveaux puits doivent compenser la baisse naturelle des anciens. L’objectif est de dépasser 110 000 barils par jour dès 2028.',
     },
     {
       zone: 'niger',
-      titre: 'Le gaz domestique manque par endroits',
-      texte: 'Le 7 décembre, la SONIDEP a réuni ses fournisseurs de gaz en bouteille. Près de 55 000 tonnes ont été commandées au Nigeria. Un tiers seulement était arrivé au 4 décembre. Les fournisseurs disent livrer à perte, à un prix fixé pour un an, et veulent le rediscuter.',
+      chiffre: '10',
+      unite: 'jours',
+      precision: 'pour répondre à une réclamation',
+      lieu: 'Niger et UEMOA',
+      date: '1er janvier',
+      titre: 'Le mobile money doit répondre plus vite',
+      texte: 'Depuis le 1er janvier, MyNITA, AmanaTa et Airtel\u00a0Money ont 10 jours pour répondre à une réclamation sur un paiement, contre un mois avant. La règle vient de la Commission bancaire (l’autorité qui surveille les banques de l’UEMOA). Faire une réclamation est gratuit.',
     },
     {
       zone: 'afrique',
-      photo: ph('mali', 'Le panel d’ouverture du forum Mali Kura, à Bamako, le 11 décembre', 'Photo : API-Mali'),
-      titre: 'Le Mali recueille plus de 100 milliards FCFA d’engagements',
-      texte: 'Le forum Mali Kura s’est achevé samedi à Bamako sur plus de 100 milliards FCFA d’engagements d’investissement et cinq conventions signées. Celles que cite l’API-Mali portent sur l’agroalimentaire, l’élevage de volailles et l’assemblage de pièces détachées automobiles. La cérémonie d’ouverture a réuni plus de 3 000 participants.',
+      chiffre: '+44,93 %',
+      unite: 'en 2026',
+      lieu: 'Abidjan',
+      date: '31 décembre',
+      photo: ph('brvm', 'Le siège de la BRVM, à Abidjan'),
+      titre: 'La BRVM finit l’année en forte hausse',
+      texte: '37 actions sur 48 ont monté en un an à la Bourse régionale, indique son bulletin du 31 décembre. BOA Niger, seule entreprise nigérienne cotée en actions, a pris 7,45 % à la dernière séance.',
     },
     {
       zone: 'afrique',
-      titre: 'Le naira recule chaque jour face au dollar',
-      texte: 'À la Banque centrale du Nigeria, le dollar est passé de 1 385 à 1 396 nairas entre le 4 et le 11 décembre. Le naira a reculé à chaque séance de la semaine. Vendredi, 100 nairas valaient 43,51 FCFA, contre 43,97 une semaine plus tôt.',
+      chiffre: '20',
+      unite: 'milliards FCFA',
+      precision: 'de capital au moins par banque',
+      lieu: 'UEMOA',
+      date: '1er janvier',
+      titre: 'Le capital minimum des banques double',
+      texte: 'Le capital est l’argent que les propriétaires d’une banque y ont mis. En cas de pertes, il est touché avant l’argent des clients. Fin 2025, 4 banques sur 10 au Niger, 11 sur 14 au Burkina Faso et 12 sur 13 au Mali avaient déjà atteint ce minimum (sans les succursales étrangères).',
     },
     {
       zone: 'monde',
-      photo: ph('fed', 'Le siège de la Réserve fédérale, à Washington', 'Photo : AgnosticPreachersKid, CC BY-SA 3.0'),
-      titre: 'La Fed relève ses taux d’un quart de point',
-      texte: 'Le 9 décembre, la banque centrale des États-Unis a porté son taux directeur entre 4 % et 4,25 %. La décision a été prise à l’unanimité, et la Fed juge l’inflation toujours élevée.',
+      chiffre: '+6,1 %',
+      unite: 'en 2026',
+      lieu: 'New York',
+      date: '31 décembre',
+      photo: ph('nyse', 'La Bourse de New York'),
+      titre: 'Wall Street gagne moins qu’en 2025',
+      texte: 'Le S&P 500 (l’indice de 500 grandes entreprises américaines) avait pris 16,4 % l’année d’avant. Il a reculé pendant les quatre dernières séances de décembre.',
     },
     {
       zone: 'monde',
-      titre: 'Le pétrole tombe à son plus bas depuis août',
-      texte: 'Le baril de Brent a fini la semaine à 84,77 dollars, en baisse de 7,5 %. Il a perdu 6 % le seul vendredi. Le pétrole brut a fait 93,7 % des exportations du Niger au deuxième trimestre (INS).',
+      chiffre: '619,70',
+      unite: 'FCFA',
+      precision: 'pour un dollar',
+      lieu: 'Devises',
+      date: '31 décembre',
+      titre: 'Le dollar remonte face au franc CFA',
+      texte: 'Il valait 613,33 FCFA une semaine plus tôt. Quand il monte, les achats payés en dollars coûtent plus cher en FCFA. À prix égal, chaque baril exporté par le Niger rapporte aussi plus de FCFA.',
     },
   ],
+  marches: {
+    // Dernières clôtures de 2026 et variation sur une semaine.
+    tuiles: [
+      { nom: 'BRVM Composite', sous: 'Bourse d’Abidjan', valeur: '501,11', variation: 5.2841 },
+      { nom: 'BOA Niger', sous: 'action, en FCFA', valeur: '5 045', variation: 12.1111 },
+      { nom: 'S&P 500', sous: 'Wall Street', valeur: '7 265,61', variation: -2.2247 },
+      { nom: 'Dollar', sous: 'en FCFA', valeur: '619,70', variation: 1.0392 },
+      { nom: 'Or', sous: 'le gramme, en FCFA', valeur: '71 660', variation: -0.35 },
+      { nom: 'Pétrole', sous: 'le baril, en dollars', valeur: '90,33', variation: -0.52 },
+    ],
+    resume: '',
+    note: 'Clôtures du jeudi 31 décembre et variation sur une semaine. Sources : BRVM, S&P Dow Jones Indices, BCE, COMEX et NYMEX.',
+  },
   agenda: [
-    { jours: '16 et 17', mois: 'décembre', titre: 'La BCE fixe ses taux', texte: 'La Banque centrale européenne annonce sa décision jeudi. Le franc CFA est arrimé à l’euro : ses choix comptent aussi pour l’UEMOA.' },
-    { jours: '17 et 18', mois: 'décembre', titre: 'La BRVM fête ses 30 ans', texte: 'La Bourse régionale, créée le 18 décembre 1996, célèbre son anniversaire à Abidjan, où elle remettra vendredi son Prix de la recherche.' },
+    { jours: '6', mois: 'janvier', titre: 'L’inflation dans la zone euro', texte: 'Eurostat publie sa première estimation pour décembre. Le franc CFA est arrimé à l’euro : ce chiffre compte aussi pour l’UEMOA.' },
+    { jours: '8', mois: 'janvier', titre: 'L’emploi aux États-Unis', texte: 'La Fed (la banque centrale américaine) regarde ce chiffre avant sa réunion des 26 et 27 janvier.' },
   ],
   mot: {
-    mot: 'Taux directeur',
-    definition: 'C’est le taux auquel une banque centrale prête de l’argent aux banques. Quand il monte, emprunter coûte plus cher, aux banques puis à leurs clients, et la hausse des prix ralentit en général.',
-    actualite: 'La Fed vient de relever le sien, la BCE fixe le sien jeudi. Celui de la BCEAO est resté à 3 % le 2 décembre.',
+    mot: 'Obligation',
+    definition: 'C’est un prêt découpé en parts. L’État ou une entreprise vend ces parts, verse des intérêts chaque année, puis rembourse la somme à une date fixée d’avance.',
   },
 };
 
-/** Le numéro complet tel que la table newsletter_issues le range, pour les tests et les aperçus. */
+/** Le numéro du lundi, tel que la table newsletter_issues le range, pour les tests et les aperçus. */
 export const NUMERO_EXEMPLE: NewsletterIssue & { brief: BriefContenu } = {
   number: 1,
   slug: 'brief-exemple',
-  subject: 'Le Relevé NFI du 14 décembre 2026',
-  preheader: 'La DGI rappelle les règles de la facture certifiée, le Mali recueille plus de 100 milliards d’engagements, le pétrole tombe à son plus bas depuis août.',
-  issueDateLabel: 'Lundi 14 décembre 2026',
+  subject: 'Le Niger emprunte moins cher qu’il y a un an',
+  preheader: 'La BRVM gagne 45 % en 2026, 36 nouveaux puits à Agadem et le dollar remonte face au franc CFA.',
+  issueDateLabel: 'Lundi 4 janvier 2027',
   editionType: 'standard',
   intro: { heading: '', paragraph: '' },
   market: { rows: [] },

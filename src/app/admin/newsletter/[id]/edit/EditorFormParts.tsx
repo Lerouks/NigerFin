@@ -19,7 +19,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <div>
       <label className="mb-1 block text-xs font-semibold uppercase tracking-wider text-foreground/60">
         {label}
-        {hint ? <span className="ml-2 normal-case font-normal text-foreground/40">{hint}</span> : null}
+        {hint ? <>{' '}<span className="inline-block normal-case font-normal text-foreground/40">{hint}</span></> : null}
       </label>
       {children}
     </div>

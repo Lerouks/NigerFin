@@ -12,6 +12,7 @@ import {
   type NewsletterStatus,
   type UpdateIssueInput,
 } from '@/lib/newsletter/issues';
+import { dateACorriger } from '@/emails/brief/jour';
 import type { NewsletterIssue } from '@/emails/types';
 
 const VALID_AUDIENCES: NewsletterAudience[] = ['premium', 'all', 'free'];
@@ -96,6 +97,11 @@ export async function PATCH(req: NextRequest, ctx: { params: Promise<Params> }) 
       const manque = ceQuiManque(voulu);
       if (manque) {
         return NextResponse.json({ error: `Il manque ${manque}. Complétez le numéro avant de le programmer.` }, { status: 422 });
+      }
+      // La date en haut du mail dit si le numéro porte la citation : elle doit être celle du départ.
+      const date = voulu.content.brief ? dateACorriger(voulu.content.issueDateLabel ?? '', new Date(depart).toISOString()) : null;
+      if (date) {
+        return NextResponse.json({ error: `La date en haut du mail n’est pas celle du départ. Écrivez « ${date} », puis recommencez.` }, { status: 422 });
       }
     }
 

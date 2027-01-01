@@ -14,6 +14,7 @@ import {
   policeDuCreditPrete,
   preparerPhoto,
   REGLAGES,
+  TAILLES,
   type FormePhoto,
   type Reglages,
 } from './photo-brief';
@@ -155,7 +156,7 @@ export function PhotoBrief({ forme, valeur, onChange, libelle, aide }: PhotoBrie
         <div className="space-y-3 rounded-md border border-foreground/10 bg-muted/30 p-3">
           <div ref={cadre} className="mx-auto max-w-md overflow-hidden rounded-md bg-black" style={{ aspectRatio: `${largeur} / ${hauteur}` }} />
           <div className="grid gap-3 sm:grid-cols-2">
-            <Curseur libelle="Taille&nbsp;: rapprochez pour agrandir le sujet" min={1} max={3} pas={0.01} valeur={reglages.taille} onChange={(taille) => regler({ taille })} />
+            <Curseur libelle="Taille&nbsp;: rapprochez pour agrandir le sujet" min={TAILLES[forme].min} max={TAILLES[forme].max} pas={0.01} valeur={reglages.taille} onChange={(taille) => regler({ taille })} />
             {marges(image, forme, reglages).x ? <Curseur libelle="Position&nbsp;: de gauche à droite" min={0} max={1} pas={0.01} valeur={reglages.x} onChange={(x) => regler({ x })} /> : null}
             {marges(image, forme, reglages).y ? <Curseur libelle="Position&nbsp;: de haut en bas" min={0} max={1} pas={0.01} valeur={reglages.y} onChange={(y) => regler({ y })} /> : null}
             {forme === 'portrait' ? <Curseur libelle="Noirs&nbsp;: poussez pour fondre le fond dans la une" min={0} max={80} pas={1} valeur={reglages.noirs} onChange={(noirs) => regler({ noirs })} /> : null}

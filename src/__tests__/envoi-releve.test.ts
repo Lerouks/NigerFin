@@ -55,6 +55,8 @@ beforeEach(() => {
   const brief = briefVide();
   brief.info.titre = 'L’info de la semaine';
   brief.info.parties[0]!.texte = 'Les faits de la semaine.';
+  // Le prochain numéro est celui d'un lundi : il porte la citation.
+  brief.citation.texte = 'La citation du lundi';
   base.panne = () => null;
   base.tables = {
     newsletter_issues: [{
@@ -393,7 +395,8 @@ describe('quand rien ne peut partir, le numéro redevient un brouillon et le dit
   it.each([
     ['l’objet du mail', { subject: 'Nouveau numéro' }],
     ['l’objet du mail', { subject: '   ' }],
-    ['le titre de l’info de la semaine', { content: { ...emptyContent('001', 1), brief: briefVide() } }],
+    ['la citation du lundi', { content: { ...emptyContent('001', 1), brief: briefVide() } }],
+    ['le titre de l’info de la semaine', { content: { ...emptyContent('001', 1), issueDateLabel: 'Jeudi 7 janvier 2027', brief: briefVide() } }],
   ])('un numéro vide ne part pas : il manque %s', async (quoi, valeurs) => {
     Object.assign(numero(), valeurs);
     const erreur = await echecDe(envoyer());

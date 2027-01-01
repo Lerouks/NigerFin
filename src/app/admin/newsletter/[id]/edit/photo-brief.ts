@@ -3,11 +3,13 @@
  *
  * - « portrait » : la une, en 1200 × 800. La recette du portrait de Franklin validé par
  *   le propriétaire le 14/12/2026 : noir et blanc, contraste ×1,08, le point noir de la photo ramené
- *   au noir du bandeau (#0b0b0c) et jamais plus sombre, bords fondus dans ce noir.
+ *   au noir du bandeau (#0b0b0c) et jamais plus sombre. Depuis le 01/01/2027, la photo
+ *   s'éteint en ovale avant ses quatre bords et peut être plus étroite que la une : la tête et
+ *   les épaules tiennent entières, sans arête visible (essayé sur huit portraits de citations).
  * - « info » : l'info de la semaine et les brèves, en couleur, au format 16:9, 1200 × 675.
  *
  * Les réglages choisissent la partie gardée (taille, position) et, pour la une, la
- * profondeur des noirs : 30 est la valeur du portrait validé.
+ * profondeur des noirs.
  *
  * Crédit gravé (choix du propriétaire du 19/12/2026) : le crédit d'une photo « info » s'écrit en
  * petit et en blanc dans son coin en bas à droite, sur un léger voile, comme la mention
@@ -24,8 +26,14 @@ export const FORMES: Record<FormePhoto, { largeur: number; hauteur: number; qual
   info: { largeur: 1200, hauteur: 675, qualite: 0.8 },
 };
 
+/** Le curseur « Taille » : sous 1, un portrait recule et le noir de la une l'entoure. */
+export const TAILLES: Record<FormePhoto, { min: number; max: number }> = {
+  portrait: { min: 0.4, max: 3 },
+  info: { min: 1, max: 3 },
+};
+
 export interface Reglages {
-  /** 1 : toute la largeur (ou hauteur) utile ; 2 : deux fois plus près. */
+  /** 1 : toute la largeur (ou hauteur) utile ; 2 : deux fois plus près ; 0,7 (portrait) : plus loin. */
   taille: number;
   /** Position de 0 (gauche, haut) à 1 (droite, bas), sur l'axe qui a de la marge. */
   x: number;
@@ -35,12 +43,16 @@ export interface Reglages {
 }
 
 export const REGLAGES: Record<FormePhoto, Reglages> = {
-  portrait: { taille: 1, x: 0.5, y: 0.18, noirs: 30 },
+  portrait: { taille: 0.72, x: 0.5, y: 0.06, noirs: 40 },
   info: { taille: 1, x: 0.5, y: 0.5, noirs: 0 },
 };
 
 /** Le noir du bandeau de la une, où le portrait se fond : #0b0b0c. */
 const NOIR = 11;
+const FOND_DE_LA_UNE = '#0b0b0c';
+/** L'ovale du portrait : son centre, un peu au-dessus du milieu, et la part du rayon où il s'éteint. */
+const CENTRE_DE_L_OVALE = 0.46;
+const FONDU = 0.5;
 const CONTRASTE = 1.08;
 
 export function chargerImage(fichier: Blob): Promise<HTMLImageElement> {
@@ -53,7 +65,7 @@ export function chargerImage(fichier: Blob): Promise<HTMLImageElement> {
   });
 }
 
-/** La partie de la photo gardée, en pixels de la photo d'origine. */
+/** La partie de la photo gardée, en pixels de la photo d'origine ; elle dépasse la photo quand un portrait recule. */
 function zone(img: HTMLImageElement, forme: FormePhoto, r: Reglages) {
   const { largeur, hauteur } = FORMES[forme];
   const ratio = largeur / hauteur;
@@ -61,10 +73,12 @@ function zone(img: HTMLImageElement, forme: FormePhoto, r: Reglages) {
   let sh = img.naturalHeight;
   if (sw / sh > ratio) sw = sh * ratio;
   else sh = sw / ratio;
-  sw /= Math.max(1, r.taille);
-  sh /= Math.max(1, r.taille);
-  const borne = (v: number) => Math.max(0, Math.min(1, v));
-  return { sx: (img.naturalWidth - sw) * borne(r.x), sy: (img.naturalHeight - sh) * borne(r.y), sw, sh };
+  const taille = Math.max(TAILLES[forme].min, r.taille);
+  sw /= taille;
+  sh /= taille;
+  // Sur un axe où la photo est plus petite que le cadre, elle reste au milieu.
+  const debut = (photo: number, cadre: number, v: number) => (photo - cadre) * (photo > cadre ? Math.max(0, Math.min(1, v)) : 0.5);
+  return { sx: debut(img.naturalWidth, sw, r.x), sy: debut(img.naturalHeight, sh, r.y), sw, sh };
 }
 
 /** Les axes sur lesquels la photo a de la marge : seuls leurs curseurs servent. */
@@ -84,47 +98,68 @@ function toile(l: number, h: number): [HTMLCanvasElement, CanvasRenderingContext
   return [c, x];
 }
 
+/** Ce que la photo couvre sur la toile finale, en pixels : tout, sauf quand un portrait recule. */
+interface Cadre { x0: number; y0: number; x1: number; y1: number }
+
 /** Découpe, puis réduit par moitiés : une seule réduction crénèle les grandes photos. */
-function recadrer(img: HTMLImageElement, forme: FormePhoto, r: Reglages): HTMLCanvasElement {
+function recadrer(img: HTMLImageElement, forme: FormePhoto, r: Reglages): [HTMLCanvasElement, Cadre] {
   const { largeur, hauteur } = FORMES[forme];
   const { sx, sy, sw, sh } = zone(img, forme, r);
+  // La part du cadre où il y a de la photo : découper hors de l'image ne se dessine pas partout pareil.
+  const gx = Math.max(0, sx);
+  const gy = Math.max(0, sy);
+  const gw = Math.min(img.naturalWidth, sx + sw) - gx;
+  const gh = Math.min(img.naturalHeight, sy + sh) - gy;
+  const cadre = { x0: ((gx - sx) / sw) * largeur, y0: ((gy - sy) / sh) * hauteur, x1: ((gx - sx + gw) / sw) * largeur, y1: ((gy - sy + gh) / sh) * hauteur };
+  const utile = cadre.x1 - cadre.x0;
   // Première toile limitée à quatre fois la largeur finale : jamais une toile géante.
-  const echelle = Math.min(1, (largeur * 4) / sw);
-  let [c, x] = toile(sw * echelle, sh * echelle);
-  x.drawImage(img, sx, sy, sw, sh, 0, 0, c.width, c.height);
-  while (c.width / 2 >= largeur) {
+  const echelle = Math.min(1, (utile * 4) / gw);
+  let [c, x] = toile(gw * echelle, gh * echelle);
+  x.drawImage(img, gx, gy, gw, gh, 0, 0, c.width, c.height);
+  while (c.width / 2 >= utile) {
     const [d, y] = toile(c.width / 2, c.height / 2);
     y.drawImage(c, 0, 0, d.width, d.height);
     c = d;
     x = y;
   }
   const [f, fx] = toile(largeur, hauteur);
-  fx.drawImage(c, 0, 0, largeur, hauteur);
-  return f;
+  fx.fillStyle = FOND_DE_LA_UNE;
+  fx.fillRect(0, 0, largeur, hauteur);
+  fx.drawImage(c, cadre.x0, cadre.y0, utile, cadre.y1 - cadre.y0);
+  return [f, cadre];
 }
 
 /** Fondu doux, comme la recette validée : 0 au bord, 1 à l'intérieur. */
 const lisse = (t: number) => { const u = Math.max(0, Math.min(1, t)); return u * u * (3 - 2 * u); };
 
-/** Noir et blanc (luminance ITU-R 601), contraste, noirs ramenés au bandeau, bords fondus. */
-function fondreLePortrait(c: HTMLCanvasElement, noirs: number): void {
+/** Noir et blanc (luminance ITU-R 601), contraste, noirs ramenés au bandeau, puis l'ovale qui s'éteint avant les bords de la photo. */
+function fondreLePortrait(c: HTMLCanvasElement, noirs: number, cadre: Cadre): void {
   const x = c.getContext('2d')!;
   const { width: L, height: H } = c;
   const image = x.getImageData(0, 0, L, H);
   const d = image.data;
   const gris = new Float32Array(L * H);
+  // La moyenne se prend sur la photo seule, sans le noir ajouté autour.
   let somme = 0;
-  for (let i = 0, j = 0; j < gris.length; i += 4, j++) {
-    const g = (d[i]! * 299 + d[i + 1]! * 587 + d[i + 2]! * 114) / 1000;
-    gris[j] = g;
-    somme += g;
+  let points = 0;
+  for (let j = 0, i = 0; j < gris.length; i += 4, j++) {
+    gris[j] = (d[i]! * 299 + d[i + 1]! * 587 + d[i + 2]! * 114) / 1000;
+    const px = j % L;
+    const py = (j - px) / L;
+    if (px >= cadre.x0 && px < cadre.x1 && py >= cadre.y0 && py < cadre.y1) {
+      somme += gris[j]!;
+      points++;
+    }
   }
-  const moyenne = Math.round(somme / gris.length);
+  const moyenne = Math.round(somme / Math.max(1, points));
   const pente = (255 - NOIR) / (255 - noirs);
+  const cx = (cadre.x0 + cadre.x1) / 2;
+  const cy = cadre.y0 + (cadre.y1 - cadre.y0) * CENTRE_DE_L_OVALE;
+  const rx = (cadre.x1 - cadre.x0) / 2;
   for (let py = 0; py < H; py++) {
-    const vy = lisse(py / 110) * lisse((H - py) / 300);
+    const vy = (py - cy) / (py < cy ? cy - cadre.y0 : cadre.y1 - cy);
     for (let px = 0; px < L; px++) {
-      const m = Math.round(255 * vy * lisse(px / 300) * lisse((L - px) / 300)) / 255;
+      const m = lisse((1 - Math.hypot((px - cx) / rx, vy)) / FONDU);
       const j = py * L + px;
       const contraste = Math.round(Math.max(0, Math.min(255, moyenne + CONTRASTE * (gris[j]! - moyenne))));
       const v = Math.max(NOIR, Math.min(255, Math.round(NOIR + (contraste - noirs) * pente)));
@@ -212,8 +247,8 @@ export function chargerPhotoEnvoyee(url: string): Promise<HTMLCanvasElement> {
 
 /** La photo prête, sur une toile : l'aperçu du formulaire et le fichier envoyé en viennent. */
 export function preparerPhoto(img: HTMLImageElement, forme: FormePhoto, r: Reglages): HTMLCanvasElement {
-  const c = recadrer(img, forme, r);
-  if (forme === 'portrait') fondreLePortrait(c, Math.max(0, Math.min(80, r.noirs)));
+  const [c, cadre] = recadrer(img, forme, r);
+  if (forme === 'portrait') fondreLePortrait(c, Math.max(0, Math.min(80, r.noirs)), cadre);
   return c;
 }
 

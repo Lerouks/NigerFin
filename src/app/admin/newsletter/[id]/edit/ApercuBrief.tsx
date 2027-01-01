@@ -2,7 +2,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, X } from 'lucide-react';
-import { DE_LA_RUBRIQUE, renderBriefHtml } from '@/emails/brief/rendu';
+import { dateACorriger, estUnLundi, jourEnLettres, lireDate, veilleDeBourse } from '@/emails/brief/jour';
+import { barresDuGraphique, DE_LA_RUBRIQUE, infosDuReleve, renderBriefHtml } from '@/emails/brief/rendu';
 import { ZONES, type BriefContenu } from '@/emails/brief/types';
 import type { NewsletterIssue } from '@/emails/types';
 import { SITE_URL } from '@/lib/config';
@@ -21,16 +22,27 @@ export function pageDApercu(html: string, mode: Mode): string {
 }
 
 /** Ce qui manque encore avant un envoi : la liste se vide à mesure qu'on remplit. */
-export function aVerifier(issue: { subject: string; preheader: string | null }, b: BriefContenu): string[] {
+export function aVerifier(issue: { subject: string; preheader: string | null; date: string; depart?: string | null }, b: BriefContenu): string[] {
   const vide = (s?: string | null) => !s || !s.trim();
+  const lundi = estUnLundi(issue.date);
+  const date = dateACorriger(issue.date, issue.depart);
+  const depart = issue.depart?.slice(0, 10) || lireDate(issue.date);
+  const clotures = depart ? veilleDeBourse(depart) : null;
   return [
     vide(issue.subject) || issue.subject === 'Nouveau numéro' ? 'L’objet du mail' : '',
     vide(issue.preheader) ? 'Le texte d’aperçu' : '',
-    vide(b.citation.texte) ? 'La citation de la une' : '',
-    b.citation.texte && !b.citation.portrait?.url ? 'Le portrait de la une' : '',
+    vide(issue.date) ? 'La date en haut du mail' : date ? `La date en haut du mail\u00a0: ${date}` : '',
+    // La citation ouvre le numéro du lundi, et lui seul (choix du 01/01/2027).
+    lundi && vide(b.citation.texte) ? 'La citation de la une' : '',
+    lundi && !vide(b.citation.texte) && !b.citation.portrait?.url ? 'Le portrait de la une' : '',
     vide(b.bonjour) ? 'Le texte sous « Bonjour. »' : '',
     vide(b.info.titre) ? 'Le titre de l’info de la semaine' : '',
-    ...b.marches.tuiles.filter((t) => vide(t.valeur)).map((t) => `Le chiffre de la case ${t.nom}`),
+    // Une info, un chiffre : sans lui, sa ligne reste nue dans la semaine en chiffres.
+    ...infosDuReleve(b).filter((x) => !x.chiffre).map((x) => `Le chiffre de «\u00a0${x.titre}\u00a0»`),
+    b.info.graphique?.barres.length && !barresDuGraphique(b.info.graphique).length ? 'Les chiffres du graphique' : '',
+    ...b.marches.tuiles.filter((t) => vide(t.valeur)).map((t) => `Le cours\u00a0: ${t.nom}`),
+    // Des cours rangés trop tôt, ou restés d'un numéro précédent.
+    clotures && b.marches.au && b.marches.au < clotures ? `Les cours du ${jourEnLettres(clotures)}` : '',
     b.marches.tuiles.some((t) => !vide(t.valeur)) && vide(b.marches.note) ? 'La date et les sources sous les marchés' : '',
     !vide(b.info.titre) && !b.info.photo?.url ? 'La photo de l’info de la semaine' : '',
     // Trois rubriques chaque semaine, une photo par rubrique (choix du 19/12/2026).
@@ -56,9 +68,11 @@ interface ApercuBriefProps {
   brief: BriefContenu;
   subject: string;
   preheader: string | null;
+  /** Le jour du départ choisi en bas de page. */
+  depart: string | null;
 }
 
-export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefProps) {
+export function ApercuBrief({ content, brief, subject, preheader, depart }: ApercuBriefProps) {
   const [version, setVersion] = useState<Version>('premium');
   const [mode, setMode] = useState<Mode>('clair');
   const [grand, setGrand] = useState(false);
@@ -102,7 +116,7 @@ export function ApercuBrief({ content, brief, subject, preheader }: ApercuBriefP
     return () => clearTimeout(t);
   }, [rendu]);
 
-  const manque = aVerifier({ subject, preheader }, brief);
+  const manque = aVerifier({ subject, preheader, date: content.issueDateLabel, depart }, brief);
   const bouton = (actif: boolean) =>
     `rounded-md px-2.5 py-1 text-xs font-semibold ${actif ? 'bg-foreground text-white' : 'border border-foreground/15 bg-white text-foreground'}`;
   const reglages = (

@@ -12,6 +12,11 @@
  * monde), six cases de marchés avec l'or et le pétrole, une photo par rubrique, et le crédit
  * gravé en bas à droite de la photo.
  *
+ * Choix du propriétaire du 01/01/2027, sur les maquettes du 31/12 : le numéro du lundi s'ouvre sur la
+ * citation, une newsletter envoyée un autre jour s'ouvre sans citation, sur la semaine en
+ * chiffres (jour.ts dit lequel). Chaque info a son chiffre : il résume l'info en haut du
+ * numéro, puis ouvre la brève. « Au programme » disparaît, la semaine en chiffres le remplace.
+ *
  * Tous les textes sont du texte simple : le rendu se charge de la typographie
  * (insécables, fins de ligne, une phrase par ligne) et de l'échappement HTML.
  */
@@ -30,14 +35,41 @@ export interface BriefPhoto {
   urlCreditGrave?: string;
 }
 
+/**
+ * Le chiffre d'une info, l'endroit et le jour : sa ligne dans la semaine en chiffres, puis,
+ * pour une brève, le grand chiffre au-dessus de son titre.
+ */
+export interface BriefRepere {
+  /** « 6,62 % », « 643 ». Un + ou un − devant en fait une variation : vert en hausse, rouge en baisse. */
+  chiffre?: string;
+  /** Ce que le chiffre compte, en trois mots au plus : « milliards FCFA », « jours », « en 2026 ». */
+  unite?: string;
+  /** La suite de l'unité, sous le grand chiffre de la brève : « de budget pour 2027 ». */
+  precision?: string;
+  /** « Abidjan », « Niger et UEMOA ». Vide : le nom de la rubrique. */
+  lieu?: string;
+  /** Le jour du fait : « 28 décembre ». */
+  date?: string;
+}
+
+/** Des barres qui comparent une même mesure. Leur longueur se calcule sur les chiffres écrits. */
+export interface BriefGraphique {
+  /** « Ce que coûte à l’État un emprunt sur cinq ans ». */
+  titre: string;
+  /** Deux à quatre barres, la dernière en noir : « Décembre 2026 », « 6,62 % ». */
+  barres: Array<{ nom: string; valeur: string }>;
+  /** Ce que mesurent les barres et la source, en petit. */
+  note: string;
+}
+
 /** La rubrique d'une brève. Dans le mail : le Niger, puis l'Afrique de l'Ouest, puis le monde. */
 export type ZoneBreve = 'niger' | 'afrique' | 'monde';
 
 /** Les rubriques dans l'ordre du mail, du plus proche au plus lointain (choix du 19/12/2026). */
 export const ZONES: readonly ZoneBreve[] = ['niger', 'afrique', 'monde'];
 
-/** Une brève : sa rubrique, un titre, deux ou trois phrases ; la première de sa rubrique a la photo. */
-export interface BriefBreve {
+/** Une brève : sa rubrique, son chiffre, un titre, deux ou trois phrases ; la première de sa rubrique a la photo. */
+export interface BriefBreve extends BriefRepere {
   /** Absente dans un brouillon d'avant le 19/12/2026 : la brève va alors dans « En bref », en fin de liste. */
   zone?: ZoneBreve;
   photo?: BriefPhoto;
@@ -45,7 +77,7 @@ export interface BriefBreve {
   texte: string;
 }
 
-/** Une case des marchés : le chiffre de clôture du vendredi et sa variation sur une semaine. */
+/** Une ligne des marchés : le chiffre de clôture et sa variation sur une semaine. */
 export interface BriefTuile {
   /** Ce que mesure le chiffre : « BRVM Composite ». */
   nom: string;
@@ -53,19 +85,17 @@ export interface BriefTuile {
   sous: string;
   /** Le chiffre tel qu'il s'affiche, écrit à la française : « 483,06 ». */
   valeur: string;
-  /** Variation sur une semaine, en pour cent. null quand on ne la connaît pas : pas de pastille. */
+  /** Variation sur une semaine, en pour cent. null quand on ne la connaît pas : le chiffre reste seul. */
   variation: number | null;
 }
 
 export interface BriefContenu {
   version: 1;
 
-  /** La citation du lundi : la même phrase, le même texte et le même portrait que le post du jour. */
+  /** La citation du lundi : la même phrase et le même portrait que le post du jour. Les autres jours, elle ne s'affiche pas. */
   citation: {
     texte: string;
     auteur: string;
-    /** Le texte du post, sous la citation. */
-    commentaire: string;
     /** Le portrait en noir et blanc, fondu dans le noir de la une. */
     portrait?: BriefPhoto;
   };
@@ -73,21 +103,21 @@ export interface BriefContenu {
   /** Les deux phrases d'accueil sous « Bonjour. ». */
   bonjour: string;
 
-  /** « Au programme » : trois titres, ceux du numéro complet. */
-  programme: string[];
-
   marches: {
     tuiles: BriefTuile[];
-    /** Quelques phrases courtes qui disent ce que les chiffres veulent dire. */
+    /** Deux ou trois phrases courtes, quand les brèves ne disent pas déjà tout. Vide : rien ne s'affiche. */
     resume: string;
     /** Date des clôtures et sources, en petit. */
     note: string;
+    /** AAAA-MM-JJ, posé par le bouton de l'éditeur : le jour des clôtures rangées, pour signaler des cours trop vieux. */
+    au?: string;
   };
 
-  /** L'info de la semaine, traitée en profondeur avec ses intertitres. */
-  info: {
+  /** L'info de la semaine, traitée en profondeur avec son graphique et ses intertitres. */
+  info: BriefRepere & {
     photo?: BriefPhoto;
     titre: string;
+    graphique?: BriefGraphique;
     /** « Les faits », « Ce que ça change », « À retenir ». */
     parties: Array<{ intertitre: string; texte: string }>;
   };
@@ -121,9 +151,8 @@ export interface BriefContenu {
 export function briefVide(): BriefContenu {
   return {
     version: 1,
-    citation: { texte: '', auteur: '', commentaire: '' },
+    citation: { texte: '', auteur: '' },
     bonjour: '',
-    programme: ['', '', ''],
     marches: {
       tuiles: [
         { nom: 'BRVM Composite', sous: 'Bourse d’Abidjan', valeur: '', variation: null },

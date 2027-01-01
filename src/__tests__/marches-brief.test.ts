@@ -3,13 +3,13 @@ import { describe, it, expect, vi } from 'vitest';
 // Le cache de Next n'existe pas hors du serveur : la lecture passe tout droit.
 vi.mock('next/cache', () => ({ unstable_cache: <T,>(f: T) => f }));
 
-import { calculerMarches, clotureAu, noteDesMarches, vendrediDeReference, type SeriesDuBrief } from '@/lib/newsletter/marches-brief';
+import { calculerMarches, clotureAu, jourDesClotures, noteDesMarches, type SeriesDuBrief } from '@/lib/newsletter/marches-brief';
 
 /**
  * LES MARCHÉS DU BRIEF NFI (14/12/2026)
  *
- * Le bouton de l'éditeur remplit les cases avec les cours du site : la clôture du
- * dernier vendredi et la variation sur une semaine. Jamais un chiffre trop ancien,
+ * Le bouton de l'éditeur remplit les cases avec les cours du site : la clôture de la veille
+ * du départ (vendredi pour un lundi) et la variation sur une semaine. Jamais un chiffre trop ancien,
  * jamais une case remplie sans source. Six cases depuis le 19/12/2026 : l'or et le
  * pétrole rejoignent la BRVM, BOA Niger, le S&P 500 et le dollar.
  */
@@ -26,12 +26,30 @@ const SEMAINE: SeriesDuBrief = {
   sourceDollar: 'BCE',
 };
 
-describe('Le vendredi des clôtures', () => {
-  it('est le dernier vendredi passé, jamais le jour même', () => {
-    expect(vendrediDeReference(LUNDI)).toBe('2026-12-11');
-    expect(vendrediDeReference(new Date('2026-12-12T10:00:00Z'))).toBe('2026-12-11');
-    expect(vendrediDeReference(new Date('2026-12-13T23:00:00Z'))).toBe('2026-12-11');
-    expect(vendrediDeReference(new Date('2026-12-11T20:00:00Z'))).toBe('2026-12-04');
+describe('Le jour des clôtures', () => {
+  const vendredi = { date: '2026-12-11', attendue: null };
+
+  it('est vendredi pour le numéro du lundi, préparé le samedi, le dimanche ou le matin même', () => {
+    for (const jour of ['2026-12-12T10:00:00Z', '2026-12-13T23:00:00Z', '2026-12-14T06:00:00Z']) {
+      expect(jourDesClotures(new Date(jour), '2026-12-14'), jour).toEqual(vendredi);
+    }
+    expect(jourDesClotures(LUNDI)).toEqual(vendredi);
+  });
+
+  it('est la veille pour un numéro d’un autre jour, jamais le vendredi d’avant', () => {
+    expect(jourDesClotures(new Date('2026-12-17T06:00:00Z'), '2026-12-17')).toEqual({ date: '2026-12-16', attendue: null });
+    expect(calculerMarches(SEMAINE, new Date('2026-12-11T06:00:00Z'), '2026-12-11').note).toMatch(/^Clôtures du jeudi 10 décembre /);
+  });
+
+  it('dit le jour qui manque encore quand le numéro est préparé trop tôt', () => {
+    expect(jourDesClotures(new Date('2026-12-11T20:00:00Z'), '2026-12-14')).toEqual({ date: '2026-12-10', attendue: '2026-12-11' });
+    const m = calculerMarches(SEMAINE, new Date('2026-12-11T20:00:00Z'), '2026-12-14');
+    expect([m.date, m.jour, m.attendue]).toEqual(['2026-12-10', 'jeudi 10 décembre', 'vendredi 11 décembre']);
+    expect(calculerMarches(SEMAINE, LUNDI, '2026-12-14').attendue).toBeNull();
+  });
+
+  it('reste celui du départ quand on rouvre un ancien numéro', () => {
+    expect(jourDesClotures(new Date('2026-12-30T10:00:00Z'), '2026-12-14')).toEqual(vendredi);
   });
 
   it('se contente de la veille quand le vendredi n’a pas eu de séance, jamais d’un cours plus vieux', () => {
@@ -44,7 +62,7 @@ describe('Le vendredi des clôtures', () => {
 describe('Les six cases', () => {
   it('donnent la clôture du vendredi et la variation sur une semaine, écrites à la française', () => {
     const m = calculerMarches(SEMAINE, LUNDI);
-    expect(m.vendredi).toBe('2026-12-11');
+    expect(m.date).toBe('2026-12-11');
     expect(m.tuiles.map((t) => [t.nom, t.valeur, t.variation])).toEqual([
       ['BRVM Composite', '483,06', -1.12],
       ['BOA Niger', '4 480', 1.82],

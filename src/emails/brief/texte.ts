@@ -1,12 +1,13 @@
 /**
  * Version texte du Relevé NFI : essentielle pour la délivrabilité (filtres anti-spam) et pour
- * les messageries sans HTML. Pour un abonné gratuit, elle s'arrête au même endroit que le
- * HTML : l'info de la semaine, les titres de la suite, puis l'invitation à rejoindre NFI+.
+ * les messageries sans HTML. Mêmes règles que le HTML : la citation le lundi seulement, la
+ * semaine en chiffres pour tous, et la version gratuite s'arrête après l'info de la semaine.
  */
 import { PRIX_UN_MOIS, prixFr } from '@/components/nfi-plus/offre';
 import type { NewsletterIssue } from '../types';
+import { estUnLundi } from './jour';
+import { barresDuGraphique, brevesParRubrique, infosDuReleve, lieuEtDate, tuilesAffichees, variationFr } from './rendu';
 import type { BriefContenu } from './types';
-import { brevesParRubrique, tuilesAffichees, titresDeLaSuite, variationFr } from './rendu';
 
 const rempli = (s: string | undefined | null): s is string => !!s && s.trim().length > 0;
 const SEP = '-----------------';
@@ -16,38 +17,42 @@ export function renderBriefText(issue: NewsletterIssue & { brief: BriefContenu }
   const l: string[] = [];
   const bloc = (...x: Array<string | false | undefined>) => { l.push(...x.filter((y): y is string => typeof y === 'string')); l.push(''); };
 
-  bloc('LE RELEVÉ NFI', `${issue.issueDateLabel} · Numéro ${issue.number}`);
-  if (rempli(b.citation.texte)) bloc('LA CITATION DE LA SEMAINE', `“${b.citation.texte.trim()}”`, rempli(b.citation.auteur) && b.citation.auteur.trim(), rempli(b.citation.commentaire) && b.citation.commentaire.trim());
+  bloc('LE RELEVÉ NFI', issue.issueDateLabel);
+  if (estUnLundi(issue.issueDateLabel) && rempli(b.citation.texte)) bloc('LA CITATION DE LA SEMAINE', `“${b.citation.texte.trim()}”`, rempli(b.citation.auteur) && b.citation.auteur.trim());
   bloc('Bonjour.', rempli(b.bonjour) && b.bonjour.trim());
 
-  const info = () => {
-    if (!rempli(b.info.titre)) return;
+  const infos = infosDuReleve(b);
+  if (infos.length) {
+    bloc(infos.some((x) => x.chiffre) ? 'LA SEMAINE EN CHIFFRES' : 'AU PROGRAMME', ...infos.map((x) => {
+      const ou = lieuEtDate(x);
+      const combien = [x.chiffre, x.unite].filter(Boolean).join(' ');
+      return `- ${x.titre}${ou ? ` (${ou})` : ''}${combien ? ` : ${combien}` : ''}`;
+    }));
+  }
+
+  if (rempli(b.info.titre)) {
     l.push(SEP, '');
     bloc('L’INFO DE LA SEMAINE', b.info.titre.trim());
+    const barres = barresDuGraphique(b.info.graphique);
+    if (barres.length) bloc(b.info.graphique!.titre.trim(), ...barres.map((x) => `- ${x.nom} : ${x.valeur}`), rempli(b.info.graphique!.note) && b.info.graphique!.note.trim());
     for (const x of b.info.parties) if (rempli(x.texte)) bloc(rempli(x.intertitre) && `${x.intertitre.trim()} :`, x.texte.trim());
-  };
+  }
 
   if (audience === 'free') {
-    info();
-    const suite = titresDeLaSuite(b);
-    if (suite.length) bloc('DANS LA SUITE DE CE NUMÉRO', ...suite.map((x) => `- ${x}`));
     l.push(SEP, '');
     bloc('La suite de cette newsletter est réservée aux membres NFI+.', `Rejoindre NFI+, dès ${prixFr(PRIX_UN_MOIS)} pour un mois : ${siteUrl}/plus/tarifs?ref=newsletter_paywall`);
   } else {
-    const programme = b.programme.filter(rempli);
-    if (programme.length) bloc('AU PROGRAMME', ...programme.map((x) => `- ${x.trim()}`));
+    // Les trois rubriques de brèves, du Niger au monde, comme dans le HTML.
+    for (const g of brevesParRubrique(b)) {
+      l.push(SEP, '');
+      l.push(`${g.noir} ${g.gris}`.toUpperCase(), '');
+      for (const x of g.items) bloc(x.titre.trim(), rempli(x.chiffre) && [x.chiffre, x.unite, x.precision].filter(rempli).map((y) => y.trim()).join(' '), rempli(x.texte) && x.texte.trim());
+    }
     const tuiles = tuilesAffichees(b);
     if (tuiles.length) {
       l.push(SEP, '');
       bloc('LES MARCHÉS, DU NIGER À WALL STREET', ...tuiles.map((m) => `${m.nom}${rempli(m.sous) ? ` (${m.sous})` : ''} : ${m.valeur}${m.variation !== null && Number.isFinite(m.variation) ? `, ${variationFr(m.variation)}` : ''}`));
       bloc(rempli(b.marches.resume) && b.marches.resume.trim(), rempli(b.marches.note) && b.marches.note.trim(), `Ce que signifient ces chiffres : ${siteUrl}/bourse`);
-    }
-    info();
-    // Les trois rubriques de brèves, du Niger au monde, comme dans le HTML.
-    for (const g of brevesParRubrique(b)) {
-      l.push(SEP, '');
-      l.push(`${g.noir} ${g.gris}`.toUpperCase(), '');
-      for (const x of g.items) bloc(x.titre.trim(), rempli(x.texte) && x.texte.trim());
     }
     const agenda = b.agenda.filter((a) => rempli(a.titre));
     if (agenda.length) {
